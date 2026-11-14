@@ -1364,3 +1364,31 @@ test('allows tracking when data-global-privacy-control is true but navigator.glo
 
   expect(fetchMock).toHaveBeenCalled();
 });
+
+test('disables tracking when umamiConfig.globalPrivacyControl is true and navigator.globalPrivacyControl is true', async () => {
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+  });
+
+  window.umamiConfig = {
+    globalPrivacyControl: true,
+  };
+
+  Object.defineProperty(navigator, 'globalPrivacyControl', {
+    configurable: true,
+    value: true,
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+  await window.umami.track('test-event');
+
+  expect(fetchMock).not.toHaveBeenCalled();
+});
