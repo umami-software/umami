@@ -1,7 +1,6 @@
-import { type Button, Icon, Row, Text } from '@umami/react-zen';
+import { type Button, Icon, Row, SearchSelect, Text } from '@umami/react-zen';
 import { type ComponentProps, useEffect, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
-import { SearchSelect } from '@/components/common/SearchSelect';
 import {
   useLoginQuery,
   useMessages,
@@ -72,12 +71,14 @@ export function WebsiteSelect({
     <SearchSelect
       value={websiteId ?? null}
       items={listItems}
+      filter={null}
       isLoading={isLoading}
       onSearch={setSearch}
-      onChange={handleChange}
+      onValueChange={handleChange}
       renderValue={renderValue()}
+      searchPlaceholder={t(labels.search)}
       emptyMessage={<Empty message={t(messages.noResultsFound)} />}
-      contentStyle={{ width: 280 }}
+      contentProps={{ style: { width: 280 } }}
       maxHeight={480}
       triggerProps={{
         ...buttonProps,
