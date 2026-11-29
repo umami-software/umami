@@ -71,6 +71,22 @@ By default, this will launch the application on `http://localhost:3000`. You wil
 
 To bind to the `HOSTNAME` and `PORT` set in your `.env` file, start with `pnpm run start:env` instead.
 
+### Websites from a config file (optional)
+
+Set `WEBSITES_CONFIG` to the path of a YAML or JSON file, and Umami creates the websites listed in it when the server starts:
+
+```yaml
+mode: create # or "manage" to also update the name, domain and replayConfig of listed websites
+websites:
+  - id: 11111111-2222-4333-8444-555555555555 # optional, keeps tracker tags stable across installs
+    name: Docs
+    domain: docs.example.com
+    owner: admin # username that owns the website (default: admin)
+    # teamId: <team uuid>  # create it in a team instead
+```
+
+Existing websites are left as they are unless `mode` is `manage`. Websites that are not in the file are never changed or deleted, and a deleted website is not recreated. If the file is invalid, Umami logs the error and starts without changing anything.
+
 ---
 
 ## 🐳 Installing with Docker
