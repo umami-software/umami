@@ -1122,8 +1122,6 @@ The diagram presents major source areas under the src package in a component vie
 | Technologies | React, Next.js |
 | Outside packages | react, zod-openapi, zod, @umami/react-zen, date-fns, next, zustand, colord, date-fns-tz, isbot, chart.js, motion |
 
-![Diagram](diagrams/03-src-other-modules.png)
-
 <details><summary>PlantUML source</summary>
 
 ```plantuml
@@ -1195,7 +1193,6 @@ package "src" {
   L_table --> M_bar : uses
   SVG_i --> SVG_a : contains
   SVG_i --> SVG_bc
-  S_app --> P_i : depends on
 }
 
 ' --
@@ -2071,10 +2068,10 @@ A UI component.
 
 ### 6.3 src · Main
 
-The diagram shows a set of main UI components within the repo’s primary feature area and how they interact. It captures exported components, their imports, and cross-component references without inventing any missing parts. It helps visualize which pieces rely on the Website context, boards, and providers to render dashboards, charts, and session dialogs.
+The diagram shows a set of main UI components within the repo’s primary feature area and how they interact. It captures exported components, their imports, and cross-component references without inventing any missing parts. It helps visualize which pieces rely on the Website context, boards, and providers to render dashboards, charts, and session dialogs. The board component registry composes charts such as WebsiteChart; it does not import SessionModal or ReplayPlayback.
 
 - Shows WebsiteControls, WebsiteChart, SessionModal, and providers.
-- Highlights how boards and web pages connect to charts and sessions.
+- Highlights how boards and web pages connect to charts.
 - Illustrates provider usage and component dependencies.
 - No external services or endpoints are created; only shown relationships from the facts.
 
@@ -2087,8 +2084,6 @@ The diagram shows a set of main UI components within the repo’s primary featur
 | Calls the back-end of | - |
 | Technologies | Next.js, React |
 | Outside packages | @umami/react-zen, react, next, date-fns, next-intl, lucide-react, @tanstack/react-query, uuid, thenby, immer, react-resizable-panels, colord |
-
-![Diagram](diagrams/04-src-main.png)
 
 <details><summary>PlantUML source</summary>
 
@@ -2110,8 +2105,6 @@ package "src" {
 WC --> WP : uses
 WC --> SEF : uses
 BCR --> WCt : aggregates
-BCR --> SM : references
-BCR --> RP : references
 WCt --> WP : depends on
 SM --> TP : uses
 SM --> BP : uses
@@ -6782,7 +6775,7 @@ Configuration or constant values.
 
 ### 6.13 src · Shared & utilities
 
-The diagram captures the shared utilities under the src package named in the feature. It lists three files: icons, messages, and i18n/request. It shows basic relationships inferred from typical usage (icons and i18n may relate through messaging/internationalization). The diagram focuses on the existence of these shared utilities and their grouping rather than detailed call flows, since the facts do not specify exact method calls or data stores.
+The diagram captures the shared utilities under the src package named in the feature. It lists three files: icons, messages, and i18n/request. The three files do not import one another: `icons.ts` re-exports `lucide-react`, `messages.ts` defines translation labels, and `i18n/request.ts` loads the `en-US.json` translation file for next-intl. The diagram therefore shows them as a group with no arrows between them.
 
 - Three shared files in src: icons.ts, messages.ts, i18n/request.ts.
 - External packages used: lucide-react, next-intl.
@@ -6798,8 +6791,6 @@ The diagram captures the shared utilities under the src package named in the fea
 | Technologies | - |
 | Outside packages | lucide-react, next-intl |
 
-![Diagram](diagrams/14-src-shared-utilities.png)
-
 <details><summary>PlantUML source</summary>
 
 ```plantuml
@@ -6812,8 +6803,6 @@ package "src" {
   }
 }
 
-I --> M : imports / exports ?
-R ..> M : internationalization depends on messages? 
 
 @enduml
 ```
