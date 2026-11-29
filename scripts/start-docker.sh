@@ -14,8 +14,13 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 node scripts/check-db.js
 node scripts/update-tracker.js
 
-# Next's standalone server binds to $HOSTNAME. Some runtimes (e.g. Podman pods)
-# overwrite it with the container hostname, which binds only to the pod IP and
-# breaks localhost healthchecks, so force all interfaces here.
-export HOSTNAME=0.0.0.0
+# Next's standalone server binds to $HOSTNAME. Some runtimes (e.g. Podman pods
+# and Kubernetes) inject the container's OS hostname into $HOSTNAME, which
+# binds only to the pod IP and breaks localhost healthchecks. Fall back to
+# 0.0.0.0 when $HOSTNAME is unset/empty or matches the container hostname,
+# while preserving explicit overrides such as HOSTNAME=:: for dual-stack IPv6.
+if [ -z "${HOSTNAME:-}" ] || [ "$HOSTNAME" = "$(uname -n 2>/dev/null || true)" ]; then
+  HOSTNAME=0.0.0.0
+fi
+export HOSTNAME
 exec node server.js
