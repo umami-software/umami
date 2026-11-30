@@ -8,6 +8,7 @@ import {
   updateWebsite,
 } from '@/queries/prisma';
 import {
+  getConfigWebsiteId,
   parseWebsitesConfig,
   provisionWebsites,
   provisionWebsitesFromFile,
@@ -185,7 +186,86 @@ websites:
     expect(updateWebsite).not.toHaveBeenCalled();
   });
 
-  test('never recreates a deleted website', async () => {
+  test('manage mode treats explicit false flags as unchanged', async () => {
+    vi.mocked(findWebsite).mockResolvedValue({
+      id: SITE_ID,
+      name: 'Docs',
+      domain: 'docs.example.com',
+      // Stored by the API with false flags dropped.
+      replayConfig: { sampleRate: 0.5 },
+    } as any);
+    const config = parseWebsitesConfig(`
+mode: manage
+websites:
+  - id: ${SITE_ID}
+    name: Docs
+    domain: docs.example.com
+    replayConfig: { replayEnabled: false, heatmapEnabled: false, sampleRate: 0.5 }
+`);
+
+    expect(await provisionWebsites(config)).toMatchObject({ unchanged: 1 });
+    expect(updateWebsite).not.toHaveBeenCalled();
+  });
+
+  test('gives entries without id a stable id from domain and owner', async () => {
+    const config = parseWebsitesConfig('websites: [{ name: Blog, domain: Blog.Example.com }]');
+    const id = getConfigWebsiteId('blog.example.com', { userId: 'user-1' });
+
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(getConfigWebsiteId(' BLOG.example.com ', { userId: 'user-1' })).toBe(id);
+    expect(getConfigWebsiteId('blog.example.com', { userId: 'user-2' })).not.toBe(id);
+    expect(getConfigWebsiteId('blog.example.com', { userId: 'user-1', teamId: TEAM_ID })).not.toBe(
+      id,
+    );
+
+    await provisionWebsites(config);
+
+    expect(findWebsite).toHaveBeenCalledWith({ where: { id } });
+    expect(createWebsite).toHaveBeenCalledWith(expect.objectContaining({ id }));
+  });
+
+  test('still matches a website created earlier with the same domain', async () => {
+    vi.mocked(getWebsiteByDomain).mockResolvedValue({
+      id: 'created-in-ui',
+      name: 'Blog',
+      domain: 'blog.example.com',
+    } as any);
+    const config = parseWebsitesConfig('websites: [{ name: Blog, domain: blog.example.com }]');
+
+    expect(await provisionWebsites(config)).toMatchObject({ unchanged: 1 });
+    expect(createWebsite).not.toHaveBeenCalled();
+  });
+
+  test('treats a concurrent create of the same website as unchanged', async () => {
+    vi.mocked(createWebsite).mockRejectedValue(
+      Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),
+    );
+    const config = parseWebsitesConfig(`
+websites:
+  - { name: Blog, domain: blog.example.com }
+  - { id: ${SITE_ID}, name: Docs, domain: docs.example.com }
+`);
+
+    expect(await provisionWebsites(config)).toEqual({
+      created: 0,
+      updated: 0,
+      unchanged: 2,
+      skipped: 0,
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  test('recreates a hard-deleted website with the same id', async () => {
+    const config = parseWebsitesConfig('websites: [{ name: Blog, domain: blog.example.com }]');
+
+    await provisionWebsites(config);
+    await provisionWebsites(config);
+
+    const [first, second] = vi.mocked(createWebsite).mock.calls.map(([data]: any) => data.id);
+    expect(second).toBe(first);
+  });
+
+  test('never recreates a soft-deleted website', async () => {
     vi.mocked(findWebsite).mockResolvedValue({ id: SITE_ID, deletedAt: new Date() } as any);
     const config = parseWebsitesConfig(
       `mode: manage\nwebsites: [{ id: ${SITE_ID}, name: Docs, domain: docs.example.com }]`,

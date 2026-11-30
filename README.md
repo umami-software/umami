@@ -85,7 +85,9 @@ websites:
     # teamId: <team uuid>  # create it in a team instead
 ```
 
-Existing websites are left as they are unless `mode` is `manage`. Websites that are not in the file are never changed or deleted, and a deleted website is not recreated. If the file is invalid, Umami logs the error and starts without changing anything.
+Existing websites are left as they are unless `mode` is `manage`. Websites that are not in the file are never changed or deleted. If the file is invalid, Umami logs the error and starts without changing anything.
+
+The file is the source of truth for the websites it lists. If you delete one of them in the UI, it is created again with the same id on the next start, so remove it from the file to keep it gone. (With `CLOUD_MODE`, deleted websites are only marked as deleted and stay deleted.) Entries without an `id` get a stable id from their domain and owner, so several instances starting at once don't create duplicates.
 
 ---
 
