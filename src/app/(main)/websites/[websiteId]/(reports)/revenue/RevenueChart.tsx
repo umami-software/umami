@@ -1,7 +1,8 @@
 import { colord } from 'colord';
+import { toZonedTime } from 'date-fns-tz';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
-import { useBarDrillDown, useLocale, useMessages } from '@/components/hooks';
+import { useBarDrillDown, useLocale, useMessages, useTimezone } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { CHART_COLORS } from '@/lib/constants';
 import { DATE_FORMATS, DATE_FUNCTIONS, formatDate, generateTimeSeries } from '@/lib/date';
@@ -28,13 +29,15 @@ export function RevenueChart({
   const { t, labels } = useMessages();
   const handleBarClick = useBarDrillDown(unit, allowBarDrill);
   const { locale, dateLocale } = useLocale();
+  const { timezone } = useTimezone();
   const isCumulative = mode === 'cumulative';
 
   const chartData: any = useMemo(() => {
     if (!data?.length) return { datasets: [] };
 
     if (isCumulative) {
-      const cumulativeMaxDate = maxDate > new Date() ? new Date() : maxDate;
+      const now = toZonedTime(new Date(), timezone);
+      const cumulativeMaxDate = maxDate > now ? now : maxDate;
       const cutoff = formatDate(cumulativeMaxDate, DATE_FORMATS[unit], dateLocale);
       const bucketDates = getBucketDates(minDate, maxDate, unit, dateLocale);
       const totals = data.reduce(
@@ -125,7 +128,7 @@ export function RevenueChart({
         };
       }),
     };
-  }, [data, minDate, maxDate, unit, dateLocale, isCumulative, t, labels.revenue]);
+  }, [data, minDate, maxDate, unit, dateLocale, timezone, isCumulative, t, labels.revenue]);
 
   const renderXLabel = useCallback(renderDateLabels(unit, locale), [unit, locale]);
 
