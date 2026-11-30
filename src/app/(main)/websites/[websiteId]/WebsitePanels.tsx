@@ -13,7 +13,7 @@ import { GridRow } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useMobile } from '@/components/hooks';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
-import { WeeklyTraffic } from '@/components/metrics/WeeklyTraffic';
+import { WeeklyTrafficChart } from '@/components/metrics/WeeklyTrafficChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
 
 export function WebsitePanels({ websiteId }: { websiteId: string }) {
@@ -164,12 +164,12 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
             </Row>
             <TabsContent value="visitors">
               <TrafficContainer>
-                <WeeklyTraffic websiteId={websiteId} type="visitors" />
+                <WeeklyTrafficChart websiteId={websiteId} type="visitors" />
               </TrafficContainer>
             </TabsContent>
             <TabsContent value="views">
               <TrafficContainer>
-                <WeeklyTraffic websiteId={websiteId} type="views" />
+                <WeeklyTrafficChart websiteId={websiteId} type="views" />
               </TrafficContainer>
             </TabsContent>
           </Tabs>
