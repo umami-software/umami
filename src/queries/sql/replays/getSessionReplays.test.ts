@@ -75,15 +75,16 @@ describe('getSessionReplays', () => {
       expect(sql).toContain('as entryPath');
     });
 
-    test('does not cut pageviews before the date range out of the entry page lookup', async () => {
+    test('looks back one day before the date range for the entry pageview', async () => {
       await getSessionReplays('website-1', filters);
 
       const sql: string = clickhousePagedRawQueryMock.mock.calls[0][0];
       const entrySubquery = sql.slice(sql.indexOf('argMin(url_path'), sql.indexOf(') entry_page'));
       const pageviewFilter = entrySubquery.slice(0, entrySubquery.indexOf('visit_id in ('));
 
-      expect(entrySubquery).toContain('website_id = {websiteId:UUID}');
-      expect(pageviewFilter).not.toContain('{startDate:DateTime64}');
+      expect(pageviewFilter).toContain('website_id = {websiteId:UUID}');
+      expect(pageviewFilter).toContain('created_at >= {startDate:DateTime64} - interval 1 day');
+      expect(pageviewFilter).not.toContain('between {startDate:DateTime64}');
     });
 
     test('limits the entry page lookup to visits with a replay in the date range', async () => {

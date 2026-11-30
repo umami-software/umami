@@ -149,6 +149,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters, session
       from website_event
       where website_id = {websiteId:UUID}
         and event_type = ${EVENT_TYPE.pageView}
+        and created_at >= {startDate:DateTime64} - interval 1 day
         and visit_id in (
           select visit_id
           from session_replay

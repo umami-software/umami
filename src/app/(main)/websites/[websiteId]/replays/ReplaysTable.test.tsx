@@ -61,4 +61,16 @@ describe('ReplaysTable', () => {
     expect(entryCell).toBeEmptyDOMElement();
     expect(within(row).getByText('1:05')).toBeInTheDocument();
   });
+
+  test('gives the entry page column a fixed width so long paths do not squeeze other columns', () => {
+    render(<ReplaysTable websiteId="website-1" data={[{ ...replay, entryPath: '/pricing' }]} />);
+
+    const headers = screen.getAllByRole('columnheader');
+    const entryIndex = headers.findIndex(header => header.textContent === 'Entry page');
+    const tableHeader = headers[entryIndex].closest<HTMLElement>('thead');
+    if (!tableHeader) throw new Error('table header not found');
+    const columnWidths = tableHeader.style.getPropertyValue('--grid-cols').trim().split(/\s+/);
+
+    expect(columnWidths[entryIndex]).toBe('200px');
+  });
 });

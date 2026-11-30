@@ -44,7 +44,7 @@ export function ReplaysTable({ websiteId, ...props }: DataTableProps & { website
           </Link>
         )}
       </DataColumn>
-      <DataColumn id="entryPath" label={t(labels.entry)}>
+      <DataColumn id="entryPath" label={t(labels.entry)} width="200px">
         {(row: any) =>
           row.entryPath ? (
             <Text title={row.entryPath} truncate>
