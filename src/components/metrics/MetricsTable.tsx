@@ -1,35 +1,53 @@
-import { Grid, Icon, Row, Text } from '@umami/react-zen';
-import { useEffect, useMemo } from 'react';
+import { Column, DataColumn, DataTable, Icon, Row, Text } from '@umami/react-zen';
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { LinkButton } from '@/components/common/LinkButton';
+import { PercentageText } from '@/components/common/PercentageBar';
 import { useMessages, useNavigation, useShare, useWebsiteMetricsQuery } from '@/components/hooks';
 import { ArrowRight } from '@/components/icons';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
+import { formatLongNumber } from '@/lib/format';
 import { buildPath } from '@/lib/url';
-import { ListTable, type ListTableProps } from './ListTable';
 
-export interface MetricsTableProps extends ListTableProps {
+interface MetricsRow {
+  label: string;
+  count: number;
+  percent: number;
+  [key: string]: any;
+}
+
+export interface MetricsTableProps {
   websiteId: string;
   type: string;
+  title?: string;
+  metric?: string;
   dataFilter?: (data: any) => any;
   limit?: number;
   showMore?: boolean;
+  showPercentage?: boolean;
   filterLink?: boolean;
   params?: Record<string, any>;
+  renderChange?: (row: MetricsRow, index: number) => ReactNode;
+  formatCount?: (n: number) => string;
   onDataLoad?: (data: any) => void;
 }
 
 export function MetricsTable({
   websiteId,
   type,
+  title,
+  metric,
   dataFilter,
   limit,
   showMore = false,
+  showPercentage = true,
   filterLink = true,
   params,
+  renderChange,
+  formatCount = formatLongNumber,
   onDataLoad,
-  ...props
 }: MetricsTableProps) {
   const { query, renderUrl, linkId, pixelId } = useNavigation();
   const share = useShare();
@@ -40,7 +58,7 @@ export function MetricsTable({
     ...params,
   });
 
-  const filteredData = useMemo(() => {
+  const filteredData = useMemo<MetricsRow[]>(() => {
     if (data) {
       let items = data as any[];
 
@@ -82,31 +100,67 @@ export function MetricsTable({
     return renderUrl(`${path}/metrics`, { view: type });
   };
 
-  const renderLabel = (row: any) => {
-    return filterLink ? <MetricLabel type={type} data={row} /> : row.label;
-  };
-
   const isPending = isLoading || isFetching;
+  const hasFooter = showMore && !!limit;
 
   if (error && !isPending) {
     return <ErrorMessage />;
   }
 
+  if (!data && !isPending) {
+    return null;
+  }
+
   return (
-    <Grid aria-busy={isPending}>
-      {(data || isPending) && (
-        <ListTable
-          {...props}
-          data={filteredData}
-          renderLabel={renderLabel}
-          loading={isPending}
-          // Keep the height steady when refetching a list that already has rows.
-          loadingRows={filteredData.length || limit || undefined}
-        />
-      )}
-      {showMore && limit && (
-        <Row justifyContent="end" paddingTop="4">
-          <LinkButton href={getMoreUrl()} variant="ghost">
+    <Column>
+      <DataTable
+        data={filteredData}
+        getRowId={(row: MetricsRow, index) => `${row.label}${index}`}
+        loading={isPending}
+        // Keep the height steady when refetching a list that already has rows.
+        loadingRows={filteredData.length || limit || undefined}
+        emptyState={<Empty />}
+        className={hasFooter ? 'rounded-b-none' : undefined}
+      >
+        <DataColumn id="label" label={title} width="minmax(0, 1fr)">
+          {(row: MetricsRow) => (
+            <Row alignItems="center" minWidth="0">
+              <Text truncate>
+                {filterLink ? (
+                  <MetricLabel type={type} data={row} />
+                ) : (
+                  (row.label ?? t(labels.unknown))
+                )}
+              </Text>
+            </Row>
+          )}
+        </DataColumn>
+        <DataColumn id="count" label={metric} align="end" width="auto">
+          {(row: MetricsRow, index: number) => (
+            <Row alignItems="center" justifyContent="flex-end" gap="2">
+              {renderChange?.(row, index)}
+              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+                {formatCount(row.count ?? 0)}
+              </Text>
+            </Row>
+          )}
+        </DataColumn>
+        {showPercentage && (
+          <DataColumn id="percent" width="64px">
+            {(row: MetricsRow) => <PercentageText value={row.percent ?? 0} />}
+          </DataColumn>
+        )}
+      </DataTable>
+      {hasFooter && (
+        // DataTable has no footer slot, so the footer row continues the table's border below it.
+        <Row
+          data-slot="data-table-footer"
+          justifyContent="flex-end"
+          paddingX="2"
+          paddingY="1"
+          className="rounded-b-lg border border-t-0 border-border bg-white dark:bg-black"
+        >
+          <LinkButton href={getMoreUrl()} variant="ghost" size="sm">
             <Row alignItems="center" gap="2">
               <Text>{t(labels.more)}</Text>
               <Icon>
@@ -116,6 +170,6 @@ export function MetricsTable({
           </LinkButton>
         </Row>
       )}
-    </Grid>
+    </Column>
   );
 }

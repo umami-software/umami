@@ -1,4 +1,13 @@
-import { Grid, Heading, Row, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import {
+  Column,
+  Grid,
+  Heading,
+  Row,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@umami/react-zen';
 import { GridRow } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useMobile } from '@/components/hooks';
@@ -20,7 +29,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
   return (
     <Grid gap="3">
       <GridRow layout="two">
-        <Panel>
+        <Column>
           <Tabs>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="base">{t(labels.pages)}</Heading>
@@ -52,8 +61,8 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
               <MetricsTable type="exit" title={t(labels.path)} {...tableProps} />
             </TabsContent>
           </Tabs>
-        </Panel>
-        <Panel>
+        </Column>
+        <Column>
           <Tabs>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="base">{t(labels.sources)}</Heading>
@@ -73,11 +82,11 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
               <MetricsTable type="channel" title={t(labels.channel)} {...tableProps} />
             </TabsContent>
           </Tabs>
-        </Panel>
+        </Column>
       </GridRow>
 
       <GridRow layout="two">
-        <Panel>
+        <Column>
           <Tabs>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="base">{t(labels.environment)}</Heading>
@@ -103,9 +112,9 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
               <MetricsTable type="device" title={t(labels.device)} {...tableProps} />
             </TabsContent>
           </Tabs>
-        </Panel>
+        </Column>
 
-        <Panel>
+        <Column>
           <Tabs>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="base">{t(labels.location)}</Heading>
@@ -131,7 +140,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
               <MetricsTable type="city" title={t(labels.city)} {...tableProps} />
             </TabsContent>
           </Tabs>
-        </Panel>
+        </Column>
       </GridRow>
 
       <GridRow layout="two-one">

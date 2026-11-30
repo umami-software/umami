@@ -1,4 +1,13 @@
-import { Grid, Heading, Row, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import {
+  Column,
+  Grid,
+  Heading,
+  Row,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@umami/react-zen';
 import { GridRow } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { useMessages } from '@/components/hooks';
@@ -19,7 +28,7 @@ export function PixelPanels({ pixelId }: { pixelId: string }) {
   return (
     <Grid gap="3">
       <GridRow layout="two" {...rowProps}>
-        <Panel>
+        <Column>
           <Tabs>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="2xl">{t(labels.sources)}</Heading>
@@ -39,8 +48,8 @@ export function PixelPanels({ pixelId }: { pixelId: string }) {
               <MetricsTable type="channel" title={t(labels.type)} {...tableProps} />
             </TabsContent>
           </Tabs>
-        </Panel>
-        <Panel>
+        </Column>
+        <Column>
           <Tabs>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="2xl">{t(labels.environment)}</Heading>
@@ -66,13 +75,13 @@ export function PixelPanels({ pixelId }: { pixelId: string }) {
               <MetricsTable type="device" title={t(labels.device)} {...tableProps} />
             </TabsContent>
           </Tabs>
-        </Panel>
+        </Column>
       </GridRow>
       <GridRow layout="two" {...rowProps}>
         <Panel padding="0">
           <WorldMap websiteId={pixelId} />
         </Panel>
-        <Panel>
+        <Column>
           <Tabs>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="2xl">{t(labels.location)}</Heading>
@@ -98,7 +107,7 @@ export function PixelPanels({ pixelId }: { pixelId: string }) {
               <MetricsTable type="city" title={t(labels.city)} {...tableProps} />
             </TabsContent>
           </Tabs>
-        </Panel>
+        </Column>
       </GridRow>
     </Grid>
   );
