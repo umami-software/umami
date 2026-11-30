@@ -1,5 +1,5 @@
 import { Box, type BoxProps, Column, Skeleton } from '@umami/react-zen';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import type { ChartAnnotation } from '@/components/charts/ChartAnnotationMarkers';
 import { Legend, type LegendItem } from '@/components/metrics/Legend';
 
@@ -51,7 +51,7 @@ export interface ChartProps extends Omit<BoxProps, 'children'> {
 
 export interface ChartFrameProps extends Omit<BoxProps, 'children'> {
   legendItems?: LegendItem[];
-  onLegendItemClick?: (item: LegendItem) => void;
+  onLegendItemClick?: (item: LegendItem, event: MouseEvent) => void;
   legendActions?: ReactNode;
   /** Drawn over the plot, such as annotation markers. Hidden while loading. */
   overlay?: ReactNode;

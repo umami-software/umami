@@ -6,6 +6,7 @@ import {
 } from '@umami/react-zen';
 import { colord } from 'colord';
 import {
+  type MouseEvent,
   memo,
   useCallback,
   useEffect,
@@ -325,7 +326,29 @@ function BarChartComponent({
       hidden: series.find(s => s.dataset === dataset)?.hidden,
     }));
 
-  const handleLegendClick = ({ text }: LegendItem) => {
+  const handleLegendClick = ({ text }: LegendItem, event?: MouseEvent) => {
+    // Ctrl/⌘/Alt-click shows only this item, or shows everything again if it already is the only one.
+    if (event && (event.ctrlKey || event.metaKey || event.altKey)) {
+      const isSolo = legendItems.every(item => (item.text === text) === !item.hidden);
+      const nextHidden = new Set(
+        isSolo ? [] : legendItems.map(item => item.text).filter(label => label !== text),
+      );
+
+      if (onLegendClick) {
+        for (const { text: label } of legendItems) {
+          const willBeHidden = nextHidden.has(label);
+
+          if (!!hiddenLabels?.has(label) !== willBeHidden) {
+            onLegendClick(label, willBeHidden);
+          }
+        }
+      } else {
+        setLegendHidden(nextHidden);
+      }
+
+      return;
+    }
+
     if (onLegendClick) {
       onLegendClick(text, !hiddenLabels?.has(text));
       return;

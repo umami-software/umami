@@ -1,10 +1,38 @@
 import { Progress, Row, Text } from '@umami/react-zen';
+import type { ReactNode } from 'react';
 
-export function PercentageBar({ value }: { value: number }) {
+const BAR_WIDTH = 160;
+const VALUE_MIN_WIDTH = 64;
+
+/** A short bar for a share (0–100) of the total, drawn beside its formatted value (`children`). */
+export function PercentageBar({ value, children }: { value: number; children: ReactNode }) {
   return (
-    <Row alignItems="center" gap="3" minWidth="0" width="100%">
-      <Progress aria-hidden="true" className="min-w-0 flex-1" value={value} min={0} max={100} />
-      <Text className="w-10 shrink-0 text-right tabular-nums">{`${Math.round(value)}%`}</Text>
+    <Row alignItems="center" justifyContent="flex-end" gap="3" minWidth="0" width="100%">
+      <Progress
+        aria-hidden="true"
+        value={value}
+        min={0}
+        max={100}
+        style={{ width: BAR_WIDTH, minWidth: 0, flexShrink: 1 }}
+      />
+      {/* A minimum width keeps the bars lined up across rows with values of different lengths. */}
+      <Text align="right" className="shrink-0 tabular-nums" style={{ minWidth: VALUE_MIN_WIDTH }}>
+        {children}
+      </Text>
+    </Row>
+  );
+}
+
+/**
+ * A share of the total as a muted percentage after a separator, shown after the value in a table
+ * row. Matches the percentage column of the metric lists (ListTable).
+ */
+export function PercentageText({ value }: { value: number }) {
+  return (
+    <Row alignItems="center" border="left" borderColor="input" paddingLeft="3" width="100%">
+      <Text color="muted" wrap="nowrap" className="tabular-nums">
+        {`${Math.round(value)}%`}
+      </Text>
     </Row>
   );
 }

@@ -1,10 +1,18 @@
 import { DataColumn, DataTable, Row } from '@umami/react-zen';
 import { useMemo } from 'react';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { PercentageBar } from '@/components/common/PercentageBar';
+import { Empty } from '@/components/common/Empty';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { PercentageBar, PercentageText } from '@/components/common/PercentageBar';
 import { useMessages, useWebsiteMetricsQuery } from '@/components/hooks';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
+
+interface EventRow {
+  id: string;
+  label: string;
+  count: number;
+  percent: number;
+}
 
 /** Each event's count and share of the table total, with the name linking to a filter. */
 export function EventCountsTable({ websiteId, limit }: { websiteId: string; limit?: number }) {
@@ -13,8 +21,9 @@ export function EventCountsTable({ websiteId, limit }: { websiteId: string; limi
     type: 'event',
     limit,
   });
+  const isPending = isLoading || isFetching;
 
-  const rows = useMemo(
+  const rows: EventRow[] = useMemo(
     () =>
       percentFilter(data as any[]).map(({ x, y, z }) => ({
         id: x,
@@ -25,29 +34,33 @@ export function EventCountsTable({ websiteId, limit }: { websiteId: string; limi
     [data],
   );
 
+  if (error && !isPending) {
+    return <ErrorMessage />;
+  }
+
   return (
-    <LoadingPanel
-      data={data}
-      isLoading={isLoading}
-      isFetching={isFetching}
-      error={error}
-      minHeight="300px"
+    <DataTable
+      data={rows}
+      loading={isPending}
+      loadingRows={10}
+      emptyState={<Empty />}
+      aria-busy={isPending}
     >
-      <DataTable data={rows}>
-        <DataColumn id="label" label={t(labels.event)} width="minmax(96px, 1fr)">
-          {(row: any) => (
-            <Row overflow="hidden">
-              <MetricLabel type="event" data={row} />
-            </Row>
-          )}
-        </DataColumn>
-        <DataColumn id="percent" label="%" align="center" width="minmax(0, 2fr)">
-          {(row: { percent: number }) => <PercentageBar value={row.percent} />}
-        </DataColumn>
-        <DataColumn id="count" label={t(labels.count)} align="end" width="minmax(96px, 1fr)">
-          {(row: any) => row.count.toLocaleString()}
-        </DataColumn>
-      </DataTable>
-    </LoadingPanel>
+      <DataColumn id="label" label={t(labels.event)} width="minmax(96px, 2fr)">
+        {(row: EventRow) => (
+          <Row overflow="hidden">
+            <MetricLabel type="event" data={row} />
+          </Row>
+        )}
+      </DataColumn>
+      <DataColumn id="count" label={t(labels.count)} align="end" width="minmax(160px, 1fr)">
+        {(row: EventRow) => (
+          <PercentageBar value={row.percent}>{row.count.toLocaleString()}</PercentageBar>
+        )}
+      </DataColumn>
+      <DataColumn id="percent" width="80px">
+        {(row: EventRow) => <PercentageText value={row.percent} />}
+      </DataColumn>
+    </DataTable>
   );
 }

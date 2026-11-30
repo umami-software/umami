@@ -1,5 +1,6 @@
 import { Row, StatusLight, Text } from '@umami/react-zen';
 import { colord } from 'colord';
+import type { MouseEvent } from 'react';
 
 export interface LegendItem {
   text: string;
@@ -12,7 +13,8 @@ export function Legend({
   onClick,
 }: {
   items: LegendItem[];
-  onClick?: (item: LegendItem) => void;
+  /** The event lets a chart act on modifier keys (Ctrl/⌘/Alt-click). */
+  onClick?: (item: LegendItem, event: MouseEvent) => void;
 }) {
   if (!items.find(({ text }) => text)) {
     return null;
@@ -27,7 +29,7 @@ export function Legend({
         return (
           <Row
             key={text}
-            onClick={onClick ? () => onClick(item) : undefined}
+            onClick={onClick ? event => onClick(item, event) : undefined}
             style={onClick ? { cursor: 'pointer' } : undefined}
           >
             <StatusLight color={color.alpha(color.alpha() + 0.2).toHex()}>

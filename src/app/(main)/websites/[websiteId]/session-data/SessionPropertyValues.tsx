@@ -5,7 +5,7 @@ import { PieChart } from '@/components/charts/PieChart';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Panel } from '@/components/common/Panel';
-import { PercentageBar } from '@/components/common/PercentageBar';
+import { PercentageBar, PercentageText } from '@/components/common/PercentageBar';
 import { useMessages, useSessionDataActivityStatsQuery } from '@/components/hooks';
 import { PropertyDateChart } from '@/components/property-data/PropertyDateChart';
 import { PropertyNumericChart } from '@/components/property-data/PropertyNumericChart';
@@ -186,11 +186,20 @@ function SessionPropertyValueList({
                   </Row>
                 )}
               </DataColumn>
-              <DataColumn id="percent" label="%" align="center" width="minmax(120px, 1fr)">
-                {(row: ValueRow) => <PercentageBar value={row.percent} />}
+              <DataColumn
+                id="sessions"
+                label={t(labels.visitors)}
+                align="end"
+                width="minmax(160px, 1fr)"
+              >
+                {(row: ValueRow) => (
+                  <PercentageBar value={row.percent}>
+                    {formatLongNumber(row.sessions)}
+                  </PercentageBar>
+                )}
               </DataColumn>
-              <DataColumn id="sessions" label={t(labels.visitors)} align="end" width="100px">
-                {(row: ValueRow) => formatLongNumber(row.sessions)}
+              <DataColumn id="percent" width="80px">
+                {(row: ValueRow) => <PercentageText value={row.percent} />}
               </DataColumn>
             </DataTable>
           </Column>
