@@ -3007,7 +3007,7 @@ export interface paths {
     };
     /**
      * Get traffic by weekday and hour
-     * @description Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.
+     * @description Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.
      */
     get: operations['getWebsiteSessionsWeekly'];
     put?: never;
@@ -24582,6 +24582,8 @@ export interface operations {
         timezone: string;
         /** @description Filter by page title. */
         title?: string;
+        /** @description Type of resource or analytics dimension to return. */
+        type?: 'visitors' | 'views';
         /** @description UTM campaign name. */
         utmCampaign?: string;
         /** @description UTM campaign content. */

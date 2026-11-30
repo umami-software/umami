@@ -8,6 +8,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@umami/react-zen';
+import type { ReactNode } from 'react';
 import { GridRow } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useMobile } from '@/components/hooks';
@@ -148,12 +149,41 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
           <WorldMap websiteId={websiteId} />
         </Panel>
 
-        <Panel>
-          <Heading size="base">{t(labels.traffic)}</Heading>
-          <Row border="bottom" marginBottom="4" />
-          <WeeklyTraffic websiteId={websiteId} />
-        </Panel>
+        <Column>
+          <Tabs>
+            <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
+              <Heading size="base">{t(labels.traffic)}</Heading>
+              <TabsList>
+                <TabsTrigger className="text-xs" value="visitors">
+                  {t(labels.visitors)}
+                </TabsTrigger>
+                <TabsTrigger className="text-xs" value="views">
+                  {t(labels.views)}
+                </TabsTrigger>
+              </TabsList>
+            </Row>
+            <TabsContent value="visitors">
+              <TrafficContainer>
+                <WeeklyTraffic websiteId={websiteId} type="visitors" />
+              </TrafficContainer>
+            </TabsContent>
+            <TabsContent value="views">
+              <TrafficContainer>
+                <WeeklyTraffic websiteId={websiteId} type="views" />
+              </TrafficContainer>
+            </TabsContent>
+          </Tabs>
+        </Column>
       </GridRow>
     </Grid>
+  );
+}
+
+// Same frame as the metric tables (DataTable), so the panels in a row line up.
+function TrafficContainer({ children }: { children: ReactNode }) {
+  return (
+    <Column padding="4" className="rounded-lg border border-border bg-white dark:bg-black">
+      {children}
+    </Column>
   );
 }

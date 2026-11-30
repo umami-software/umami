@@ -3107,6 +3107,7 @@ export const operations = {
       'startAt',
       'endAt',
       'timezone',
+      'type',
       'path',
       'referrer',
       'title',
@@ -5316,7 +5317,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Get traffic by weekday and hour
-   * Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.
+   * Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.
    * `GET /api/websites/{websiteId}/sessions/weekly`
    */
   getWebsiteSessionsWeekly(

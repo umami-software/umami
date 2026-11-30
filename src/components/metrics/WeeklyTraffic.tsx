@@ -7,8 +7,13 @@ import { TIME_FORMATS } from '@/lib/constants';
 import { getDayOfWeekAsDate } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
 
-export function WeeklyTraffic({ websiteId }: { websiteId: string }) {
-  const { data, isLoading, isFetching, error } = useWeeklyTrafficQuery(websiteId);
+export interface WeeklyTrafficProps {
+  websiteId: string;
+  type?: 'visitors' | 'views';
+}
+
+export function WeeklyTraffic({ websiteId, type = 'visitors' }: WeeklyTrafficProps) {
+  const { data, isLoading, isFetching, error } = useWeeklyTrafficQuery(websiteId, { type });
   const { dateLocale, timeFormat } = useLocale();
   const { labels, t } = useMessages();
   const { weekStartsOn } = dateLocale.options;
@@ -117,7 +122,7 @@ export function WeeklyTraffic({ websiteId }: { websiteId: string }) {
                 <Tooltip key={j}>
                   <TooltipTrigger delay={0} render={cell} />
                   <TooltipContent side="right">
-                    {`${t(labels.visitors)}: ${formatLongNumber(count)}`}
+                    {`${t(type === 'views' ? labels.views : labels.visitors)}: ${formatLongNumber(count)}`}
                   </TooltipContent>
                 </Tooltip>
               );
