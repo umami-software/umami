@@ -1,10 +1,9 @@
 'use client';
-import { Column, Field, FieldLabel, Grid, Row, Text } from '@umami/react-zen';
+import { Column, Field, FieldLabel, Grid, Row, SearchSelect, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { InputsSkeleton, TableSkeleton } from '@/components/common/LoadingSkeletons';
-import { SearchSelect } from '@/components/common/SearchSelect';
 import { useEventDataPropertiesQuery, useMessages } from '@/components/hooks';
 import { PropertyChart } from '@/components/property-data/PropertyChart';
 import { PropertyDateChart } from '@/components/property-data/PropertyDateChart';
@@ -24,10 +23,9 @@ const selectValueStyle = {
 
 export function EventProperties({ websiteId }: { websiteId: string }) {
   const [eventName, setEventName] = useState('');
-  const [eventSearch, setEventSearch] = useState('');
   const [propertyName, setPropertyName] = useState('');
   const [propertyFilters, setPropertyFilters] = useState<PropertyFilter[]>([]);
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
 
   const { data, isLoading, isFetching, error } = useEventDataPropertiesQuery(websiteId);
 
@@ -57,16 +55,6 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
     );
   }, [properties, propertyName]);
 
-  const filteredEventNames = useMemo(() => {
-    if (!eventSearch) {
-      return eventNames;
-    }
-
-    const normalizedSearch = eventSearch.toLowerCase();
-
-    return eventNames.filter(name => name.toLowerCase().includes(normalizedSearch));
-  }, [eventNames, eventSearch]);
-
   const handleEventChange = (value: string) => {
     const nextProperties = new Set<string>(
       data
@@ -77,10 +65,6 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
     setEventName(value);
     setPropertyName(nextProperties.has(propertyName) ? propertyName : '');
     setPropertyFilters([]);
-  };
-
-  const handleEventOpenChange = () => {
-    setEventSearch('');
   };
 
   return (
@@ -117,11 +101,11 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
                 <FieldLabel>{t(labels.event)}</FieldLabel>
                 <SearchSelect
                   value={eventName || null}
-                  items={filteredEventNames.map(name => ({ id: name, name }))}
-                  onChange={handleEventChange}
-                  onSearch={setEventSearch}
-                  onOpenChange={handleEventOpenChange}
+                  items={eventNames.map(name => ({ id: name, name }))}
+                  onValueChange={handleEventChange}
                   maxHeight={400}
+                  searchPlaceholder={t(labels.search)}
+                  emptyMessage={t(messages.noResultsFound)}
                   triggerProps={{
                     className: 'w-full justify-between',
                     style: { minWidth: 0, maxWidth: '100%', overflow: 'hidden' },
