@@ -125,7 +125,7 @@ export function EventDataPivotTable({
             </DataTable>
           ) : (
             <OverlayScrollArea orientation="horizontal" style={{ width: '100%', maxWidth: '100%' }}>
-              <div style={{ width: tableMinWidth, minWidth: tableMinWidth }}>
+              <div style={{ width: '100%', minWidth: tableMinWidth }}>
                 <DataTable data={tableQuery?.data} style={{ width: '100%' }} displayMode="table">
                   <DataColumn id="session" label={t(labels.session)} width="72px">
                     {(row: any) => (
@@ -134,15 +134,15 @@ export function EventDataPivotTable({
                       </Link>
                     )}
                   </DataColumn>
-                  <DataColumn id="urlPath" label={t(labels.path)} width="220px">
+                  <DataColumn id="urlPath" label={t(labels.path)} width="minmax(220px, 2fr)">
                     {(row: any) => renderTruncatedText(row.urlPath ?? '')}
                   </DataColumn>
                   {propertyKeys.map(key => (
-                    <DataColumn key={key} id={key} label={key} width="160px">
+                    <DataColumn key={key} id={key} label={key} width="minmax(160px, 1fr)">
                       {(row: any) => renderTruncatedText(row[key] ?? '')}
                     </DataColumn>
                   ))}
-                  <DataColumn id="createdAt" label={t(labels.created)} width="180px">
+                  <DataColumn id="createdAt" label={t(labels.created)} width="minmax(180px, 1fr)">
                     {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
                   </DataColumn>
                 </DataTable>

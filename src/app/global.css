@@ -35,6 +35,14 @@
   background-color: color-mix(in oklch, var(--page) 90%, var(--foreground));
 }
 
+/* Skeletons: Zen fills them with --muted too, so placeholders drawn straight on the page vanish
+   and only their surroundings (table row lines) show. --border reads on the page and on cards
+   alike. `.bg-muted` limits this to skeletons using the default fill; one given its own bg-*
+   class keeps it. */
+[data-slot="skeleton"].bg-muted {
+  background-color: var(--border);
+}
+
 /* Zen's rem-based typography and spacing assume the browser's default root size. */
 html {
   font-size: 100%;
