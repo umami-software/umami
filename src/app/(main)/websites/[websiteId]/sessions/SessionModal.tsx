@@ -4,6 +4,7 @@ import { SessionProfile } from '@/app/(main)/websites/[websiteId]/sessions/Sessi
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useNavigation } from '@/components/hooks';
 import { useApp } from '@/store/app';
+import styles from './SessionModal.module.css';
 
 export interface SessionModalProps {
   websiteId: string;
@@ -33,16 +34,7 @@ export function SessionModal({ websiteId, className }: SessionModalProps) {
   return (
     <Dialog open={!!session && canViewSession} onOpenChange={handleOpenChange}>
       <DialogContent
-        className={className}
-        style={{
-          width: 'min(calc(100dvw - 48px), 1320px)',
-          maxWidth: 'calc(100% - 2rem)',
-          // Fill short viewports, but stop growing on tall ones so the modal doesn't stretch.
-          height: 'min(calc(100dvh - 80px), 840px)',
-          gridTemplateRows: 'minmax(0, 1fr)',
-          padding: 0,
-          overflow: 'hidden',
-        }}
+        className={className ? `${styles.modal} ${className}` : styles.modal}
         showCloseButton={false}
       >
         <OverlayScrollArea style={{ height: '100%' }}>
