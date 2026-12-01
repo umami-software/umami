@@ -23,12 +23,27 @@ interface ExtractHeatmapEventOptions {
   chunkIndex?: number;
 }
 
-function safePathname(href: unknown): string | null {
+export function safePathname(href: unknown): string | null {
   if (typeof href !== 'string') return null;
   try {
-    return new URL(href).pathname || '/';
+    const parsed = new URL(href);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return (parsed.pathname || '/').replace(/^\/+/, '/');
   } catch {
-    return href.startsWith('/') ? href.split(/[?#]/)[0] : null;
+    if (!href.startsWith('/')) {
+      return null;
+    }
+    try {
+      const resolved = new URL(href, 'https://placeholder.invalid');
+      if (resolved.origin !== 'https://placeholder.invalid') {
+        return null;
+      }
+      return (resolved.pathname || '/').replace(/^\/+/, '/');
+    } catch {
+      return null;
+    }
   }
 }
 

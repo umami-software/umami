@@ -14,6 +14,7 @@ import { badRequest, forbidden, json, payloadTooLarge, serverError } from '@/lib
 import { unixTimestampParam } from '@/lib/schema';
 import { getWebsite } from '@/queries/prisma';
 import { saveRecording } from '@/queries/sql';
+import { safePathname } from '@/queries/sql/heatmap/extractHeatmapEvents';
 import { saveHeatmapEvents } from '@/queries/sql/heatmap/saveHeatmapEvents';
 
 interface Cache {
@@ -73,11 +74,7 @@ const schema = z.discriminatedUnion('type', [
 ]);
 
 function getUrlPath(url: string) {
-  try {
-    return new URL(url).pathname || '/';
-  } catch {
-    return url.startsWith('/') ? url.split(/[?#]/)[0] || '/' : '/';
-  }
+  return safePathname(url) ?? '/';
 }
 
 async function getRequestBodySize(request: Request): Promise<number | null> {
