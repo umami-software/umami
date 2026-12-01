@@ -2005,6 +2005,7 @@ export const operations = {
       'timezone',
       'unit',
       'window',
+      'strict',
       'steps',
     ],
     hasBody: false,
