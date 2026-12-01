@@ -1,5 +1,5 @@
 'use client';
-import { Badge, Button, Icon, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
 import { Avatar } from '@/components/common/Avatar';
 import { CopyButton } from '@/components/common/CopyButton';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
@@ -13,12 +13,12 @@ import {
   useSessionDataQuery,
   useWebsiteSessionQuery,
 } from '@/components/hooks';
-import { X } from '@/components/icons';
 import { SessionActivity } from './SessionActivity';
 import { SessionData } from './SessionData';
 import { SessionDeleteButton } from './SessionDeleteButton';
 import { SessionInfo } from './SessionInfo';
 import styles from './SessionProfile.module.css';
+import { SessionProfileSkeleton } from './SessionProfileSkeleton';
 import { SessionReplaysDataTable } from './SessionReplaysDataTable';
 import { SessionStats } from './SessionStats';
 
@@ -64,14 +64,12 @@ export function SessionProfile({
 
   const propertiesCount = Array.isArray(propertiesData) ? propertiesData.length : undefined;
 
+  if (isLoading) {
+    return <SessionProfileSkeleton />;
+  }
+
   return (
-    <LoadingPanel
-      data={data}
-      isLoading={isLoading}
-      error={error}
-      loadingIcon="spinner"
-      loadingPlacement="absolute"
-    >
+    <LoadingPanel data={data} error={error}>
       {data && (
         <div className={styles.profile}>
           <OverlayScrollArea className={styles.sidebar}>
@@ -114,22 +112,13 @@ export function SessionProfile({
 
           <OverlayScrollArea className={styles.main}>
             <div className={styles.mainContent}>
-              {(onClose || showDeleteButton) && (
+              {showDeleteButton && (
                 <div className={styles.actions}>
-                  {showDeleteButton && (
-                    <SessionDeleteButton
-                      websiteId={websiteId}
-                      sessionId={sessionId}
-                      onSave={onClose}
-                    />
-                  )}
-                  {onClose && (
-                    <Button onClick={onClose} variant="ghost" aria-label={t(labels.close)}>
-                      <Icon>
-                        <X />
-                      </Icon>
-                    </Button>
-                  )}
+                  <SessionDeleteButton
+                    websiteId={websiteId}
+                    sessionId={sessionId}
+                    onSave={onClose}
+                  />
                 </div>
               )}
 

@@ -37,7 +37,8 @@ export function SessionModal({ websiteId, className }: SessionModalProps) {
         style={{
           width: 'min(calc(100dvw - 48px), 1320px)',
           maxWidth: 'calc(100% - 2rem)',
-          height: 'calc(100dvh - 80px)',
+          // Fill short viewports, but stop growing on tall ones so the modal doesn't stretch.
+          height: 'min(calc(100dvh - 80px), 840px)',
           gridTemplateRows: 'minmax(0, 1fr)',
           padding: 0,
           overflow: 'hidden',

@@ -1,4 +1,12 @@
-import { Button, Icon, Popover, PopoverContent, PopoverTrigger, Row } from '@umami/react-zen';
+import {
+  Button,
+  Icon,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Row,
+  Skeleton,
+} from '@umami/react-zen';
 import { isSameDay } from 'date-fns';
 import { useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
@@ -135,8 +143,12 @@ export function SessionActivity({
     };
   }, [data, formatTimezoneDate]);
 
+  if (isLoading) {
+    return <SessionActivitySkeleton />;
+  }
+
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel data={data} error={error}>
       {!dayGroups.length ? (
         <Empty />
       ) : (
@@ -301,6 +313,40 @@ export function SessionActivity({
         </div>
       )}
     </LoadingPanel>
+  );
+}
+
+const SKELETON_ROW_WIDTHS = ['45%', '60%', '35%', '50%', '40%'];
+
+/** Placeholder with the same layout as the activity timeline, shown while it loads. */
+export function SessionActivitySkeleton() {
+  return (
+    <div className={styles.root} aria-busy="true" data-test="session-activity-skeleton">
+      <div className={styles.dayGroup}>
+        <Skeleton style={{ width: '200px', height: '16px' }} />
+        <div className={styles.visitGroup}>
+          <Skeleton
+            style={{ width: '100%', height: '32px', borderRadius: 'var(--radius-md, 6px)' }}
+          />
+          <div className={styles.timeline}>
+            {SKELETON_ROW_WIDTHS.map((width, index) => (
+              <div key={index} className={styles.item}>
+                <Skeleton style={{ width: '64px', height: '12px' }} />
+                <Skeleton
+                  style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '9999px',
+                    justifySelf: 'center',
+                  }}
+                />
+                <Skeleton style={{ width, height: '14px' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

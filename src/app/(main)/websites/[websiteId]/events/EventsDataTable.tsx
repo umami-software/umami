@@ -17,9 +17,9 @@ export function EventsDataTable({ websiteId }: { websiteId: string }) {
 
   const renderActions = () => (
     <Tabs value={view} onValueChange={value => setView(String(value))}>
-      <TabsList className="border">
+      <TabsList>
         {tabs.map(({ id, label }) => (
-          <TabsTrigger key={id} value={id}>
+          <TabsTrigger key={id} value={id} className="text-xs">
             {label}
           </TabsTrigger>
         ))}
