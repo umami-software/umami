@@ -470,23 +470,42 @@ async function clickhouseQuery(
     endDate,
   });
 
-  // Numbers every pageview and custom event of the entering sessions, before any filters,
-  // so strict steps can require the next number. Distinct because rows can be duplicated.
-  // created_at is whole seconds here, and a click usually lands in the same second as the page it
-  // opens, so on a tie custom events sort before pageviews.
-  const orderedEventsQuery = strict
+  // Pairs every pageview and custom event of the entering sessions with the one right after it,
+  // before any filters, so a strict step must be the event right after the previous step.
+  // Distinct because rows can be duplicated. created_at is whole seconds here, and a click usually
+  // lands in the same second as the page it opens, so on a tie custom events sort before pageviews.
+  // ClickHouse recomputes a CTE at every reference, so each step joins this only once.
+  const nextEventsQuery = strict
     ? `
-          , ordered_events AS (
-            select *,
-              row_number() over (partition by session_id order by created_at, event_type desc, event_id) as seq
+          , next_events AS (
+            select prev_event_id, session_id,
+              next_event_id as event_id,
+              next_url_path as url_path,
+              next_referrer_path as referrer_path,
+              next_event_name as event_name,
+              next_event_type as event_type,
+              next_created_at as created_at
             from (
-              select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at
-              from website_event
-              where website_id = {websiteId:UUID}
-                and created_at between {startDate:DateTime64} and {endDate:DateTime64}
-                and event_type in (${EVENT_TYPE.pageView}, ${EVENT_TYPE.customEvent})
-                and session_id in (select session_id from level1)
+              select event_id as prev_event_id, session_id,
+                leadInFrame(event_id) over w as next_event_id,
+                leadInFrame(url_path) over w as next_url_path,
+                leadInFrame(referrer_path) over w as next_referrer_path,
+                leadInFrame(event_name) over w as next_event_name,
+                leadInFrame(event_type) over w as next_event_type,
+                leadInFrame(created_at) over w as next_created_at
+              from (
+                select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at
+                from website_event
+                where website_id = {websiteId:UUID}
+                  and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+                  and event_type in (${EVENT_TYPE.pageView}, ${EVENT_TYPE.customEvent})
+                  and session_id in (select session_id from level1)
+              )
+              window w as (partition by session_id order by created_at, event_type desc, event_id
+                rows between current row and 1 following)
             )
+            -- The last event of a session has no next event.
+            where next_event_type != 0
           )`
     : '';
 
@@ -575,10 +594,8 @@ async function clickhouseQuery(
             from level${i} x
             ${
               strict
-                ? `join ordered_events p
-            on p.event_id = x.event_id
-            join ordered_events y
-            on y.session_id = p.session_id and y.seq = p.seq + 1`
+                ? `join next_events y
+            on y.prev_event_id = x.event_id`
                 : `join level0 y
             on x.session_id = y.session_id`
             }
@@ -618,7 +635,7 @@ async function clickhouseQuery(
        ${filterQuery}
     ),
     ${levelOneQuery}
-    ${orderedEventsQuery}
+    ${nextEventsQuery}
     ${levelQuery}
     ${finalQuery(steps.length)}
     `,

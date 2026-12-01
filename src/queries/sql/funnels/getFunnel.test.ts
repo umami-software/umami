@@ -392,7 +392,7 @@ describe('getFunnel clickhouse branch', () => {
     await getFunnel('website-1', baseParameters, {});
 
     const [query] = clickhouseRawQuery.mock.calls[0];
-    expect(query).not.toContain('ordered_events');
+    expect(query).not.toContain('next_events');
     expect(query).toContain('join level0 y');
   });
 
@@ -401,22 +401,26 @@ describe('getFunnel clickhouse branch', () => {
     await getFunnel('website-1', { ...baseParameters, strict: true }, {});
 
     const [query] = clickhouseRawQuery.mock.calls[0];
-    const orderedEvents = query.match(/ordered_events AS \(([\s\S]*?)\n\s*\)\n\s*\)/)[1];
+    const nextEvents = query.match(/next_events AS \(([\s\S]*?)\n\s*\)\s*\n\s*, level2/)?.[1] ?? '';
 
     // Every pageview and custom event counts as in between, but never performance rows.
-    expect(orderedEvents).toContain('event_type in (1, 2)');
+    expect(nextEvents).toContain('event_type in (1, 2)');
     // Timestamps are whole seconds, so a click and the page it opens often tie. The click must
     // sort first, or /page-2 -> click -> /contact would wrongly pass as /page-2 -> /contact.
-    expect(orderedEvents).toContain(
-      'row_number() over (partition by session_id order by created_at, event_type desc, event_id) as seq',
+    expect(nextEvents).toContain(
+      'window w as (partition by session_id order by created_at, event_type desc, event_id\n                rows between current row and 1 following)',
     );
+    expect(nextEvents).toContain('leadInFrame(event_id) over w as next_event_id');
     // Duplicate rows would otherwise look like an event in between.
-    expect(orderedEvents).toContain('select distinct event_id');
-    expect(orderedEvents).toContain('session_id in (select session_id from level1)');
+    expect(nextEvents).toContain('select distinct event_id');
+    expect(nextEvents).toContain('session_id in (select session_id from level1)');
     // Global filters must not remove in-between events and make two steps look adjacent.
-    expect(orderedEvents).not.toContain('utm_source');
+    expect(nextEvents).not.toContain('utm_source');
+    // A session's last event has no next event and must never match a step.
+    expect(nextEvents).toContain('where next_event_type != 0');
 
-    expect(query).toContain('on y.session_id = p.session_id and y.seq = p.seq + 1');
+    // ClickHouse recomputes a CTE at every reference, so each step joins it only once.
+    expect(query.match(/join next_events y\s+on y\.prev_event_id = x\.event_id/g)).toHaveLength(1);
     expect(query).not.toContain('join level0 y');
     expect(query).toContain('x.created_at + interval 30 minute');
   });
