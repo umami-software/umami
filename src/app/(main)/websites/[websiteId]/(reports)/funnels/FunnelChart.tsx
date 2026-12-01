@@ -59,7 +59,7 @@ export function ConversionChart({
           borderColor: color.alpha(0.8).toRgbString(),
           backgroundColor: color.alpha(0.1).toRgbString(),
           borderWidth: 2,
-          fill: false,
+          fill: true,
           tension: 0.3,
           pointRadius: 2,
         },

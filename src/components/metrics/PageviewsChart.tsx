@@ -63,7 +63,7 @@ export function PageviewsChart({
           borderWidth: 2,
           tension: 0.3,
           pointRadius: 2,
-          fill: false,
+          fill: true,
         }
       : {
           type: 'bar' as const,

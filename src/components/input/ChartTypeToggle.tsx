@@ -8,7 +8,7 @@ import {
 } from '@umami/react-zen';
 import type { ReactNode } from 'react';
 import { useMessages } from '@/components/hooks';
-import { ChartColumn, ChartLine } from '@/components/icons';
+import { ChartColumnBig, ChartLine } from '@/components/icons';
 import type { ChartType } from '@/components/metrics/PageviewsChart';
 
 export interface ChartTypeToggleProps {
@@ -20,7 +20,7 @@ export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
   const { t, labels } = useMessages();
 
   const items: { id: ChartType; label: string; icon: ReactNode }[] = [
-    { id: 'bar', label: t(labels.barChart), icon: <ChartColumn /> },
+    { id: 'bar', label: t(labels.barChart), icon: <ChartColumnBig /> },
     { id: 'line', label: t(labels.lineChart), icon: <ChartLine /> },
   ];
 

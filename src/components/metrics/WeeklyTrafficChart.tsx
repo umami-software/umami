@@ -7,7 +7,8 @@ import { getDayOfWeekAsDate } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
 
 const HOURS = 24;
-const ROW_HEIGHT = 32;
+// Rows share the height the chart is given, but are never shorter than this.
+const MIN_ROW_HEIGHT = 32;
 // Hours labelled on the shared axis under the rows.
 const AXIS_HOURS = [0, 6, 12, 18];
 const GRID_COLUMNS = '40px minmax(0, 1fr) 48px';
@@ -46,8 +47,11 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
 
   return (
     <div
-      className="grid items-end gap-x-3 gap-y-2"
-      style={{ gridTemplateColumns: GRID_COLUMNS }}
+      className="grid h-full gap-x-3 gap-y-2"
+      style={{
+        gridTemplateColumns: GRID_COLUMNS,
+        gridTemplateRows: `repeat(${daysOfWeek.length}, minmax(${MIN_ROW_HEIGHT}px, 1fr)) auto`,
+      }}
       aria-busy={isPending}
     >
       {daysOfWeek.map(day => {
@@ -55,7 +59,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
         const total = hours?.reduce((sum, n) => sum + n, 0) ?? 0;
 
         return [
-          <Row key={`${day}-label`} alignItems="center" style={{ height: ROW_HEIGHT }}>
+          <Row key={`${day}-label`} alignItems="center">
             <Text color="muted" size="sm">
               {formatDay(day)}
             </Text>
@@ -63,7 +67,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
           <div
             key={`${day}-bars`}
             className="grid items-end gap-[2px] border-b border-border"
-            style={{ gridTemplateColumns: `repeat(${HOURS}, minmax(0, 1fr))`, height: ROW_HEIGHT }}
+            style={{ gridTemplateColumns: `repeat(${HOURS}, minmax(0, 1fr))` }}
           >
             {hours
               ? hours.map((count, hour) => (
@@ -81,7 +85,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                     >
                       {count > 0 && (
                         <div
-                          className="w-full max-w-6 mx-auto rounded-t-[4px] bg-primary transition-opacity group-hover:opacity-70 group-focus-visible:opacity-70"
+                          className="w-full max-w-6 mx-auto bg-primary opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                           style={{ height: `${Math.max((count / max) * 100, 4)}%` }}
                         />
                       )}
@@ -91,16 +95,9 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                     </TooltipContent>
                   </Tooltip>
                 ))
-              : isPending && (
-                  <div className="col-span-full h-1/3 animate-pulse rounded-t bg-muted" />
-                )}
+              : isPending && <div className="col-span-full h-1/3 animate-pulse bg-muted" />}
           </div>,
-          <Row
-            key={`${day}-total`}
-            alignItems="center"
-            justifyContent="flex-end"
-            style={{ height: ROW_HEIGHT }}
-          >
+          <Row key={`${day}-total`} alignItems="center" justifyContent="flex-end">
             {hours && (
               <Text weight="bold" size="sm" className="tabular-nums" title={String(total)}>
                 {formatLongNumber(total)}

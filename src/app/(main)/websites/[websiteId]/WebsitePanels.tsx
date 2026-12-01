@@ -149,8 +149,9 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
           <WorldMap websiteId={websiteId} />
         </Panel>
 
+        {/* Stretches to the height of the map beside it. */}
         <Column>
-          <Tabs>
+          <Tabs style={{ height: '100%' }}>
             <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
               <Heading size="base">{t(labels.traffic)}</Heading>
               <TabsList>
@@ -182,7 +183,11 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
 // Same frame as the metric tables (DataTable), so the panels in a row line up.
 function TrafficContainer({ children }: { children: ReactNode }) {
   return (
-    <Column padding="4" className="rounded-lg border border-border bg-white dark:bg-black">
+    <Column
+      padding="4"
+      height="100%"
+      className="rounded-lg border border-border bg-white dark:bg-black"
+    >
       {children}
     </Column>
   );
