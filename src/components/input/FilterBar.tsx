@@ -101,13 +101,20 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
 
   return (
     <Row gap alignItems="center" justifyContent="space-between" wrap="wrap">
-      <Row alignItems="center" gap="2" wrap="wrap" width={{ base: '100%', md: 'auto' }}>
+      <Row
+        alignItems="center"
+        gap="2"
+        wrap="wrap"
+        minWidth="0"
+        width={{ base: '100%', md: 'auto' }}
+      >
         {segment && !isLoading && (
           <FilterItem
             name="segment"
             label={t(labels.segment)}
-            value={data?.name || segment}
+            value={[data?.name || segment]}
             operator={operatorLabels.eq}
+            removeLabel={t(labels.remove)}
             onRemove={() => handleSegmentRemove('segment')}
           />
         )}
@@ -115,19 +122,17 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
           <FilterItem
             name="cohort"
             label={t(labels.cohort)}
-            value={data?.name || cohort}
+            value={[data?.name || cohort]}
             operator={operatorLabels.eq}
+            removeLabel={t(labels.remove)}
             onRemove={() => handleSegmentRemove('cohort')}
           />
         )}
         {filters.map(filter => {
           const { name, type, label, operator, value } = filter;
           const paramValue = isSearchOperator(operator)
-            ? value
-            : String(value)
-                .split(',')
-                .map(v => formatValue(v, type || name))
-                .join(', ');
+            ? [String(value)]
+            : splitValues(value).map(v => formatValue(v, type || name));
 
           return (
             <FilterItem
@@ -136,6 +141,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
               label={label}
               operator={operatorLabels[operator]}
               value={paramValue}
+              removeLabel={t(labels.remove)}
               onRemove={(name: string) => handleCloseFilter(name)}
             />
           );
@@ -146,7 +152,10 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             name={`epf${index}`}
             label={`${t(labels.eventProperties)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
-            value={filter.value}
+            value={
+              isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
+            }
+            removeLabel={t(labels.remove)}
             onRemove={() => handleEventPropertyFilterRemove(index)}
           />
         ))}
@@ -156,7 +165,10 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             name={`spf${index}`}
             label={`${t(labels.sessionData)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
-            value={filter.value}
+            value={
+              isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
+            }
+            removeLabel={t(labels.remove)}
             onRemove={() => handleSessionPropertyFilterRemove(index)}
           />
         ))}
@@ -234,42 +246,57 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   );
 }
 
-const FilterItem = ({ name, label, operator, value, onRemove }) => {
+function splitValues(value: unknown): string[] {
+  return String(value ?? '')
+    .split(',')
+    .map(v => v.trim())
+    .filter(Boolean);
+}
+
+interface FilterItemProps {
+  name: string;
+  label?: string;
+  operator?: string;
+  value?: string[];
+  removeLabel: string;
+  onRemove: (name: string) => void;
+}
+
+function FilterItem({ name, label, operator, value = [], removeLabel, onRemove }: FilterItemProps) {
+  const values = value.filter(v => v !== undefined && v !== '');
+
   return (
-    <Row
-      paddingX="2"
-      paddingY="1"
-      border
-      borderRadius
-      alignItems="center"
-      justifyContent="space-between"
-    >
-      <Row alignItems="center" gap="4">
-        <Row
-          alignItems="center"
-          gap="2"
-          style={{ maxWidth: 'min(500px, calc(100vw - 10rem))', minWidth: 0, overflow: 'hidden' }}
-        >
-          <Text weight="medium">{label}</Text>
-          <Text color="muted">{operator}</Text>
-          <Text
-            weight="medium"
-            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-          >
-            {value}
-          </Text>
-        </Row>
-        <Row
-          color="muted"
-          hover={{ color: 'foreground' }}
-          onClick={() => onRemove(name)}
-          style={{ cursor: 'pointer' }}
-        >
-          <Icon>
-            <X />
-          </Icon>
-        </Row>
-      </Row>
-    </Row>
+    <div className="inline-flex h-8 max-w-[min(500px,100%)] items-center gap-1.5 rounded-md border border-border bg-card pl-2.5 pr-1 text-sm shadow-xs">
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className="max-w-[220px] shrink-0 truncate text-foreground" title={label}>
+          {label}
+        </span>
+        {operator && (
+          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{operator}</span>
+        )}
+        {values.length > 0 && (
+          <span className="flex min-w-0 items-center gap-1" title={values.join(', ')}>
+            {values.map(v => (
+              <span
+                key={v}
+                className="inline-flex h-6 min-w-0 items-center rounded-sm bg-muted px-2 font-medium text-foreground"
+              >
+                <span className="truncate">{v}</span>
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={() => onRemove(name)}
+        aria-label={`${removeLabel} ${label ?? name}`}
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        <Icon>
+          <X />
+        </Icon>
+      </button>
+    </div>
   );
-};
+}
