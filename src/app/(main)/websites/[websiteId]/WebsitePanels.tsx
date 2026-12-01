@@ -11,7 +11,7 @@ import {
 import type { ReactNode } from 'react';
 import { GridRow } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
-import { useMessages, useMobile } from '@/components/hooks';
+import { useMessages } from '@/components/hooks';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
 import { WeeklyTrafficChart } from '@/components/metrics/WeeklyTrafficChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
@@ -25,7 +25,6 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
     showMore: true,
     metric: t(labels.visitors),
   };
-  const { isMobile } = useMobile();
 
   return (
     <Grid gap="3">
@@ -144,10 +143,16 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
         </Column>
       </GridRow>
 
-      <GridRow layout="two-one">
-        <Panel paddingX="0" paddingY="0" style={{ gridColumn: isMobile ? 'span 1' : 'span 2' }}>
-          <WorldMap websiteId={websiteId} />
-        </Panel>
+      <GridRow layout="two">
+        <Column gap="2">
+          {/* As tall as the Traffic heading's tabs, so the map and the traffic card line up. */}
+          <Row alignItems="center" style={{ minHeight: 36 }}>
+            <Heading size="base">{t(labels.map)}</Heading>
+          </Row>
+          <Panel paddingX="0" paddingY="0" flexGrow="1">
+            <WorldMap websiteId={websiteId} />
+          </Panel>
+        </Column>
 
         {/* Stretches to the height of the map beside it. */}
         <Column>

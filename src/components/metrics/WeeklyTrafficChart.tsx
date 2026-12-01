@@ -90,11 +90,12 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                       >
                         {count > 0 && (
                           <div
-                            className="w-1.5 mx-auto rounded-full bg-primary opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                            // At least as tall as it is wide, so the smallest bar is still a dot.
+                            // Half the hour's width, so the bars scale with the card, within 4-12px.
+                            className="w-1/2 min-w-1 max-w-3 mx-auto rounded-full bg-primary opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                            // Tall enough that the smallest bar is still a dot.
                             style={{
                               height: `${Math.max((count / max) * 100, 4)}%`,
-                              minHeight: 6,
+                              minHeight: 8,
                             }}
                           />
                         )}

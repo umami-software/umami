@@ -239,6 +239,7 @@ export const labels: Record<string, string> = {
   total: 'label.total',
   min: 'label.min',
   max: 'label.max',
+  map: 'label.map',
   unique: 'label.unique',
   value: 'label.value',
   values: 'label.values',
