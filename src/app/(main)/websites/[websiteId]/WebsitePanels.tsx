@@ -184,9 +184,8 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
 function TrafficContainer({ children }: { children: ReactNode }) {
   return (
     <Column
-      padding="4"
       height="100%"
-      className="rounded-lg border border-border bg-white dark:bg-black"
+      className="overflow-hidden rounded-lg border border-border bg-white dark:bg-black"
     >
       {children}
     </Column>
