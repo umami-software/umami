@@ -53,7 +53,7 @@ export function FieldFilters({
   const { fields, groupLabels } = useFields();
   const startDate = subMonths(endOfDay(new Date()), 6);
   const endDate = endOfDay(new Date());
-  const { isMobile } = useMobile();
+  const { isMobile, isPhone } = useMobile();
   const matchItems = [
     { value: 'all', label: t(labels.matchAll) },
     { value: 'any', label: t(labels.matchAny) },
@@ -94,7 +94,13 @@ export function FieldFilters({
   };
 
   return (
-    <Grid columns={{ base: '1fr', md: '180px 1fr' }} overflow="hidden" gapY="6">
+    <Grid
+      columns={{ base: '1fr', md: '180px 1fr' }}
+      overflow="hidden"
+      gapY="6"
+      // In a container with a bounded height, the nav and the filters each scroll on their own.
+      style={{ minHeight: 0, gridTemplateRows: isPhone ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)' }}
+    >
       <Row display={{ base: 'flex', md: 'none' }} alignItems="flex-start">
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
@@ -126,36 +132,35 @@ export function FieldFilters({
           </ScrollableDropdownMenuContent>
         </DropdownMenu>
       </Row>
-      <Column
-        display={{ base: 'none', md: 'flex' }}
-        border="right"
-        paddingRight="3"
-        marginRight="6"
-      >
-        <List>
-          {groupLabels.map(({ key: groupKey, label }) => {
-            const groupFields = groupedFields[groupKey];
-            if (!groupFields || groupFields.length === 0) return null;
+      <Column display={{ base: 'none', md: 'flex' }} border="right" marginRight="6" minHeight="0">
+        <OverlayScrollArea showScrollIndicators style={{ flex: 1 }}>
+          <Column paddingRight="3">
+            <List>
+              {groupLabels.map(({ key: groupKey, label }) => {
+                const groupFields = groupedFields[groupKey];
+                if (!groupFields || groupFields.length === 0) return null;
 
-            return (
-              <ListSection key={groupKey} title={label}>
-                {groupFields.map(field => {
-                  return (
-                    <ListItem
-                      key={field.name}
-                      value={field.name}
-                      onClick={() => handleAdd(field.name)}
-                    >
-                      {field.filterLabel}
-                    </ListItem>
-                  );
-                })}
-              </ListSection>
-            );
-          })}
-        </List>
+                return (
+                  <ListSection key={groupKey} title={label}>
+                    {groupFields.map(field => {
+                      return (
+                        <ListItem
+                          key={field.name}
+                          value={field.name}
+                          onClick={() => handleAdd(field.name)}
+                        >
+                          {field.filterLabel}
+                        </ListItem>
+                      );
+                    })}
+                  </ListSection>
+                );
+              })}
+            </List>
+          </Column>
+        </OverlayScrollArea>
       </Column>
-      <OverlayScrollArea style={{ contain: 'layout' }}>
+      <OverlayScrollArea scrollbarGutter style={{ contain: 'layout' }}>
         <Column gapY="4">
           {onMatchChange && (
             <Row alignItems="center" gap>

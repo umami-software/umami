@@ -125,6 +125,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
   return (
     <Column width={isMobile ? 'auto' : '800px'} gap="6" style={{ flex: 1, minHeight: 0 }}>
       <Tabs
+        className="gap-4"
         style={{
           flex: 1,
           minHeight: 0,
@@ -157,19 +158,16 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
             </>
           )}
         </TabsList>
+        {/* Fields and properties scroll their nav and their filters separately. */}
         <TabsContent value="fields" style={panelStyle}>
-          <OverlayScrollArea>
-            <div style={panelBodyStyle}>
-              <FieldFilters
-                websiteId={websiteId}
-                value={currentFilters}
-                match={currentMatch}
-                onChange={setCurrentFilters}
-                onMatchChange={setCurrentMatch}
-                exclude={excludedFields}
-              />
-            </div>
-          </OverlayScrollArea>
+          <FieldFilters
+            websiteId={websiteId}
+            value={currentFilters}
+            match={currentMatch}
+            onChange={setCurrentFilters}
+            onMatchChange={setCurrentMatch}
+            exclude={excludedFields}
+          />
         </TabsContent>
         {!isPixelLink && websiteId && (
           <TabsContent value="segments" style={panelStyle}>
@@ -200,30 +198,22 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
         )}
         {!isPixelLink && websiteId && isEventsPath && (
           <TabsContent value="event-properties" style={panelStyle}>
-            <OverlayScrollArea>
-              <div style={panelBodyStyle}>
-                <PropertyFilters
-                  source="event"
-                  websiteId={websiteId}
-                  value={currentEventPropertyFilters}
-                  onChange={setCurrentEventPropertyFilters}
-                />
-              </div>
-            </OverlayScrollArea>
+            <PropertyFilters
+              source="event"
+              websiteId={websiteId}
+              value={currentEventPropertyFilters}
+              onChange={setCurrentEventPropertyFilters}
+            />
           </TabsContent>
         )}
         {!isPixelLink && websiteId && (
           <TabsContent value="session-data" style={panelStyle}>
-            <OverlayScrollArea>
-              <div style={panelBodyStyle}>
-                <PropertyFilters
-                  source="session"
-                  websiteId={websiteId}
-                  value={currentSessionPropertyFilters}
-                  onChange={setCurrentSessionPropertyFilters}
-                />
-              </div>
-            </OverlayScrollArea>
+            <PropertyFilters
+              source="session"
+              websiteId={websiteId}
+              value={currentSessionPropertyFilters}
+              onChange={setCurrentSessionPropertyFilters}
+            />
           </TabsContent>
         )}
       </Tabs>

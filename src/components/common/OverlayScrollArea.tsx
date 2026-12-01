@@ -23,8 +23,13 @@ export interface OverlayScrollAreaProps
   style?: CSSProperties;
   /** Scrollbars to show. Vertical by default; `horizontal` or `both` adds a horizontal scrollbar. */
   orientation?: 'vertical' | 'horizontal' | 'both';
-  /** Show a gradient and chevron at an edge while there is more content to scroll to. */
+  /**
+   * Show a gradient and chevron at an edge while there is more content to scroll to. The chevrons
+   * replace the vertical scrollbar.
+   */
   showScrollIndicators?: boolean;
+  /** Reserve space beside the content for the vertical scrollbar, so it never covers the content. */
+  scrollbarGutter?: boolean;
 }
 
 export function OverlayScrollArea({
@@ -32,6 +37,7 @@ export function OverlayScrollArea({
   style,
   orientation = 'vertical',
   showScrollIndicators,
+  scrollbarGutter,
   children,
   ...props
 }: OverlayScrollAreaProps) {
@@ -51,7 +57,11 @@ export function OverlayScrollArea({
 
   if (!showScrollIndicators) {
     return (
-      <ZenScrollArea className={cn(styles.root, className)} style={style} {...props}>
+      <ZenScrollArea
+        className={cn(styles.root, scrollbarGutter && styles.gutter, className)}
+        style={style}
+        {...props}
+      >
         {content}
       </ZenScrollArea>
     );
@@ -59,7 +69,10 @@ export function OverlayScrollArea({
 
   return (
     <div ref={containerRef} className={styles.container} style={style}>
-      <ZenScrollArea className={cn(styles.root, className)} {...props}>
+      <ZenScrollArea
+        className={cn(styles.root, scrollbarGutter && styles.gutter, className)}
+        {...props}
+      >
         {content}
       </ZenScrollArea>
       <ScrollIndicators containerRef={containerRef} />

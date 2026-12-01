@@ -50,7 +50,7 @@ export function PropertyFilters({
   // Segments saved before session property filters existed have no value for this field.
   const value = valueProp ?? [];
   const { t, messages } = useMessages();
-  const { isMobile } = useMobile();
+  const { isMobile, isPhone } = useMobile();
   const {
     data: queriedFields,
     isLoading,
@@ -119,9 +119,12 @@ export function PropertyFilters({
         columns={{ base: '1fr', md: '180px 1fr' }}
         overflow="hidden"
         gapY="6"
+        // In a container with a bounded height, the nav and the filters each scroll on their own.
         style={{
-          minHeight: isMobile ? undefined : '100%',
+          minHeight: isMobile ? 0 : '100%',
+          height: isMobile ? undefined : '100%',
           alignContent: isMobile ? 'start' : 'stretch',
+          gridTemplateRows: isPhone ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)',
         }}
       >
         <Row display={{ base: 'flex', md: 'none' }} alignItems="flex-start">
@@ -152,25 +155,29 @@ export function PropertyFilters({
         <Column
           display={{ base: 'none', md: 'flex' }}
           border="right"
-          paddingRight="3"
           marginRight="6"
           alignSelf="stretch"
+          minHeight="0"
         >
-          <List>
-            {(fields as any[]).map(field => (
-              <ListItem
-                key={`${field.propertyName}:${field.dataType}`}
-                value={`${field.propertyName}:${field.dataType}`}
-                onClick={() => handleAdd(field)}
-              >
-                <span title={field.propertyName} style={propertyNameStyle}>
-                  {field.propertyName}
-                </span>
-              </ListItem>
-            ))}
-          </List>
+          <OverlayScrollArea showScrollIndicators style={{ flex: 1 }}>
+            <Column paddingRight="3">
+              <List>
+                {(fields as any[]).map(field => (
+                  <ListItem
+                    key={`${field.propertyName}:${field.dataType}`}
+                    value={`${field.propertyName}:${field.dataType}`}
+                    onClick={() => handleAdd(field)}
+                  >
+                    <span title={field.propertyName} style={propertyNameStyle}>
+                      {field.propertyName}
+                    </span>
+                  </ListItem>
+                ))}
+              </List>
+            </Column>
+          </OverlayScrollArea>
         </Column>
-        <OverlayScrollArea style={{ contain: 'layout' }}>
+        <OverlayScrollArea scrollbarGutter style={{ contain: 'layout' }}>
           <Column gapY="4">
             {value.map((filter, index) => (
               <PropertyFilterRecord

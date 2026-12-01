@@ -11,6 +11,10 @@
   min-height: 0;
 }
 
+.root.gutter {
+  --overlay-scrollbar-viewport-padding-right: 16px;
+}
+
 .collapsed > [data-orientation] {
   display: none;
 }
@@ -71,6 +75,11 @@
 .container > .root {
   flex: 1;
   min-height: 0;
+}
+
+/* The chevrons stand in for the vertical scrollbar. */
+.container > .root > [data-orientation="vertical"] {
+  display: none;
 }
 
 .indicator {
