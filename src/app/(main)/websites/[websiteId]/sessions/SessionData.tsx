@@ -1,5 +1,6 @@
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { useSessionDataQuery } from '@/components/hooks';
 import { DATA_TYPES } from '@/lib/constants';
 import { getDisplayValue } from '@/lib/data';
@@ -9,7 +10,12 @@ export function SessionData({ websiteId, sessionId }: { websiteId: string; sessi
   const { data, isLoading, error } = useSessionDataQuery(websiteId, sessionId);
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <TableSkeleton columns={2} rows={5} header={false} />}
+    >
       <div className={styles.root}>
         {!data?.length ? (
           <Empty />

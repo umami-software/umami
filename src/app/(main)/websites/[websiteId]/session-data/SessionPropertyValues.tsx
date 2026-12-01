@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { PercentageBar, PercentageText } from '@/components/common/PercentageBar';
 import { useMessages, useSessionDataActivityStatsQuery } from '@/components/hooks';
@@ -144,6 +145,7 @@ function SessionPropertyValueList({
       isFetching={isFetching}
       error={error}
       minHeight="300px"
+      renderLoading={() => <TableSkeleton columns={3} rows={8} />}
     >
       {rows.length === 0 ? (
         <Empty />

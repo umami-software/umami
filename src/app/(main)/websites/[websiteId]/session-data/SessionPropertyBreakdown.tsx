@@ -14,6 +14,7 @@ import { useMemo, useState } from 'react';
 import { DistributionBarChart } from '@/components/charts/DistributionBarChart';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, TableSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useSessionDataActivityStatsQuery } from '@/components/hooks';
 import { CHART_COLORS, DATA_TYPE } from '@/lib/constants';
@@ -97,6 +98,15 @@ export function SessionPropertyBreakdown({
       isFetching={isFetching}
       error={error}
       minHeight="300px"
+      renderLoading={() => (
+        <Column gap="6">
+          <Panel gap="4">
+            <TextSkeleton title lines={0} />
+            <BlockSkeleton height={300} />
+          </Panel>
+          <TableSkeleton columns={4} rows={8} />
+        </Column>
+      )}
     >
       {rows.length === 0 ? (
         <Empty />

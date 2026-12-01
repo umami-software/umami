@@ -8,7 +8,13 @@ import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { useNavigation } from '@/components/hooks/useNavigation';
 import { WebsiteControls } from '../WebsiteControls';
-import { ErrorFilters, ErrorStats, useErrorFilters, useErrorQuery } from './ErrorShared';
+import {
+  ErrorFilters,
+  ErrorStats,
+  ErrorStatsSkeleton,
+  useErrorFilters,
+  useErrorQuery,
+} from './ErrorShared';
 
 export function ErrorsPage({ websiteId }: { websiteId: string }) {
   const t = useTranslations('errorTracking');
@@ -25,6 +31,7 @@ export function ErrorsPage({ websiteId }: { websiteId: string }) {
         isLoading={stats.isLoading}
         error={stats.error}
         minHeight="300px"
+        renderLoading={() => <ErrorStatsSkeleton />}
       >
         {stats.data && <ErrorStats data={stats.data} {...filters} />}
       </LoadingPanel>

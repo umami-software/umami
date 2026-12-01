@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { Pager } from '@/components/common/Pager';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import {
@@ -229,7 +230,13 @@ export function GoogleAdsTable({
   );
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error} minHeight="300px">
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      minHeight="300px"
+      renderLoading={() => <TableSkeleton columns={8} rows={10} />}
+    >
       <Column gap>
         {(data?.rows?.length > 0 || activeFilter) && (
           <Row alignItems="center" gap="3" wrap="wrap">

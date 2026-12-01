@@ -1,4 +1,4 @@
-import { Column, Grid, Heading, Text } from '@umami/react-zen';
+import { Column, Grid, Heading, Row, Skeleton, Text } from '@umami/react-zen';
 import { PieChart } from '@/components/charts/PieChart';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Panel } from '@/components/common/Panel';
@@ -44,7 +44,27 @@ function UTMDimension({ websiteId, startDate, endDate, param }: UTMProps & { par
   }, 0);
 
   return (
-    <LoadingPanel data={items} isLoading={isLoading} error={error} minHeight="300px">
+    <LoadingPanel
+      data={items}
+      isLoading={isLoading}
+      error={error}
+      minHeight="300px"
+      renderLoading={() => (
+        <Panel>
+          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap="6">
+            <Column>
+              <Heading>
+                <Text transform="capitalize">{param.replace(/^utm_/, '')}</Text>
+              </Heading>
+              <ListTable metric={t(labels.views)} loading loadingRows={5} />
+            </Column>
+            <Row justifyContent="center" alignItems="center">
+              <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
+            </Row>
+          </Grid>
+        </Panel>
+      )}
+    >
       <Panel>
         <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap="6">
           <Column>

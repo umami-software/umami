@@ -6,6 +6,7 @@ import { DateDistance } from '@/components/common/DateDistance';
 import { Empty } from '@/components/common/Empty';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
 import {
@@ -98,6 +99,7 @@ export function EventDataPivotTable({
         isFetching={pivotQuery.isFetching}
         error={pivotQuery.error}
         renderEmpty={() => <Empty />}
+        renderLoading={() => <TableSkeleton columns={5} rows={10} />}
       >
         <Column gap="4" minWidth="0" width="100%" maxWidth="100%">
           {isMobile ? (

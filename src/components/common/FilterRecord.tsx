@@ -4,7 +4,6 @@ import {
   Grid,
   Icon,
   Label,
-  Loading,
   Select,
   SelectContent,
   SelectGroup,
@@ -15,6 +14,7 @@ import {
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
+import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { MultiSelect, MultiSelectItem } from '@/components/common/MultiSelect';
 import { useFilters, useFormat, useWebsiteValuesQuery } from '@/components/hooks';
 import { X } from '@/components/icons';
@@ -125,7 +125,7 @@ export function FilterRecord({
               renderValue={values =>
                 values.length > 0 ? values.map(v => formatValue(v, type)).join(', ') : undefined
               }
-              renderEmptyState={() => (isLoading ? <Loading icon="dots" /> : <Empty />)}
+              renderEmptyState={() => (isLoading ? <ListSkeleton rows={5} /> : <Empty />)}
               allowSearch
             >
               {items.map(({ value }) => (

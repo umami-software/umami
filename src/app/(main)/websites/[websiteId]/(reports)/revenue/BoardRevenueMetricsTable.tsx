@@ -1,11 +1,17 @@
+import { Grid } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { useDateRange, useMessages } from '@/components/hooks';
 import type { RevenueMetricType } from '@/components/hooks/queries/useRevenueMetricsQuery';
 import { useRevenueStatsQuery } from '@/components/hooks/queries/useRevenueStatsQuery';
+import { ListTable } from '@/components/metrics/ListTable';
 import { RevenueMetricsTable } from './RevenueMetricsTable';
 import { useBoardRevenueCurrency } from './useBoardRevenueCurrency';
 
-function getRevenueTableTitle(type: RevenueMetricType, labels: Record<string, string>, t: (key: string) => string) {
+function getRevenueTableTitle(
+  type: RevenueMetricType,
+  labels: Record<string, string>,
+  t: (key: string) => string,
+) {
   switch (type) {
     case 'referrer':
       return t(labels.referrer);
@@ -37,7 +43,21 @@ export function BoardRevenueMetricsTable({
   });
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      error={error}
+      renderLoading={() => (
+        <Grid padding="2">
+          <ListTable
+            title={getRevenueTableTitle(type, labels, t)}
+            metric={t(labels.revenue)}
+            loading
+          />
+        </Grid>
+      )}
+    >
       {data && (
         <RevenueMetricsTable
           websiteId={websiteId}

@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { ComboBox } from '@/components/common/ComboBox';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { useApi } from '@/components/hooks/useApi';
 import { useDateParameters } from '@/components/hooks/useDateParameters';
@@ -161,6 +162,18 @@ function ErrorValueFilter({
       isLoading={isLoading}
       items={items}
     />
+  );
+}
+
+/** Placeholder with the same layout as `ErrorStats`. */
+export function ErrorStatsSkeleton() {
+  return (
+    <Column gap>
+      <MetricsBarSkeleton count={3} />
+      <Panel>
+        <BlockSkeleton height={300} />
+      </Panel>
+    </Column>
   );
 }
 

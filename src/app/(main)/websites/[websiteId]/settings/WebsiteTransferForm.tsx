@@ -1,10 +1,10 @@
 import {
   Button,
+  Column,
   DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
-  Loading,
   Select,
   SelectContent,
   SelectGroup,
@@ -13,6 +13,7 @@ import {
   SelectValue,
   Text,
 } from '@umami/react-zen';
+import { InputsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useLoginQuery,
   useMessages,
@@ -62,7 +63,12 @@ export function WebsiteTransferForm({
   };
 
   if (isLoading) {
-    return <Loading icon="dots" placement="center" />;
+    return (
+      <Column gap="4">
+        <TextSkeleton lines={2} />
+        <InputsSkeleton count={1} />
+      </Column>
+    );
   }
 
   return (

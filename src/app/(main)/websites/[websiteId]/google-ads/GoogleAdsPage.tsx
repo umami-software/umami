@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import {
   type GoogleAdsQueryError,
@@ -201,6 +202,9 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
             isLoading={daily.isLoading}
             error={daily.error}
             minHeight="120px"
+            renderLoading={() => (
+              <MetricsBarSkeleton count={PERFORMANCE_METRICS.length} showChange />
+            )}
           >
             {daily.data && (
               <GoogleAdsMetricCards
@@ -219,6 +223,7 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
               isLoading={daily.isLoading}
               error={daily.error}
               minHeight="400px"
+              renderLoading={() => <BlockSkeleton height={400} />}
             >
               {daily.data && (
                 <GoogleAdsChart
@@ -238,6 +243,9 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
             isLoading={daily.isLoading}
             error={daily.error}
             minHeight="120px"
+            renderLoading={() => (
+              <MetricsBarSkeleton count={CONVERSION_METRICS.length} showChange />
+            )}
           >
             {daily.data && (
               <GoogleAdsMetricCards
@@ -256,6 +264,7 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
               isLoading={daily.isLoading}
               error={daily.error}
               minHeight="400px"
+              renderLoading={() => <BlockSkeleton height={400} />}
             >
               {daily.data && (
                 <GoogleAdsChart

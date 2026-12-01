@@ -3,6 +3,7 @@ import {
   Button,
   Column,
   Icon,
+  Loading,
   Popover,
   PopoverContent,
   PopoverHeader,
@@ -131,7 +132,7 @@ export function ReplayPlayback({
       data={replay}
       isLoading={isLoading}
       error={error}
-      loadingIcon="spinner"
+      renderLoading={() => <Loading placement="absolute" />}
       style={{ minHeight: '400px' }}
     >
       {replay && (

@@ -3,6 +3,7 @@ import { Column, Grid } from '@umami/react-zen';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ProgressSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { useDateRange, useGoalsQuery, useNavigation, useTimezone } from '@/components/hooks';
@@ -32,6 +33,18 @@ export function GoalsPage({ websiteId }: { websiteId: string }) {
         error={error}
         isEmpty={!data?.data?.length}
         renderEmpty={() => <Empty />}
+        renderLoading={() => (
+          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap>
+            {[0, 1, 2, 3].map(index => (
+              <Panel key={index}>
+                <Column gap="6">
+                  <TextSkeleton title lines={1} />
+                  <ProgressSkeleton />
+                </Column>
+              </Panel>
+            ))}
+          </Grid>
+        )}
       >
         {data && (
           <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap>

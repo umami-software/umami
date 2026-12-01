@@ -75,7 +75,7 @@ export function ShareNav({
           icon: <Lightning />,
           path: renderPath('/events'),
           children: [
-            { id: 'events-chart', label: t(labels.chart), path: renderPath('/events') },
+            { id: 'events-chart', label: t(labels.overview), path: renderPath('/events') },
             {
               id: 'events-activity',
               label: t(labels.activity),

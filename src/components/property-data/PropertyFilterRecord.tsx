@@ -6,7 +6,6 @@ import {
   Grid,
   Icon,
   Label,
-  Loading,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -24,6 +23,7 @@ import { useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
 import { DateDisplay } from '@/components/common/DateDisplay';
 import { Empty } from '@/components/common/Empty';
+import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { MultiSelect, MultiSelectItem } from '@/components/common/MultiSelect';
 import { useMessages, usePropertyValuesQuery } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
@@ -242,7 +242,7 @@ export function PropertyFilterRecord({
               renderValue={vals => (vals.length > 0 ? vals.join(', ') : undefined)}
               renderEmptyState={() =>
                 isLoading ? (
-                  <Loading placement="center" icon="dots" />
+                  <ListSkeleton rows={5} />
                 ) : (
                   <Empty message={t(messages.noResultsFound)} />
                 )

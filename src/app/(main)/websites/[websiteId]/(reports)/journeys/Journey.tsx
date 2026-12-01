@@ -11,6 +11,7 @@ import {
 import { useMemo, useState } from 'react';
 import { firstBy } from 'thenby';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useEscapeKey, useJourneyQuery, useMessages } from '@/components/hooks';
 import { File } from '@/components/icons';
@@ -170,7 +171,13 @@ export function Journey({ websiteId, steps, startStep, endStep, view }: JourneyP
   };
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error} height="100%">
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      height="100%"
+      renderLoading={() => <BlockSkeleton height="100%" minHeight={400} />}
+    >
       <div className={styles.container}>
         <OverlayScrollArea orientation="both" className={styles.view}>
           <div className={styles.steps}>

@@ -8,10 +8,10 @@ import {
   cn,
   Field,
   FieldLabel,
-  Loading,
 } from '@umami/react-zen';
 import { type CSSProperties, type ReactNode, type Ref, useId } from 'react';
 import { Empty } from '@/components/common/Empty';
+import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { useMessages } from '@/components/hooks';
 
 export interface ComboBoxProps {
@@ -73,7 +73,7 @@ export function ComboBox({
       />
       <ComboboxContent>
         {isLoading ? (
-          <Loading placement="center" icon="dots" style={{ padding: '24px 0' }} />
+          <ListSkeleton rows={5} />
         ) : (
           <ComboboxEmpty>
             {emptyState ?? <Empty message={t(messages.noResultsFound)} />}

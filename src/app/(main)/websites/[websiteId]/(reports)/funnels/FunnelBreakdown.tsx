@@ -14,6 +14,7 @@ import {
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useFormat, useFunnelBreakdownQuery, useMessages } from '@/components/hooks';
 import { BREAKDOWN_FIELDS } from '@/lib/constants';
@@ -70,7 +71,12 @@ export function FunnelBreakdown({
           </SelectContent>
         </Select>
       </Row>
-      <LoadingPanel data={data} isLoading={isLoading} error={error}>
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        error={error}
+        renderLoading={() => <TableSkeleton columns={4} />}
+      >
         {data && (
           <DataTable data={data}>
             <DataColumn id="name" label={fieldLabels[field]} width="minmax(160px, 1fr)">

@@ -1,6 +1,7 @@
-import { Text } from '@umami/react-zen';
+import { Column, Text } from '@umami/react-zen';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { useFunnelDefinitionQuery } from '@/components/hooks/queries/useSavedDefinitionsQuery';
 import { Link2Off } from '@/components/icons';
 import { Funnel } from './Funnel';
@@ -46,7 +47,18 @@ export function BoardFunnel({
   }
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      error={error}
+      renderLoading={() => (
+        <Column gap="6">
+          <TextSkeleton title lines={1} />
+          <FunnelStepsSkeleton />
+        </Column>
+      )}
+    >
       {data ? (
         <Funnel
           id={data.id}

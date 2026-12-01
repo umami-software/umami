@@ -1,5 +1,6 @@
 import { Column, DataColumn, DataTable, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useBreakdownQuery, useFields, useFormat, useMessages } from '@/components/hooks';
 import { formatShortTime } from '@/lib/format';
@@ -26,7 +27,12 @@ export function Breakdown({ websiteId, selectedFields = [], startDate, endDate }
   );
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <TableSkeleton columns={selectedFields.length + 4} rows={8} />}
+    >
       <OverlayScrollArea
         orientation="both"
         style={{ flex: '1 1 auto', height: '100%', minHeight: 0 }}

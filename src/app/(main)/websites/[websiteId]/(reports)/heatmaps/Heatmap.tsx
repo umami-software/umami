@@ -8,7 +8,6 @@ import {
   Grid,
   Heading,
   Icon,
-  Loading,
   Row,
   Select,
   SelectContent,
@@ -16,12 +15,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   Text,
 } from '@umami/react-zen';
 import { Laptop, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, ListSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
 import { useHeatmapQuery, useMobile } from '@/components/hooks';
@@ -135,7 +136,26 @@ export function Heatmap({ websiteId, urlPath, onUrlPathChange, mode, search }: H
   }
 
   return (
-    <LoadingPanel data={pagesData} isLoading={isLoading} error={error} minHeight="900px">
+    <LoadingPanel
+      data={pagesData}
+      isLoading={isLoading}
+      error={error}
+      minHeight="900px"
+      renderLoading={() =>
+        isPhone ? (
+          <BlockSkeleton height={900} />
+        ) : (
+          <Grid columns="320px 12px 1fr" minHeight="900px">
+            <Column gap="3">
+              <TextSkeleton title lines={0} />
+              <ListSkeleton rows={12} />
+            </Column>
+            <div />
+            <BlockSkeleton height={900} />
+          </Grid>
+        )
+      }
+    >
       {isPhone ? (
         <Column gap="4" minHeight="900px">
           <Column gap="2" className={styles.mobilePageSection}>
@@ -1059,11 +1079,7 @@ function IframeSnapshot({ snapshot, onReady }: { snapshot: HeatmapSnapshot; onRe
 }
 
 function CanvasLoading() {
-  return (
-    <div className={styles.canvasLoading}>
-      <Loading icon="dots" placement="center" />
-    </div>
-  );
+  return <Skeleton aria-busy="true" className={styles.canvasLoading} style={{ borderRadius: 0 }} />;
 }
 
 function EmptyState({ message }: { message?: string } = {}) {

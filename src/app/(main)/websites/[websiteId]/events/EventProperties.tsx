@@ -3,6 +3,7 @@ import { Column, Field, FieldLabel, Grid, Row, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { InputsSkeleton, TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { SearchSelect } from '@/components/common/SearchSelect';
 import { useEventDataPropertiesQuery, useMessages } from '@/components/hooks';
 import { PropertyChart } from '@/components/property-data/PropertyChart';
@@ -89,6 +90,12 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
       isFetching={isFetching}
       error={error}
       minHeight="300px"
+      renderLoading={() => (
+        <Column gap="6">
+          <InputsSkeleton count={2} />
+          <TableSkeleton columns={3} rows={8} />
+        </Column>
+      )}
     >
       <Column gap="6" minWidth="0">
         {data && (

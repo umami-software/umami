@@ -17,6 +17,7 @@ import {
 import { useMemo, useState } from 'react';
 import { GridRow } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import {
   useDateRange,
@@ -92,7 +93,20 @@ export function Revenue({ websiteId, startDate, endDate, unit }: RevenueProps) {
       <Grid columns="280px" gap>
         <CurrencySelect value={currency} onChange={handleCurrencyChange} />
       </Grid>
-      <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        error={error}
+        renderLoading={() => (
+          <Column gap>
+            <MetricsBarSkeleton count={4} />
+            <Panel>
+              <BlockSkeleton height={400} />
+            </Panel>
+          </Column>
+        )}
+      >
         {data && (
           <Column gap>
             <RevenueMetricsBar data={data.total} currency={currency} />

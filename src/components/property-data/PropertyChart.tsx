@@ -1,10 +1,11 @@
 'use client';
-import { Column, Grid } from '@umami/react-zen';
+import { Column, Grid, Row, Skeleton } from '@umami/react-zen';
 import { colord } from 'colord';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useDateRange,
   useLocale,
@@ -160,7 +161,12 @@ export function PropertyChart({
 
   return (
     <Column gap="6">
-      <LoadingPanel isLoading={isLoading} error={error} minHeight="400px">
+      <LoadingPanel
+        isLoading={isLoading}
+        error={error}
+        minHeight="400px"
+        renderLoading={() => <BlockSkeleton height={400} />}
+      >
         {chartData && (
           <BarChart
             chartData={chartData}
@@ -179,6 +185,14 @@ export function PropertyChart({
         isFetching={isFetching}
         error={error}
         minHeight="300px"
+        renderLoading={() => (
+          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap padding="2" alignItems="start">
+            <ListTable title={propertyName} metric={t(labels.count)} loading loadingRows={5} />
+            <Row justifyContent="center">
+              <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
+            </Row>
+          </Grid>
+        )}
       >
         <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap padding="2" alignItems="start">
           <ListTable title={propertyName} metric={t(labels.count)} data={tableData} />

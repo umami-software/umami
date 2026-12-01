@@ -2,6 +2,7 @@ import { DataColumn, DataTable, Row, Text } from '@umami/react-zen';
 import { useTranslations } from 'next-intl';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import {
   type SearchConsoleDimension,
@@ -38,7 +39,13 @@ export function SearchConsoleTable({
   });
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error} minHeight="300px">
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      minHeight="300px"
+      renderLoading={() => <TableSkeleton columns={5} rows={10} />}
+    >
       {data?.rows?.length === 0 && <Empty />}
       {data?.rows?.length > 0 && (
         <DataTable data={data.rows}>

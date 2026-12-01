@@ -17,6 +17,7 @@ import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteContro
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { GridRow } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import {
   type SearchConsoleError,
@@ -116,6 +117,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
             isLoading={daily.isLoading}
             error={daily.error}
             minHeight="120px"
+            renderLoading={() => <MetricsBarSkeleton count={4} />}
           >
             {daily.data && <SearchConsoleMetrics rows={daily.data.rows} />}
           </LoadingPanel>
@@ -125,6 +127,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
               isLoading={daily.isLoading}
               error={daily.error}
               minHeight="400px"
+              renderLoading={() => <BlockSkeleton height={400} />}
             >
               {daily.data && (
                 <SearchConsoleChart

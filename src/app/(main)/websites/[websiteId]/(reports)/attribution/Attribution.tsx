@@ -1,5 +1,6 @@
 import { Column, Grid } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { useAttributionQuery, useMessages } from '@/components/hooks';
@@ -84,7 +85,24 @@ export function Attribution({
   }
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => (
+        <Column gap>
+          <MetricsBarSkeleton count={3} />
+          <SectionHeader title={t(labels.sources)} />
+          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap>
+            {[labels.referrer, labels.paidAds].map(label => (
+              <Panel key={label}>
+                <ListTable title={t(label)} metric={t(labels.visitors)} loading loadingRows={5} />
+              </Panel>
+            ))}
+          </Grid>
+        </Column>
+      )}
+    >
       {data && (
         <Column gap>
           <MetricsBar>

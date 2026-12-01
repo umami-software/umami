@@ -7,10 +7,10 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxTrigger,
-  Loading,
   SearchField,
 } from '@umami/react-zen';
 import { type ComponentProps, type CSSProperties, type ReactNode, useMemo, useState } from 'react';
+import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { useMessages } from '@/components/hooks';
 import styles from './SearchSelect.module.css';
 
@@ -97,7 +97,7 @@ export function SearchSelect({
           }
         />
         {isLoading ? (
-          <Loading icon="dots" placement="center" size="sm" style={{ padding: '32px 0' }} />
+          <ListSkeleton rows={5} />
         ) : (
           <ComboboxEmpty>{emptyMessage ?? t(messages.noResultsFound)}</ComboboxEmpty>
         )}

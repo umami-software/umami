@@ -1,5 +1,6 @@
 import { Box, Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { FunnelStepsSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useFunnelQuery,
   useMessages,
@@ -78,7 +79,12 @@ export function Funnel({
           )}
         </Row>
       </Grid>
-      <LoadingPanel data={data} isLoading={isLoading} error={error}>
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        error={error}
+        renderLoading={() => <FunnelStepsSkeleton steps={parameters?.steps?.length || 3} />}
+      >
         {data?.map(
           (
             { type, value, filters, visitors, previous, dropped, dropoff, remaining }: FunnelResult,

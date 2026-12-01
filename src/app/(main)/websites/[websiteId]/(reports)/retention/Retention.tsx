@@ -2,6 +2,7 @@ import { Column, Grid, Icon, Row, Text } from '@umami/react-zen';
 import { differenceInCalendarDays } from 'date-fns';
 import type { ReactNode } from 'react';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Panel } from '@/components/common/Panel';
 import { useLocale, useMessages, useRetentionQuery } from '@/components/hooks';
@@ -60,7 +61,12 @@ export function Retention({ websiteId, days = DAYS, startDate, endDate }: Retent
   );
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <BlockSkeleton height={900} />}
+    >
       {data && (
         <Panel allowFullscreen height="900px">
           <Column

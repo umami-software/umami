@@ -1,5 +1,6 @@
 import { Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
 import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { File, User } from '@/components/icons';
 import { SavedDefinitionEditButton } from '@/components/input/SavedDefinitionEditButton';
@@ -88,7 +89,13 @@ export function Goal({
           )}
         </Row>
       </Grid>
-      <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        error={error}
+        renderLoading={() => <ProgressSkeleton />}
+      >
         <Row alignItems="center" justifyContent="space-between" gap>
           <Text color="muted">{t(isPage ? labels.viewedPage : labels.triggeredEvent)}</Text>
           <Text color="muted">{t(labels.conversionRate)}</Text>

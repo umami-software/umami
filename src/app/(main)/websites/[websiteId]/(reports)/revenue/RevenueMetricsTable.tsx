@@ -52,6 +52,11 @@ export function RevenueMetricsTable({
       isLoading={isLoading}
       error={error}
       minHeight="400px"
+      renderLoading={() => (
+        <Grid padding="2">
+          <ListTable title={title} metric={t(labels.revenue)} loading />
+        </Grid>
+      )}
     >
       <Grid padding="2">
         {data && (

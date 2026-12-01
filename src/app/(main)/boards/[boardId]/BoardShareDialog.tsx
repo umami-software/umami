@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { IconLabel } from '@/components/common/IconLabel';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { useBoardSharesQuery, useMessages } from '@/components/hooks';
 import { Plus } from '@/components/icons';
 import { BoardShareCreateForm } from './BoardShareCreateForm';
@@ -14,7 +15,12 @@ export function BoardShareDialog({ boardId }: { boardId: string }) {
   const hasShares = shares.length > 0;
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <TableSkeleton title rows={3} />}
+    >
       <BoardShareDialogContent boardId={boardId} hasShares={hasShares} shares={shares} />
     </LoadingPanel>
   );

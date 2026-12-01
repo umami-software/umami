@@ -75,7 +75,20 @@ export function BoardUTM({
   }, []);
 
   return (
-    <LoadingPanel data={items} isLoading={isLoading} error={error} minHeight="300px">
+    <LoadingPanel
+      data={items}
+      isLoading={isLoading}
+      error={error}
+      minHeight="300px"
+      renderLoading={() => (
+        <Column>
+          <Heading>
+            <Text transform="capitalize">{param.replace(/^utm_/, '')}</Text>
+          </Heading>
+          <ListTable metric={t(labels.views)} loading loadingRows={5} />
+        </Column>
+      )}
+    >
       <div ref={wrapperRef}>
         <div
           style={{

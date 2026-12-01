@@ -10,10 +10,12 @@ import {
   List,
   ListItem,
   Row,
+  Skeleton,
 } from '@umami/react-zen';
 import { format } from 'date-fns';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { ScrollableDropdownMenuContent } from '@/components/common/ScrollableDropdownMenuContent';
 import { useMessages, useMobile, usePropertyFieldsQuery } from '@/components/hooks';
@@ -101,7 +103,17 @@ export function PropertyFilters({
       isEmpty={!fields.length}
       height={isMobile ? undefined : '100%'}
       minHeight={isMobile ? '120px' : undefined}
-      loadingPlacement={isMobile ? 'center' : 'absolute'}
+      renderLoading={() =>
+        isMobile ? (
+          <Skeleton style={{ width: 32, height: 32, borderRadius: 8 }} />
+        ) : (
+          <Grid columns="180px 1fr" style={{ height: '100%' }}>
+            <Column border="right" paddingRight="3" marginRight="6">
+              <ListSkeleton rows={8} />
+            </Column>
+          </Grid>
+        )
+      }
     >
       <Grid
         columns={{ base: '1fr', md: '180px 1fr' }}

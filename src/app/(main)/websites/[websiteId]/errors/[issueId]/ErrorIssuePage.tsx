@@ -19,6 +19,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Panel } from '@/components/common/Panel';
 import { TypeIcon } from '@/components/common/TypeIcon';
@@ -29,7 +30,13 @@ import { useTimezone } from '@/components/hooks/useTimezone';
 import { ArrowLeft } from '@/components/icons';
 import { SessionModal } from '../../sessions/SessionModal';
 import { WebsiteControls } from '../../WebsiteControls';
-import { ErrorFilters, ErrorStats, useErrorFilters, useErrorQuery } from '../ErrorShared';
+import {
+  ErrorFilters,
+  ErrorStats,
+  ErrorStatsSkeleton,
+  useErrorFilters,
+  useErrorQuery,
+} from '../ErrorShared';
 
 export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issueId: string }) {
   const t = useTranslations('errorTracking');
@@ -68,6 +75,12 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
         isLoading={issue.isLoading}
         error={issue.error}
         minHeight="300px"
+        renderLoading={() => (
+          <Column gap>
+            <TextSkeleton title lines={0} />
+            <ErrorStatsSkeleton />
+          </Column>
+        )}
       >
         {issue.data && (
           <Column gap>
@@ -157,6 +170,11 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
           isLoading={occurrence.isLoading}
           error={occurrence.error}
           minHeight="200px"
+          renderLoading={() => (
+            <Panel>
+              <TextSkeleton title />
+            </Panel>
+          )}
         >
           {event && (
             <Panel title={t('details')}>

@@ -16,6 +16,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { InputsSkeleton, TableSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useFilters,
   useMessages,
@@ -129,6 +130,12 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
       data={data}
       error={error}
       minHeight="300px"
+      renderLoading={() => (
+        <Column gap="6">
+          <InputsSkeleton count={1} />
+          <TableSkeleton columns={3} rows={8} />
+        </Column>
+      )}
     >
       <Column gap="6" minWidth="0">
         {data && (

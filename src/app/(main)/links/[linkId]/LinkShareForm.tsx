@@ -2,6 +2,7 @@ import { Button, Column, Heading, Row, Text } from '@umami/react-zen';
 import { useState } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { useLinkSharesQuery, useMessages } from '@/components/hooks';
 import { Plus } from '@/components/icons';
 import { SimpleShareCreateForm } from '@/components/share/SimpleShareCreateForm';
@@ -13,7 +14,12 @@ export function LinkShareForm({ linkId }: { linkId: string }) {
   const hasShares = shares.length > 0;
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <TableSkeleton title rows={3} />}
+    >
       <LinkShareFormContent linkId={linkId} hasShares={hasShares} shares={shares} />
     </LoadingPanel>
   );

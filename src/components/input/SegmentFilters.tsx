@@ -1,6 +1,7 @@
 import { List, ListItem } from '@umami/react-zen';
 import { IconLabel } from '@/components/common/IconLabel';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { useWebsiteSegmentsQuery } from '@/components/hooks';
 import { ChartPie, UserPlus } from '@/components/icons';
 
@@ -29,6 +30,7 @@ export function SegmentFilters({
       isLoading={isLoading}
       isFetching={isFetching}
       isEmpty={!data?.data?.length}
+      renderLoading={() => <ListSkeleton icon />}
     >
       <List selectionMode="single" value={[segmentId]} onValueChange={ids => handleChange(ids[0])}>
         {data?.data?.map(item => {

@@ -1,5 +1,5 @@
 'use client';
-import { Column, Grid, Text, useTheme } from '@umami/react-zen';
+import { Column, Grid, Row, Skeleton, Text, useTheme } from '@umami/react-zen';
 import {
   differenceInCalendarDays,
   format,
@@ -16,6 +16,7 @@ import { type ReactNode, useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useLocale,
   useMessages,
@@ -288,6 +289,7 @@ export function PropertyDateChart({
         isFetching={query.isFetching}
         error={query.error}
         minHeight="100px"
+        renderLoading={() => <MetricsBarSkeleton count={4} />}
       >
         <MetricsBar>
           <InsightCard
@@ -328,7 +330,12 @@ export function PropertyDateChart({
           />
         </MetricsBar>
       </LoadingPanel>
-      <LoadingPanel isLoading={query.isLoading} error={query.error} minHeight="400px">
+      <LoadingPanel
+        isLoading={query.isLoading}
+        error={query.error}
+        minHeight="400px"
+        renderLoading={() => <BlockSkeleton height={400} />}
+      >
         {chartData && (
           <BarChart
             chartData={chartData}
@@ -347,6 +354,14 @@ export function PropertyDateChart({
         isFetching={query.isFetching}
         error={query.error}
         minHeight="300px"
+        renderLoading={() => (
+          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap padding="2" alignItems="start">
+            <ListTable title={propertyName} metric={t(labels.count)} loading loadingRows={5} />
+            <Row justifyContent="center">
+              <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
+            </Row>
+          </Grid>
+        )}
       >
         <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap padding="2" alignItems="start">
           <ListTable title={propertyName} metric={t(labels.count)} data={weekdayTableData} />

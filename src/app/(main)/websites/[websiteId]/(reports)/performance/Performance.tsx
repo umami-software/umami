@@ -24,6 +24,11 @@ import { BarChart } from '@/components/charts/BarChart';
 import { Badge } from '@/components/common/Badge';
 import { GridRow } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import {
+  BlockSkeleton,
+  MetricsBarSkeleton,
+  TextSkeleton,
+} from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import {
   useBarDrillDown,
@@ -207,7 +212,12 @@ export function Performance({ websiteId, startDate, endDate, unit }: Performance
         </Field>
       </Grid>
       <Column gap>
-        <LoadingPanel data={stats.data} isLoading={stats.isLoading} error={stats.error}>
+        <LoadingPanel
+          data={stats.data}
+          isLoading={stats.isLoading}
+          error={stats.error}
+          renderLoading={() => <MetricsBarSkeleton count={METRICS.length} showChange />}
+        >
           <MetricsBar>
             {METRICS.map(metric => {
               const value = Number(stats.data?.[metric]?.[selectedPercentile] || 0);
@@ -231,7 +241,19 @@ export function Performance({ websiteId, startDate, endDate, unit }: Performance
             })}
           </MetricsBar>
         </LoadingPanel>
-        <LoadingPanel data={chart.data} isLoading={chart.isLoading} error={chart.error}>
+        <LoadingPanel
+          data={chart.data}
+          isLoading={chart.isLoading}
+          error={chart.error}
+          renderLoading={() => (
+            <Panel>
+              <Column gap="4" padding="4">
+                <TextSkeleton title lines={0} />
+                <BlockSkeleton height={400} />
+              </Column>
+            </Panel>
+          )}
+        >
           <Panel>
             <Column gap="4" padding="4">
               <Row justifyContent="space-between" alignItems="center">

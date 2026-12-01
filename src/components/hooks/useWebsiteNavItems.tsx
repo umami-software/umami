@@ -69,7 +69,7 @@ export function useWebsiteNavItems(websiteId: string) {
           children: [
             {
               id: 'events-chart',
-              label: t(labels.chart),
+              label: t(labels.overview),
               path: renderPath('/events'),
             },
             {
