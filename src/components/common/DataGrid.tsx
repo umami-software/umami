@@ -217,7 +217,7 @@ export function DataGrid({
       </Row>
       {renderContent()}
       {showPager && (
-        <Row marginTop="4">
+        <Row>
           <Pager
             page={data.page}
             pageSize={data.pageSize}

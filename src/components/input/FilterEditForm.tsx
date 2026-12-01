@@ -98,12 +98,15 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     setCurrentCohort(type === 'cohort' ? id : undefined);
   };
 
-  // The panel's scroll area fills it, and the grid body stretches the content (including the
-  // loading state) to fill the min height.
+  // On desktop every tab panel gets the same fixed height, so switching tabs doesn't resize the
+  // dialog; longer content scrolls inside it. On mobile the dialog is full screen and the panel
+  // fills it. The grid body stretches the content (including the loading state) to fill the panel.
   const panelStyle = {
     display: 'grid',
     gridTemplateRows: 'minmax(0, 1fr)',
-    minHeight: isMobile ? 0 : 'min(400px, 50dvh)',
+    minHeight: 0,
+    // TabsContent is `flex-1`, whose zero flex-basis would override the height.
+    ...(isMobile ? {} : { flex: 'none', height: 'min(480px, 50dvh)' }),
   } as const;
   const panelBodyStyle = { display: 'grid', minHeight: '100%' } as const;
   const mobileTabListStyle = isMobile
