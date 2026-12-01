@@ -125,16 +125,6 @@ beforeEach(() => {
   comparison.endDate = new Date('2025-12-31T23:59:59');
   comparison.hasComparison = true;
   comparison.isAllTime = false;
-  // MetricCard animates up to its value unless motion is reduced.
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    query =>
-      ({
-        matches: query === '(prefers-reduced-motion: reduce)',
-        media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }) as unknown as MediaQueryList,
-  );
 });
 
 test('shows the upgrade prompt and never asks Google without a subscription', () => {

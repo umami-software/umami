@@ -9,10 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
-import { useSpring, useTransform } from 'motion/react';
-import { type KeyboardEvent, type ReactNode, useEffect } from 'react';
-import { AnimatedDiv } from '@/components/common/AnimatedDiv';
-import { useReducedMotion } from '@/components/hooks/useReducedMotion';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Info } from '@/components/icons';
 import { ChangeLabel } from '@/components/metrics/ChangeLabel';
 import { useMetricsBarJoined } from '@/components/metrics/MetricsBar';
@@ -60,25 +57,10 @@ export const MetricCard = ({
 }: MetricCardProps) => {
   const joined = useMetricsBarJoined();
   const bordered = borderedProp ?? !joined;
-  const reducedMotion = useReducedMotion();
   const diff = value - change;
   const pct = diff !== 0 ? ((value - diff) / diff) * 100 : value !== 0 ? 100 : 0;
   const x = Number(value) || 0;
   const p = Number(pct) || 0;
-  const xSpring = useSpring(0, { stiffness: 170, damping: 26 });
-  const pctSpring = useSpring(0, { stiffness: 170, damping: 26 });
-  const valueText = useTransform(xSpring, n => formatValue(n));
-  const pctText = useTransform(pctSpring, n => `${Math.abs(~~n)}%`);
-
-  useEffect(() => {
-    if (reducedMotion) xSpring.jump(x);
-    else xSpring.set(x);
-  }, [x, xSpring, reducedMotion]);
-
-  useEffect(() => {
-    if (reducedMotion) pctSpring.jump(p);
-    else pctSpring.set(p);
-  }, [p, pctSpring, reducedMotion]);
 
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -147,9 +129,7 @@ export const MetricCard = ({
             }}
           />
         ) : (
-          <AnimatedDiv title={value?.toString()}>
-            {reducedMotion ? formatValue(x) : valueText}
-          </AnimatedDiv>
+          <div title={value?.toString()}>{formatValue(x)}</div>
         )}
       </Text>
       {showChange && loading && (
@@ -157,7 +137,7 @@ export const MetricCard = ({
       )}
       {showChange && !loading && (
         <ChangeLabel value={change} title={formatValue(change)} reverseColors={reverseColors}>
-          <AnimatedDiv>{reducedMotion ? `${Math.abs(~~p)}%` : pctText}</AnimatedDiv>
+          <div>{`${Math.abs(~~p)}%`}</div>
         </ChangeLabel>
       )}
       {footer}

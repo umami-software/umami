@@ -5,9 +5,6 @@ import { GoalMaximizeButton } from './GoalExpandedView';
 
 vi.mock('@/components/charts/Chart', () => ({ Chart: () => null }));
 
-// Card values animate from 0, so skip the animation to read the final values.
-vi.mock('@/components/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
-
 vi.mock('@/components/hooks', async importOriginal => {
   const actual = await importOriginal<typeof import('@/components/hooks')>();
 
