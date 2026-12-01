@@ -1,5 +1,5 @@
 'use client';
-import { Column, Grid, Row, Skeleton, Text, useTheme } from '@umami/react-zen';
+import { Column, Grid, Heading, Row, Skeleton, Text, useTheme } from '@umami/react-zen';
 import {
   differenceInCalendarDays,
   format,
@@ -17,6 +17,7 @@ import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
+import { Panel } from '@/components/common/Panel';
 import {
   useLocale,
   useMessages,
@@ -24,13 +25,13 @@ import {
   useTimezone,
 } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
-import { ListTable } from '@/components/metrics/ListTable';
 import { MetricsBar, useMetricsBarJoined } from '@/components/metrics/MetricsBar';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
 import { CHART_COLORS } from '@/lib/constants';
 import { formatDate, generateTimeSeries } from '@/lib/date';
 import type { EventDataDateSeriesPoint, PropertyFilter } from '@/lib/types';
+import { PropertyValuesTable } from './PropertyValuesTable';
 
 type DateChartUnit = 'day' | 'week' | 'month' | 'year';
 type ParsedDateRow = EventDataDateSeriesPoint & { date: Date };
@@ -284,6 +285,7 @@ export function PropertyDateChart({
 
   return (
     <Column gap="4">
+      <Heading size="base">{`${t(labels.property)}: ${propertyName}`}</Heading>
       <LoadingPanel
         isLoading={query.isLoading}
         isFetching={query.isFetching}
@@ -330,24 +332,26 @@ export function PropertyDateChart({
           />
         </MetricsBar>
       </LoadingPanel>
-      <LoadingPanel
-        isLoading={query.isLoading}
-        error={query.error}
-        minHeight="400px"
-        renderLoading={() => <BlockSkeleton height={400} />}
-      >
-        {chartData && (
-          <BarChart
-            chartData={chartData}
-            minDate={minPropertyDate ?? new Date()}
-            maxDate={maxPropertyDate ?? new Date()}
-            unit={chartUnit}
-            stacked={false}
-            renderXLabel={renderXLabel}
-            height="400px"
-          />
-        )}
-      </LoadingPanel>
+      <Panel>
+        <LoadingPanel
+          isLoading={query.isLoading}
+          error={query.error}
+          minHeight="400px"
+          renderLoading={() => <BlockSkeleton height={400} />}
+        >
+          {chartData && (
+            <BarChart
+              chartData={chartData}
+              minDate={minPropertyDate ?? new Date()}
+              maxDate={maxPropertyDate ?? new Date()}
+              unit={chartUnit}
+              stacked={false}
+              renderXLabel={renderXLabel}
+              height="400px"
+            />
+          )}
+        </LoadingPanel>
+      </Panel>
       <LoadingPanel
         data={weekdayTableData}
         isLoading={query.isLoading}
@@ -355,17 +359,23 @@ export function PropertyDateChart({
         error={query.error}
         minHeight="300px"
         renderLoading={() => (
-          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap padding="2" alignItems="start">
-            <ListTable title={propertyName} metric={t(labels.count)} loading loadingRows={5} />
-            <Row justifyContent="center">
-              <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
-            </Row>
+          <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap="4" alignItems="start">
+            <PropertyValuesTable title={propertyName} loading />
+            <Panel>
+              <Row justifyContent="center">
+                <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
+              </Row>
+            </Panel>
           </Grid>
         )}
       >
-        <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap padding="2" alignItems="start">
-          <ListTable title={propertyName} metric={t(labels.count)} data={weekdayTableData} />
-          {weekdayPieChartData && <PieChart type="doughnut" chartData={weekdayPieChartData} />}
+        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap="4" alignItems="start">
+          <PropertyValuesTable title={propertyName} data={weekdayTableData} />
+          {weekdayPieChartData && (
+            <Panel>
+              <PieChart type="doughnut" chartData={weekdayPieChartData} />
+            </Panel>
+          )}
         </Grid>
       </LoadingPanel>
     </Column>

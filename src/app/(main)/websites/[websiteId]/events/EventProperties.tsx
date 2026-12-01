@@ -1,5 +1,5 @@
 'use client';
-import { Column, Field, FieldLabel, Grid, SearchSelect, Text } from '@umami/react-zen';
+import { Column, Field, FieldLabel, Grid, Heading, SearchSelect, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
@@ -70,18 +70,17 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
       error={error}
       minHeight="300px"
       renderLoading={() => (
-        <Column gap="6">
+        <Column gap="4">
           <InputsSkeleton count={2} />
           <TableSkeleton columns={3} rows={8} />
         </Column>
       )}
     >
-      <Column gap="6" minWidth="0">
+      <Column gap="4" minWidth="0">
         {data && (
           <Grid
             columns={{ base: '1fr', md: 'repeat(auto-fill, minmax(300px, 1fr))' }}
             gap
-            marginBottom="3"
             width="100%"
             style={{ minWidth: 0 }}
           >
@@ -120,7 +119,7 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
           </Grid>
         )}
         {eventName && propertyName && (
-          <Column key={`${eventName}:${propertyName}`} border="bottom" paddingBottom="6">
+          <Column key={`${eventName}:${propertyName}`}>
             {(selectedProperty?.dataType === DATA_TYPE.string ||
               selectedProperty?.dataType === DATA_TYPE.boolean) && (
               <PropertyChart
@@ -157,7 +156,12 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
             )}
           </Column>
         )}
-        {eventName && <EventDataPivotTable websiteId={websiteId} eventName={eventName} />}
+        {eventName && (
+          <Column gap="3" minWidth="0">
+            <Heading size="base">{t(labels.sessions)}</Heading>
+            <EventDataPivotTable websiteId={websiteId} eventName={eventName} />
+          </Column>
+        )}
       </Column>
     </LoadingPanel>
   );

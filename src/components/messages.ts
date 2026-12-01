@@ -374,6 +374,8 @@ export const labels: Record<string, string> = {
   preferences: 'label.preferences',
   location: 'label.location',
   chart: 'label.chart',
+  barChart: 'label.bar-chart',
+  lineChart: 'label.line-chart',
   table: 'label.table',
   download: 'label.download',
   traffic: 'label.traffic',

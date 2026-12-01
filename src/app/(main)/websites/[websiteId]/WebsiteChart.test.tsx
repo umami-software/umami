@@ -69,3 +69,9 @@ test('shows the chart placeholder while the data loads', () => {
 
   expect(mocks.chartProps.loading).toBe(true);
 });
+
+test('forwards the selected chart type to the chart', () => {
+  render(<WebsiteChart websiteId="website-1" chartType="line" />);
+
+  expect(mocks.chartProps.chartType).toBe('line');
+});

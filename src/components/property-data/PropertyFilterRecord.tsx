@@ -10,6 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   Row,
+  SearchSelect,
   Select,
   SelectContent,
   SelectGroup,
@@ -22,9 +23,6 @@ import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
 import { DateDisplay } from '@/components/common/DateDisplay';
-import { Empty } from '@/components/common/Empty';
-import { ListSkeleton } from '@/components/common/LoadingSkeletons';
-import { MultiSelect, MultiSelectItem } from '@/components/common/MultiSelect';
 import { useMessages, usePropertyValuesQuery } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
 import { X } from '@/components/icons';
@@ -109,6 +107,8 @@ export function PropertyFilterRecord({
     ? values.filter(v => v.toLowerCase().includes(search.toLowerCase()))
     : values;
   const selected = filter.value ? filter.value.split(',').filter(Boolean) : [];
+  // Also list the selected values, so a saved value missing from the results keeps its badge.
+  const selectItems = [...new Set([...values, ...selected])].map(v => ({ id: v, name: v }));
 
   const operatorLabel = (op: Operator) => {
     switch (op) {
@@ -233,27 +233,18 @@ export function PropertyFilterRecord({
               inputMode={isNumeric ? 'numeric' : 'text'}
             />
           ) : (
-            <MultiSelect
+            <SearchSelect
+              multiple
+              items={selectItems}
               value={selected}
-              onChange={vals => onChange({ ...filter, value: vals.join(',') })}
-              searchValue={search}
-              onSearch={setSearch}
-              allowSearch
-              renderValue={vals => (vals.length > 0 ? vals.join(', ') : undefined)}
-              renderEmptyState={() =>
-                isLoading ? (
-                  <ListSkeleton rows={5} />
-                ) : (
-                  <Empty message={t(messages.noResultsFound)} />
-                )
-              }
-            >
-              {filteredValues.map(v => (
-                <MultiSelectItem key={v} value={v}>
-                  {v}
-                </MultiSelectItem>
-              ))}
-            </MultiSelect>
+              onValueChange={vals => onChange({ ...filter, value: vals.join(',') })}
+              isLoading={isLoading}
+              placeholder={t(labels.select)}
+              searchPlaceholder={t(labels.search)}
+              emptyMessage={t(messages.noResultsFound)}
+              maxHeight="min(320px, calc(100dvh - 8rem))"
+              triggerProps={{ className: 'w-full min-w-0' }}
+            />
           )}
         </Grid>
         <Column justifyContent="flex-start">

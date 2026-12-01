@@ -1,10 +1,12 @@
 import { useTheme } from '@umami/react-zen';
 import { useCallback, useMemo } from 'react';
 import { BarChart, type BarChartProps } from '@/components/charts/BarChart';
-import { useLocale, useMessages } from '@/components/hooks';
+import { useLocale, useMessages, useTimezone } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
-import { generateTimeSeries } from '@/lib/date';
+import { DATE_FORMATS, formatDate, generateTimeSeries, minDate as getMinDate } from '@/lib/date';
+
+export type ChartType = 'bar' | 'line';
 
 export interface PageviewsChartProps extends BarChartProps {
   data: {
@@ -16,37 +18,74 @@ export interface PageviewsChartProps extends BarChartProps {
     };
   };
   unit: string;
+  chartType?: ChartType;
 }
 
-export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: PageviewsChartProps) {
+export function PageviewsChart({
+  data,
+  unit,
+  minDate,
+  maxDate,
+  chartType = 'bar',
+  ...props
+}: PageviewsChartProps) {
   const { t, labels } = useMessages();
   const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
+  const { fromUtc } = useTimezone();
   const { colors } = useMemo(() => getThemeColors(theme), [theme]);
 
   const chartData: any = useMemo(() => {
     if (!data) return;
 
+    const isLine = chartType === 'line';
+    const cutoff =
+      isLine && maxDate
+        ? formatDate(getMinDate(fromUtc(new Date()), maxDate), DATE_FORMATS[unit], dateLocale)
+        : null;
+
+    const toSeries = (series: any[]) => {
+      const points = generateTimeSeries(series, minDate, maxDate, unit, dateLocale);
+
+      if (!isLine) {
+        return points;
+      }
+
+      return points.map(point => ({
+        ...point,
+        y: point.y ?? (!cutoff || point.x <= cutoff ? 0 : null),
+      }));
+    };
+
+    const seriesProps = isLine
+      ? {
+          type: 'line' as const,
+          borderWidth: 2,
+          tension: 0.3,
+          pointRadius: 2,
+          fill: false,
+        }
+      : {
+          type: 'bar' as const,
+          borderWidth: 1,
+          barPercentage: 0.9,
+          categoryPercentage: 0.9,
+        };
+
     return {
       __id: Date.now(),
       datasets: [
         {
-          type: 'bar',
+          ...seriesProps,
           label: t(labels.visitors),
-          data: generateTimeSeries(data.sessions, minDate, maxDate, unit, dateLocale),
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
+          data: toSeries(data.sessions),
           ...colors.chart.visitors,
           order: 3,
         },
         {
-          type: 'bar',
+          ...seriesProps,
           label: t(labels.views),
-          data: generateTimeSeries(data.pageviews, minDate, maxDate, unit, dateLocale),
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
-          borderWidth: 1,
+          data: toSeries(data.pageviews),
           ...colors.chart.views,
           order: 4,
         },
@@ -80,7 +119,7 @@ export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: Pagev
           : []),
       ],
     };
-  }, [data, locale]);
+  }, [data, locale, dateLocale, minDate, maxDate, unit, chartType, colors, fromUtc]);
 
   const renderXLabel = useCallback(renderDateLabels(unit, locale), [unit, locale]);
 

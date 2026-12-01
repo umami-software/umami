@@ -131,13 +131,13 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
       error={error}
       minHeight="300px"
       renderLoading={() => (
-        <Column gap="6">
+        <Column gap="4">
           <InputsSkeleton count={1} />
           <TableSkeleton columns={3} rows={8} />
         </Column>
       )}
     >
-      <Column gap="6" minWidth="0">
+      <Column gap="4" minWidth="0">
         {data && (
           <Grid
             columns={{ base: '1fr', md: 'repeat(auto-fill, minmax(300px, 1fr))' }}

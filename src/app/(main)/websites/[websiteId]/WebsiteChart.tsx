@@ -11,7 +11,7 @@ import {
   useWebsiteAnnotationsQuery,
 } from '@/components/hooks';
 import { useWebsitePageviewsQuery } from '@/components/hooks/queries/useWebsitePageviewsQuery';
-import { PageviewsChart } from '@/components/metrics/PageviewsChart';
+import { type ChartType, PageviewsChart } from '@/components/metrics/PageviewsChart';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { alignCompareSeries, DATE_FUNCTIONS, minDate } from '@/lib/date';
 
@@ -20,6 +20,7 @@ export function WebsiteChart({
   compareMode,
   showAnnotations,
   allowBarDrill,
+  chartType,
   onAnnotationMoreClick,
   legendActions,
 }: {
@@ -27,6 +28,7 @@ export function WebsiteChart({
   compareMode?: boolean;
   showAnnotations?: boolean;
   allowBarDrill?: boolean;
+  chartType?: ChartType;
   onAnnotationMoreClick?: (range: AnnotationRange) => void;
   legendActions?: ReactNode;
 }) {
@@ -154,6 +156,7 @@ export function WebsiteChart({
     <PageviewsChart
       key={value}
       data={chartData}
+      chartType={chartType}
       legendActions={legendActions}
       minDate={startDate}
       maxDate={endDate}

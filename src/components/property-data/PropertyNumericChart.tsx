@@ -1,9 +1,10 @@
 'use client';
-import { Column, useTheme } from '@umami/react-zen';
+import { Column, Heading, useTheme } from '@umami/react-zen';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
+import { Panel } from '@/components/common/Panel';
 import {
   useDateRange,
   useLocale,
@@ -133,6 +134,7 @@ export function PropertyNumericChart({
 
   return (
     <Column gap="4">
+      <Heading size="base">{`${t(labels.property)}: ${propertyName}`}</Heading>
       <LoadingPanel
         data={stats}
         isLoading={sumQuery.isLoading || avgQuery.isLoading || statsQuery.isLoading}
@@ -165,24 +167,26 @@ export function PropertyNumericChart({
           />
         </MetricsBar>
       </LoadingPanel>
-      <LoadingPanel
-        isLoading={sumQuery.isLoading || avgQuery.isLoading || statsQuery.isLoading}
-        error={sumQuery.error || avgQuery.error || statsQuery.error}
-        minHeight="400px"
-        renderLoading={() => <BlockSkeleton height={400} />}
-      >
-        {chartData && (
-          <BarChart
-            chartData={chartData}
-            minDate={startDate}
-            maxDate={endDate}
-            unit={unit}
-            stacked={false}
-            renderXLabel={renderXLabel}
-            height="400px"
-          />
-        )}
-      </LoadingPanel>
+      <Panel>
+        <LoadingPanel
+          isLoading={sumQuery.isLoading || avgQuery.isLoading || statsQuery.isLoading}
+          error={sumQuery.error || avgQuery.error || statsQuery.error}
+          minHeight="400px"
+          renderLoading={() => <BlockSkeleton height={400} />}
+        >
+          {chartData && (
+            <BarChart
+              chartData={chartData}
+              minDate={startDate}
+              maxDate={endDate}
+              unit={unit}
+              stacked={false}
+              renderXLabel={renderXLabel}
+              height="400px"
+            />
+          )}
+        </LoadingPanel>
+      </Panel>
     </Column>
   );
 }

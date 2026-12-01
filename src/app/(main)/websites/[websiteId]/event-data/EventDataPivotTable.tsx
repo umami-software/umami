@@ -150,7 +150,7 @@ export function EventDataPivotTable({
             </OverlayScrollArea>
           )}
           {showPager && tableQuery && (
-            <Row marginTop="6">
+            <Row>
               <Pager
                 page={tableQuery.page}
                 pageSize={tableQuery.pageSize}

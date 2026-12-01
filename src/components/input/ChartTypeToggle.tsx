@@ -1,0 +1,50 @@
+import {
+  Icon,
+  ToggleGroup,
+  ToggleGroupItem,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
+import type { ReactNode } from 'react';
+import { useMessages } from '@/components/hooks';
+import { ChartColumn, ChartLine } from '@/components/icons';
+import type { ChartType } from '@/components/metrics/PageviewsChart';
+
+export interface ChartTypeToggleProps {
+  value: ChartType;
+  onChange: (value: ChartType) => void;
+}
+
+export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
+  const { t, labels } = useMessages();
+
+  const items: { id: ChartType; label: string; icon: ReactNode }[] = [
+    { id: 'bar', label: t(labels.barChart), icon: <ChartColumn /> },
+    { id: 'line', label: t(labels.lineChart), icon: <ChartLine /> },
+  ];
+
+  return (
+    <ToggleGroup
+      variant="outline"
+      spacing={0}
+      value={[value]}
+      onValueChange={values => {
+        const nextValue = values[0] as ChartType | undefined;
+
+        if (nextValue) {
+          onChange(nextValue);
+        }
+      }}
+    >
+      {items.map(({ id, label, icon }) => (
+        <Tooltip key={id}>
+          <TooltipTrigger delay={0} render={<ToggleGroupItem value={id} aria-label={label} />}>
+            <Icon>{icon}</Icon>
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      ))}
+    </ToggleGroup>
+  );
+}

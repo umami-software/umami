@@ -4,6 +4,7 @@ import {
   Grid,
   Icon,
   Label,
+  SearchSelect,
   Select,
   SelectContent,
   SelectGroup,
@@ -12,11 +13,8 @@ import {
   SelectValue,
   TextField,
 } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
-import { Empty } from '@/components/common/Empty';
-import { ListSkeleton } from '@/components/common/LoadingSkeletons';
-import { MultiSelect, MultiSelectItem } from '@/components/common/MultiSelect';
-import { useFilters, useFormat, useWebsiteValuesQuery } from '@/components/hooks';
+import { useEffect, useMemo, useState } from 'react';
+import { useFilters, useFormat, useMessages, useWebsiteValuesQuery } from '@/components/hooks';
 import { X } from '@/components/icons';
 import { isSearchOperator } from '@/lib/params';
 
@@ -63,7 +61,14 @@ export function FilterRecord({
     startDate,
     endDate,
   });
-  const items = data?.filter(({ value }) => value) || [];
+  const { t, labels, messages } = useMessages();
+  const values = useMemo(() => {
+    const found: string[] = data?.filter(({ value }) => value).map(({ value }) => value) ?? [];
+    // Before any search, also list the selected values, so each badge gets its formatted label
+    // even when a value is not among the most common ones the query returns.
+    return search ? found : [...new Set([...found, ...selected])];
+  }, [data, search, selected]);
+  const items = values.map(value => ({ id: value, name: formatValue(value, type) }));
   const operatorItems = operators
     .filter(({ type }) => type === 'string')
     .map(({ name, label }: any) => ({ value: name, label }));
@@ -117,23 +122,20 @@ export function FilterRecord({
             />
           )}
           {!isSearch && (
-            <MultiSelect
+            <SearchSelect
+              multiple
+              items={items}
               value={selected}
-              onChange={handleMultiSelectValue}
-              searchValue={search}
+              onValueChange={handleMultiSelectValue}
+              filter={null}
               onSearch={handleSearch}
-              renderValue={values =>
-                values.length > 0 ? values.map(v => formatValue(v, type)).join(', ') : undefined
-              }
-              renderEmptyState={() => (isLoading ? <ListSkeleton rows={5} /> : <Empty />)}
-              allowSearch
-            >
-              {items.map(({ value }) => (
-                <MultiSelectItem key={value} value={value}>
-                  {formatValue(value, type)}
-                </MultiSelectItem>
-              ))}
-            </MultiSelect>
+              isLoading={isLoading}
+              placeholder={t(labels.select)}
+              searchPlaceholder={t(labels.search)}
+              emptyMessage={t(messages.noResultsFound)}
+              maxHeight="min(320px, calc(100dvh - 8rem))"
+              triggerProps={{ className: 'w-full min-w-0' }}
+            />
           )}
         </Grid>
         <Column justifyContent="flex-start">
