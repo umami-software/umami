@@ -214,6 +214,56 @@ describe('getFunnel postgres branch', () => {
     expect(params).toMatchObject({ f_0_2_v: '%z%' });
   });
 
+  // Custom and performance events carry the page's url_path, so an untyped path step would match them.
+  test('path steps match only pageviews and event steps only custom events', async () => {
+    await getFunnel(
+      'website-1',
+      {
+        ...baseParameters,
+        steps: [
+          { type: 'path', value: '/page-2' },
+          { type: 'event', value: 'contact-cta' },
+        ],
+      },
+      {},
+    );
+
+    const [query] = prismaRawQuery.mock.calls[0];
+    const [levelOne, levelTwo] = query.split(', level2 AS (');
+    expect(levelOne).toContain('and website_event.event_type = 1');
+    expect(levelTwo).toContain('and we.event_type = 2');
+  });
+
+  test('non-strict funnels do not number session events', async () => {
+    await getFunnel('website-1', baseParameters, {});
+
+    const [query] = prismaRawQuery.mock.calls[0];
+    expect(query).not.toContain('ordered_events');
+    expect(query).toContain('join website_event we');
+  });
+
+  // /page-1 -> /page-2 -> /contact must not count for /page-1 -> /contact in strict mode.
+  test('strict steps must be the very next pageview or custom event in the session', async () => {
+    await getFunnel('website-1', { ...baseParameters, strict: true }, {});
+
+    const [query] = prismaRawQuery.mock.calls[0];
+    const orderedEvents = query.match(/ordered_events AS \(([\s\S]*?)\n\s*\)/)[1];
+
+    // Every pageview and custom event counts as in between, but never performance rows.
+    expect(orderedEvents).toContain('event_type in (1, 2)');
+    expect(orderedEvents).toContain(
+      'row_number() over (partition by session_id order by created_at, event_type desc, event_id) as seq',
+    );
+    expect(orderedEvents).toContain('session_id in (select session_id from level1)');
+    // Global filters must not remove in-between events and make two steps look adjacent.
+    expect(orderedEvents).not.toContain('utm_source');
+
+    expect(query).toContain('on we.session_id = p.session_id and we.seq = p.seq + 1');
+    expect(query).not.toContain('join website_event we');
+    // The window still applies on top of adjacency.
+    expect(query).toContain('add_interval(l.created_at, 30 minute)');
+  });
+
   test('formatResults computes dropoff / remaining relative to first step', async () => {
     prismaRawQuery.mockResolvedValue([{ count: 100 }, { count: 40 }]);
 
@@ -314,6 +364,61 @@ describe('getFunnel clickhouse branch', () => {
     expect(query).toContain('data_key = {f_0_0_k:String}');
     expect(query).toContain('like {f_0_0_v:String}');
     expect(params).toMatchObject({ f_0_0_k: 'plan', f_0_0_v: '%pro%' });
+  });
+
+  // Custom and performance events carry the page's url_path, so an untyped path step would match them.
+  test('path steps match only pageviews and event steps only custom events', async () => {
+    await getFunnel(
+      'website-1',
+      {
+        ...baseParameters,
+        steps: [
+          { type: 'path', value: '/page-2' },
+          { type: 'event', value: 'contact-cta' },
+        ],
+      },
+      {},
+    );
+
+    const [query] = clickhouseRawQuery.mock.calls[0];
+    expect(query).toContain(
+      '(event_type = 1 and url_path = {param0:String}) or (event_type = 2 and event_name = {param1:String})',
+    );
+    expect(query).toMatch(/where event_type = 1\s+and url_path = \{param0:String}/);
+    expect(query).toContain('and y.event_type = 2');
+  });
+
+  test('non-strict funnels do not number session events', async () => {
+    await getFunnel('website-1', baseParameters, {});
+
+    const [query] = clickhouseRawQuery.mock.calls[0];
+    expect(query).not.toContain('ordered_events');
+    expect(query).toContain('join level0 y');
+  });
+
+  // /page-1 -> /page-2 -> /contact must not count for /page-1 -> /contact in strict mode.
+  test('strict steps must be the very next pageview or custom event in the session', async () => {
+    await getFunnel('website-1', { ...baseParameters, strict: true }, {});
+
+    const [query] = clickhouseRawQuery.mock.calls[0];
+    const orderedEvents = query.match(/ordered_events AS \(([\s\S]*?)\n\s*\)\n\s*\)/)[1];
+
+    // Every pageview and custom event counts as in between, but never performance rows.
+    expect(orderedEvents).toContain('event_type in (1, 2)');
+    // Timestamps are whole seconds, so a click and the page it opens often tie. The click must
+    // sort first, or /page-2 -> click -> /contact would wrongly pass as /page-2 -> /contact.
+    expect(orderedEvents).toContain(
+      'row_number() over (partition by session_id order by created_at, event_type desc, event_id) as seq',
+    );
+    // Duplicate rows would otherwise look like an event in between.
+    expect(orderedEvents).toContain('select distinct event_id');
+    expect(orderedEvents).toContain('session_id in (select session_id from level1)');
+    // Global filters must not remove in-between events and make two steps look adjacent.
+    expect(orderedEvents).not.toContain('utm_source');
+
+    expect(query).toContain('on y.session_id = p.session_id and y.seq = p.seq + 1');
+    expect(query).not.toContain('join level0 y');
+    expect(query).toContain('x.created_at + interval 30 minute');
   });
 });
 

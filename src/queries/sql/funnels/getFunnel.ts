@@ -1,5 +1,5 @@
 import clickhouse from '@/lib/clickhouse';
-import { FILTER_COLUMNS, BREAKDOWN_FIELDS } from '@/lib/constants';
+import { BREAKDOWN_FIELDS, EVENT_TYPE, FILTER_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import { getWildcardMatch } from '@/lib/search';
@@ -22,6 +22,8 @@ export interface FunnelParameters {
   endDate: Date;
   window: number;
   steps: Array<FunnelStep>;
+  // Each step must be the very next pageview or custom event in the session.
+  strict?: boolean;
 }
 
 export interface FunnelResult extends FunnelStep {
@@ -63,6 +65,10 @@ type FinalQuery = (levelCount: number) => string;
 const FUNNEL_BREAKDOWN_LIMIT = 10;
 
 const levelNumbers = (levelCount: number) => Array.from({ length: levelCount }, (_, i) => i + 1);
+
+// Path steps match only pageviews and event steps only custom events, so performance rows never count.
+const stepEventType = (step: FunnelStep) =>
+  step.type === 'path' ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
 
 const stepCountsQuery = (levelCount: number, union: string) =>
   levelNumbers(levelCount)
@@ -287,7 +293,7 @@ async function relationalQuery(
   filters: QueryFilters,
   finalQuery: FinalQuery,
 ): Promise<any[]> {
-  const { startDate, endDate, window, steps } = parameters;
+  const { startDate, endDate, window, steps, strict } = parameters;
   const { rawQuery, getAddIntervalQuery, parseFilters } = prisma;
   const { filterQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
@@ -296,6 +302,21 @@ async function relationalQuery(
     endDate,
   });
   const { levelOneQuery, levelQuery, params } = getFunnelQuery(steps, window);
+
+  // Numbers every pageview and custom event of the entering sessions, before any filters,
+  // so strict steps can require the next number.
+  const orderedEventsQuery = strict
+    ? `
+          , ordered_events AS (
+            select website_id, event_id, session_id, created_at, event_type, url_path, event_name,
+              row_number() over (partition by session_id order by created_at, event_type desc, event_id) as seq
+            from website_event
+            where website_id = {{websiteId::uuid}}
+              and created_at between {{startDate}} and {{endDate}}
+              and event_type in (${EVENT_TYPE.pageView}, ${EVENT_TYPE.customEvent})
+              and session_id in (select session_id from level1)
+          )`
+    : '';
 
   function buildExistsFilters(
     stepIndex: number,
@@ -350,6 +371,7 @@ async function relationalQuery(
         const levelNumber = i + 1;
         const isURL = cv.type === 'path';
         const column = isURL ? 'url_path' : 'event_name';
+        const eventType = stepEventType(cv);
 
         const { operator, value: paramValue } = getWildcardMatch(cv.value);
 
@@ -366,12 +388,13 @@ async function relationalQuery(
         if (levelNumber === 1) {
           pv.levelOneQuery = `
           WITH level1 AS (
-            select distinct website_event.session_id, website_event.created_at
+            select distinct website_event.session_id, website_event.created_at, website_event.event_id
             from website_event
             ${cohortQuery}
             ${joinSessionQuery}
             where website_event.website_id = {{websiteId::uuid}}
               and website_event.created_at between {{startDate}} and {{endDate}}
+              and website_event.event_type = ${eventType}
               and ${column} ${operator} {{${i}}}
               ${filterQuery}
               ${existsClause}
@@ -379,15 +402,23 @@ async function relationalQuery(
         } else {
           pv.levelQuery += `
           , level${levelNumber} AS (
-            select distinct we.session_id, we.created_at
+            select distinct we.session_id, we.created_at, we.event_id
             from level${i} l
-            join website_event we
-                on l.session_id = we.session_id
+            ${
+              strict
+                ? `join ordered_events p
+                on p.event_id = l.event_id
+            join ordered_events we
+                on we.session_id = p.session_id and we.seq = p.seq + 1`
+                : `join website_event we
+                on l.session_id = we.session_id`
+            }
             where we.website_id = {{websiteId::uuid}}
                 and we.created_at between l.created_at and ${getAddIntervalQuery(
                   `l.created_at `,
                   `${window} minute`,
                 )}
+                and we.event_type = ${eventType}
                 and we.${column} ${operator} {{${i}}}
                 and we.created_at >= {{startDate}}
                 and we.created_at <= {{endDate}}
@@ -412,6 +443,7 @@ async function relationalQuery(
   return rawQuery(
     `
     ${levelOneQuery}
+    ${orderedEventsQuery}
     ${levelQuery}
     ${finalQuery(steps.length)}
     `,
@@ -428,7 +460,7 @@ async function clickhouseQuery(
   filters: QueryFilters,
   finalQuery: FinalQuery,
 ): Promise<any[]> {
-  const { startDate, endDate, window, steps } = parameters;
+  const { startDate, endDate, window, steps, strict } = parameters;
   const { rawQuery, parseFilters } = clickhouse;
   const { levelOneQuery, levelQuery, stepFilterQuery, params } = getFunnelQuery(steps, window);
   const { filterQuery, cohortQuery, queryParams } = parseFilters({
@@ -437,6 +469,26 @@ async function clickhouseQuery(
     startDate,
     endDate,
   });
+
+  // Numbers every pageview and custom event of the entering sessions, before any filters,
+  // so strict steps can require the next number. Distinct because rows can be duplicated.
+  // created_at is whole seconds here, and a click usually lands in the same second as the page it
+  // opens, so on a tie custom events sort before pageviews.
+  const orderedEventsQuery = strict
+    ? `
+          , ordered_events AS (
+            select *,
+              row_number() over (partition by session_id order by created_at, event_type desc, event_id) as seq
+            from (
+              select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at
+              from website_event
+              where website_id = {websiteId:UUID}
+                and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+                and event_type in (${EVENT_TYPE.pageView}, ${EVENT_TYPE.customEvent})
+                and session_id in (select session_id from level1)
+            )
+          )`
+    : '';
 
   function buildEventDataFilters(
     stepIndex: number,
@@ -492,6 +544,7 @@ async function clickhouseQuery(
         const startFilter = i > 0 ? 'or' : '';
         const isURL = cv.type === 'path';
         const column = isURL ? 'url_path' : 'event_name';
+        const eventType = stepEventType(cv);
 
         const { operator, value: paramValue } = getWildcardMatch(cv.value);
 
@@ -506,7 +559,8 @@ async function clickhouseQuery(
           level1 AS (
             select *
             from level0
-            where ${column} ${operator} {param${i}:String}
+            where event_type = ${eventType}
+              and ${column} ${operator} {param${i}:String}
             ${eventDataClause}
           )`;
         } else {
@@ -519,15 +573,23 @@ async function clickhouseQuery(
                 y.event_id as event_id,
                 y.created_at as created_at
             from level${i} x
-            join level0 y
-            on x.session_id = y.session_id
+            ${
+              strict
+                ? `join ordered_events p
+            on p.event_id = x.event_id
+            join ordered_events y
+            on y.session_id = p.session_id and y.seq = p.seq + 1`
+                : `join level0 y
+            on x.session_id = y.session_id`
+            }
             where y.created_at between x.created_at and x.created_at + interval ${window} minute
+                and y.event_type = ${eventType}
                 and y.${column} ${operator} {param${i}:String}
                 ${eventDataClause}
           )`;
         }
 
-        pv.stepFilterQuery += `${startFilter} ${column} ${operator} {param${i}:String} `;
+        pv.stepFilterQuery += `${startFilter} (event_type = ${eventType} and ${column} ${operator} {param${i}:String}) `;
         pv.params[`param${i}`] = paramValue;
 
         return pv;
@@ -546,7 +608,7 @@ async function clickhouseQuery(
   return rawQuery(
     `
     WITH level0 AS (
-      select distinct event_id, session_id, url_path, referrer_path, event_name, created_at,
+      select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at,
         ${BREAKDOWN_FIELDS.map(field => FILTER_COLUMNS[field]).join(', ')}
       from website_event
       ${cohortQuery}
@@ -556,6 +618,7 @@ async function clickhouseQuery(
        ${filterQuery}
     ),
     ${levelOneQuery}
+    ${orderedEventsQuery}
     ${levelQuery}
     ${finalQuery(steps.length)}
     `,
