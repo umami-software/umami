@@ -15,8 +15,8 @@
   },
   "scripts": {
     "dev": "dotenv next dev --turbo",
-    "build": "npm-run-all check-env build-db check-db build-tracker build-recorder build-geo build-app",
-    "vercel-build": "npm-run-all check-env build-db check-db build-tracker-script build-recorder build-geo build-app",
+    "build": "npm-run-all check:env build:db check:db build:tracker build:recorder build:geo build:app",
+    "vercel-build": "npm-run-all check:env build:db check:db build:tracker:script build:recorder build:geo build:app",
     "start": "next start",
     "build:docker": "npm-run-all build:db build:tracker build:recorder build:geo build:openapi build:packages build:app",
     "start:docker": "npm-run-all check:db update:tracker start:server",
