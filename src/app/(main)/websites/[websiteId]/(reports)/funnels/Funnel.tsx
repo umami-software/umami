@@ -1,4 +1,4 @@
-import { Box, Column, Grid, Icon, ProgressBar, Row, Text } from '@umami/react-zen';
+import { Badge, Box, Column, Grid, Icon, ProgressBar, Row, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import {
   useFunnelQuery,
@@ -53,15 +53,26 @@ export function Funnel({
     <Grid gap>
       <Grid columns="1fr auto" gap>
         <Column gap>
-          <Row>
+          <Row alignItems="center" gap>
             <Text size="lg" weight="bold">
               {name}
             </Text>
+            {parameters?.strict && (
+              <Badge variant="outline" size="sm">
+                {t(labels.strictOrder)}
+              </Badge>
+            )}
           </Row>
         </Column>
         <Row alignItems="center" gap="1">
           {allowMaximize && !isMobile && !!data?.length && (
-            <FunnelMaximizeButton websiteId={websiteId} id={id} name={name} data={data} />
+            <FunnelMaximizeButton
+              websiteId={websiteId}
+              id={id}
+              name={name}
+              strict={!!parameters?.strict}
+              data={data}
+            />
           )}
           {allowEdit && !isSharePage && (
             <SavedDefinitionEditButton

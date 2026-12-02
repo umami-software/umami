@@ -23,7 +23,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ boar
   const { boardId } = await params;
   const { page, pageSize, search } = query;
 
-  if (!(await canViewBoard(auth, boardId))) {
+  // Listing returns every share slug, so it requires a signed-in user's own access.
+  // A share token for this board does not grant it.
+  if (!(await canViewBoard({ user: auth.user }, boardId))) {
     return unauthorized();
   }
 

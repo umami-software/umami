@@ -16212,6 +16212,7 @@ export interface operations {
         };
         content: {
           'application/json': {
+            grandTotal: number;
             total: number;
             value: string;
           }[];
@@ -16956,6 +16957,7 @@ export interface operations {
               type: 'path' | 'event';
               value: string;
             }[];
+            strict?: boolean;
             window: number;
           };
         };
@@ -17149,6 +17151,7 @@ export interface operations {
               type: 'path' | 'event';
               value: string;
             }[];
+            strict?: boolean;
             window: number;
           };
         };
@@ -17924,6 +17927,7 @@ export interface operations {
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
         steps: string;
+        strict?: string;
         /** @description Tag attached to the tracked activity. */
         tag?: string;
         /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */

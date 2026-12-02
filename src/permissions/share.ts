@@ -20,8 +20,8 @@ export type ShareSection =
 
 type ShareSectionInput = ShareSection | ShareSection[];
 
-// Board shares carry no section flags. Board components never show per-visitor
-// session data, so it is excluded from what a board share can read.
+// Board components never show per-visitor session data, so it is excluded from what a
+// board share can read, whatever section flags the share's parameters contain.
 const BOARD_SHARE_EXCLUDED_SECTIONS: ShareSection[] = ['sessions'];
 
 function isBoardShare(auth: Auth | null | undefined) {
@@ -75,7 +75,12 @@ export async function canViewWebsiteSection(
     return true;
   }
 
-  return sections.some(key => shareToken.parameters?.[key] === true);
+  // Section flags on a board share never unlock the excluded sections.
+  return sections.some(
+    key =>
+      shareToken.parameters?.[key] === true &&
+      !(isBoardShare(auth) && BOARD_SHARE_EXCLUDED_SECTIONS.includes(key)),
+  );
 }
 
 // For endpoints that return individual event or visitor rows rather than aggregates.

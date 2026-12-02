@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import https from 'https';
 import { list } from 'tar';
 import zlib from 'zlib';
@@ -122,37 +123,74 @@ const asnUrl = process.env.MAXMIND_LICENSE_KEY
 
 const skipAsn = e => console.warn(`Skipping ${asnDb} (IGNORE_ASN will not work):`, e.message || e);
 
-const downloadAsn = url => {
-  // Time out instead of stalling the build when outbound traffic is silently dropped.
-  const req = https.get(url, { timeout: 30000 }, res => {
-    if (res.statusCode === 301 || res.statusCode === 302) {
-      res.resume();
-      downloadAsn(res.headers.location);
-      return;
-    }
+// Resolves with the response once a 200 arrives, following redirects.
+const requestAsn = url =>
+  new Promise((resolve, reject) => {
+    // Time out instead of stalling the build when outbound traffic is silently dropped.
+    const req = https.get(url, { timeout: 30000 }, res => {
+      if (res.statusCode === 301 || res.statusCode === 302) {
+        res.resume();
+        requestAsn(res.headers.location).then(resolve, reject);
+        return;
+      }
 
-    if (res.statusCode !== 200) {
-      res.resume();
-      skipAsn(`HTTP ${res.statusCode}`);
-      return;
-    }
+      if (res.statusCode !== 200) {
+        res.resume();
+        reject(new Error(`HTTP ${res.statusCode}`));
+        return;
+      }
 
-    res
-      .pipe(zlib.createGunzip())
-      .on('error', skipAsn)
-      .pipe(list())
-      .on('entry', entry => {
-        if (entry.path.endsWith('.mmdb')) {
-          const filename = path.join(dest, path.basename(entry.path));
-          entry.pipe(fs.createWriteStream(filename));
+      resolve(res);
+    });
 
-          console.log('Saved geo database:', filename);
-        }
-      });
+    req.on('timeout', () => req.destroy(new Error('Timed out')));
+    req.on('error', reject);
   });
 
-  req.on('timeout', () => req.destroy(new Error('Timed out')));
-  req.on('error', skipAsn);
+// Extracts to temporary files and only renames them into place once the whole download
+// succeeded, so a failure at any point in the stream chain leaves no partial database behind.
+const downloadAsn = async url => {
+  const files = [];
+
+  try {
+    const res = await requestAsn(url);
+    const writes = [];
+
+    await pipeline(
+      res,
+      zlib.createGunzip(),
+      list({
+        onentry: entry => {
+          if (!entry.path.endsWith('.mmdb')) {
+            entry.resume();
+            return;
+          }
+
+          const filename = path.join(dest, path.basename(entry.path));
+          const tmp = `${filename}.tmp`;
+          files.push({ filename, tmp });
+
+          const write = pipeline(entry, fs.createWriteStream(tmp));
+          // Handled by Promise.all below; this only stops an early failure being unhandled.
+          write.catch(() => {});
+          writes.push(write);
+        },
+      }),
+    );
+
+    await Promise.all(writes);
+
+    for (const { filename, tmp } of files) {
+      fs.renameSync(tmp, filename);
+      console.log('Saved geo database:', filename);
+    }
+  } catch (e) {
+    for (const { tmp } of files) {
+      fs.rmSync(tmp, { force: true });
+    }
+
+    skipAsn(e);
+  }
 };
 
 downloadAsn(asnUrl);

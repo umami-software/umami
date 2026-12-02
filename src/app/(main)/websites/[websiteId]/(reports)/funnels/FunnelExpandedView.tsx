@@ -1,4 +1,5 @@
 import {
+  Badge,
   Box,
   Button,
   Column,
@@ -52,11 +53,13 @@ export function FunnelMaximizeButton({
   websiteId,
   id,
   name,
+  strict,
   data,
 }: {
   websiteId: string;
   id: string;
   name: string;
+  strict?: boolean;
   data: FunnelResult[];
 }) {
   const { t, labels } = useMessages();
@@ -82,6 +85,7 @@ export function FunnelMaximizeButton({
               websiteId={websiteId}
               id={id}
               name={name}
+              strict={strict}
               data={data}
               onClose={() => setIsOpen(false)}
             />
@@ -96,12 +100,14 @@ function FunnelExpandedView({
   websiteId,
   id,
   name,
+  strict,
   data,
   onClose,
 }: {
   websiteId: string;
   id: string;
   name: string;
+  strict?: boolean;
   data: FunnelResult[];
   onClose: () => void;
 }) {
@@ -118,7 +124,14 @@ function FunnelExpandedView({
   return (
     <Column gap="6">
       <Row justifyContent="space-between" alignItems="center" gap>
-        <Heading size="2xl">{name}</Heading>
+        <Row alignItems="center" gap>
+          <Heading size="2xl">{name}</Heading>
+          {strict && (
+            <Badge variant="outline" size="sm">
+              {t(labels.strictOrder)}
+            </Badge>
+          )}
+        </Row>
         <Row alignItems="center" gap>
           {hasMiddleSteps && (
             <FilterButtons
