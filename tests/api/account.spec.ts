@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { login } from './helpers/auth';
 import { UNKNOWN_UUID } from './helpers/constants';
-import { createUser, deleteUser, uniqueName } from './helpers/entities';
+import { createUser, deleteUser, uniqueDomain, uniqueName } from './helpers/entities';
 
 test.describe('Account', () => {
   test('GET /api/me returns the session user', async ({ admin, user, seed }) => {
@@ -325,6 +325,41 @@ test.describe('Account', () => {
     expect(paged.body.pageSize).toBe(1);
     expect(paged.body.data.length).toBeLessThanOrEqual(1);
     expect(badSort.status).toBe(400);
+  });
+
+  test('GET /api/me/websites with includeTeams returns the owning team and caller role', async ({
+    admin,
+    user,
+    seed,
+  }) => {
+    const created = await admin.post('/api/websites', {
+      name: uniqueName('team-website'),
+      domain: uniqueDomain(),
+      teamId: seed.team.id,
+    });
+
+    expect(created.status).toBe(200);
+
+    try {
+      const response = await user.get('/api/me/websites', {
+        params: { includeTeams: 'true', pageSize: 100 },
+      });
+      const teamWebsite = response.body.data.find((w: any) => w.id === created.body.id);
+      const ownWebsite = response.body.data.find((w: any) => w.id === seed.website2.id);
+
+      expect(response.status).toBe(200);
+      expect(teamWebsite).toMatchObject({
+        teamId: seed.team.id,
+        team: {
+          id: seed.team.id,
+          name: seed.team.name,
+          members: [{ userId: seed.user.id, role: 'team-member' }],
+        },
+      });
+      expect(ownWebsite.team).toBeNull();
+    } finally {
+      await admin.del(`/api/websites/${created.body.id}`);
+    }
   });
 
   test('GET /api/me/websites accepts session and API key callers only', async ({

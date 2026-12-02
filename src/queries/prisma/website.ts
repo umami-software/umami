@@ -13,6 +13,8 @@ export type WebsiteListItem = Website & {
   user?: { id: string; username: string } | null;
   createUser?: { id: string; username: string } | null;
   team?: {
+    id?: string;
+    name?: string;
     members: { userId: string; role: string }[];
   } | null;
 };
@@ -151,6 +153,18 @@ export async function getAllUserWebsitesIncludingTeamAccess(
             },
           },
         ],
+      },
+      include: {
+        team: {
+          select: {
+            id: true,
+            name: true,
+            members: {
+              where: { userId },
+              select: { userId: true, role: true },
+            },
+          },
+        },
       },
     },
     sanitizeSortFilters(filters, WEBSITE_SORT_FIELDS, { orderBy: 'name' }),

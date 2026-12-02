@@ -25,6 +25,7 @@ export const labels: Record<string, string> = {
   websites: 'label.websites',
   myWebsites: 'label.my-websites',
   teamWebsites: 'label.team-websites',
+  includeTeamWebsites: 'label.include-team-websites',
   created: 'label.created',
   createdBy: 'label.created-by',
   edit: 'label.edit',
