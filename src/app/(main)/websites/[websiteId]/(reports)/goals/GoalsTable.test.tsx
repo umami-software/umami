@@ -28,12 +28,12 @@ describe('GoalsTable', () => {
   // The detail opens over the list, keeping the date range and page it was opened from.
   test('links each goal to its detail on the same page', () => {
     render(<GoalsTable websiteId="website-1" data={goals} />, {
-      route: '/websites/website-1/goals?date=7d&page=2',
+      route: '/websites/website-1/goals?date=7day&page=2',
     });
 
     expect(screen.getByRole('link', { name: 'Signups' })).toHaveAttribute(
       'href',
-      '/websites/website-1/goals?date=7d&page=2&goal=goal-1',
+      '/websites/website-1/goals?date=7day&page=2&goal=goal-1',
     );
   });
 

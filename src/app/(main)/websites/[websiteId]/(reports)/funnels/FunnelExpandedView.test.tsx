@@ -70,7 +70,7 @@ const renderFunnel = (name: string, steps: FunnelResult[]) => {
   stats.data = steps;
 
   return render(<FunnelModal websiteId="website-1" />, {
-    route: `/websites/website-1/funnels?date=7d&funnel=${name}`,
+    route: `/websites/website-1/funnels?date=7day&funnel=${name}`,
   });
 };
 
@@ -95,7 +95,7 @@ describe('FunnelModal', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     // Closing keeps the rest of the URL, such as the date range.
-    expect(getTestRouter().replace).toHaveBeenCalledWith('/websites/website-1/funnels?date=7d', {
+    expect(getTestRouter().replace).toHaveBeenCalledWith('/websites/website-1/funnels?date=7day', {
       scroll: false,
     });
   });
@@ -119,13 +119,15 @@ describe('FunnelModal', () => {
     expect(within(dialog).getByText('1m 11s')).toBeInTheDocument();
     expect(within(dialog).getByText('5m')).toBeInTheDocument();
 
-    // Breakdown is the default tab: it explains who drops off, which is the next question.
-    expect(within(dialog).getByRole('tab', { name: 'Breakdown' })).toHaveAttribute(
+    // Conversion over time is the default tab; the breakdown is one click away.
+    expect(within(dialog).getByRole('tab', { name: 'Conversion over time' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
 
-    const table = () => within(dialog).getByRole('tabpanel');
+    await user.click(within(dialog).getByRole('tab', { name: 'Breakdown' }));
+
+    const table = () => within(dialog).getByRole('tabpanel', { name: 'Breakdown' });
 
     // mobile: 1000 -> 500 -> 300 -> 100, measured against the 100% first step.
     expect(

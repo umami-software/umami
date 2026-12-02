@@ -43,8 +43,10 @@ test('renders bar datasets by default', () => {
 
   const [visitors, views] = mocks.barChartProps.chartData.datasets;
 
-  expect(visitors.type).toBe('bar');
-  expect(views.type).toBe('bar');
+  // The chart's bars/lines style is BarChart's, so the datasets leave their type to it.
+  expect(mocks.barChartProps.chartType).toBe('bar');
+  expect(visitors.type).toBeUndefined();
+  expect(views.type).toBeUndefined();
   expect(visitors.data.map((p: any) => p.y)).toEqual([5, null, null]);
   expect(views.data.map((p: any) => p.y)).toEqual([10, null, null]);
 });
@@ -65,10 +67,9 @@ test('renders line datasets and zero-fills empty buckets up to the current time'
 
   const [visitors, views] = mocks.barChartProps.chartData.datasets;
 
-  expect(visitors.type).toBe('line');
-  expect(views.type).toBe('line');
-  expect(visitors.borderWidth).toBe(2);
-  expect(views.borderWidth).toBe(2);
+  expect(mocks.barChartProps.chartType).toBe('line');
+  expect(visitors.type).toBeUndefined();
+  expect(views.type).toBeUndefined();
   // Jan 1 has data, Jan 2-3 are empty past/current buckets (0), Jan 4 is in the future (null).
   expect(visitors.data.map((p: any) => p.y)).toEqual([5, 0, 0, null]);
   expect(views.data.map((p: any) => p.y)).toEqual([10, 0, 0, null]);

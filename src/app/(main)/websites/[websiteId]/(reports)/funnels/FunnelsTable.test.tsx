@@ -45,12 +45,12 @@ describe('FunnelsTable', () => {
 
   test('links each funnel to its detail on the same page', () => {
     render(<FunnelsTable websiteId="website-1" data={funnels} />, {
-      route: '/websites/website-1/funnels?date=7d',
+      route: '/websites/website-1/funnels?date=7day',
     });
 
     expect(screen.getByRole('link', { name: 'Checkout' })).toHaveAttribute(
       'href',
-      '/websites/website-1/funnels?date=7d&funnel=funnel-1',
+      '/websites/website-1/funnels?date=7day&funnel=funnel-1',
     );
   });
 });

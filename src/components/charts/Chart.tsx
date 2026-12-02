@@ -5,6 +5,16 @@ import { Legend, type LegendItem } from '@/components/metrics/Legend';
 
 export type ChartPoint = { x: string | number; y: number | null; d?: string; r?: number };
 
+/** Whether a time series is drawn as bars or as a line, as the bars/lines toggle chooses. */
+export type ChartType = 'bar' | 'line';
+
+/** The look of a series drawn as bars or as a line, shared by every chart with the toggle. */
+export function getChartTypeStyle(chartType: ChartType): Partial<ChartDataset> {
+  return chartType === 'line'
+    ? { type: 'line', borderWidth: 2, tension: 0.3, pointRadius: 2, fill: true }
+    : { type: 'bar', borderWidth: 1, barPercentage: 0.9, categoryPercentage: 0.9 };
+}
+
 /** A data series. Bar and line charts plot `data` against the chart's time buckets or labels. */
 export interface ChartDataset {
   label?: string;

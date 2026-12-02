@@ -28,7 +28,7 @@ import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { GoalResult } from '@/queries/sql/goals/getGoal';
-import { ConversionChart } from '../funnels/FunnelChart';
+import { type ChartDateRange, ConversionOverTime, useChartDateRange } from '../funnels/FunnelChart';
 import { formatDuration, formatPercent } from '../funnels/format';
 import {
   ReportModal,
@@ -108,7 +108,7 @@ function GoalView({
 
   return (
     <Column gap="6">
-      <Row justifyContent="space-between" alignItems="center" gap>
+      <Row justifyContent="space-between" alignItems="flex-start" gap>
         <Column gap="2" minWidth="0">
           <Heading size="2xl">{name}</Heading>
           <Row alignItems="center" gap="2" minWidth="0">
@@ -142,6 +142,8 @@ function GoalView({
 function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; data: GoalResult }) {
   const { t, labels } = useMessages();
   const { data: summary } = useGoalSummaryQuery({ websiteId, id });
+  // Held here rather than in its tab, so switching tabs keeps the chosen range.
+  const chartRange = useChartDateRange();
   const num = Number(data.num) || 0;
   const total = Number(data.total) || 0;
   const cardCount = 2 + Number(!!summary) + Number(summary?.median != null);
@@ -186,23 +188,34 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
           />
         )}
       </MetricsBar>
-      <Tabs defaultValue="breakdown">
+      {/* The trend comes first: it answers whether conversion is getting better or worse. */}
+      <Tabs defaultValue="chart">
         <TabsList>
-          <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
           <TabsTrigger value="chart">{t(labels.conversionOverTime)}</TabsTrigger>
+          <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
         </TabsList>
+        <TabsContent value="chart">
+          <GoalChart websiteId={websiteId} id={id} range={chartRange} />
+        </TabsContent>
         <TabsContent value="breakdown">
           <GoalBreakdown websiteId={websiteId} id={id} />
-        </TabsContent>
-        <TabsContent value="chart">
-          <GoalChart websiteId={websiteId} id={id} />
         </TabsContent>
       </Tabs>
     </Column>
   );
 }
 
-// Its own component so the chart is only fetched once its tab opens.
-function GoalChart({ websiteId, id }: { websiteId: string; id: string }) {
-  return <ConversionChart {...useGoalChartQuery({ websiteId, id })} />;
+function GoalChart({
+  websiteId,
+  id,
+  range,
+}: {
+  websiteId: string;
+  id: string;
+  range: ChartDateRange;
+}) {
+  const { startDate, endDate, unit } = range;
+  const query = useGoalChartQuery({ websiteId, id, startDate, endDate, unit });
+
+  return <ConversionOverTime range={range} {...query} />;
 }

@@ -85,33 +85,16 @@ export function SearchConsoleChart({
       }));
     };
 
-    const seriesProps = isLine
-      ? {
-          type: 'line' as const,
-          borderWidth: 2,
-          tension: 0.3,
-          pointRadius: 2,
-          fill: true,
-        }
-      : {
-          type: 'bar' as const,
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
-        };
-
     return {
       __id: Date.now(),
       datasets: [
         {
-          ...seriesProps,
           label: t('clicks'),
           data: toSeries('clicks'),
           ...colors.chart.visitors,
           order: 1,
         },
         {
-          ...seriesProps,
           label: t('impressions'),
           data: toSeries('impressions'),
           ...colors.chart.views,
@@ -126,6 +109,7 @@ export function SearchConsoleChart({
   return (
     <BarChart
       chartData={chartData}
+      chartType={chartType}
       unit={chartUnit}
       minDate={minDate}
       maxDate={maxDate}

@@ -7,24 +7,15 @@ import {
   WebsiteMetricsBar,
 } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
 import { Panel } from '@/components/common/Panel';
+import { useChartType } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
-import type { ChartType } from '@/components/metrics/PageviewsChart';
-import { CHART_TYPE_CONFIG } from '@/lib/constants';
-import { getItem, setItem } from '@/lib/storage';
 import { CompareChart } from './CompareChart';
 import { CompareTables } from './CompareTables';
 
 export function ComparePage({ websiteId }: { websiteId: string }) {
   const [metric, setMetric] = useState<WebsiteMetricId>('visitors');
-  // Shares the overview chart's saved preference.
-  const [chartType, setChartType] = useState<ChartType>(() =>
-    getItem(CHART_TYPE_CONFIG) === 'line' ? 'line' : 'bar',
-  );
-
-  const handleChartTypeChange = (value: ChartType) => {
-    setChartType(value);
-    setItem(CHART_TYPE_CONFIG, value);
-  };
+  // Shared with every chart's bars/lines toggle.
+  const [chartType, handleChartTypeChange] = useChartType();
 
   return (
     <Column gap>

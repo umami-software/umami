@@ -104,6 +104,7 @@ export * from './queries/useWeeklyTrafficQuery';
 export * from './useAdminNavItems';
 export * from './useApi';
 export * from './useBarDrillDown';
+export * from './useChartType';
 export * from './useConfig';
 export * from './useCountryNames';
 export * from './useDateParameters';

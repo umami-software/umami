@@ -1,12 +1,13 @@
 import { useTheme } from '@umami/react-zen';
 import { useCallback, useMemo } from 'react';
 import { BarChart, type BarChartProps } from '@/components/charts/BarChart';
+import type { ChartType } from '@/components/charts/Chart';
 import { useLocale, useMessages, useTimezone } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
 import { DATE_FORMATS, formatDate, generateTimeSeries, minDate as getMinDate } from '@/lib/date';
 
-export type ChartType = 'bar' | 'line';
+export type { ChartType } from '@/components/charts/Chart';
 
 export interface PageviewsChartProps extends BarChartProps {
   data: {
@@ -57,33 +58,16 @@ export function PageviewsChart({
       }));
     };
 
-    const seriesProps = isLine
-      ? {
-          type: 'line' as const,
-          borderWidth: 2,
-          tension: 0.3,
-          pointRadius: 2,
-          fill: true,
-        }
-      : {
-          type: 'bar' as const,
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
-        };
-
     return {
       __id: Date.now(),
       datasets: [
         {
-          ...seriesProps,
           label: t(labels.visitors),
           data: toSeries(data.sessions),
           ...colors.chart.visitors,
           order: 3,
         },
         {
-          ...seriesProps,
           label: t(labels.views),
           data: toSeries(data.pageviews),
           ...colors.chart.views,
@@ -127,6 +111,7 @@ export function PageviewsChart({
     <BarChart
       {...props}
       chartData={chartData}
+      chartType={chartType}
       unit={unit}
       minDate={minDate}
       maxDate={maxDate}

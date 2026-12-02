@@ -41,7 +41,7 @@ import {
   useReportModal,
 } from '../ReportModal';
 import { FunnelBreakdown } from './FunnelBreakdown';
-import { FunnelChart } from './FunnelChart';
+import { FunnelChart, useChartDateRange } from './FunnelChart';
 import { FunnelEditButton } from './FunnelEditButton';
 import { FunnelStepLabel } from './FunnelStepLabel';
 import { formatDuration, formatPercent } from './format';
@@ -136,7 +136,7 @@ function FunnelView({
 
   return (
     <Column gap="6">
-      <Row justifyContent="space-between" alignItems="center" gap>
+      <Row justifyContent="space-between" alignItems="flex-start" gap>
         <Heading size="2xl">{name}</Heading>
         <Row alignItems="center" gap="1">
           {!isSharePage && (
@@ -171,6 +171,8 @@ function FunnelStats({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [mode, setMode] = useState<PercentMode>('first');
+  // Held here rather than in its tab, so switching tabs keeps the chosen range.
+  const chartRange = useChartDateRange();
   const { data: times } = useFunnelTimesQuery({ websiteId, id });
   const first = data[0]?.visitors || 0;
   const last = data[data.length - 1]?.visitors || 0;
@@ -316,16 +318,17 @@ function FunnelStats({
           })}
         </Column>
       </Column>
-      <Tabs defaultValue="breakdown">
+      {/* The trend comes first: it answers whether conversion is getting better or worse. */}
+      <Tabs defaultValue="chart">
         <TabsList>
-          <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
           <TabsTrigger value="chart">{t(labels.conversionOverTime)}</TabsTrigger>
+          <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
         </TabsList>
+        <TabsContent value="chart">
+          <FunnelChart websiteId={websiteId} id={id} range={chartRange} />
+        </TabsContent>
         <TabsContent value="breakdown">
           <FunnelBreakdown websiteId={websiteId} id={id} steps={data} mode={mode} />
-        </TabsContent>
-        <TabsContent value="chart">
-          <FunnelChart websiteId={websiteId} id={id} />
         </TabsContent>
       </Tabs>
     </Column>

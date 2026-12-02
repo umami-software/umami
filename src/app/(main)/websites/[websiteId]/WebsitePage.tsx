@@ -2,13 +2,11 @@
 import { Column, Row } from '@umami/react-zen';
 import { useState } from 'react';
 import { Panel } from '@/components/common/Panel';
+import { useChartType } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { DialogButton } from '@/components/input/DialogButton';
 import { UnitFilter } from '@/components/input/UnitFilter';
-import type { ChartType } from '@/components/metrics/PageviewsChart';
 import type { AnnotationRange } from '@/lib/annotations';
-import { CHART_TYPE_CONFIG } from '@/lib/constants';
-import { getItem, setItem } from '@/lib/storage';
 import { AnnotationsButton } from './annotations/AnnotationsButton';
 import { AnnotationsModal } from './annotations/AnnotationsModal';
 import { WebsiteChart } from './WebsiteChart';
@@ -18,14 +16,8 @@ import { WebsitePanels } from './WebsitePanels';
 
 export function WebsitePage({ websiteId }: { websiteId: string }) {
   const [annotationRange, setAnnotationRange] = useState<AnnotationRange | null>(null);
-  const [chartType, setChartType] = useState<ChartType>(() =>
-    getItem(CHART_TYPE_CONFIG) === 'line' ? 'line' : 'bar',
-  );
-
-  const handleChartTypeChange = (value: ChartType) => {
-    setChartType(value);
-    setItem(CHART_TYPE_CONFIG, value);
-  };
+  // Shared with every chart's bars/lines toggle.
+  const [chartType, handleChartTypeChange] = useChartType();
 
   return (
     <Column gap>

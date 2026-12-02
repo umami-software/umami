@@ -32,6 +32,8 @@ import {
   Chart,
   type ChartDataset,
   type ChartProps,
+  type ChartType,
+  getChartTypeStyle,
   getDatasetColor,
   getPointValue,
 } from '@/components/charts/Chart';
@@ -66,6 +68,11 @@ type LabelRenderer = (label: string, index: number, values: { value: number }[])
 
 export interface BarChartProps extends ChartProps {
   unit?: string;
+  /**
+   * Draws every dataset without a `type` of its own as bars or as a line. Pair it with
+   * `useChartType` and `ChartTypeToggle` to give a chart the bars/lines toggle.
+   */
+  chartType?: ChartType;
   stacked?: boolean;
   /** Draw a bucket's bars side by side instead of overlapping them. */
   grouped?: boolean;
@@ -243,6 +250,7 @@ function BarChartComponent({
   renderXLabel,
   renderYLabel,
   unit,
+  chartType,
   stacked = false,
   grouped = false,
   minDate,
@@ -264,7 +272,16 @@ function BarChartComponent({
   const [plotAreaStore] = useState(createPlotAreaStore);
   // Touch has no hover, so the first tap on a bar shows its tooltip and a second tap drills in.
   const tappedTimeRef = useRef<number | null>(null);
-  const datasets = chartData?.datasets ?? [];
+  const datasets = useMemo(() => {
+    const all = chartData?.datasets ?? [];
+
+    // A dataset that names its type, such as a previous-period line, keeps it.
+    return chartType
+      ? all.map(dataset =>
+          dataset.type ? dataset : { ...getChartTypeStyle(chartType), ...dataset },
+        )
+      : all;
+  }, [chartData, chartType]);
   const focusLabel = chartData?.focusLabel;
 
   // One row per time bucket, with each dataset's value under its series key.

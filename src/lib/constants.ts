@@ -7,6 +7,7 @@ export const TIME_FORMAT_CONFIG = 'umami.timeFormat';
 export const THEME_CONFIG = 'umami.theme';
 export const CURRENCY_CONFIG = 'umami.currency';
 export const CHART_TYPE_CONFIG = 'umami.chart-type';
+export const CONVERSION_CHART_TYPE_CONFIG = 'umami.conversion-chart-type';
 export const DASHBOARD_CONFIG = 'umami.dashboard';
 export const LAST_TEAM_CONFIG = 'umami.last-team';
 export const VERSION_CHECK = 'umami.version-check';

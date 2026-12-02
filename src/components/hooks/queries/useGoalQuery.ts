@@ -29,11 +29,22 @@ export function useGoalQuery(
   );
 }
 
+/** Conversion over time. Without a range of its own, it follows the page's date range. */
 export function useGoalChartQuery(
-  { websiteId, id }: { websiteId: string; id: string },
+  {
+    websiteId,
+    id,
+    startDate,
+    endDate,
+    unit,
+  }: { websiteId: string; id: string; startDate?: Date; endDate?: Date; unit?: string },
   options?: ReactQueryOptions<GoalChartData[]>,
 ) {
-  return useAnalyticsQuery<GoalChartData[]>(`goals/${id}/chart`, { websiteId }, options);
+  return useAnalyticsQuery<GoalChartData[]>(
+    `goals/${id}/chart`,
+    { websiteId, startDate, endDate, unit },
+    options,
+  );
 }
 
 export function useGoalSummaryQuery(

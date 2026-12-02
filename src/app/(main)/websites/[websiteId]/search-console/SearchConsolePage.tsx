@@ -12,7 +12,7 @@ import {
 } from '@umami/react-zen';
 import { addDays, differenceInCalendarDays, format, subDays } from 'date-fns';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { GridRow } from '@/components/common/GridRow';
@@ -22,6 +22,7 @@ import { Panel } from '@/components/common/Panel';
 import {
   type SearchConsoleError,
   type SearchConsoleRow,
+  useChartType,
   useDateRange,
   useMessages,
   useSearchConsoleQuery,
@@ -33,10 +34,7 @@ import { Search } from '@/components/icons';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
-import type { ChartType } from '@/components/metrics/PageviewsChart';
-import { CHART_TYPE_CONFIG } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
-import { getItem, setItem } from '@/lib/storage';
 import { SearchConsoleChart } from './SearchConsoleChart';
 import { SearchConsoleTable } from './SearchConsoleTable';
 
@@ -94,15 +92,8 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
   const startDate = useMemo(() => new Date(`${startDay}T00:00:00`), [startDay]);
   const endDate = useMemo(() => new Date(`${endDay}T23:59:59.999`), [endDay]);
 
-  // Shares the overview chart's saved preference.
-  const [chartType, setChartType] = useState<ChartType>(() =>
-    getItem(CHART_TYPE_CONFIG) === 'line' ? 'line' : 'bar',
-  );
-
-  const handleChartTypeChange = (value: ChartType) => {
-    setChartType(value);
-    setItem(CHART_TYPE_CONFIG, value);
-  };
+  // Shared with every chart's bars/lines toggle.
+  const [chartType, handleChartTypeChange] = useChartType();
 
   // One row per day drives both the totals and the chart.
   const daily = useSearchConsoleQuery({
