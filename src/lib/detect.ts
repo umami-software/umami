@@ -2,12 +2,55 @@ import path from 'node:path';
 import { browserName, detectOS } from 'detect-browser';
 import ipaddr from 'ipaddr.js';
 import isLocalhost from 'is-localhost-ip';
-import maxmind from 'maxmind';
+import { type CityResponse, Reader } from 'maxmind';
 import { UAParser } from 'ua-parser-js';
 import { getIpAddress, stripPort } from '@/lib/ip';
+import { openLazyFileBuffer } from '@/lib/lazy-file-buffer';
 import { safeDecodeURIComponent } from '@/lib/url';
 
 const MAXMIND = 'maxmind';
+
+// Number of decoded geo records to keep. maxmind.open() defaults to 10,000, which holds
+// several MB of decoded objects on a busy instance for little benefit.
+const GEO_CACHE_SIZE = 1000;
+
+function createLruCache(max: number) {
+  const cache = new Map<number, any>();
+
+  return {
+    get(key: number) {
+      const value = cache.get(key);
+
+      if (value !== undefined) {
+        cache.delete(key);
+        cache.set(key, value);
+      }
+
+      return value;
+    },
+    set(key: number, value: any) {
+      cache.delete(key);
+      cache.set(key, value);
+
+      if (cache.size > max) {
+        cache.delete(cache.keys().next().value);
+      }
+    },
+  };
+}
+
+export function openGeoDatabase(filePath: string) {
+  // Read the database lazily instead of loading the whole file (~50 MB) into memory.
+  const { buffer, close } = openLazyFileBuffer(filePath);
+
+  try {
+    return new Reader<CityResponse>(buffer, { cache: createLruCache(GEO_CACHE_SIZE) });
+  } catch (e) {
+    // Not a valid database. Close the file so retrying on the next request doesn't leak it.
+    close();
+    throw e;
+  }
+}
 
 const PROVIDER_HEADERS = [
   // Umami custom headers (cloud mode only)
@@ -113,7 +156,7 @@ export async function getLocation(ip: string = '', headers: Headers, skipHeaders
   if (!globalThis[MAXMIND]) {
     const dir = path.join(process.cwd(), 'geo');
 
-    globalThis[MAXMIND] = await maxmind.open(
+    globalThis[MAXMIND] = openGeoDatabase(
       process.env.GEOLITE_DB_PATH || path.resolve(dir, 'GeoLite2-City.mmdb'),
     );
   }

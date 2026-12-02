@@ -22,7 +22,7 @@
     "start-docker": "pnpm run start:docker",
     "start:env": "node scripts/start-env.js",
     "start:server": "node server.js",
-    "build:app": "next build --turbo",
+    "build:app": "next build --webpack",
     "build:icons": "svgr ./src/assets --out-dir src/components/svg --typescript",
     "build:components": "node scripts/bump-components.js && tsup",
     "build:tracker": "npm-run-all check:tracker build:tracker:script build:tracker:types",
