@@ -175,4 +175,104 @@ describe('heatmap-layout', () => {
     // Without a snapshot, falls back to the selected bucket's page height.
     expect(getBucketPreviewHeight(mobileBucket, null)).toBe(5200);
   });
+
+  it('ignores outlier pageH values when sizing other screen width buckets', () => {
+    const laptopPoints = [
+      makePoint({
+        viewportW: 1440,
+        viewportH: 900,
+        pageW: 1440,
+        pageH: 900,
+        pageY: 865,
+        count: 3,
+      }),
+      makePoint({
+        viewportW: 1440,
+        viewportH: 900,
+        pageW: 1440,
+        pageH: 900,
+        pageY: 450,
+        count: 1,
+      }),
+      makePoint({
+        viewportW: 1440,
+        viewportH: 900,
+        pageW: 1440,
+        pageH: 2239,
+        pageY: 449,
+        count: 1,
+      }),
+    ];
+    const [laptopBucket] = getScreenWidthBuckets(laptopPoints);
+    const desktopSnapshot: HeatmapSnapshot = {
+      kind: 'iframe',
+      id: 'snap-desktop',
+      url: 'https://example.com/',
+      viewportW: 1920,
+      viewportH: 1080,
+      pageW: 1920,
+      pageH: 1080,
+    };
+
+    expect(laptopBucket.pageH).toBe(900);
+    expect(getBucketPreviewHeight(laptopBucket, desktopSnapshot)).toBe(900);
+  });
+
+  it('extends a bucket past its common pageH only far enough to include its clicks', () => {
+    const laptopPoints = [
+      makePoint({
+        viewportW: 1440,
+        viewportH: 900,
+        pageW: 1440,
+        pageH: 900,
+        pageY: 865,
+        count: 3,
+      }),
+      makePoint({
+        viewportW: 1440,
+        viewportH: 900,
+        pageW: 1440,
+        pageH: 2239,
+        pageY: 1500,
+        count: 1,
+      }),
+    ];
+    const [laptopBucket] = getScreenWidthBuckets(laptopPoints);
+    const desktopSnapshot: HeatmapSnapshot = {
+      kind: 'iframe',
+      id: 'snap-desktop',
+      url: 'https://example.com/',
+      viewportW: 1920,
+      viewportH: 1080,
+      pageW: 1920,
+      pageH: 1080,
+    };
+
+    expect(laptopBucket.pageH).toBe(1500);
+    expect(getBucketPreviewHeight(laptopBucket, desktopSnapshot)).toBe(1500);
+  });
+
+  it('keeps short single-screen buckets at their recorded viewportH for 100vh previews', () => {
+    const landscapeMobile = makePoint({
+      viewportW: 768,
+      viewportH: 400,
+      pageW: 768,
+      pageH: 400,
+      pageY: 320,
+      count: 2,
+    });
+    const [tabletBucket] = getScreenWidthBuckets([landscapeMobile]);
+    const desktopSnapshot: HeatmapSnapshot = {
+      kind: 'iframe',
+      id: 'snap-desktop',
+      url: 'https://example.com/',
+      viewportW: 1920,
+      viewportH: 1080,
+      pageW: 1920,
+      pageH: 1080,
+    };
+
+    expect(tabletBucket.pageH).toBe(400);
+    expect(getBucketPreviewHeight(tabletBucket, desktopSnapshot)).toBe(400);
+  });
 });
