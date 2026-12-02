@@ -423,6 +423,8 @@ describe('getFunnel clickhouse branch', () => {
     expect(query.match(/join next_events y\s+on y\.prev_event_id = x\.event_id/g)).toHaveLength(1);
     expect(query).not.toContain('join level0 y');
     expect(query).toContain('x.created_at + interval 30 minute');
+    // The next event must still pass the active filters, which only level0 applies.
+    expect(query).toContain('and y.event_id in (select event_id from level0)');
   });
 });
 
@@ -449,9 +451,9 @@ describe.each([
 });
 
 describe.each([
-  ['prisma', prismaRawQuery, 'percentile_disc(0.5)'],
-  ['clickhouse', clickhouseRawQuery, 'quantileExactLow(0.5)'],
-] as const)('getFunnelTimes %s branch', (mode, rawQuery, median) => {
+  ['prisma', prismaRawQuery, 'percentile_disc(0.5)', 'l'],
+  ['clickhouse', clickhouseRawQuery, 'quantileExactLow(0.5)', 'x'],
+] as const)('getFunnelTimes %s branch', (mode, rawQuery, median, prev) => {
   beforeEach(() => {
     state.mode = mode;
   });
@@ -467,8 +469,16 @@ describe.each([
     const [query] = rawQuery.mock.calls[0];
 
     expect(query).toContain(median);
-    expect(query).toMatch(/select 2 as level,[\s\S]*from reached2 b\s+join reached1 a/);
-    expect(query).toMatch(/select 0 as level,[\s\S]*from reached2 b\s+join reached1 a/);
+    // Steps are timed from the matched previous event, not each step's earliest event, so a
+    // retried step 1 cannot stretch the time of a later conversion.
+    expect(query).toContain(`max(${prev}.created_at) as prev_at`);
+    expect(query).toContain(`max(${prev}.start_at) as start_at`);
+    expect(query).toMatch(
+      /select 2 as level,[\s\S]*?prev_at[\s\S]*?from level2\s+group by session_id/,
+    );
+    expect(query).toMatch(
+      /select 0 as level,[\s\S]*?start_at[\s\S]*?from level2\s+group by session_id/,
+    );
     // No sessions means no median, not a median of 0.
     expect(result).toEqual({ total: null, steps: [null, 42] });
   });

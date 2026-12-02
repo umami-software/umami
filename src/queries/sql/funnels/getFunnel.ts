@@ -152,40 +152,36 @@ export async function getFunnelChart(
   );
 }
 
-// Lower median of whole seconds from first reaching the previous step to first reaching each step.
+// Lower median of whole seconds for each step and the whole funnel, timed between matched events,
+// using each session's fastest matched conversion so separate attempts are never mixed.
 export async function getFunnelTimes(
   ...args: [websiteId: string, parameters: FunnelParameters, filters: QueryFilters]
 ): Promise<FunnelTimesData> {
   const [websiteId, parameters, filters] = args;
   const levelCount = parameters.steps.length;
   // Level 0 is the whole funnel, from step 1 to the last step.
-  const pairs = [
+  // Each level row carries prev_at (its matched previous step event) and start_at (its matched step 1 event).
+  const pairs: Array<[level: number, from: string, to: number]> = [
     ...levelNumbers(levelCount)
       .slice(1)
-      .map(n => [n, n - 1, n]),
-    [0, 1, levelCount],
+      .map((n): [number, string, number] => [n, 'prev_at', n]),
+    [0, 'start_at', levelCount],
   ];
 
   const timesQuery =
-    (median: string): FinalQuery =>
+    (median: string, seconds: (from: string) => string): FinalQuery =>
     () =>
-      `${levelNumbers(levelCount)
-        .map(
-          n => `
-    , reached${n} AS (
-      select session_id, min(created_at) as first_at
-      from level${n}
-      group by session_id
-    )`,
-        )
-        .join('')}
+      `
     ${pairs
       .map(
         ([level, from, to]) => `select ${level} as level,
       count(*) as sessions,
       ${median} as median
-    from reached${to} b
-    join reached${from} a on a.session_id = b.session_id`,
+    from (
+      select session_id, min(${seconds(from)}) as seconds
+      from level${to}
+      group by session_id
+    ) t`,
       )
       .join('\n    union all\n    ')};`;
 
@@ -196,7 +192,8 @@ export async function getFunnelTimes(
         parameters,
         filters,
         timesQuery(
-          'percentile_disc(0.5) within group (order by floor(extract(epoch from (b.first_at - a.first_at))))',
+          'percentile_disc(0.5) within group (order by floor(seconds))',
+          from => `extract(epoch from (created_at - ${from}))`,
         ),
       ),
     [CLICKHOUSE]: () =>
@@ -204,7 +201,10 @@ export async function getFunnelTimes(
         websiteId,
         parameters,
         filters,
-        timesQuery("quantileExactLow(0.5)(dateDiff('second', a.first_at, b.first_at))"),
+        timesQuery(
+          'quantileExactLow(0.5)(seconds)',
+          from => `dateDiff('second', ${from}, created_at)`,
+        ),
       ),
   }).then((rows: any[]) => {
     const medianOf = (level: number) => {
@@ -388,7 +388,8 @@ async function relationalQuery(
         if (levelNumber === 1) {
           pv.levelOneQuery = `
           WITH level1 AS (
-            select distinct website_event.session_id, website_event.created_at, website_event.event_id
+            select distinct website_event.session_id, website_event.created_at, website_event.event_id,
+              website_event.created_at as start_at
             from website_event
             ${cohortQuery}
             ${joinSessionQuery}
@@ -402,7 +403,8 @@ async function relationalQuery(
         } else {
           pv.levelQuery += `
           , level${levelNumber} AS (
-            select distinct we.session_id, we.created_at, we.event_id
+            select we.session_id, we.created_at, we.event_id,
+              max(l.created_at) as prev_at, max(l.start_at) as start_at
             from level${i} l
             ${
               strict
@@ -423,6 +425,7 @@ async function relationalQuery(
                 and we.created_at >= {{startDate}}
                 and we.created_at <= {{endDate}}
                 ${existsClause}
+            group by we.session_id, we.created_at, we.event_id
           )`;
         }
 
@@ -472,6 +475,7 @@ async function clickhouseQuery(
 
   // Pairs every pageview and custom event of the entering sessions with the one right after it,
   // before any filters, so a strict step must be the event right after the previous step.
+  // The matched next event must still pass the active filters, so each step also checks level0.
   // Distinct because rows can be duplicated. created_at is whole seconds here, and a click usually
   // lands in the same second as the page it opens, so on a tie custom events sort before pageviews.
   // ClickHouse recomputes a CTE at every reference, so each step joins this only once.
@@ -576,7 +580,7 @@ async function clickhouseQuery(
         if (levelNumber === 1) {
           pv.levelOneQuery = `\n
           level1 AS (
-            select *
+            select *, created_at as start_at
             from level0
             where event_type = ${eventType}
               and ${column} ${operator} {param${i}:String}
@@ -585,12 +589,14 @@ async function clickhouseQuery(
         } else {
           pv.levelQuery += `\n
           , level${levelNumber} AS (
-            select distinct y.session_id as session_id,
+            select y.session_id as session_id,
                 y.url_path as url_path,
                 y.referrer_path as referrer_path,
                 y.event_name as event_name,
                 y.event_id as event_id,
-                y.created_at as created_at
+                y.created_at as created_at,
+                max(x.created_at) as prev_at,
+                max(x.start_at) as start_at
             from level${i} x
             ${
               strict
@@ -602,7 +608,9 @@ async function clickhouseQuery(
             where y.created_at between x.created_at and x.created_at + interval ${window} minute
                 and y.event_type = ${eventType}
                 and y.${column} ${operator} {param${i}:String}
+                ${strict ? 'and y.event_id in (select event_id from level0)' : ''}
                 ${eventDataClause}
+            group by y.session_id, y.url_path, y.referrer_path, y.event_name, y.event_id, y.created_at
           )`;
         }
 
