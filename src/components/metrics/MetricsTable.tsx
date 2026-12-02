@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { LinkButton } from '@/components/common/LinkButton';
-import { PercentageText } from '@/components/common/PercentageBar';
+import { PercentageProgress, PercentageText } from '@/components/common/PercentageBar';
 import { useMessages, useNavigation, useShare, useWebsiteMetricsQuery } from '@/components/hooks';
 import { ArrowRight } from '@/components/icons';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
@@ -27,6 +27,11 @@ export interface MetricsTableProps {
   limit?: number;
   showMore?: boolean;
   showPercentage?: boolean;
+  /**
+   * Shows each row's share as a progress bar with its percentage, before the count (default: true).
+   * When false, the percentage is shown as text after the count. Needs `showPercentage`.
+   */
+  showProgress?: boolean;
   filterLink?: boolean;
   params?: Record<string, any>;
   /** Renders each row's change from a comparison period, in its own first column. */
@@ -44,6 +49,7 @@ export function MetricsTable({
   limit,
   showMore = false,
   showPercentage = true,
+  showProgress = true,
   filterLink = true,
   params,
   renderChange,
@@ -102,6 +108,7 @@ export function MetricsTable({
   };
 
   const isPending = isLoading || isFetching;
+  const withProgress = showPercentage && showProgress;
   const hasFooter = showMore && !!limit;
 
   if (error && !isPending) {
@@ -142,14 +149,43 @@ export function MetricsTable({
             </Row>
           )}
         </DataColumn>
-        <DataColumn id="count" label={metric} align="end" width="auto">
-          {(row: MetricsRow) => (
-            <Text weight="bold" className="tabular-nums" title={String(row.count)}>
-              {formatCount(row.count ?? 0)}
-            </Text>
-          )}
+        {withProgress && (
+          <DataColumn id="percent" align="end" width="minmax(0, 136px)">
+            {(row: MetricsRow) => <PercentageProgress value={row.percent ?? 0} />}
+          </DataColumn>
+        )}
+        <DataColumn
+          id="count"
+          label={metric}
+          align="end"
+          // A fixed width keeps the separator lined up, since each row is its own grid.
+          width={withProgress ? '88px' : 'auto'}
+        >
+          {(row: MetricsRow) => {
+            const count = (
+              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+                {formatCount(row.count ?? 0)}
+              </Text>
+            );
+
+            return withProgress ? (
+              // A separator between the percentage and the count, as the text percentage has.
+              <Row
+                alignItems="center"
+                justifyContent="flex-end"
+                border="left"
+                borderColor="input"
+                paddingLeft="3"
+                width="100%"
+              >
+                {count}
+              </Row>
+            ) : (
+              count
+            );
+          }}
         </DataColumn>
-        {showPercentage && (
+        {showPercentage && !showProgress && (
           <DataColumn id="percent" width="64px">
             {(row: MetricsRow) => <PercentageText value={row.percent ?? 0} />}
           </DataColumn>

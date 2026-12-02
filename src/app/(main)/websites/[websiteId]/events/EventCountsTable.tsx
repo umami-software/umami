@@ -1,11 +1,12 @@
-import { DataColumn, DataTable, Row } from '@umami/react-zen';
+import { DataColumn, DataTable, Row, Text } from '@umami/react-zen';
 import { useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { PercentageBar, PercentageText } from '@/components/common/PercentageBar';
+import { PercentageProgress } from '@/components/common/PercentageBar';
 import { useMessages, useWebsiteMetricsQuery } from '@/components/hooks';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
+import { formatLongNumber } from '@/lib/format';
 
 interface EventRow {
   id: string;
@@ -53,13 +54,25 @@ export function EventCountsTable({ websiteId, limit }: { websiteId: string; limi
           </Row>
         )}
       </DataColumn>
-      <DataColumn id="count" label={t(labels.count)} align="end" width="minmax(160px, 1fr)">
-        {(row: EventRow) => (
-          <PercentageBar value={row.percent}>{row.count.toLocaleString()}</PercentageBar>
-        )}
+      <DataColumn id="percent" align="end" width="minmax(0, 136px)">
+        {(row: EventRow) => <PercentageProgress value={row.percent} />}
       </DataColumn>
-      <DataColumn id="percent" width="80px">
-        {(row: EventRow) => <PercentageText value={row.percent} />}
+      {/* A fixed width keeps the separator lined up, since each row is its own grid. */}
+      <DataColumn id="count" label={t(labels.count)} align="end" width="96px">
+        {(row: EventRow) => (
+          <Row
+            alignItems="center"
+            justifyContent="flex-end"
+            border="left"
+            borderColor="input"
+            paddingLeft="3"
+            width="100%"
+          >
+            <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+              {formatLongNumber(row.count)}
+            </Text>
+          </Row>
+        )}
       </DataColumn>
     </DataTable>
   );

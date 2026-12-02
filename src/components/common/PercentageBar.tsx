@@ -23,6 +23,37 @@ export function PercentageBar({ value, children }: { value: number; children: Re
   );
 }
 
+const PROGRESS_BAR_WIDTH = 80;
+const PROGRESS_VALUE_MIN_WIDTH = 40;
+
+/**
+ * A share of the total (0–100) as a short bar followed by a muted percentage, for a table cell that
+ * sits before the value it describes.
+ */
+export function PercentageProgress({ value }: { value: number }) {
+  return (
+    <Row alignItems="center" justifyContent="flex-end" gap="3" minWidth="0" width="100%">
+      <Progress
+        aria-hidden="true"
+        value={value}
+        min={0}
+        max={100}
+        style={{ width: PROGRESS_BAR_WIDTH, minWidth: 0, flexShrink: 1 }}
+      />
+      {/* A minimum width keeps the bars lined up across rows with percentages of different lengths. */}
+      <Text
+        color="muted"
+        align="right"
+        wrap="nowrap"
+        className="shrink-0 tabular-nums"
+        style={{ minWidth: PROGRESS_VALUE_MIN_WIDTH }}
+      >
+        {`${Math.round(value)}%`}
+      </Text>
+    </Row>
+  );
+}
+
 /**
  * A share of the total as a muted percentage after a separator, shown after the value in a table
  * row. Matches the percentage column of the metric lists (ListTable).
