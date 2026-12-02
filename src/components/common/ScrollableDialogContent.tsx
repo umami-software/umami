@@ -1,10 +1,12 @@
 import { DialogContent } from '@umami/react-zen';
-import type { ComponentProps, CSSProperties } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { OverlayScrollArea } from './OverlayScrollArea';
 import styles from './ScrollableDialogContent.module.css';
 
 export type ScrollableDialogContentProps = Omit<ComponentProps<typeof DialogContent>, 'style'> & {
   style?: CSSProperties;
+  /** Pinned above the scrolling body, so it stays in view while the body scrolls. */
+  header?: ReactNode;
 };
 
 /**
@@ -14,6 +16,7 @@ export type ScrollableDialogContentProps = Omit<ComponentProps<typeof DialogCont
  */
 export function ScrollableDialogContent({
   style,
+  header,
   children,
   ...props
 }: ScrollableDialogContentProps) {
@@ -33,9 +36,11 @@ export function ScrollableDialogContent({
         display: 'flex',
         flexDirection: 'column',
         padding: 0,
+        gap: 0,
         overflow: 'hidden',
       }}
     >
+      {header}
       <OverlayScrollArea className={styles.scroll}>
         <div className={styles.body} style={{ padding }}>
           {children}

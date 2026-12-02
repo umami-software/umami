@@ -119,6 +119,35 @@ describe.each([
     ]);
   });
 
+  // Postgres keeps session attributes on the session row; ClickHouse keeps them on every event.
+  test('breakdown reads session attributes for each session', async () => {
+    rawQuery.mockResolvedValue([]);
+
+    await getGoalBreakdown('website-1', { ...baseParameters, value: '/x', field: 'language' }, {});
+    const [query] = rawQuery.mock.calls[0];
+
+    expect(query).toContain(
+      mode === 'prisma'
+        ? "coalesce(session.language, '') as name"
+        : 'argMin(language, created_at) as name',
+    );
+  });
+
+  // A visit's referrer is on its first event, not on the session row.
+  test('breakdown reads sources from the session first event', async () => {
+    rawQuery.mockResolvedValue([]);
+
+    await getGoalBreakdown('website-1', { ...baseParameters, value: '/x', field: 'referrer' }, {});
+    const [query] = rawQuery.mock.calls[0];
+
+    expect(query).toContain(
+      mode === 'prisma'
+        ? "coalesce(website_event.referrer_domain, '') as name"
+        : 'argMin(referrer_domain, created_at) as name',
+    );
+    expect(query).toContain('session_id in (select session_id from visits)');
+  });
+
   // The field is interpolated into SQL, so anything outside the allow list must never reach it.
   test('breakdown rejects unsupported fields before running SQL', async () => {
     await expect(

@@ -2,8 +2,11 @@
 .modal {
   width: min(calc(100dvw - 48px), 1320px);
   max-width: calc(100% - 2rem);
-  /* Fill short viewports, but stop growing on tall ones so the modal doesn't stretch. */
-  height: min(calc(100dvh - 80px), 840px);
+  /*
+   * Fill short viewports, but stop growing on tall ones so the modal doesn't stretch. The cap fits
+   * a goal or funnel breakdown's full side nav (every field group) without scrolling.
+   */
+  height: min(calc(100dvh - 80px), 960px);
 }
 
 /*

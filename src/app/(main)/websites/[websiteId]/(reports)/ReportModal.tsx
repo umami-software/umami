@@ -1,5 +1,5 @@
 'use client';
-import { Button, Column, Dialog, Icon, Row } from '@umami/react-zen';
+import { Button, Column, Dialog, Heading, Icon, Row } from '@umami/react-zen';
 import type { ReactNode } from 'react';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
@@ -27,15 +27,28 @@ export function useReportModal(param: ReportModalParam) {
 export function ReportModal({
   open,
   label,
+  icon,
+  title,
+  subtitle,
+  actions,
   onClose,
   children,
 }: {
   open: boolean;
   label?: string;
+  /** The report type's icon, the same one the nav shows, beside the title. */
+  icon?: ReactNode;
+  /** The report's name, in the shaded header. */
+  title?: ReactNode;
+  /** A line under the title, such as what a goal counts. */
+  subtitle?: ReactNode;
+  /** Buttons before the close button, such as edit and delete. */
+  actions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
   const { isMobile } = useMobile();
+  const padding = isMobile ? 16 : 32;
 
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && onClose()}>
@@ -43,7 +56,38 @@ export function ReportModal({
         className={styles.modal}
         aria-label={label}
         showCloseButton={false}
-        style={{ padding: isMobile ? 16 : 32 }}
+        style={{ padding }}
+        header={
+          <Row
+            className="border-b bg-muted/50"
+            justifyContent="space-between"
+            alignItems="flex-start"
+            gap
+            style={{ paddingInline: padding, paddingBlock: isMobile ? 12 : 20, flexShrink: 0 }}
+          >
+            <Column gap="1" minWidth="0">
+              <Row alignItems="center" gap="3" minWidth="0">
+                {icon && (
+                  <Icon size={isMobile ? 'lg' : 'xl'} color="muted">
+                    {icon}
+                  </Icon>
+                )}
+                {typeof title === 'string' ? (
+                  <Heading size={isMobile ? 'xl' : '2xl'} truncate title={title}>
+                    {title}
+                  </Heading>
+                ) : (
+                  title
+                )}
+              </Row>
+              {subtitle}
+            </Column>
+            <Row alignItems="center" gap="1" flexShrink="0">
+              {actions}
+              <ReportModalCloseButton onClose={onClose} />
+            </Row>
+          </Row>
+        }
       >
         {children}
       </ScrollableDialogContent>
@@ -64,21 +108,6 @@ export function ReportModalCloseButton({ onClose }: { onClose: () => void }) {
 }
 
 /** Shown for a link to a report that was deleted or belongs to another website. */
-export function ReportUnavailable({
-  title,
-  description,
-  onClose,
-}: {
-  title: string;
-  description: string;
-  onClose: () => void;
-}) {
-  return (
-    <Column gap>
-      <Row justifyContent="flex-end">
-        <ReportModalCloseButton onClose={onClose} />
-      </Row>
-      <EmptyPlaceholder title={title} description={description} />
-    </Column>
-  );
+export function ReportUnavailable({ title, description }: { title: string; description: string }) {
+  return <EmptyPlaceholder title={title} description={description} />;
 }

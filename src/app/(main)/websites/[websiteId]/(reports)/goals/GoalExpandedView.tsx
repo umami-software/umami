@@ -1,6 +1,5 @@
 import {
   Column,
-  Heading,
   Icon,
   Row,
   Tabs,
@@ -25,17 +24,12 @@ import {
 import { File } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
-import { Lightning } from '@/components/svg';
+import { Lightning, Target } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { GoalResult } from '@/queries/sql/goals/getGoal';
 import { type ChartDateRange, ConversionOverTime, useChartDateRange } from '../funnels/FunnelChart';
 import { formatDuration, formatPercent } from '../funnels/format';
-import {
-  ReportModal,
-  ReportModalCloseButton,
-  ReportUnavailable,
-  useReportModal,
-} from '../ReportModal';
+import { ReportModal, ReportUnavailable, useReportModal } from '../ReportModal';
 import { GoalBreakdown } from './GoalBreakdown';
 import { GoalEditButton } from './GoalEditButton';
 import { useGoalStats } from './useGoalStats';
@@ -51,6 +45,8 @@ interface GoalDefinition {
 /** The goal named by the `goal` URL parameter, opened over the goals list. */
 export function GoalModal({ websiteId }: { websiteId: string }) {
   const { id, close } = useReportModal('goal');
+  const { pathname } = useNavigation();
+  const isSharePage = pathname.includes('/share/');
   const { data, isLoading } = useGoalDefinitionQuery(websiteId, id || '');
   // A link to a deleted goal, or to another website's, shows as unavailable.
   const definition =
@@ -66,76 +62,73 @@ export function GoalModal({ websiteId }: { websiteId: string }) {
         <ReportUnavailable
           title="Goal unavailable"
           description="This saved goal is no longer available for this website."
-          onClose={close}
         />
       );
     }
 
-    return <GoalView websiteId={websiteId} definition={definition} onClose={close} />;
+    return <GoalView websiteId={websiteId} id={definition.id} />;
   };
 
   return (
-    <ReportModal open={!!id} label={definition?.name} onClose={close}>
+    <ReportModal
+      open={!!id}
+      label={definition?.name}
+      icon={<Target />}
+      title={isLoading ? <TextSkeleton title lines={1} /> : definition?.name}
+      subtitle={definition && <GoalTarget {...definition.parameters} />}
+      actions={
+        definition &&
+        !isSharePage && (
+          <GoalEditButton
+            websiteId={websiteId}
+            id={definition.id}
+            name={definition.name}
+            onDelete={close}
+          />
+        )
+      }
+      onClose={close}
+    >
       {id && renderContent()}
     </ReportModal>
   );
 }
 
-function GoalViewSkeleton({ header = true }: { header?: boolean }) {
+/** What the goal counts: a page path or an event name. */
+function GoalTarget({ type, value }: { type: string; value: string }) {
+  return (
+    <Row alignItems="center" gap="2" minWidth="0">
+      <Icon size="sm" color="muted">
+        {type === 'path' ? <File /> : <Lightning />}
+      </Icon>
+      <Text color="muted" truncate title={value}>
+        {value}
+      </Text>
+    </Row>
+  );
+}
+
+function GoalViewSkeleton() {
   return (
     <Column gap="6">
-      {header && <TextSkeleton title lines={1} />}
       <MetricsBarSkeleton count={4} />
       <TableSkeleton columns={3} />
     </Column>
   );
 }
 
-function GoalView({
-  websiteId,
-  definition,
-  onClose,
-}: {
-  websiteId: string;
-  definition: GoalDefinition;
-  onClose: () => void;
-}) {
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
-  const { id, name } = definition;
-  const { type, value } = definition.parameters;
+function GoalView({ websiteId, id }: { websiteId: string; id: string }) {
   const { data, isLoading, error } = useGoalStats(websiteId, id);
 
   return (
-    <Column gap="6">
-      <Row justifyContent="space-between" alignItems="flex-start" gap>
-        <Column gap="2" minWidth="0">
-          <Heading size="2xl">{name}</Heading>
-          <Row alignItems="center" gap="2" minWidth="0">
-            <Icon size="sm" color="muted">
-              {type === 'path' ? <File /> : <Lightning />}
-            </Icon>
-            <Text color="muted" truncate title={value}>
-              {value}
-            </Text>
-          </Row>
-        </Column>
-        <Row alignItems="center" gap="1">
-          {!isSharePage && (
-            <GoalEditButton websiteId={websiteId} id={id} name={name} onDelete={onClose} />
-          )}
-          <ReportModalCloseButton onClose={onClose} />
-        </Row>
-      </Row>
-      <LoadingPanel
-        data={data}
-        isLoading={isLoading}
-        error={error}
-        renderLoading={() => <GoalViewSkeleton header={false} />}
-      >
-        {data && <GoalStats websiteId={websiteId} id={id} data={data} />}
-      </LoadingPanel>
-    </Column>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <GoalViewSkeleton />}
+    >
+      {data && <GoalStats websiteId={websiteId} id={id} data={data} />}
+    </LoadingPanel>
   );
 }
 
@@ -188,8 +181,11 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
           />
         )}
       </MetricsBar>
-      {/* The trend comes first: it answers whether conversion is getting better or worse. */}
-      <Tabs defaultValue="chart">
+      {/*
+        The trend comes first: it answers whether conversion is getting better or worse. The gap
+        below the tabs matches the gap between the modal's other sections.
+      */}
+      <Tabs defaultValue="chart" className="gap-6">
         <TabsList>
           <TabsTrigger value="chart">{t(labels.conversionOverTime)}</TabsTrigger>
           <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>

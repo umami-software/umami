@@ -1,9 +1,10 @@
 import clickhouse from '@/lib/clickhouse';
-import { BREAKDOWN_FIELDS, EVENT_TYPE, FILTER_COLUMNS } from '@/lib/constants';
+import { type BreakdownField, EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import { getWildcardMatch } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
+import { getBreakdownColumn, getClickhouseBreakdownDims, getRelationalBreakdownDims } from '../breakdown';
 
 export interface GoalParameters {
   startDate: Date;
@@ -154,11 +155,8 @@ export async function getGoalBreakdown(
 ): Promise<GoalBreakdownData[]> {
   const [websiteId, parameters, filters] = args;
 
-  if (!(BREAKDOWN_FIELDS as readonly string[]).includes(parameters.field)) {
-    throw new Error(`Unsupported goal breakdown field: ${parameters.field}`);
-  }
-
-  const column = FILTER_COLUMNS[parameters.field];
+  getBreakdownColumn(parameters.field, 'goal');
+  const field = parameters.field as BreakdownField;
 
   const breakdownQuery = (dimsQuery: string, countIf: (condition: string) => string) => `
     , dims AS (${dimsQuery}
@@ -180,27 +178,16 @@ export async function getGoalBreakdown(
         parameters,
         filters,
         breakdownQuery(
-          `
-      select starts.session_id, coalesce(session.${column}, '') as name
-      from (select distinct session_id from visits) starts
-      join session on session.session_id = starts.session_id
-        and session.website_id = {{websiteId::uuid}}`,
+          getRelationalBreakdownDims(field, 'visits'),
           condition => `sum(case when ${condition} then 1 else 0 end)`,
         ),
       ),
-    // Attributes can differ between a session's events, so take the first filtered event's value.
     [CLICKHOUSE]: () =>
       clickhouseQuery(
         websiteId,
         parameters,
         filters,
-        breakdownQuery(
-          `
-      select session_id, argMin(${column}, created_at) as name
-      from visits
-      group by session_id`,
-          condition => `countIf(${condition})`,
-        ),
+        breakdownQuery(getClickhouseBreakdownDims(field, 'visits'), condition => `countIf(${condition})`),
       ),
   }).then((rows: any[]) =>
     rows
@@ -300,8 +287,7 @@ async function clickhouseQuery(
   return rawQuery(
     `
     WITH visits AS (
-      select website_event.session_id as session_id, website_event.created_at as created_at,
-        ${BREAKDOWN_FIELDS.map(field => `website_event.${FILTER_COLUMNS[field]} as ${FILTER_COLUMNS[field]}`).join(', ')}
+      select website_event.session_id as session_id, website_event.created_at as created_at
       from website_event
       ${cohortQuery}
       where website_id = {websiteId:UUID}

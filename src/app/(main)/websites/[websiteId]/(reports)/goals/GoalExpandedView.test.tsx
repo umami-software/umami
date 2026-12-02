@@ -16,6 +16,23 @@ const chartQuery = vi.hoisted(() =>
   })),
 );
 
+const breakdownQuery = vi.hoisted(() =>
+  vi.fn(({ field }: { field: string }) => ({
+    data:
+      field === 'referrer'
+        ? [
+            { name: '', visitors: 500, converted: 100 },
+            { name: 'google.com', visitors: 400, converted: 40 },
+          ]
+        : [
+            { name: 'desktop', visitors: 800, converted: 200 },
+            { name: 'mobile', visitors: 1000, converted: 5 },
+          ],
+    isLoading: false,
+    error: null,
+  })),
+);
+
 vi.mock('@/components/hooks', async importOriginal => {
   const actual = await importOriginal<typeof import('@/components/hooks')>();
 
@@ -37,14 +54,7 @@ vi.mock('@/components/hooks', async importOriginal => {
     useGoalQuery: () => ({ data: { num: 300, total: 1200 }, isLoading: false, error: null }),
     useGoalSummaryQuery: () => ({ data: { completions: 420, median: 71 } }),
     useGoalChartQuery: chartQuery,
-    useGoalBreakdownQuery: () => ({
-      data: [
-        { name: 'desktop', visitors: 800, converted: 200 },
-        { name: 'mobile', visitors: 1000, converted: 5 },
-      ],
-      isLoading: false,
-      error: null,
-    }),
+    useGoalBreakdownQuery: breakdownQuery,
   };
 });
 
@@ -82,13 +92,34 @@ describe('GoalModal', () => {
     });
   });
 
-  // A link to a deleted goal must explain itself rather than show an empty dialog.
+  // A link to a deleted goal must explain itself rather than show an empty dialog, and still close.
   test('shows a deleted goal as unavailable', async () => {
-    renderGoal('goal-deleted');
+    const { user } = renderGoal('goal-deleted');
 
     const dialog = await screen.findByRole('dialog');
 
     expect(within(dialog).getByText('Goal unavailable')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    expect(getTestRouter().replace).toHaveBeenCalled();
+  });
+
+  // The name sits in the header above the scrolling body, so it stays in view.
+  test('shows the goal name in the header, outside the scrolling body', async () => {
+    renderGoal();
+
+    const dialog = await screen.findByRole('dialog', { name: 'Signups' });
+    const header = within(dialog)
+      .getByRole('heading', { name: 'Signups' })
+      .closest<HTMLElement>('[class~="bg-muted/50"]');
+
+    if (!header) throw new Error('The name is not in the shaded header');
+
+    expect(within(header).getByText('signup')).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    // The stats scroll beneath it.
+    expect(within(header).queryByRole('tablist')).not.toBeInTheDocument();
   });
 
   test('opens on conversion over time', async () => {
@@ -115,6 +146,40 @@ describe('GoalModal', () => {
         .getAllByText(/^[\d.]+%$/)
         .map(el => el.textContent),
     ).toEqual(['25%', '0.5%']);
+  });
+
+  // Every field is one click away in the nav, grouped, and a visit with no referrer came directly.
+  test('switches the breakdown field from the nav', async () => {
+    const { user } = renderGoal();
+
+    const dialog = await screen.findByRole('dialog', { name: 'Signups' });
+
+    await user.click(within(dialog).getByRole('tab', { name: 'Breakdown' }));
+
+    const panel = within(dialog).getByRole('tabpanel', { name: 'Breakdown' });
+    const nav = within(panel).getByRole('listbox', { name: 'Breakdown' });
+
+    expect(within(nav).getByRole('option', { name: /Device/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(within(nav).getByRole('group', { name: 'Sources' })).toBeInTheDocument();
+    expect(within(nav).getAllByRole('option')).toHaveLength(13);
+
+    await user.click(within(nav).getByRole('option', { name: /Referrer/ }));
+
+    expect(breakdownQuery).toHaveBeenLastCalledWith(expect.objectContaining({ field: 'referrer' }));
+    expect(within(panel).getByText('Direct')).toBeInTheDocument();
+    expect(within(panel).getByText('google.com')).toBeInTheDocument();
+
+    // Picking the selected field again keeps it, rather than leaving nothing selected.
+    await user.click(within(nav).getByRole('option', { name: /Referrer/ }));
+
+    expect(within(nav).getByRole('option', { name: /Referrer/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(breakdownQuery).toHaveBeenLastCalledWith(expect.objectContaining({ field: 'referrer' }));
   });
 
   // A trend needs its own window: changing it must not change the page behind the modal.

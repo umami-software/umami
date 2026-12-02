@@ -1,78 +1,34 @@
-import {
-  Column,
-  DataColumn,
-  DataTable,
-  Progress,
-  Row,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Text,
-} from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Progress, Row, Text } from '@umami/react-zen';
 import { useState } from 'react';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { TableSkeleton } from '@/components/common/LoadingSkeletons';
-import { TypeIcon } from '@/components/common/TypeIcon';
-import { useFormat, useFunnelBreakdownQuery, useMessages, useMobile } from '@/components/hooks';
-import { BREAKDOWN_FIELDS } from '@/lib/constants';
+import { useFunnelBreakdownQuery, useMessages, useMobile } from '@/components/hooks';
+import type { BreakdownField } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
+import { BreakdownNav, BreakdownValue, useBreakdownFieldLabels } from '../BreakdownNav';
 import { FunnelStepLabel } from './FunnelStepLabel';
 import { formatPercent } from './format';
 
-type BreakdownField = (typeof BREAKDOWN_FIELDS)[number];
-
-// Visitors at each step split by a session attribute, with percentages in the funnel's mode.
+// Visitors at each step split by a session attribute or traffic source, as a share of step 1.
 export function FunnelBreakdown({
   websiteId,
   id,
   steps,
-  mode,
 }: {
   websiteId: string;
   id: string;
   steps: FunnelResult[];
-  mode: 'first' | 'previous';
 }) {
   const { t, labels } = useMessages();
-  const { formatValue } = useFormat();
   // Phones show a card per row, since the columns need more width than a phone has.
   const { isMobile } = useMobile();
   const [field, setField] = useState<BreakdownField>('device');
   const { data, isLoading, error } = useFunnelBreakdownQuery({ websiteId, id, field });
-  const fieldLabels: Record<string, string> = {
-    browser: t(labels.browser),
-    os: t(labels.os),
-    device: t(labels.device),
-    country: t(labels.country),
-  };
-  const fieldItems = BREAKDOWN_FIELDS.map(name => ({ value: name, label: fieldLabels[name] }));
+  const fieldLabels = useBreakdownFieldLabels();
 
   return (
-    <Column gap>
-      <Row>
-        <Select
-          items={fieldItems}
-          value={field}
-          onValueChange={value => setField(value as BreakdownField)}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>
-            <SelectGroup>
-              {fieldItems.map(item => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </Row>
+    <BreakdownNav field={field} onChange={setField}>
       <LoadingPanel
         data={data}
         isLoading={isLoading}
@@ -82,13 +38,7 @@ export function FunnelBreakdown({
         {data && (
           <DataTable data={data} displayMode={isMobile ? 'cards' : undefined}>
             <DataColumn id="name" label={fieldLabels[field]} width="minmax(160px, 1fr)">
-              {(row: any) => (
-                <TypeIcon type={field} value={row.name}>
-                  <Text truncate>
-                    {row.name ? formatValue(row.name, field) : t(labels.unknown)}
-                  </Text>
-                </TypeIcon>
-              )}
+              {(row: any) => <BreakdownValue field={field} value={row.name} />}
             </DataColumn>
             {steps.map((step, index) => (
               <DataColumn
@@ -100,9 +50,8 @@ export function FunnelBreakdown({
                   const visitors = row.visitors[index];
                   // Step 1 is the 100% baseline, faded so the eye goes to the steps that differ.
                   const isBaseline = index === 0;
-                  const base = mode === 'first' ? row.visitors[0] : row.visitors[index - 1];
-                  // 0 / 0 after an empty step is NaN, shown as 0%.
-                  const ratio = isBaseline ? 1 : visitors / base || 0;
+                  // A share of the first step. 0 / 0 for a value with no visitors is NaN, shown as 0%.
+                  const ratio = isBaseline ? 1 : visitors / row.visitors[0] || 0;
 
                   return (
                     <Column gap="1" width="100%" paddingRight="6">
@@ -134,6 +83,6 @@ export function FunnelBreakdown({
           </DataTable>
         )}
       </LoadingPanel>
-    </Column>
+    </BreakdownNav>
   );
 }

@@ -406,4 +406,31 @@ describe('getFunnelBreakdown', () => {
 
     expect(query).toContain('argMin(device, created_at) as name');
   });
+
+  // UTM tags are only on the landing page, so sources come from the session's first event in the
+  // range, not from the event that entered the funnel.
+  test('postgres reads sources from the session first event', async () => {
+    prismaRawQuery.mockResolvedValue([]);
+
+    await getFunnelBreakdown('website-1', { ...baseParameters, field: 'utmSource' }, {});
+    const [query] = prismaRawQuery.mock.calls[0];
+
+    expect(query).toContain('select distinct on (website_event.session_id)');
+    expect(query).toContain("coalesce(website_event.utm_source, '') as name");
+    expect(query).toContain('website_event.session_id in (select session_id from level1)');
+    expect(query).toContain('order by website_event.session_id, website_event.created_at');
+  });
+
+  test('clickhouse reads sources from the session first event, not the funnel entry', async () => {
+    state.mode = 'clickhouse';
+    clickhouseRawQuery.mockResolvedValue([]);
+
+    await getFunnelBreakdown('website-1', { ...baseParameters, field: 'referrer' }, {});
+    const [query] = clickhouseRawQuery.mock.calls[0];
+
+    expect(query).toMatch(
+      /argMin\(referrer_domain, created_at\) as name\s+from website_event\s+where website_id/,
+    );
+    expect(query).toContain('session_id in (select session_id from level1)');
+  });
 });
