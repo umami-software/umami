@@ -1,14 +1,12 @@
 import { Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
-import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { useGoalQuery, useMessages, useNavigation } from '@/components/hooks';
 import { File, User } from '@/components/icons';
-import { SavedDefinitionEditButton } from '@/components/input/SavedDefinitionEditButton';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { formatPercent } from '../funnels/format';
-import { GoalEditForm } from './GoalEditForm';
-import { GoalMaximizeButton } from './GoalExpandedView';
+import { GoalEditButton } from './GoalEditButton';
 
 export interface GoalProps {
   id: string;
@@ -23,7 +21,6 @@ export interface GoalProps {
   startDate: Date;
   endDate: Date;
   allowEdit?: boolean;
-  allowMaximize?: boolean;
 }
 
 export type GoalData = { num: number; total: number };
@@ -31,19 +28,15 @@ export type GoalData = { num: number; total: number };
 export function Goal({
   id,
   name,
-  type,
   parameters,
   websiteId,
   startDate,
   endDate,
   allowEdit = true,
-  allowMaximize = true,
 }: GoalProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
-  // The expanded view is a desktop analysis layout, so small screens keep the compact goal.
-  const { isMobile } = useMobile();
   const { data, error, isLoading, isFetching } = useGoalQuery({
     websiteId,
     id,
@@ -64,28 +57,8 @@ export function Goal({
           </Row>
         </Column>
         <Row alignItems="center" gap="1">
-          {allowMaximize && !isMobile && data && (
-            <GoalMaximizeButton
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              type={parameters.type}
-              value={parameters.value}
-              data={data}
-            />
-          )}
           {allowEdit && !isSharePage && (
-            <SavedDefinitionEditButton
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              type={type}
-              title={t(labels.goal)}
-              minWidth="400px"
-              minHeight="300px"
-            >
-              {({ close }) => <GoalEditForm id={id} websiteId={websiteId} onClose={close} />}
-            </SavedDefinitionEditButton>
+            <GoalEditButton websiteId={websiteId} id={id} name={name} />
           )}
         </Row>
       </Grid>

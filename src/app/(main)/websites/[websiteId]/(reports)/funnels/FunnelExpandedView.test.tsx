@@ -1,8 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
+import { getTestRouter } from '@/test/navigation';
 import { render } from '@/test/render';
-import { FunnelMaximizeButton, getBottleneckIndex } from './FunnelExpandedView';
+import { FunnelModal, getBottleneckIndex } from './FunnelExpandedView';
+
+// The funnel the modal shows, set by each test before it renders.
+const stats = vi.hoisted(() => ({ data: [] as unknown[] }));
 
 vi.mock('@/components/charts/Chart', () => ({ Chart: () => null }));
 
@@ -11,6 +15,14 @@ vi.mock('@/components/hooks', async importOriginal => {
 
   return {
     ...actual,
+    useFunnelDefinitionQuery: (_websiteId: string, id: string) => ({
+      data:
+        id === 'deleted'
+          ? undefined
+          : { id, name: id, type: 'funnel', websiteId: 'website-1', parameters: { steps: [] } },
+      isLoading: false,
+    }),
+    useFunnelQuery: () => ({ data: stats.data, isLoading: false, error: null }),
     useFunnelTimesQuery: () => ({ data: { total: 104, steps: [null, 19, 71, 300] } }),
     useFunnelChartQuery: () => ({ data: [], isLoading: false, error: null }),
     useFunnelBreakdownQuery: () => ({
@@ -54,13 +66,17 @@ describe('getBottleneckIndex', () => {
   });
 });
 
-describe('FunnelMaximizeButton', () => {
-  test('opens a full-screen funnel that switches between % of first and % of previous step', async () => {
-    const { user } = render(
-      <FunnelMaximizeButton websiteId="website-1" id="funnel-1" name="Checkout" data={data} />,
-    );
+const renderFunnel = (name: string, steps: FunnelResult[]) => {
+  stats.data = steps;
 
-    await user.click(screen.getByRole('button'));
+  return render(<FunnelModal websiteId="website-1" />, {
+    route: `/websites/website-1/funnels?date=7d&funnel=${name}`,
+  });
+};
+
+describe('FunnelModal', () => {
+  test('opens the funnel named in the URL, which switches between % of first and % of previous step', async () => {
+    const { user } = renderFunnel('Checkout', data);
 
     const dialog = await screen.findByRole('dialog', { name: 'Checkout' });
     const percents = () =>
@@ -78,16 +94,24 @@ describe('FunnelMaximizeButton', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // Closing keeps the rest of the URL, such as the date range.
+    expect(getTestRouter().replace).toHaveBeenCalledWith('/websites/website-1/funnels?date=7d', {
+      scroll: false,
+    });
+  });
+
+  // A link to a deleted funnel must explain itself rather than show an empty dialog.
+  test('shows a deleted funnel as unavailable', async () => {
+    renderFunnel('deleted', data);
+
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText('Funnel unavailable')).toBeInTheDocument();
   });
 
   // Step times sit between the steps they connect, and the breakdown follows the percent mode.
   test('shows time between steps and a breakdown that follows the percent mode', async () => {
-    const { user } = render(
-      <FunnelMaximizeButton websiteId="website-1" id="funnel-1" name="Checkout" data={data} />,
-    );
-
-    await user.click(screen.getByRole('button'));
+    const { user } = renderFunnel('Checkout', data);
 
     const dialog = await screen.findByRole('dialog', { name: 'Checkout' });
 
@@ -122,16 +146,7 @@ describe('FunnelMaximizeButton', () => {
 
   // Two steps make both percent modes equal and the bottleneck trivial.
   test('hides the percent toggle and bottleneck for a two-step funnel', async () => {
-    const { user } = render(
-      <FunnelMaximizeButton
-        websiteId="website-1"
-        id="funnel-1"
-        name="Signup"
-        data={funnel([1240, 893])}
-      />,
-    );
-
-    await user.click(screen.getByRole('button'));
+    renderFunnel('Signup', funnel([1240, 893]));
 
     const dialog = await screen.findByRole('dialog', { name: 'Signup' });
 
@@ -142,16 +157,7 @@ describe('FunnelMaximizeButton', () => {
 
   // 82 of 16,000 must not read as 1% or 0%, the same as the normal funnel view.
   test('keeps one decimal for conversion below 1%', async () => {
-    const { user } = render(
-      <FunnelMaximizeButton
-        websiteId="website-1"
-        id="funnel-1"
-        name="Signup"
-        data={funnel([16000, 82])}
-      />,
-    );
-
-    await user.click(screen.getByRole('button'));
+    renderFunnel('Signup', funnel([16000, 82]));
 
     const dialog = await screen.findByRole('dialog', { name: 'Signup' });
 

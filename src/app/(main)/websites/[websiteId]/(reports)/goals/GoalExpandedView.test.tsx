@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
+import { getTestRouter } from '@/test/navigation';
 import { render } from '@/test/render';
-import { GoalMaximizeButton } from './GoalExpandedView';
+import { GoalModal } from './GoalExpandedView';
 
 vi.mock('@/components/charts/Chart', () => ({ Chart: () => null }));
 
@@ -10,6 +11,20 @@ vi.mock('@/components/hooks', async importOriginal => {
 
   return {
     ...actual,
+    useGoalDefinitionQuery: (_websiteId: string, id: string) => ({
+      data:
+        id === 'goal-1'
+          ? {
+              id: 'goal-1',
+              name: 'Signups',
+              type: 'goal',
+              websiteId: 'website-1',
+              parameters: { type: 'event', value: 'signup' },
+            }
+          : undefined,
+      isLoading: false,
+    }),
+    useGoalQuery: () => ({ data: { num: 300, total: 1200 }, isLoading: false, error: null }),
     useGoalSummaryQuery: () => ({ data: { completions: 420, median: 71 } }),
     useGoalChartQuery: () => ({ data: [], isLoading: false, error: null }),
     useGoalBreakdownQuery: () => ({
@@ -23,24 +38,21 @@ vi.mock('@/components/hooks', async importOriginal => {
   };
 });
 
-const renderGoal = () =>
-  render(
-    <GoalMaximizeButton
-      websiteId="website-1"
-      id="goal-1"
-      name="Signups"
-      type="event"
-      value="signup"
-      data={{ num: 300, total: 1200 }}
-    />,
-  );
+const renderGoal = (goal = 'goal-1') =>
+  render(<GoalModal websiteId="website-1" />, {
+    route: `/websites/website-1/goals?date=7d&goal=${goal}`,
+  });
 
-describe('GoalMaximizeButton', () => {
-  // The cards must match the normal goal view: 300 of 1200 is 25%.
-  test('opens a full-screen goal with the same conversion as the normal view', async () => {
+describe('GoalModal', () => {
+  test('stays closed without a goal in the URL', () => {
+    render(<GoalModal websiteId="website-1" />, { route: '/websites/website-1/goals' });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  // The cards must match the goals list: 300 of 1200 is 25%.
+  test('opens the goal named in the URL and closes by removing it', async () => {
     const { user } = renderGoal();
-
-    await user.click(screen.getByRole('button'));
 
     const dialog = await screen.findByRole('dialog', { name: 'Signups' });
 
@@ -54,14 +66,24 @@ describe('GoalMaximizeButton', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // Closing keeps the rest of the URL, such as the date range.
+    expect(getTestRouter().replace).toHaveBeenCalledWith('/websites/website-1/goals?date=7d', {
+      scroll: false,
+    });
+  });
+
+  // A link to a deleted goal must explain itself rather than show an empty dialog.
+  test('shows a deleted goal as unavailable', async () => {
+    renderGoal('goal-deleted');
+
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText('Goal unavailable')).toBeInTheDocument();
   });
 
   // Breakdown is the default tab, and small rates keep a decimal so they don't read as 0%.
   test('breaks conversion down by session attribute', async () => {
-    const { user } = renderGoal();
-
-    await user.click(screen.getByRole('button'));
+    renderGoal();
 
     const dialog = await screen.findByRole('dialog', { name: 'Signups' });
 

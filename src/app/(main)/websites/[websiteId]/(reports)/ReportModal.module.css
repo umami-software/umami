@@ -1,0 +1,33 @@
+/* Sized like the session profile modal, so report details open the same way. */
+.modal {
+  width: min(calc(100dvw - 48px), 1320px);
+  max-width: calc(100% - 2rem);
+  /* Fill short viewports, but stop growing on tall ones so the modal doesn't stretch. */
+  height: min(calc(100dvh - 80px), 840px);
+}
+
+/*
+ * On phones, dock to the bottom edge like a sheet. The gap left at the top is there to tap and
+ * dismiss. These rules override DialogContent's Tailwind utilities, which sit in a cascade layer
+ * that unlayered module CSS beats.
+ */
+@media (max-width: 767px) {
+  .modal {
+    top: 40px;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    translate: none;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    /* Slide up from the bottom edge instead of zooming in from the center. */
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+    animation-duration: 200ms;
+  }
+}

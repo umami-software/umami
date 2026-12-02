@@ -1,61 +1,30 @@
 'use client';
-import { Column, Grid } from '@umami/react-zen';
+import { Column } from '@umami/react-zen';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
-import { Empty } from '@/components/common/Empty';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
-import { Panel } from '@/components/common/Panel';
-import { SectionHeader } from '@/components/common/SectionHeader';
-import { useDateRange, useFunnelsQuery, useNavigation, useTimezone } from '@/components/hooks';
-import { Funnel } from './Funnel';
+import { DataGrid } from '@/components/common/DataGrid';
+import { useFunnelsQuery, useNavigation } from '@/components/hooks';
 import { FunnelAddButton } from './FunnelAddButton';
+import { FunnelModal } from './FunnelExpandedView';
+import { FunnelsTable } from './FunnelsTable';
 
 export function FunnelsPage({ websiteId }: { websiteId: string }) {
-  const { data, isLoading, error } = useFunnelsQuery({ websiteId });
-  const { timezone } = useTimezone();
-  const {
-    dateRange: { startDate, endDate },
-  } = useDateRange({ timezone });
+  const query = useFunnelsQuery({ websiteId });
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
 
   return (
     <Column gap>
       <WebsiteControls websiteId={websiteId} />
-      {!isSharePage && (
-        <SectionHeader>
-          <FunnelAddButton websiteId={websiteId} />
-        </SectionHeader>
-      )}
-      <LoadingPanel
-        data={data}
-        isLoading={isLoading}
-        error={error}
-        isEmpty={!data?.data?.length}
-        renderEmpty={() => <Empty />}
-        renderLoading={() => (
-          <Grid gap>
-            {[0, 1].map(index => (
-              <Panel key={index}>
-                <Column gap="6">
-                  <TextSkeleton title lines={1} />
-                  <FunnelStepsSkeleton />
-                </Column>
-              </Panel>
-            ))}
-          </Grid>
-        )}
+      <DataGrid
+        query={query}
+        allowSearch
+        allowPaging
+        autoFocus={false}
+        renderActions={isSharePage ? undefined : () => <FunnelAddButton websiteId={websiteId} />}
       >
-        {data && (
-          <Grid gap>
-            {data.data?.map((report: any) => (
-              <Panel key={report.id}>
-                <Funnel {...report} startDate={startDate} endDate={endDate} />
-              </Panel>
-            ))}
-          </Grid>
-        )}
-      </LoadingPanel>
+        {({ data }) => <FunnelsTable websiteId={websiteId} data={data} />}
+      </DataGrid>
+      <FunnelModal websiteId={websiteId} />
     </Column>
   );
 }

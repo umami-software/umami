@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { TypeIcon } from '@/components/common/TypeIcon';
-import { useFormat, useGoalBreakdownQuery, useMessages } from '@/components/hooks';
+import { useFormat, useGoalBreakdownQuery, useMessages, useMobile } from '@/components/hooks';
 import { BREAKDOWN_FIELDS } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 import { formatPercent } from '../funnels/format';
@@ -27,6 +27,8 @@ type BreakdownField = (typeof BREAKDOWN_FIELDS)[number];
 export function GoalBreakdown({ websiteId, id }: { websiteId: string; id: string }) {
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
+  // Phones show a card per row, since the columns need more width than a phone has.
+  const { isMobile } = useMobile();
   const [field, setField] = useState<BreakdownField>('device');
   const { data, isLoading, error } = useGoalBreakdownQuery({ websiteId, id, field });
   const fieldLabels: Record<string, string> = {
@@ -66,7 +68,7 @@ export function GoalBreakdown({ websiteId, id }: { websiteId: string; id: string
         renderLoading={() => <TableSkeleton columns={4} />}
       >
         {data && (
-          <DataTable data={data}>
+          <DataTable data={data} displayMode={isMobile ? 'cards' : undefined}>
             <DataColumn id="name" label={fieldLabels[field]} width="minmax(160px, 1fr)">
               {(row: any) => (
                 <TypeIcon type={field} value={row.name}>

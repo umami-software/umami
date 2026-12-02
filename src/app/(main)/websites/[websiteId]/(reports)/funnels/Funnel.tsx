@@ -1,21 +1,13 @@
 import { Box, Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { FunnelStepsSkeleton } from '@/components/common/LoadingSkeletons';
-import {
-  useFunnelQuery,
-  useMessages,
-  useMobile,
-  useNavigation,
-  useOperatorLabels,
-} from '@/components/hooks';
+import { useFunnelQuery, useMessages, useNavigation, useOperatorLabels } from '@/components/hooks';
 import { File, User } from '@/components/icons';
-import { SavedDefinitionEditButton } from '@/components/input/SavedDefinitionEditButton';
 import { ChangeLabel } from '@/components/metrics/ChangeLabel';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
-import { FunnelEditForm } from './FunnelEditForm';
-import { FunnelMaximizeButton } from './FunnelExpandedView';
+import { FunnelEditButton } from './FunnelEditButton';
 import { formatPercent } from './format';
 
 interface FunnelProps {
@@ -25,23 +17,12 @@ interface FunnelProps {
   parameters: Record<string, any>;
   websiteId: string;
   allowEdit?: boolean;
-  allowMaximize?: boolean;
 }
 
-export function Funnel({
-  id,
-  name,
-  type,
-  parameters,
-  websiteId,
-  allowEdit = true,
-  allowMaximize = true,
-}: FunnelProps) {
+export function Funnel({ id, name, parameters, websiteId, allowEdit = true }: FunnelProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
-  // The expanded view is a desktop analysis layout, so small screens keep the compact funnel.
-  const { isMobile } = useMobile();
   const { data, error, isLoading } = useFunnelQuery({
     websiteId,
     id,
@@ -61,21 +42,8 @@ export function Funnel({
           </Row>
         </Column>
         <Row alignItems="center" gap="1">
-          {allowMaximize && !isMobile && !!data?.length && (
-            <FunnelMaximizeButton websiteId={websiteId} id={id} name={name} data={data} />
-          )}
           {allowEdit && !isSharePage && (
-            <SavedDefinitionEditButton
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              type={type}
-              title={t(labels.funnel)}
-              width="700px"
-              height="600px"
-            >
-              {({ close }) => <FunnelEditForm id={id} websiteId={websiteId} onClose={close} />}
-            </SavedDefinitionEditButton>
+            <FunnelEditButton websiteId={websiteId} id={id} name={name} />
           )}
         </Row>
       </Grid>

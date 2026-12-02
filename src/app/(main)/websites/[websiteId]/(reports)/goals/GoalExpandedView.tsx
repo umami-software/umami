@@ -1,7 +1,5 @@
 import {
-  Button,
   Column,
-  Dialog,
   Heading,
   Icon,
   Row,
@@ -10,14 +8,21 @@ import {
   TabsList,
   TabsTrigger,
   Text,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from '@umami/react-zen';
-import { useState } from 'react';
-import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
-import { useGoalChartQuery, useGoalSummaryQuery, useMessages } from '@/components/hooks';
-import { File, Maximize, X } from '@/components/icons';
+import { LoadingPanel } from '@/components/common/LoadingPanel';
+import {
+  MetricsBarSkeleton,
+  TableSkeleton,
+  TextSkeleton,
+} from '@/components/common/LoadingSkeletons';
+import {
+  useGoalChartQuery,
+  useGoalDefinitionQuery,
+  useGoalSummaryQuery,
+  useMessages,
+  useNavigation,
+} from '@/components/hooks';
+import { File } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { Lightning } from '@/components/svg';
@@ -25,68 +30,81 @@ import { formatLongNumber } from '@/lib/format';
 import type { GoalResult } from '@/queries/sql/goals/getGoal';
 import { ConversionChart } from '../funnels/FunnelChart';
 import { formatDuration, formatPercent } from '../funnels/format';
+import {
+  ReportModal,
+  ReportModalCloseButton,
+  ReportUnavailable,
+  useReportModal,
+} from '../ReportModal';
 import { GoalBreakdown } from './GoalBreakdown';
+import { GoalEditButton } from './GoalEditButton';
+import { useGoalStats } from './useGoalStats';
 
-interface GoalViewProps {
-  websiteId: string;
+interface GoalDefinition {
   id: string;
   name: string;
   type: string;
-  value: string;
-  data: GoalResult;
+  websiteId: string;
+  parameters: { type: string; value: string };
 }
 
-export function GoalMaximizeButton(props: GoalViewProps) {
-  const { t, labels } = useMessages();
-  const [isOpen, setIsOpen] = useState(false);
+/** The goal named by the `goal` URL parameter, opened over the goals list. */
+export function GoalModal({ websiteId }: { websiteId: string }) {
+  const { id, close } = useReportModal('goal');
+  const { data, isLoading } = useGoalDefinitionQuery(websiteId, id || '');
+  // A link to a deleted goal, or to another website's, shows as unavailable.
+  const definition =
+    data?.type === 'goal' && data.websiteId === websiteId ? (data as GoalDefinition) : undefined;
+
+  const renderContent = () => {
+    if (isLoading) {
+      return <GoalViewSkeleton />;
+    }
+
+    if (!definition) {
+      return (
+        <ReportUnavailable
+          title="Goal unavailable"
+          description="This saved goal is no longer available for this website."
+          onClose={close}
+        />
+      );
+    }
+
+    return <GoalView websiteId={websiteId} definition={definition} onClose={close} />;
+  };
 
   return (
-    <>
-      <Tooltip>
-        <TooltipTrigger
-          delay={0}
-          render={<Button size="icon" variant="ghost" onClick={() => setIsOpen(true)} />}
-        >
-          <Icon>
-            <Maximize />
-          </Icon>
-        </TooltipTrigger>
-        <TooltipContent>{t(labels.maximize)}</TooltipContent>
-      </Tooltip>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <ScrollableDialogContent
-          aria-label={props.name}
-          showCloseButton={false}
-          style={{
-            width: '100%',
-            height: '100%',
-            maxWidth: '100%',
-            maxHeight: '100%',
-            borderRadius: 0,
-            padding: '32px',
-          }}
-        >
-          <GoalExpandedView {...props} onClose={() => setIsOpen(false)} />
-        </ScrollableDialogContent>
-      </Dialog>
-    </>
+    <ReportModal open={!!id} label={definition?.name} onClose={close}>
+      {id && renderContent()}
+    </ReportModal>
   );
 }
 
-function GoalExpandedView({
+function GoalViewSkeleton({ header = true }: { header?: boolean }) {
+  return (
+    <Column gap="6">
+      {header && <TextSkeleton title lines={1} />}
+      <MetricsBarSkeleton count={4} />
+      <TableSkeleton columns={3} />
+    </Column>
+  );
+}
+
+function GoalView({
   websiteId,
-  id,
-  name,
-  type,
-  value,
-  data,
+  definition,
   onClose,
-}: GoalViewProps & { onClose: () => void }) {
-  const { t, labels } = useMessages();
-  const { data: summary } = useGoalSummaryQuery({ websiteId, id });
-  const num = Number(data.num) || 0;
-  const total = Number(data.total) || 0;
-  const cardCount = 2 + Number(!!summary) + Number(summary?.median != null);
+}: {
+  websiteId: string;
+  definition: GoalDefinition;
+  onClose: () => void;
+}) {
+  const { pathname } = useNavigation();
+  const isSharePage = pathname.includes('/share/');
+  const { id, name } = definition;
+  const { type, value } = definition.parameters;
+  const { data, isLoading, error } = useGoalStats(websiteId, id);
 
   return (
     <Column gap="6">
@@ -102,12 +120,34 @@ function GoalExpandedView({
             </Text>
           </Row>
         </Column>
-        <Button size="sm" variant="ghost" onClick={onClose} aria-label={t(labels.close)}>
-          <Icon>
-            <X />
-          </Icon>
-        </Button>
+        <Row alignItems="center" gap="1">
+          {!isSharePage && (
+            <GoalEditButton websiteId={websiteId} id={id} name={name} onDelete={onClose} />
+          )}
+          <ReportModalCloseButton onClose={onClose} />
+        </Row>
       </Row>
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        error={error}
+        renderLoading={() => <GoalViewSkeleton header={false} />}
+      >
+        {data && <GoalStats websiteId={websiteId} id={id} data={data} />}
+      </LoadingPanel>
+    </Column>
+  );
+}
+
+function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; data: GoalResult }) {
+  const { t, labels } = useMessages();
+  const { data: summary } = useGoalSummaryQuery({ websiteId, id });
+  const num = Number(data.num) || 0;
+  const total = Number(data.total) || 0;
+  const cardCount = 2 + Number(!!summary) + Number(summary?.median != null);
+
+  return (
+    <Column gap="6">
       {/* Two per row until there is room for every card's large value on one row. */}
       <MetricsBar columns={{ base: 'repeat(2, 1fr)', xl: `repeat(${cardCount}, 1fr)` }}>
         <MetricCard
