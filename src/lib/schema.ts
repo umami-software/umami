@@ -254,6 +254,7 @@ export const funnelReportSchema = z.object({
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
     window: z.coerce.number().positive(),
+    strict: z.boolean().optional(),
     steps: z
       .array(
         z.object({

@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { breakdownQuerySchema, journeyQuerySchema, retentionQuerySchema } from './analytics-schema';
+import {
+  breakdownQuerySchema,
+  funnelQuerySchema,
+  journeyQuerySchema,
+  retentionQuerySchema,
+} from './analytics-schema';
 
 const range = { startAt: '1000', endAt: '2000' };
 
@@ -31,5 +36,20 @@ describe('analytics GET schemas', () => {
       steps: 3,
       eventType: 2,
     });
+  });
+  // Query values are strings, and a plain boolean coercion would read 'false' as true.
+  test('reads funnel strict order from the query string', () => {
+    const funnel = {
+      ...range,
+      window: '60',
+      steps: JSON.stringify([
+        { type: 'path', value: '/' },
+        { type: 'path', value: '/pricing' },
+      ]),
+    };
+
+    expect(funnelQuerySchema.parse({ ...funnel, strict: 'true' }).strict).toBe(true);
+    expect(funnelQuerySchema.parse({ ...funnel, strict: 'false' }).strict).toBe(false);
+    expect(funnelQuerySchema.parse(funnel).strict).toBeUndefined();
   });
 });

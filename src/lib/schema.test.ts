@@ -251,6 +251,15 @@ describe('funnelReportSchema', () => {
     expect(result.parameters.steps).toHaveLength(2);
   });
 
+  // Funnels saved before strict order existed must keep loading, as non-strict.
+  test('strict order is optional and kept when set', () => {
+    expect(funnelReportSchema.parse(valid).parameters.strict).toBeUndefined();
+    expect(
+      funnelReportSchema.parse({ ...valid, parameters: { ...valid.parameters, strict: true } })
+        .parameters.strict,
+    ).toBe(true);
+  });
+
   test('requires at least two steps', () => {
     expect(() =>
       funnelReportSchema.parse({
