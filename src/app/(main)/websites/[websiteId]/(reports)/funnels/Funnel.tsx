@@ -1,4 +1,4 @@
-import { Box, Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
+import { Badge, Box, Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { FunnelStepsSkeleton } from '@/components/common/LoadingSkeletons';
 import { useFunnelQuery, useMessages, useNavigation, useOperatorLabels } from '@/components/hooks';
@@ -35,10 +35,15 @@ export function Funnel({ id, name, parameters, websiteId, allowEdit = true }: Fu
     <Grid gap>
       <Grid columns="1fr auto" gap>
         <Column gap>
-          <Row>
+          <Row alignItems="center" gap>
             <Text size="lg" weight="bold">
               {name}
             </Text>
+            {parameters?.strict && (
+              <Badge variant="outline">
+                {t(labels.strictOrder)}
+              </Badge>
+            )}
           </Row>
         </Column>
         <Row alignItems="center" gap="1">

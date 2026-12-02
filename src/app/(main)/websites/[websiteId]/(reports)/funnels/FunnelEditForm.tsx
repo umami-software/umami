@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   Column,
   DialogFooter,
   Form,
@@ -198,6 +199,7 @@ export function FunnelEditForm({
   const defaultValues = {
     name: data?.name || '',
     window: data?.parameters?.window || 60,
+    strict: data?.parameters?.strict ?? false,
     steps: (data?.parameters?.steps || [{ type: 'path', value: '' }]).map(step => ({
       ...step,
       filters: step.filters || [],
@@ -221,6 +223,9 @@ export function FunnelEditForm({
         }}
       >
         <TextField />
+      </FormField>
+      <FormField name="strict" label={t(labels.strictOrder)} orientation="horizontal">
+        <Checkbox />
       </FormField>
       <FormFieldArray
         name="steps"

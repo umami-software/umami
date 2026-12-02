@@ -1,4 +1,12 @@
-import { DataColumn, DataTable, type DataTableProps, Row, Skeleton, Text } from '@umami/react-zen';
+import {
+  Badge,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Row,
+  Skeleton,
+  Text,
+} from '@umami/react-zen';
 import Link from '@/components/common/Link';
 import { PercentageBar } from '@/components/common/PercentageBar';
 import { useMessages, useNavigation } from '@/components/hooks';
@@ -23,12 +31,15 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
   return (
     <DataTable {...props} data={data}>
       <DataColumn id="name" label={t(labels.name)} width="minmax(160px, 1.5fr)">
-        {({ id, name }: any) => (
-          <Link href={getHref(id)} scroll={false} style={{ minWidth: 0 }}>
-            <Text weight="medium" truncate title={name}>
-              {name}
-            </Text>
-          </Link>
+        {({ id, name, parameters }: any) => (
+          <Row alignItems="center" gap="2" minWidth="0">
+            <Link href={getHref(id)} scroll={false} style={{ minWidth: 0 }}>
+              <Text weight="medium" truncate title={name}>
+                {name}
+              </Text>
+            </Link>
+            {parameters?.strict && <Badge variant="outline">{t(labels.strictOrder)}</Badge>}
+          </Row>
         )}
       </DataColumn>
       <DataColumn id="steps" label={t(labels.steps)} width="minmax(0, 2fr)">

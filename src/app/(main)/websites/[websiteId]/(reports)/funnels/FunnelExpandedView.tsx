@@ -1,4 +1,5 @@
 import {
+  Badge,
   Box,
   Column,
   Grid,
@@ -42,7 +43,7 @@ interface FunnelDefinition {
   name: string;
   type: string;
   websiteId: string;
-  parameters: { steps?: unknown[] };
+  parameters: { steps?: unknown[]; strict?: boolean };
 }
 
 /** A saved funnel's steps for the page's date range. The list and the detail share its cache. */
@@ -52,6 +53,7 @@ export function useFunnelStats(websiteId: string, id: string) {
 
 /** The funnel named by the `funnel` URL parameter, opened over the funnels list. */
 export function FunnelModal({ websiteId }: { websiteId: string }) {
+  const { t, labels } = useMessages();
   const { id, close } = useReportModal('funnel');
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
@@ -91,6 +93,13 @@ export function FunnelModal({ websiteId }: { websiteId: string }) {
       label={definition?.name}
       icon={<Funnel />}
       title={isLoading ? <TextSkeleton title lines={0} /> : definition?.name}
+      subtitle={
+        definition?.parameters?.strict && (
+          <Row>
+            <Badge variant="outline">{t(labels.strictOrder)}</Badge>
+          </Row>
+        )
+      }
       actions={
         definition &&
         !isSharePage && (

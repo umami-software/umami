@@ -69,6 +69,7 @@ export const goalParametersSchema = goalReportSchema.shape.parameters.omit({
 });
 export const funnelQuerySchema = analyticsSchema({
   ...funnelParametersSchema.shape,
+  strict: z.stringbool().optional(),
   steps: jsonQuery(funnelParametersSchema.shape.steps),
 });
 export const goalQuerySchema = analyticsSchema(goalParametersSchema.shape);
