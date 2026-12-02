@@ -18,7 +18,7 @@ import { WebsitesDataTable } from './WebsitesDataTable';
 
 export function WebsitesPage() {
   const { user } = useLoginQuery();
-  const { teamId } = useNavigation();
+  const { teamId, router, updateParams, query } = useNavigation();
   const { t, labels } = useMessages();
   const { data } = useTeamMembersQuery(teamId);
   const { data: teams } = useUserTeamsQuery(teamId ? undefined : user?.id);
@@ -43,6 +43,12 @@ export function WebsitesPage() {
     }
 
     setIncludeTeams(value);
+
+    // The list changes size, so a later page may no longer exist. Start over at page 1,
+    // the same way the search field does.
+    if (query?.page && Number(query.page) !== 1) {
+      router.push(updateParams({ page: 1 }));
+    }
   };
 
   return (
