@@ -229,6 +229,7 @@ export default withNextIntl({
   },
   experimental: {
     useTypeScriptCli: true,
+    preloadEntriesOnStart: false,
   },
   async headers() {
     return headers;
