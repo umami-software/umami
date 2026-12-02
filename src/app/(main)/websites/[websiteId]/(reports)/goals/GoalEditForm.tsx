@@ -7,7 +7,8 @@ import {
   FormSubmitButton,
   Grid,
   Label,
-  Loading,
+  Row,
+  Skeleton,
   TextField,
 } from '@umami/react-zen';
 import { useGoalDefinitionQuery, useMessages, useMobile, useUpdateQuery } from '@/components/hooks';
@@ -46,7 +47,7 @@ export function GoalEditForm({
   };
 
   if (id && !data) {
-    return <Loading placement="absolute" />;
+    return <GoalEditFormSkeleton isMobile={isMobile} />;
   }
 
   const defaultValues = {
@@ -119,5 +120,37 @@ export function GoalEditForm({
         );
       }}
     </Form>
+  );
+}
+
+function GoalEditFormSkeleton({ isMobile }: { isMobile?: boolean }) {
+  const label = <Skeleton style={{ width: 72, height: 14 }} />;
+  const input = <Skeleton style={{ width: '100%', height: 36 }} />;
+
+  return (
+    <Column aria-busy="true" data-test="goal-edit-form-skeleton" gap="6">
+      <Column gap="2">
+        {label}
+        {input}
+      </Column>
+      <Column gap="2">
+        {label}
+        {isMobile ? (
+          <Column gap>
+            {input}
+            {input}
+          </Column>
+        ) : (
+          <Grid columns="260px 1fr" gap>
+            {input}
+            {input}
+          </Grid>
+        )}
+      </Column>
+      <Row justifyContent="flex-end" gap="2">
+        <Skeleton style={{ width: 80, height: 36 }} />
+        <Skeleton style={{ width: 80, height: 36 }} />
+      </Row>
+    </Column>
   );
 }

@@ -9,8 +9,8 @@ import {
   Grid,
   Icon,
   ListSeparator,
-  Loading,
   Row,
+  Skeleton,
   Text,
   TextField,
 } from '@umami/react-zen';
@@ -166,6 +166,7 @@ export function FunnelEditForm({
   onClose?: () => void;
 }) {
   const { t, labels } = useMessages();
+  const { isMobile } = useMobile();
   const { data, isLoading } = useFunnelDefinitionQuery(websiteId, id);
   const { mutateAsync, error, isPending, touch } = useUpdateQuery(
     `/websites/${websiteId}/funnels${id ? `/${id}` : ''}`,
@@ -191,7 +192,7 @@ export function FunnelEditForm({
   };
 
   if (id && isLoading) {
-    return <Loading placement="absolute" />;
+    return <FunnelEditFormSkeleton isMobile={isMobile} />;
   }
 
   const defaultValues = {
@@ -271,5 +272,57 @@ export function FunnelEditForm({
         <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
       </DialogFooter>
     </Form>
+  );
+}
+
+function FunnelEditFormSkeleton({ isMobile, steps = 2 }: { isMobile?: boolean; steps?: number }) {
+  const label = <Skeleton style={{ width: 72, height: 14 }} />;
+  const input = <Skeleton style={{ width: '100%', height: 36 }} />;
+  const iconButton = <Skeleton style={{ width: 36, height: 36 }} />;
+
+  return (
+    <Column aria-busy="true" data-test="funnel-edit-form-skeleton" gap="6">
+      <Column gap="2">
+        {label}
+        {input}
+      </Column>
+      <Column gap="2">
+        {label}
+        {input}
+      </Column>
+      <Column gap="2">
+        {label}
+        <Grid gap>
+          {Array.from({ length: steps }, (_, index) => (
+            <Fragment key={index}>
+              {index > 0 && <ListSeparator />}
+              {isMobile ? (
+                <Grid columns="1fr auto" gap alignItems="start">
+                  <Column gap>
+                    {input}
+                    {input}
+                  </Column>
+                  {iconButton}
+                </Grid>
+              ) : (
+                <Grid columns="260px 1fr auto" gap>
+                  {input}
+                  {input}
+                  {iconButton}
+                </Grid>
+              )}
+            </Fragment>
+          ))}
+          <ListSeparator />
+          <Row>
+            <Skeleton style={{ width: 80, height: 36 }} />
+          </Row>
+        </Grid>
+      </Column>
+      <Row justifyContent="flex-end" gap="2">
+        <Skeleton style={{ width: 80, height: 36 }} />
+        <Skeleton style={{ width: 80, height: 36 }} />
+      </Row>
+    </Column>
   );
 }
