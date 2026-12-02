@@ -36,7 +36,7 @@ export function PageBody({
     <Column
       {...props}
       width="100%"
-      className={cn('pb-6', className)}
+      className={cn('pb-12', className)}
       maxWidth={maxWidth}
       paddingX={{ base: '3', md: '6' }}
       style={{ margin: '0 auto' }}

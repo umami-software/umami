@@ -18,6 +18,10 @@ export interface ChartDataset {
   hoverBorderColor?: string;
   /** Series with a lower order are drawn on top. */
   order?: number;
+  /** Dash pattern for a bar's border or a line, e.g. [4, 3]. */
+  borderDash?: number[];
+  /** Legend and tooltip color, for series whose fill is too faint to identify them. */
+  swatchColor?: string;
   /** Line charts: curve the line through the points. */
   tension?: number;
   /** Line charts: point radius. */

@@ -67,6 +67,8 @@ type LabelRenderer = (label: string, index: number, values: { value: number }[])
 export interface BarChartProps extends ChartProps {
   unit?: string;
   stacked?: boolean;
+  /** Draw a bucket's bars side by side instead of overlapping them. */
+  grouped?: boolean;
   currency?: string;
   /** Formats a bar's value in the tooltip, for values that are not plain counts. */
   formatValue?: (value: number) => string;
@@ -242,6 +244,7 @@ function BarChartComponent({
   renderYLabel,
   unit,
   stacked = false,
+  grouped = false,
   minDate,
   maxDate: _maxDate,
   currency,
@@ -307,22 +310,22 @@ function BarChartComponent({
       Object.fromEntries(
         series.map(({ key, dataset }) => [
           key,
-          { label: dataset.label, color: getDatasetColor(dataset) },
+          { label: dataset.label, color: dataset.swatchColor || getDatasetColor(dataset) },
         ]),
       ),
     [series],
   );
 
   const bars = series.filter(({ dataset }) => dataset.type !== 'line');
-  // Unstacked bars overlap in each bucket (e.g. visitors in front of views), so each one gets
-  // its own hidden x axis and is drawn the full width of the bucket.
-  const overlapBars = !stacked && bars.length > 1;
+  // Unstacked, ungrouped bars overlap in each bucket (e.g. visitors in front of views), so each
+  // one gets its own hidden x axis and is drawn the full width of the bucket.
+  const overlapBars = !stacked && !grouped && bars.length > 1;
 
   const legendItems: LegendItem[] = datasets
     .filter(({ label }) => label)
     .map(dataset => ({
       text: dataset.label,
-      color: getDatasetColor(dataset),
+      color: dataset.swatchColor || getDatasetColor(dataset),
       hidden: series.find(s => s.dataset === dataset)?.hidden,
     }));
 
@@ -476,7 +479,7 @@ function BarChartComponent({
                 }}
                 formatter={(value, name, item) => (
                   <ChartTooltipRow
-                    color={item.color}
+                    color={config[item.dataKey as string]?.color ?? item.color}
                     label={config[item.dataKey as string]?.label ?? name}
                     value={formatTooltipValue(Number(value ?? 0))}
                   />
@@ -497,6 +500,7 @@ function BarChartComponent({
                 type: dataset.tension ? ('monotone' as const) : ('linear' as const),
                 stroke: dataset.borderColor || color,
                 strokeWidth: dataset.borderWidth ?? 2,
+                strokeDasharray: dataset.borderDash?.join(' '),
                 dot: dataset.pointRadius
                   ? { r: dataset.pointRadius, strokeWidth: 0, fill: dataset.borderColor || color }
                   : false,
@@ -525,6 +529,7 @@ function BarChartComponent({
                 fill={fill}
                 stroke={stroke}
                 strokeWidth={dataset.borderWidth ?? 0}
+                strokeDasharray={dataset.borderDash?.join(' ')}
                 activeBar={{
                   fill: dataset.hoverBackgroundColor || fill,
                   stroke: dataset.hoverBorderColor || stroke,

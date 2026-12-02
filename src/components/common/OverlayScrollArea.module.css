@@ -26,6 +26,9 @@
 }
 
 .root > [data-orientation="vertical"] {
+  /* Zen sizes the bar with height: 100%, which the margin would push past the bottom edge.
+     It is pinned top and bottom, so auto height insets it by the margin instead. */
+  height: auto;
   width: 4px;
   margin: 16px var(--overlay-scrollbar-vertical-margin-right);
   background-color: var(--overlay-scrollbar-track);

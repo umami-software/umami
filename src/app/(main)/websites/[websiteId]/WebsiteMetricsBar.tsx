@@ -5,7 +5,10 @@ import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { formatLongNumber, formatShortTime } from '@/lib/format';
 
+export type WebsiteMetricId = 'visitors' | 'visits' | 'pageviews' | 'bounceRate' | 'visitDuration';
+
 interface WebsiteMetric {
+  id: WebsiteMetricId;
   label: string;
   value: number;
   prev?: number;
@@ -17,10 +20,16 @@ interface WebsiteMetric {
 export function WebsiteMetricsBar({
   websiteId,
   compareMode,
+  selectedMetric,
+  onMetricClick,
 }: {
   websiteId: string;
   showChange?: boolean;
   compareMode?: boolean;
+  /** Highlights this metric's card. */
+  selectedMetric?: WebsiteMetricId;
+  /** Makes the cards selectable, e.g. to choose which metric a chart shows. */
+  onMetricClick?: (id: WebsiteMetricId) => void;
 }) {
   const { timezone } = useTimezone();
   const { isAllTime, dateCompare, hasComparison } = useDateRange({ timezone });
@@ -35,24 +44,28 @@ export function WebsiteMetricsBar({
   const metrics: WebsiteMetric[] | null = data
     ? [
         {
+          id: 'visitors',
           value: visitors,
           label: t(labels.visitors),
           change: visitors - comparison.visitors,
           formatValue: formatLongNumber,
         },
         {
+          id: 'visits',
           value: visits,
           label: t(labels.visits),
           change: visits - comparison.visits,
           formatValue: formatLongNumber,
         },
         {
+          id: 'pageviews',
           value: pageviews,
           label: t(labels.views),
           change: pageviews - comparison.pageviews,
           formatValue: formatLongNumber,
         },
         {
+          id: 'bounceRate',
           label: t(labels.bounceRate),
           value: (Math.min(visits, bounces) / visits) * 100,
           prev: (Math.min(comparison.visits, comparison.bounces) / comparison.visits) * 100,
@@ -63,6 +76,7 @@ export function WebsiteMetricsBar({
           reverseColors: true,
         },
         {
+          id: 'visitDuration',
           label: t(labels.visitDuration),
           value: totaltime / visits,
           prev: comparison.totaltime / comparison.visits,
@@ -87,17 +101,19 @@ export function WebsiteMetricsBar({
   const cards: Partial<WebsiteMetric>[] =
     !isPending && metrics
       ? metrics
-      : [
-          t(labels.visitors),
-          t(labels.visits),
-          t(labels.views),
-          t(labels.bounceRate),
-          t(labels.visitDuration),
-        ].map(label => ({ label }));
+      : (
+          [
+            ['visitors', t(labels.visitors)],
+            ['visits', t(labels.visits)],
+            ['pageviews', t(labels.views)],
+            ['bounceRate', t(labels.bounceRate)],
+            ['visitDuration', t(labels.visitDuration)],
+          ] as const
+        ).map(([id, label]) => ({ id, label }));
 
   return (
     <MetricsBar aria-busy={isPending}>
-      {cards.map(({ label, value, prev, change, formatValue, reverseColors }) => {
+      {cards.map(({ id, label, value, prev, change, formatValue, reverseColors }) => {
         return (
           <MetricCard
             key={label}
@@ -109,6 +125,8 @@ export function WebsiteMetricsBar({
             reverseColors={reverseColors}
             showChange={!isAllTime && hasComparison}
             loading={isPending}
+            onClick={onMetricClick ? () => onMetricClick(id) : undefined}
+            selected={!!onMetricClick && selectedMetric === id}
           />
         );
       })}
