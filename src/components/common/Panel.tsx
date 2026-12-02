@@ -31,6 +31,12 @@ const fullscreenStyles = {
   zIndex: 45,
 } as any;
 
+// Fullscreen always gets the default padding, even when a caller turns padding off.
+const fullscreenProps: Partial<ColumnProps> = {
+  paddingY: '6',
+  paddingX: { base: '3', md: '6' },
+};
+
 export function Panel({
   title,
   description,
@@ -59,6 +65,7 @@ export function Panel({
       position="relative"
       gap
       {...props}
+      {...(isFullscreen && fullscreenProps)}
       style={{ ...style, ...(isFullscreen ? fullscreenStyles : { height, width }) }}
     >
       {title && <Heading>{title}</Heading>}
