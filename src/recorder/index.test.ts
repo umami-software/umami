@@ -46,7 +46,11 @@ function getClickListeners() {
     .map(entry => entry.listener);
 }
 
-function invokeTrustedClick(target: EventTarget, coords: { x: number; y: number }) {
+function invokeTrustedClick(
+  target: EventTarget,
+  coords: { x: number; y: number },
+  composedPath?: EventTarget[],
+) {
   const event = {
     isTrusted: true,
     button: 0,
@@ -55,6 +59,7 @@ function invokeTrustedClick(target: EventTarget, coords: { x: number; y: number 
     pageX: coords.x,
     pageY: coords.y,
     target,
+    ...(composedPath ? { composedPath: () => composedPath } : {}),
   } as unknown as MouseEvent;
 
   for (const listener of getClickListeners()) {
@@ -216,6 +221,63 @@ describe('recorder', () => {
     expect(clicks[0]).toMatchObject({ x: 300, y: 400, pageX: 300, pageY: 400 });
   });
 
+  test('ignores heatmap clicks inside blocked elements within an open shadow root', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = `
+      <div data-umami-block="">
+        <button id="shadow-private">Secret</button>
+      </div>
+      <button id="shadow-public">Public</button>
+    `;
+
+    const fetchMock = await bootRecorder({
+      enabled: true,
+      replayEnabled: false,
+      heatmapEnabled: true,
+      heatmapSampleRate: 1,
+      blockSelector: '[data-umami-block]',
+    });
+
+    const shadowPrivate = shadow.getElementById('shadow-private');
+    const shadowBlockedWrapper = shadowPrivate?.parentElement;
+    const shadowPublic = shadow.getElementById('shadow-public');
+
+    expect(shadowPrivate).not.toBeNull();
+    expect(shadowBlockedWrapper).not.toBeNull();
+    expect(shadowPublic).not.toBeNull();
+
+    // Document listeners see the shadow host as event.target, while composedPath() includes the shadow subtree.
+    if (shadowPrivate && shadowBlockedWrapper) {
+      invokeTrustedClick(host, { x: 110, y: 130 }, [
+        shadowPrivate,
+        shadowBlockedWrapper,
+        shadow,
+        host,
+        document.body,
+        document,
+        window,
+      ]);
+    }
+    if (shadowPublic) {
+      invokeTrustedClick(host, { x: 240, y: 260 }, [
+        shadowPublic,
+        shadow,
+        host,
+        document.body,
+        document,
+        window,
+      ]);
+    }
+
+    vi.advanceTimersByTime(5000);
+
+    const clicks = getHeatmapEvents(fetchMock).filter(event => event.type === 'click');
+    expect(clicks).toHaveLength(1);
+    expect(clicks[0]).toMatchObject({ x: 240, y: 260, pageX: 240, pageY: 260 });
+  });
+
   test('does not break click recording when blockSelector is an invalid CSS selector', async () => {
     document.body.innerHTML = '<button id="public-btn">Tickets</button>';
 
@@ -336,6 +398,58 @@ describe('recorder', () => {
       { path: '/', scrollPct: 40 },
       { path: '/', scrollPct: 80 },
       { path: '/performances/123', scrollPct: 50 },
+    ]);
+  });
+
+  test('preserves initial scroll depth across two quick SPA navigations within 400ms without scrolling', async () => {
+    setDocumentMetrics({
+      viewportW: 1280,
+      viewportH: 800,
+      pageW: 1280,
+      pageH: 2000,
+      scrollTop: 0,
+    });
+
+    const fetchMock = await bootRecorder({
+      enabled: true,
+      replayEnabled: false,
+      heatmapEnabled: true,
+      heatmapSampleRate: 1,
+    });
+
+    // Navigate to "/events" (pageH=1600 -> 50% above the fold), then quickly to "/performances/123" (pageH=1000 -> 80%).
+    history.pushState({}, '', '/events');
+    setDocumentMetrics({
+      viewportW: 1280,
+      viewportH: 800,
+      pageW: 1280,
+      pageH: 1600,
+      scrollTop: 0,
+    });
+    vi.advanceTimersByTime(150);
+
+    history.pushState({}, '', '/performances/123');
+    setDocumentMetrics({
+      viewportW: 1280,
+      viewportH: 800,
+      pageW: 1280,
+      pageH: 1000,
+      scrollTop: 0,
+    });
+
+    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(5000);
+
+    const scrolls = getHeatmapEvents(fetchMock).filter(event => event.type === 'scroll');
+    const byPath = scrolls.map(event => ({
+      path: new URL(event.url).pathname,
+      scrollPct: event.scrollPct,
+    }));
+
+    expect(byPath).toEqual([
+      { path: '/', scrollPct: 40 },
+      { path: '/events', scrollPct: 50 },
+      { path: '/performances/123', scrollPct: 80 },
     ]);
   });
 

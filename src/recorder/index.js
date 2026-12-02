@@ -345,18 +345,40 @@ import { addCustomEvent, record } from 'rrweb';
   const MAX_MEASURED_TOP_LEVEL_CHILDREN = 64;
   const INITIAL_SPA_SCROLL_DELAY = 400;
 
-  const isBlockedTarget = (target, selector) => {
-    if (!selector || !target) return false;
+  const isBlockedNode = (node, selector) => {
+    if (!node) return false;
 
-    const element = typeof target.closest === 'function' ? target : target.parentElement || null;
+    const element = typeof node.closest === 'function' ? node : node.parentElement || null;
 
-    if (!element || typeof element.closest !== 'function') return false;
+    if (!element) return false;
 
     try {
-      return Boolean(element.closest(selector));
+      if (typeof element.matches === 'function' && element.matches(selector)) {
+        return true;
+      }
+
+      return typeof element.closest === 'function' && Boolean(element.closest(selector));
     } catch {
       return false;
     }
+  };
+
+  const isBlockedEvent = (event, selector) => {
+    if (!selector || !event) return false;
+
+    if (typeof event.composedPath === 'function') {
+      const path = event.composedPath();
+
+      if (Array.isArray(path)) {
+        for (const node of path) {
+          if (isBlockedNode(node, selector)) {
+            return true;
+          }
+        }
+      }
+    }
+
+    return isBlockedNode(event.target, selector);
   };
 
   const urlChangeListeners = new Set();
@@ -657,7 +679,7 @@ import { addCustomEvent, record } from 'rrweb';
 
     const onClick = event => {
       if (!event.isTrusted || event.button !== 0) return;
-      if (isBlockedTarget(event.target, blockSelector)) return;
+      if (isBlockedEvent(event, blockSelector)) return;
 
       const {
         pageW: rawPageW,
@@ -707,6 +729,7 @@ import { addCustomEvent, record } from 'rrweb';
     const onUrlChange = (nextUrl, _prevUrl, source) => {
       if (nextUrl === scrollUrl) return;
 
+      const hadInitialScrollTimer = Boolean(initialScrollTimer);
       clearInitialScrollTimer();
 
       if (scrollTimer) {
@@ -718,6 +741,8 @@ import { addCustomEvent, record } from 'rrweb';
         } else {
           flushScroll();
         }
+      } else if (hadInitialScrollTimer && lastFlushedScrollPct === 0 && source !== 'popstate') {
+        recordCurrentScroll();
       } else {
         flushScroll();
       }
