@@ -39,11 +39,17 @@ function createLruCache(max: number) {
   };
 }
 
-function openGeoDatabase(filePath: string) {
+export function openGeoDatabase(filePath: string) {
   // Read the database lazily instead of loading the whole file (~50 MB) into memory.
-  return new Reader<CityResponse>(openLazyFileBuffer(filePath), {
-    cache: createLruCache(GEO_CACHE_SIZE),
-  });
+  const { buffer, close } = openLazyFileBuffer(filePath);
+
+  try {
+    return new Reader<CityResponse>(buffer, { cache: createLruCache(GEO_CACHE_SIZE) });
+  } catch (e) {
+    // Not a valid database. Close the file so retrying on the next request doesn't leak it.
+    close();
+    throw e;
+  }
 }
 
 const PROVIDER_HEADERS = [

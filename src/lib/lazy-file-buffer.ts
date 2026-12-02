@@ -12,6 +12,12 @@ function resolveIndex(value: unknown, fallback: number, size: number) {
   return Math.min(Math.max(index < 0 ? size + index : index, 0), size);
 }
 
+export interface LazyFileBuffer {
+  buffer: Buffer;
+  /** Closes the underlying file. Reading a page that has not been loaded yet will then throw. */
+  close: () => void;
+}
+
 /**
  * Opens a file as a read-only Buffer whose contents are read from disk on first access,
  * one page at a time, instead of all at once.
@@ -21,14 +27,40 @@ function resolveIndex(value: unknown, fallback: number, size: number) {
  * most of it. The backing buffer comes from `Buffer.alloc()`, which for large sizes maps
  * fresh zero pages that take no memory until they are written.
  */
-export function openLazyFileBuffer(filePath: string): Buffer {
+export function openLazyFileBuffer(filePath: string): LazyFileBuffer {
   const fd = fs.openSync(filePath, 'r');
-  const { size } = fs.fstatSync(fd);
+  let closed = false;
+
+  const close = () => {
+    if (!closed) {
+      closed = true;
+      fs.closeSync(fd);
+    }
+  };
+
+  let size: number;
+
+  try {
+    size = fs.fstatSync(fd).size;
+  } catch (e) {
+    close();
+    throw e;
+  }
+
   const buffer = Buffer.alloc(size);
   const loaded = new Uint8Array(Math.ceil(size / PAGE_SIZE));
   let remaining = loaded.length;
 
+  // Nothing to read, e.g. an empty file.
+  if (remaining === 0) {
+    close();
+  }
+
   const readPage = (page: number) => {
+    if (closed) {
+      throw new Error(`Cannot read ${filePath}: the file has been closed.`);
+    }
+
     const position = page * PAGE_SIZE;
     const length = Math.min(PAGE_SIZE, size - position);
     let read = 0;
@@ -45,8 +77,9 @@ export function openLazyFileBuffer(filePath: string): Buffer {
 
     loaded[page] = 1;
 
+    // Every page is in memory, so the file is no longer needed.
     if (--remaining === 0) {
-      fs.closeSync(fd);
+      close();
     }
   };
 
@@ -141,7 +174,7 @@ export function openLazyFileBuffer(filePath: string): Buffer {
     return wrapped;
   };
 
-  return new Proxy(buffer, {
+  const proxy = new Proxy(buffer, {
     get(target, prop) {
       if (typeof prop === 'string') {
         const code = prop.charCodeAt(0);
@@ -176,4 +209,6 @@ export function openLazyFileBuffer(filePath: string): Buffer {
       return false;
     },
   });
+
+  return { buffer: proxy, close };
 }
