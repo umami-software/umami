@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BREAKDOWN_FIELDS } from './constants';
 import {
   attributionReportSchema,
   breakdownReportSchema,
@@ -68,10 +69,14 @@ export const goalParametersSchema = goalReportSchema.shape.parameters.omit({
 });
 export const funnelQuerySchema = analyticsSchema({
   ...funnelParametersSchema.shape,
+  strict: z.stringbool().optional(),
   steps: jsonQuery(funnelParametersSchema.shape.steps),
 });
 export const goalQuerySchema = analyticsSchema(goalParametersSchema.shape);
 export const savedStatsQuerySchema = analyticsSchema({});
+export const savedBreakdownQuerySchema = analyticsSchema({
+  field: z.enum(BREAKDOWN_FIELDS),
+});
 export const definitionListSchema = z.object({ ...pagingParams, search: z.string().optional() });
 export const funnelDefinitionSchema = z.object({
   name: z.string().min(1).max(200),
