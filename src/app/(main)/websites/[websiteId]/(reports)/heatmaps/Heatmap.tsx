@@ -798,7 +798,10 @@ function ScrollHeatmapView({
                 )}
               </div>
               {showOverlay && (
-                <div className={styles.overlay}>
+                <div
+                  className={styles.overlay}
+                  style={contentHeight > 0 ? { height: contentHeight, bottom: 'auto' } : undefined}
+                >
                   {bands.map(band => {
                     const intensity = band.ratio;
                     const hue = Math.round(60 - intensity * 60);
