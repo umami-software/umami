@@ -29,6 +29,7 @@ export interface MetricsTableProps {
   showPercentage?: boolean;
   filterLink?: boolean;
   params?: Record<string, any>;
+  /** Renders each row's change from a comparison period, in its own first column. */
   renderChange?: (row: MetricsRow, index: number) => ReactNode;
   formatCount?: (n: number) => string;
   onDataLoad?: (data: any) => void;
@@ -122,6 +123,12 @@ export function MetricsTable({
         emptyState={<Empty />}
         className={hasFooter ? 'rounded-b-none' : undefined}
       >
+        {renderChange && (
+          // Each row is its own grid, so an auto width would differ per row and misalign the labels.
+          <DataColumn id="change" label={t(labels.change)} align="end" width="96px">
+            {(row: MetricsRow, index: number) => renderChange(row, index)}
+          </DataColumn>
+        )}
         <DataColumn id="label" label={title} width="minmax(0, 1fr)">
           {(row: MetricsRow) => (
             <Row alignItems="center" minWidth="0">
@@ -136,13 +143,10 @@ export function MetricsTable({
           )}
         </DataColumn>
         <DataColumn id="count" label={metric} align="end" width="auto">
-          {(row: MetricsRow, index: number) => (
-            <Row alignItems="center" justifyContent="flex-end" gap="2">
-              {renderChange?.(row, index)}
-              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
-                {formatCount(row.count ?? 0)}
-              </Text>
-            </Row>
+          {(row: MetricsRow) => (
+            <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+              {formatCount(row.count ?? 0)}
+            </Text>
           )}
         </DataColumn>
         {showPercentage && (

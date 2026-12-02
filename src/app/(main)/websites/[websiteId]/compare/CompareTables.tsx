@@ -11,16 +11,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@umami/react-zen';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { DateDisplay } from '@/components/common/DateDisplay';
 import { ScrollableSelectContent } from '@/components/common/ScrollableSelectContent';
-import { useDateRange, useMessages, useNavigation, useTimezone } from '@/components/hooks';
+import {
+  useDateRange,
+  useMessages,
+  useNavigation,
+  useTimezone,
+  useWebsiteMetricsQuery,
+} from '@/components/hooks';
 import { ChangeLabel } from '@/components/metrics/ChangeLabel';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
 import { formatNumber } from '@/lib/format';
 
+// How many previous-period rows to look up changes in. The previous table shows only the top
+// rows, and a current row missing from those may still have had visitors.
+const PREVIOUS_LOOKUP_LIMIT = 500;
+
 export function CompareTables({ websiteId }: { websiteId: string }) {
-  const [data, setData] = useState([]);
   const { timezone, toUtc } = useTimezone();
   const { dateRange, dateCompare } = useDateRange({ timezone });
   const { t, labels } = useMessages();
@@ -35,6 +44,23 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
     startAt: +toUtc(startDate),
     endAt: +toUtc(endDate),
   };
+
+  const { data: previousData, isPlaceholderData } = useWebsiteMetricsQuery(websiteId, {
+    type: view,
+    limit: PREVIOUS_LOOKUP_LIMIT,
+    ...params,
+  });
+
+  // Null until this view's previous counts arrive, so a stale lookup never labels rows as new.
+  const previousCounts = useMemo(
+    () =>
+      previousData && !isPlaceholderData
+        ? new Map(previousData.map(({ x, y }) => [x, Number(y)]))
+        : null,
+    [previousData, isPlaceholderData],
+  );
+  // A full lookup may have cut off rows, so a row missing from it is unknown rather than new.
+  const isLookupComplete = (previousData?.length ?? 0) < PREVIOUS_LOOKUP_LIMIT;
 
   const renderPath = (view: string) => {
     return updateParams({ view });
@@ -167,17 +193,24 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
   // Events are counted per occurrence; every other view counts unique visitors.
   const metric = view === 'event' ? t(labels.count) : t(labels.visitors);
 
-  const renderChange = ({ label, count }) => {
-    const prev = data.find(d => d.x === label)?.y;
+  const renderChange = ({ label, count }: { label: string; count: number }) => {
+    if (!previousCounts) {
+      return null;
+    }
+
+    const prev = previousCounts.get(label);
+
+    if (!prev) {
+      return isLookupComplete ? <ChangeLabel value={count}>{t(labels.new)}</ChangeLabel> : null;
+    }
+
     const value = count - prev;
-    const change = Math.abs(((count - prev) / prev) * 100);
+    const change = Math.abs((value / prev) * 100);
 
     return (
-      !Number.isNaN(change) && (
-        <Row alignItems="center" marginRight="3">
-          <ChangeLabel value={value}>{formatNumber(change)}%</ChangeLabel>
-        </Row>
-      )
+      <ChangeLabel value={value}>
+        {value !== 0 && change < 1 ? '< 1%' : `${formatNumber(change)}%`}
+      </ChangeLabel>
     );
   };
 
@@ -210,8 +243,8 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
           </Select>
         </Field>
       </Row>
-      <Grid columns={{ base: '1fr', lg: '1fr 1fr' }} gap="6">
-        <Column gap="6">
+      <Grid columns={{ base: '1fr', lg: '1fr 1fr' }} gap="3">
+        <Column gap="2">
           <Row alignItems="center" justifyContent="space-between">
             <Heading size="base">{t(labels.current)}</Heading>
             <DateDisplay startDate={dateRange.startDate} endDate={dateRange.endDate} />
@@ -226,7 +259,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
             renderChange={renderChange}
           />
         </Column>
-        <Column gap="6">
+        <Column gap="2">
           <Row alignItems="center" justifyContent="space-between">
             <Heading size="base">{t(labels.previous)}</Heading>
             <DateDisplay startDate={startDate} endDate={endDate} />
@@ -239,7 +272,6 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
             limit={20}
             showMore={false}
             params={params}
-            onDataLoad={setData}
           />
         </Column>
       </Grid>
