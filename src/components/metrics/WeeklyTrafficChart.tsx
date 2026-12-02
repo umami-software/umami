@@ -66,7 +66,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
             }}
           >
             <Row alignItems="center">
-              <Text color="muted" size="sm">
+              <Text color="muted" size="sm" weight="semibold">
                 {formatDay(day)}
               </Text>
             </Row>
@@ -84,19 +84,16 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                           <div
                             tabIndex={0}
                             aria-label={`${formatDay(day)} ${formatHour(hour)}: ${count}`}
-                            className="group flex h-full items-end outline-none"
+                            // A light track behind the bar shows the full scale of every hour.
+                            className="group flex h-full items-end overflow-hidden rounded-[2px] bg-primary/10 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           />
                         }
                       >
                         {count > 0 && (
                           <div
-                            // Half the hour's width, so the bars scale with the card, within 4-12px.
-                            className="w-1/2 min-w-1 max-w-3 mx-auto rounded-full bg-primary opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                            // Tall enough that the smallest bar is still a dot.
-                            style={{
-                              height: `${Math.max((count / max) * 100, 4)}%`,
-                              minHeight: 8,
-                            }}
+                            // Every day shares one scale; a sliver keeps the quietest hour visible.
+                            className="w-full rounded-[2px] bg-primary opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                            style={{ height: `${(count / max) * 100}%`, minHeight: 2 }}
                           />
                         )}
                       </TooltipTrigger>
@@ -105,7 +102,15 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                       </TooltipContent>
                     </Tooltip>
                   ))
-                : isPending && <div className="col-span-full h-1/3 animate-pulse bg-muted" />}
+                : isPending &&
+                  // One placeholder track per hour, the same shape as the loaded bars' tracks.
+                  Array.from({ length: HOURS }, (_, hour) => (
+                    <div
+                      key={hour}
+                      data-test="weekly-traffic-skeleton"
+                      className="h-full animate-pulse rounded-[2px] bg-muted"
+                    />
+                  ))}
             </div>
             <Row alignItems="center" justifyContent="flex-end">
               {hours && (

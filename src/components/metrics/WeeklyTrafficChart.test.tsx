@@ -66,3 +66,12 @@ test('draws no bar for an hour with no traffic', () => {
 
   expect(container.querySelectorAll('.bg-primary')).toHaveLength(0);
 });
+
+test('shows a full-height placeholder track for every hour while loading', () => {
+  mocks.query = { data: undefined, isLoading: true, isFetching: false, error: null };
+  render(<WeeklyTrafficChart websiteId="website-1" />);
+  const tracks = screen.getAllByTestId('weekly-traffic-skeleton');
+
+  expect(tracks).toHaveLength(7 * 24);
+  expect(tracks.every(track => track.classList.contains('h-full'))).toBe(true);
+});
