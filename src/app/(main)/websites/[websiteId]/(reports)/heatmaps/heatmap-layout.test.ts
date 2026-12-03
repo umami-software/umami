@@ -24,13 +24,17 @@ function makePoint(overrides: Partial<HeatmapPoint> = {}): HeatmapPoint {
 }
 
 describe('heatmap-layout', () => {
-  it('assigns ultrawide viewports to the 2560px screen width bucket', () => {
-    expect(getScreenWidthBucketWidth(2240)).toBe(1920);
-    expect(getScreenWidthBucketWidth(2241)).toBe(2560);
-    expect(getScreenWidthBucketWidth(2411)).toBe(2560);
+  it('assigns viewports to the widest bucket that fits so previews keep the visitor breakpoint', () => {
+    // A 767px visitor got the below-md layout; rendering them in the 768px preview misplaces clicks.
+    expect(getScreenWidthBucketWidth(767)).toBe(425);
+    expect(getScreenWidthBucketWidth(768)).toBe(768);
+    expect(getScreenWidthBucketWidth(1023)).toBe(768);
+    expect(getScreenWidthBucketWidth(1024)).toBe(1024);
+    expect(getScreenWidthBucketWidth(2411)).toBe(1920);
     expect(getScreenWidthBucketWidth(2560)).toBe(2560);
-    expect(getScreenWidthBucketWidth(1920)).toBe(1920);
     expect(getScreenWidthBucketWidth(390)).toBe(375);
+    // Screens narrower than the smallest bucket still get one.
+    expect(getScreenWidthBucketWidth(300)).toBe(320);
   });
 
   it('preserves vertical pageY, y, pageH, and viewportH without scaling by horizontal width ratio', () => {
@@ -44,9 +48,12 @@ describe('heatmap-layout', () => {
       pageX: 1205,
       pageY: 2805,
     });
-    const [bucket] = getScreenWidthBuckets([point]);
+    // Most of the bucket is on 1920px screens, so the 2411px click is scaled horizontally.
+    const common = makePoint({ viewportW: 1920, pageW: 1920, pageX: 960, count: 5 });
+    const [bucket] = getScreenWidthBuckets([point, common]);
 
-    expect(bucket.width).toBe(2560);
+    expect(bucket.width).toBe(1920);
+    expect(bucket.previewWidth).toBe(1920);
     expect(bucket.pageH).toBe(2984);
     expect(bucket.viewportH).toBe(1296);
 
@@ -55,7 +62,7 @@ describe('heatmap-layout', () => {
     expect(normalized.pageY).toBe(2805);
     expect(normalized.pageH).toBe(2984);
     expect(normalized.viewportH).toBe(1296);
-    expect(Math.round(normalized.pageX)).toBe(1279);
+    expect(Math.round(normalized.pageX)).toBe(960);
   });
 
   it('keeps narrower desktop clicks inside the page height instead of pushing them past the footer', () => {
@@ -67,13 +74,14 @@ describe('heatmap-layout', () => {
       pageX: 850,
       pageY: 2805,
     });
-    const [bucket] = getScreenWidthBuckets([point]);
+    const common = makePoint({ viewportW: 1440, pageW: 1440, count: 5 });
+    const [bucket] = getScreenWidthBuckets([point, common]);
 
-    expect(bucket.width).toBe(1920);
+    expect(bucket.width).toBe(1440);
     expect(bucket.pageH).toBe(2984);
 
     const normalized = normalizePointToBucket(point, bucket);
-    expect(normalized.pageX).toBe(960);
+    expect(normalized.pageX).toBe(720);
     expect(normalized.pageY).toBe(2805);
     expect(normalized.pageH).toBe(2984);
   });
@@ -89,7 +97,8 @@ describe('heatmap-layout', () => {
       pageX: 80,
       pageY: 40,
     });
-    const [bucket] = getScreenWidthBuckets([leftEdgeClick]);
+    const common = makePoint({ viewportW: 1920, pageW: 1920, count: 5 });
+    const [bucket] = getScreenWidthBuckets([leftEdgeClick, common]);
     expect(bucket.width).toBe(1920);
 
     const normalized = normalizePointToBucket(leftEdgeClick, bucket);
@@ -109,7 +118,8 @@ describe('heatmap-layout', () => {
       pageX: 195,
       pageY: 3900,
     });
-    const [bucket] = getScreenWidthBuckets([mobilePoint]);
+    const common = makePoint({ viewportW: 375, pageW: 375, pageH: 4200, count: 5 });
+    const [bucket] = getScreenWidthBuckets([mobilePoint, common]);
     expect(bucket.width).toBe(375);
     expect(bucket.pageH).toBe(4200);
 
@@ -120,8 +130,8 @@ describe('heatmap-layout', () => {
   });
 
   it('groups normalized clicks within the active bucket and ignores other buckets', () => {
-    const a = makePoint({ viewportW: 1920, pageW: 1920, pageX: 960, pageY: 2800, count: 2 });
-    const b = makePoint({ viewportW: 1700, pageW: 1700, pageX: 850, pageY: 2800, count: 3 });
+    const a = makePoint({ viewportW: 1920, pageW: 1920, pageX: 960, pageY: 2800, count: 3 });
+    const b = makePoint({ viewportW: 2000, pageW: 2000, pageX: 1000, pageY: 2800, count: 2 });
     const mobile = makePoint({ viewportW: 390, pageW: 390, pageX: 195, pageY: 2800, count: 4 });
     const buckets = getScreenWidthBuckets([a, b, mobile]);
     const desktopBucket = buckets.find(bucket => bucket.width === 1920);
@@ -136,6 +146,22 @@ describe('heatmap-layout', () => {
     expect(grouped[0].pageX).toBe(960);
     expect(grouped[0].pageY).toBe(2800);
     expect(grouped[0].count).toBe(5);
+  });
+
+  it('previews each bucket at its most common real width so text wraps as most visitors saw it', () => {
+    // Most 768-bucket visitors are on 820px iPads; at 768px a heading can wrap to an extra line
+    // and push everything below it down, away from the recorded clicks.
+    const ipad = makePoint({ viewportW: 820, pageW: 820, pageX: 410, pageY: 760, count: 5 });
+    const other = makePoint({ viewportW: 900, pageW: 900, pageX: 450, pageY: 700, count: 2 });
+    const [bucket] = getScreenWidthBuckets([ipad, other]);
+
+    expect(bucket.width).toBe(768);
+    expect(bucket.previewWidth).toBe(820);
+    expect(bucket.pageW).toBe(820);
+    // The dominant width renders unscaled; other widths scale horizontally to it.
+    expect(normalizePointToBucket(ipad, bucket).pageX).toBe(410);
+    expect(Math.round(normalizePointToBucket(other, bucket).pageX)).toBe(410);
+    expect(normalizePointToBucket(other, bucket).viewportW).toBe(820);
   });
 
   it('uses the selected bucket page height when switching away from the server snapshot width', () => {

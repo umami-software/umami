@@ -4,6 +4,9 @@ export const SCREEN_WIDTH_BUCKETS = [320, 375, 425, 768, 1024, 1440, 1920, 2560]
 
 export interface ScreenWidthBucket {
   width: number;
+  // Most common real viewport width in the bucket. The preview renders at this width so text
+  // wraps the way most of the bucket's visitors saw it.
+  previewWidth: number;
   viewportH: number;
   pageW: number;
   pageH: number;
@@ -27,12 +30,12 @@ export interface ScreenWidthBucketOptions {
 }
 
 export function getScreenWidthBucketWidth(viewportW: number) {
-  return SCREEN_WIDTH_BUCKETS.reduce((best, width) => {
-    const bestDistance = Math.abs(viewportW - best);
-    const distance = Math.abs(viewportW - width);
-
-    return distance < bestDistance ? width : best;
-  }, SCREEN_WIDTH_BUCKETS[0]);
+  // Use the widest bucket that fits the visitor's screen, so the preview renders on the same
+  // side of min-width CSS breakpoints that match a bucket width (e.g. 768, 1024).
+  return SCREEN_WIDTH_BUCKETS.reduce(
+    (best, width) => (width <= viewportW ? width : best),
+    SCREEN_WIDTH_BUCKETS[0],
+  );
 }
 
 function pickCommonPageHeight(pageHCounts: Map<number, number>, maxPageY: number) {
@@ -47,6 +50,23 @@ function pickCommonPageHeight(pageHCounts: Map<number, number>, maxPageY: number
   }
 
   return Math.max(commonPageH, Math.ceil(maxPageY));
+}
+
+function pickCommonViewportWidth(viewportWCounts: Map<number, number>) {
+  let commonViewportW = 0;
+  let commonViewportWCount = 0;
+
+  for (const [viewportW, count] of viewportWCounts) {
+    if (
+      count > commonViewportWCount ||
+      (count === commonViewportWCount && viewportW < commonViewportW)
+    ) {
+      commonViewportW = viewportW;
+      commonViewportWCount = count;
+    }
+  }
+
+  return commonViewportW;
 }
 
 export function getScreenWidthBuckets(
@@ -65,6 +85,7 @@ export function getScreenWidthBuckets(
       weightedViewportH: number;
       maxPageY: number;
       pageHCounts: Map<number, number>;
+      viewportWCounts: Map<number, number>;
     }
   >();
   const pageSize = options.pageSize ?? 'common';
@@ -97,6 +118,10 @@ export function getScreenWidthBuckets(
         roundedPageH,
         (existing.pageHCounts.get(roundedPageH) ?? 0) + metric.count,
       );
+      existing.viewportWCounts.set(
+        metric.viewportW,
+        (existing.viewportWCounts.get(metric.viewportW) ?? 0) + metric.count,
+      );
       existing.minViewportW = Math.min(existing.minViewportW, metric.viewportW);
       existing.maxViewportW = Math.max(existing.maxViewportW, metric.viewportW);
       continue;
@@ -104,6 +129,7 @@ export function getScreenWidthBuckets(
 
     buckets.set(width, {
       width,
+      previewWidth: metric.viewportW,
       viewportH,
       pageW,
       pageH,
@@ -116,6 +142,7 @@ export function getScreenWidthBuckets(
       weightedViewportH: viewportH * metric.count,
       maxPageY: pageY,
       pageHCounts: new Map([[roundedPageH, metric.count]]),
+      viewportWCounts: new Map([[metric.viewportW, metric.count]]),
     });
   }
 
@@ -129,29 +156,39 @@ export function getScreenWidthBuckets(
         weightedViewportH: number;
         maxPageY: number;
         pageHCounts: Map<number, number>;
+        viewportWCounts: Map<number, number>;
       } => Boolean(bucket),
     )
     .map(
-      ({ weightedPageW, weightedPageH, weightedViewportH, maxPageY, pageHCounts, ...bucket }) => ({
-        ...bucket,
-        viewportH: Math.max(1, Math.round(weightedViewportH / Math.max(1, bucket.count))),
-        pageW: Math.max(
-          bucket.width,
-          Math.round(
-            pageSize === 'weightedAverage'
-              ? weightedPageW / Math.max(1, bucket.count)
-              : bucket.pageW,
+      ({
+        weightedPageW,
+        weightedPageH,
+        weightedViewportH,
+        maxPageY,
+        pageHCounts,
+        viewportWCounts,
+        ...bucket
+      }) => {
+        const previewWidth = pickCommonViewportWidth(viewportWCounts);
+        // pageW was accumulated at the bucket width; rescale it to the preview width.
+        const pageW =
+          pageSize === 'weightedAverage' ? weightedPageW / Math.max(1, bucket.count) : bucket.pageW;
+
+        return {
+          ...bucket,
+          previewWidth,
+          viewportH: Math.max(1, Math.round(weightedViewportH / Math.max(1, bucket.count))),
+          pageW: Math.max(previewWidth, Math.round((pageW * previewWidth) / bucket.width)),
+          pageH: Math.max(
+            1,
+            Math.round(
+              pageSize === 'weightedAverage'
+                ? weightedPageH / Math.max(1, bucket.count)
+                : pickCommonPageHeight(pageHCounts, maxPageY),
+            ),
           ),
-        ),
-        pageH: Math.max(
-          1,
-          Math.round(
-            pageSize === 'weightedAverage'
-              ? weightedPageH / Math.max(1, bucket.count)
-              : pickCommonPageHeight(pageHCounts, maxPageY),
-          ),
-        ),
-      }),
+        };
+      },
     );
 }
 
@@ -166,7 +203,7 @@ export function normalizePointToBucket(
   point: HeatmapPoint,
   bucket: ScreenWidthBucket,
 ): HeatmapPoint {
-  const scale = bucket.width / Math.max(1, point.viewportW);
+  const scale = bucket.previewWidth / Math.max(1, point.viewportW);
   const viewportH = Math.max(1, Math.round(point.viewportH));
 
   return {
@@ -175,9 +212,9 @@ export function normalizePointToBucket(
     y: point.y,
     pageX: point.pageX * scale,
     pageY: point.pageY,
-    pageW: Math.max(bucket.width, point.pageW * scale),
+    pageW: Math.max(bucket.previewWidth, point.pageW * scale),
     pageH: Math.max(viewportH, point.pageH),
-    viewportW: bucket.width,
+    viewportW: bucket.previewWidth,
     viewportH,
   };
 }

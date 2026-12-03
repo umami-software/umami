@@ -506,11 +506,11 @@ function ClickHeatmapView({
   useEffect(() => {
     setSnapshotReady(!hasSnapshot);
   }, [hasSnapshot, snapshot?.id]);
-  const overlayGutter = Math.max(48, Math.round((viewport?.width ?? 1920) * 0.04));
+  const overlayGutter = Math.max(48, Math.round((viewport?.previewWidth ?? 1920) * 0.04));
   const maxPointX = visible.reduce((max, point) => Math.max(max, point.pageX), 0);
   // Keep the canvas sized to real content and clip outlier clicks instead of stretching it.
   const baseWidth = Math.max(viewport?.pageW ?? 0, maxPointX + overlayGutter, 1);
-  const renderWidth = viewport?.width ?? snapshot?.viewportW ?? baseWidth;
+  const renderWidth = viewport?.previewWidth ?? snapshot?.viewportW ?? baseWidth;
   // Match the canvas height to the snapshot height we actually render for the active bucket.
   const contentHeight = getBucketPreviewHeight(viewport, snapshot);
   const renderHeight = Math.max(contentHeight, 640);
@@ -676,12 +676,12 @@ function ScrollHeatmapView({
   const totalSessions = viewport?.count ?? 0;
   const pageW = viewport?.pageW ?? scroll?.pageW ?? 0;
   const pageH = viewport?.pageH ?? scroll?.pageH ?? 0;
-  const viewportW = viewport?.width ?? scroll?.viewportW ?? 0;
+  const viewportW = viewport?.previewWidth ?? scroll?.viewportW ?? 0;
   const viewportH = viewport?.viewportH ?? scroll?.viewportH ?? 0;
   const contentHeight = getBucketPreviewHeight(viewport, snapshot) || pageH;
   const baseWidth = Math.max(pageW, 1);
   const baseHeight = Math.max(contentHeight, 640);
-  const renderWidth = viewport?.width ?? snapshot?.viewportW ?? viewportW ?? baseWidth;
+  const renderWidth = viewport?.previewWidth ?? snapshot?.viewportW ?? viewportW ?? baseWidth;
   const renderHeight = baseHeight;
   const hasMeasuredWidth = Boolean(viewport?.width || snapshot?.viewportW || viewportW || pageW);
   const fit = useCanvasFit(renderWidth, renderHeight);
