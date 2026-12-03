@@ -23,32 +23,18 @@ import { ListCheck } from '@/components/icons';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPoint, HeatmapResult, HeatmapSnapshot } from '@/queries/sql';
 import styles from './Heatmap.module.css';
+import {
+  getBucketPreviewHeight,
+  getDefaultScreenWidthBucket,
+  getNormalizedBucketPoints,
+  getScreenWidthBuckets,
+  getScreenWidthBucketWidth,
+  getSnapshotFrameHeight,
+  SCREEN_WIDTH_BUCKETS,
+  type ScreenWidthBucket,
+} from './heatmap-layout';
 
 const SCROLL_BUCKET_SIZE = 10;
-const SCREEN_WIDTH_BUCKETS = [320, 375, 425, 768, 1024, 1440, 1920] as const;
-
-interface ScreenWidthBucket {
-  width: number;
-  viewportH: number;
-  pageW: number;
-  pageH: number;
-  positions: number;
-  count: number;
-  minViewportW: number;
-  maxViewportW: number;
-}
-
-interface ScreenWidthMetric {
-  pageW: number;
-  pageH: number;
-  viewportW: number;
-  viewportH: number;
-  count: number;
-}
-
-interface ScreenWidthBucketOptions {
-  pageSize?: 'max' | 'weightedAverage';
-}
 
 interface HeatmapProps {
   websiteId: string;
@@ -300,154 +286,6 @@ function PageList({
   );
 }
 
-function getScreenWidthBucketWidth(viewportW: number) {
-  return SCREEN_WIDTH_BUCKETS.reduce((best, width) => {
-    const bestDistance = Math.abs(viewportW - best);
-    const distance = Math.abs(viewportW - width);
-
-    return distance < bestDistance ? width : best;
-  }, SCREEN_WIDTH_BUCKETS[0]);
-}
-
-function getScreenWidthBuckets(
-  metrics: ScreenWidthMetric[],
-  options: ScreenWidthBucketOptions = {},
-): ScreenWidthBucket[] {
-  if (!metrics.length) {
-    return [];
-  }
-
-  const buckets = new Map<
-    number,
-    ScreenWidthBucket & {
-      weightedPageW: number;
-      weightedPageH: number;
-      weightedViewportH: number;
-    }
-  >();
-  const pageSize = options.pageSize ?? 'max';
-
-  for (const metric of metrics) {
-    const width = getScreenWidthBucketWidth(metric.viewportW);
-    const scale = width / Math.max(1, metric.viewportW);
-    const scaledViewportH = metric.viewportH * scale;
-    const scaledPageW = Math.max(width, metric.pageW * scale);
-    const scaledPageH = Math.max(scaledViewportH, metric.pageH * scale);
-    const existing = buckets.get(width);
-
-    if (existing) {
-      existing.positions += 1;
-      existing.count += metric.count;
-      existing.pageW = Math.max(existing.pageW, scaledPageW);
-      existing.pageH = Math.max(existing.pageH, scaledPageH);
-      existing.weightedPageW += scaledPageW * metric.count;
-      existing.weightedPageH += scaledPageH * metric.count;
-      existing.weightedViewportH += scaledViewportH * metric.count;
-      existing.minViewportW = Math.min(existing.minViewportW, metric.viewportW);
-      existing.maxViewportW = Math.max(existing.maxViewportW, metric.viewportW);
-      continue;
-    }
-
-    buckets.set(width, {
-      width,
-      viewportH: scaledViewportH,
-      pageW: scaledPageW,
-      pageH: scaledPageH,
-      positions: 1,
-      count: metric.count,
-      minViewportW: metric.viewportW,
-      maxViewportW: metric.viewportW,
-      weightedPageW: scaledPageW * metric.count,
-      weightedPageH: scaledPageH * metric.count,
-      weightedViewportH: scaledViewportH * metric.count,
-    });
-  }
-
-  return SCREEN_WIDTH_BUCKETS.map(width => buckets.get(width))
-    .filter(
-      (
-        bucket,
-      ): bucket is ScreenWidthBucket & {
-        weightedPageW: number;
-        weightedPageH: number;
-        weightedViewportH: number;
-      } => Boolean(bucket),
-    )
-    .map(({ weightedPageW, weightedPageH, weightedViewportH, ...bucket }) => ({
-      ...bucket,
-      viewportH: Math.max(1, Math.round(weightedViewportH / Math.max(1, bucket.count))),
-      pageW: Math.max(
-        bucket.width,
-        Math.round(
-          pageSize === 'weightedAverage' ? weightedPageW / Math.max(1, bucket.count) : bucket.pageW,
-        ),
-      ),
-      pageH: Math.max(
-        640,
-        Math.round(
-          pageSize === 'weightedAverage' ? weightedPageH / Math.max(1, bucket.count) : bucket.pageH,
-        ),
-      ),
-    }));
-}
-
-function getDefaultScreenWidthBucket(buckets: ScreenWidthBucket[]) {
-  return buckets.reduce<ScreenWidthBucket | null>(
-    (best, bucket) => (!best || bucket.count > best.count ? bucket : best),
-    null,
-  );
-}
-
-function normalizePointToBucket(point: HeatmapPoint, bucket: ScreenWidthBucket): HeatmapPoint {
-  const scale = bucket.width / Math.max(1, point.viewportW);
-  const viewportH = Math.max(1, Math.round(point.viewportH * scale));
-
-  return {
-    ...point,
-    x: point.x * scale,
-    y: point.y * scale,
-    pageX: point.pageX * scale,
-    pageY: point.pageY * scale,
-    pageW: Math.max(bucket.width, point.pageW * scale),
-    pageH: Math.max(viewportH, point.pageH * scale),
-    viewportW: bucket.width,
-    viewportH,
-  };
-}
-
-function getNormalizedBucketPoints(points: HeatmapPoint[], bucket: ScreenWidthBucket) {
-  const groupedPoints = new Map<string, HeatmapPoint>();
-
-  for (const point of points) {
-    if (getScreenWidthBucketWidth(point.viewportW) !== bucket.width) {
-      continue;
-    }
-
-    const normalized = normalizePointToBucket(point, bucket);
-    const pageX = Math.round(normalized.pageX);
-    const pageY = Math.round(normalized.pageY);
-    const key = `${pageX}:${pageY}`;
-    const existing = groupedPoints.get(key);
-
-    if (existing) {
-      existing.count += normalized.count;
-      existing.pageW = Math.max(existing.pageW, normalized.pageW);
-      existing.pageH = Math.max(existing.pageH, normalized.pageH);
-      continue;
-    }
-
-    groupedPoints.set(key, {
-      ...normalized,
-      x: Math.round(normalized.x),
-      y: Math.round(normalized.y),
-      pageX,
-      pageY,
-    });
-  }
-
-  return Array.from(groupedPoints.values());
-}
-
 function useSelectedScreenWidthBucket(screenWidthBuckets: ScreenWidthBucket[]) {
   const [selectedScreenWidth, setSelectedScreenWidth] = useState<number | null>(null);
   const defaultScreenWidth = useMemo(
@@ -670,12 +508,11 @@ function ClickHeatmapView({
   }, [hasSnapshot, snapshot?.id]);
   const overlayGutter = Math.max(48, Math.round((viewport?.width ?? 1920) * 0.04));
   const maxPointX = visible.reduce((max, point) => Math.max(max, point.pageX), 0);
-  const snapshotHeight = snapshot ? getSnapshotFrameHeight(snapshot) : 0;
   // Keep the canvas sized to real content and clip outlier clicks instead of stretching it.
   const baseWidth = Math.max(viewport?.pageW ?? 0, maxPointX + overlayGutter, 1);
   const renderWidth = viewport?.width ?? snapshot?.viewportW ?? baseWidth;
-  // Match the canvas height to the snapshot height we actually render.
-  const contentHeight = snapshotHeight || viewport?.pageH || 0;
+  // Match the canvas height to the snapshot height we actually render for the active bucket.
+  const contentHeight = getBucketPreviewHeight(viewport, snapshot);
   const renderHeight = Math.max(contentHeight, 640);
   const hasMeasuredWidth = Boolean(viewport?.width || snapshot?.viewportW || maxPointX);
   const fit = useCanvasFit(renderWidth, renderHeight);
@@ -762,7 +599,11 @@ function ClickHeatmapView({
               <div className={styles.snapshotClip}>
                 {shouldRenderSnapshot && !snapshotReady && <CanvasLoading />}
                 {shouldRenderSnapshot && snapshot && (
-                  <SnapshotPreview snapshot={snapshot} onReady={handleSnapshotReady} />
+                  <SnapshotPreview
+                    snapshot={snapshot}
+                    height={contentHeight || undefined}
+                    onReady={handleSnapshotReady}
+                  />
                 )}
               </div>
               {showOverlay && (
@@ -837,9 +678,9 @@ function ScrollHeatmapView({
   const pageH = viewport?.pageH ?? scroll?.pageH ?? 0;
   const viewportW = viewport?.width ?? scroll?.viewportW ?? 0;
   const viewportH = viewport?.viewportH ?? scroll?.viewportH ?? 0;
-  const snapshotHeight = snapshot ? getSnapshotFrameHeight(snapshot) : 0;
+  const contentHeight = getBucketPreviewHeight(viewport, snapshot) || pageH;
   const baseWidth = Math.max(pageW, 1);
-  const baseHeight = Math.max(snapshotHeight || pageH, 640);
+  const baseHeight = Math.max(contentHeight, 640);
   const renderWidth = viewport?.width ?? snapshot?.viewportW ?? viewportW ?? baseWidth;
   const renderHeight = baseHeight;
   const hasMeasuredWidth = Boolean(viewport?.width || snapshot?.viewportW || viewportW || pageW);
@@ -949,11 +790,18 @@ function ScrollHeatmapView({
               <div className={styles.snapshotClip}>
                 {shouldRenderSnapshot && !snapshotReady && <CanvasLoading />}
                 {shouldRenderSnapshot && snapshot && (
-                  <SnapshotPreview snapshot={snapshot} onReady={handleSnapshotReady} />
+                  <SnapshotPreview
+                    snapshot={snapshot}
+                    height={contentHeight || undefined}
+                    onReady={handleSnapshotReady}
+                  />
                 )}
               </div>
               {showOverlay && (
-                <div className={styles.overlay}>
+                <div
+                  className={styles.overlay}
+                  style={contentHeight > 0 ? { height: contentHeight, bottom: 'auto' } : undefined}
+                >
                   {bands.map(band => {
                     const intensity = band.ratio;
                     const hue = Math.round(60 - intensity * 60);
@@ -994,31 +842,30 @@ function ScrollHeatmapView({
   );
 }
 
-function getSnapshotFrameHeight(snapshot: HeatmapSnapshot) {
-  const { pageH, viewportH } = snapshot;
-
-  // Use the recorded viewport height for near-single-screen pages so `100vh` matches the visitor's screen.
-  if (pageH <= viewportH * 1.25) {
-    return viewportH;
-  }
-
-  return pageH;
-}
-
 function SnapshotPreview({
   snapshot,
+  height,
   onReady,
 }: {
   snapshot: HeatmapSnapshot;
+  height?: number;
   onReady: () => void;
 }) {
-  return <IframeSnapshot snapshot={snapshot} onReady={onReady} />;
+  return <IframeSnapshot snapshot={snapshot} height={height} onReady={onReady} />;
 }
 
-function IframeSnapshot({ snapshot, onReady }: { snapshot: HeatmapSnapshot; onReady: () => void }) {
+function IframeSnapshot({
+  snapshot,
+  height,
+  onReady,
+}: {
+  snapshot: HeatmapSnapshot;
+  height?: number;
+  onReady: () => void;
+}) {
   const [available, setAvailable] = useState(true);
   const iframeUrl = snapshot.url;
-  const frameHeight = getSnapshotFrameHeight(snapshot);
+  const frameHeight = height || getSnapshotFrameHeight(snapshot);
 
   useEffect(() => {
     setAvailable(true);
