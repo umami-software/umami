@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ROLES } from '@/lib/constants';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, notFound } from '@/lib/response';
-import { createTeamUser, findTeam, getTeamUser } from '@/queries/prisma';
+import { createTeamUser, findTeam, TeamMembershipExistsError } from '@/queries/prisma';
 
 export async function POST(request: Request) {
   const schema = z.object({
@@ -28,13 +28,15 @@ export async function POST(request: Request) {
     return notFound({ message: 'Team not found.', code: 'team-not-found' });
   }
 
-  const teamUser = await getTeamUser(team.id, auth.user.id);
+  try {
+    const user = await createTeamUser(auth.user.id, team.id, ROLES.teamMember);
 
-  if (teamUser) {
-    return badRequest({ message: 'User is already a team member.' });
+    return json(user);
+  } catch (e: unknown) {
+    if (e instanceof TeamMembershipExistsError) {
+      return badRequest({ message: 'User is already a team member.' });
+    }
+
+    throw e;
   }
-
-  const user = await createTeamUser(auth.user.id, team.id, ROLES.teamMember);
-
-  return json(user);
 }
