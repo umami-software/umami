@@ -43,6 +43,13 @@
   background-color: var(--border);
 }
 
+/* Only one modal shows at a time. A dialog opened from inside another (edit or delete from a report
+   modal) hides the one beneath it until it closes. The parent stays mounted, so its tab and scroll
+   position are kept, and its backdrop stays as the only one (Base UI skips a nested backdrop). */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-nested-dialog-open] {
+  visibility: hidden;
+}
+
 /* Zen's rem-based typography and spacing assume the browser's default root size. */
 html {
   font-size: 100%;
