@@ -2026,6 +2026,48 @@ export const operations = {
     queryParams: ['page', 'pageSize', 'maxResults', 'search'],
     hasBody: false,
   },
+  getWebsiteGoalsOverview: {
+    operationId: 'getWebsiteGoalsOverview',
+    method: 'get',
+    path: '/api/websites/{websiteId}/goals/overview',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'page',
+      'pageSize',
+      'maxResults',
+      'search',
+    ],
+    hasBody: false,
+  },
   getWebsiteGoalStats: {
     operationId: 'getWebsiteGoalStats',
     method: 'get',
@@ -4894,6 +4936,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getWebsiteGoals'>> {
     return this.execute('getWebsiteGoals', input, options);
+  }
+
+  /**
+   * Get website goals with stats
+   * `GET /api/websites/{websiteId}/goals/overview`
+   */
+  getWebsiteGoalsOverview(
+    input: OperationInput<'getWebsiteGoalsOverview'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteGoalsOverview'>> {
+    return this.execute('getWebsiteGoalsOverview', input, options);
   }
 
   /**

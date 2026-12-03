@@ -188,9 +188,7 @@ describe('GoalModal', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Signups' });
     const dateFilter = () =>
-      within(within(dialog).getByRole('tabpanel', { name: 'Conversions' })).getByRole(
-        'combobox',
-      );
+      within(within(dialog).getByRole('tabpanel', { name: 'Conversions' })).getByRole('combobox');
 
     expect(dateFilter()).toHaveTextContent('Last 7 days');
 

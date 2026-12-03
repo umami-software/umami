@@ -156,13 +156,20 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
           formatValue={n => `${formatLongNumber(total)} → ${formatLongNumber(n)}`}
         />
         {summary && (
-          // Not a MetricCard, so the per-visitor average fits on the value line.
+          // Not a MetricCard, so the per-visitor average fits on the value line. The label and value
+          // are styled to match MetricCard's.
           <Column justifyContent="center" paddingX="6" paddingY="4" gap="2" minWidth="0">
-            <Text weight="bold" wrap="nowrap">
+            <Text weight="medium" color="muted" wrap="nowrap">
               {t(labels.completions)}
             </Text>
             <Row alignItems="baseline" gap="3" minWidth="0">
-              <Text size="4xl" weight="bold" wrap="nowrap" title={summary.completions.toString()}>
+              <Text
+                size="4xl"
+                weight="bold"
+                wrap="nowrap"
+                className="tabular-nums"
+                title={summary.completions.toString()}
+              >
                 {formatLongNumber(summary.completions)}
               </Text>
               {num > 0 && (

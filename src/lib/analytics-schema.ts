@@ -78,6 +78,11 @@ export const savedBreakdownQuerySchema = analyticsSchema({
   field: z.enum(BREAKDOWN_FIELDS),
 });
 export const definitionListSchema = z.object({ ...pagingParams, search: z.string().optional() });
+// The goal list with each goal's stats for the date range and filters.
+export const goalsOverviewQuerySchema = analyticsSchema({
+  ...pagingParams,
+  search: z.string().optional(),
+});
 export const funnelDefinitionSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(500).optional(),

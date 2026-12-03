@@ -1,29 +1,23 @@
-import {
-  DataColumn,
-  DataTable,
-  type DataTableProps,
-  Icon,
-  Row,
-  Skeleton,
-  Text,
-} from '@umami/react-zen';
+import { DataColumn, DataTable, type DataTableProps, Icon, Row, Text } from '@umami/react-zen';
 import Link from '@/components/common/Link';
 import { RateBar } from '@/components/common/PercentageBar';
-import { useMessages, useNavigation } from '@/components/hooks';
+import { type GoalOverviewItem, useMessages, useNavigation } from '@/components/hooks';
 import { File } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { formatPercent } from '../funnels/format';
 import { useReportModal } from '../ReportModal';
 import { GoalEditButton } from './GoalEditButton';
-import { useGoalStats } from './useGoalStats';
 
 export interface GoalsTableProps extends DataTableProps {
   websiteId: string;
-  data?: any[];
+  data?: GoalOverviewItem[];
 }
 
-/** Saved goals, one per row. Each row's name opens the goal's detail. */
+/**
+ * Saved goals, one per row, with the stats the goal list endpoint returns alongside each goal.
+ * Each row's name opens the goal's detail.
+ */
 export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
@@ -54,7 +48,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
         )}
       </DataColumn>
       <DataColumn id="visitors" label={t(labels.visitors)} align="end" width="140px">
-        {({ id }: any) => <GoalVisitors websiteId={websiteId} id={id} />}
+        {({ stats }: GoalOverviewItem) => <GoalVisitors stats={stats} />}
       </DataColumn>
       <DataColumn
         id="conversion"
@@ -62,7 +56,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
         align="end"
         width="minmax(200px, 1.5fr)"
       >
-        {({ id }: any) => <GoalConversion websiteId={websiteId} id={id} />}
+        {({ stats }: GoalOverviewItem) => <GoalConversion stats={stats} />}
       </DataColumn>
       {!isSharePage && (
         <DataColumn id="actions" align="end" width="56px">
@@ -73,29 +67,29 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
   );
 }
 
-function GoalVisitors({ websiteId, id }: { websiteId: string; id: string }) {
-  const { data, isLoading } = useGoalStats(websiteId, id);
-
-  if (isLoading) {
-    return <Skeleton style={{ width: 72, height: 14 }} />;
+function GoalVisitors({ stats }: { stats: GoalOverviewItem['stats'] }) {
+  if (!stats) {
+    return <Text color="muted">-</Text>;
   }
 
+  const num = Number(stats.num) || 0;
+  const total = Number(stats.total) || 0;
+
   return (
-    <Text wrap="nowrap" className="tabular-nums" title={`${data?.num ?? 0} / ${data?.total ?? 0}`}>
-      {`${formatLongNumber(data?.num ?? 0)} / ${formatLongNumber(data?.total ?? 0)}`}
+    <Text wrap="nowrap" className="tabular-nums" title={`${num} / ${total}`}>
+      {`${formatLongNumber(num)} / ${formatLongNumber(total)}`}
     </Text>
   );
 }
 
-function GoalConversion({ websiteId, id }: { websiteId: string; id: string }) {
-  const { data, isLoading } = useGoalStats(websiteId, id);
-  const num = Number(data?.num) || 0;
-  const total = Number(data?.total) || 0;
-  const ratio = total ? num / total : 0;
-
-  if (isLoading) {
-    return <Skeleton style={{ width: 132, height: 14 }} />;
+function GoalConversion({ stats }: { stats: GoalOverviewItem['stats'] }) {
+  if (!stats) {
+    return <Text color="muted">-</Text>;
   }
+
+  const num = Number(stats.num) || 0;
+  const total = Number(stats.total) || 0;
+  const ratio = total ? num / total : 0;
 
   return <RateBar value={ratio * 100}>{formatPercent(ratio)}</RateBar>;
 }
