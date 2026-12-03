@@ -1,4 +1,5 @@
 import { Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
+import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
 import { useGoalQuery, useMessages, useNavigation } from '@/components/hooks';
@@ -21,6 +22,10 @@ export interface GoalProps {
   startDate: Date;
   endDate: Date;
   allowEdit?: boolean;
+  /** Stats already loaded by the caller. Without them, the goal fetches its own. */
+  stats?: GoalData;
+  /** Where the goal's name links to. Without it, the name is plain text. */
+  href?: string;
 }
 
 export type GoalData = { num: number; total: number };
@@ -33,17 +38,25 @@ export function Goal({
   startDate,
   endDate,
   allowEdit = true,
+  stats,
+  href,
 }: GoalProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
-  const { data, error, isLoading, isFetching } = useGoalQuery({
-    websiteId,
-    id,
-    startDate,
-    endDate,
-    ...parameters,
-  });
+  const query = useGoalQuery(
+    {
+      websiteId,
+      id,
+      startDate,
+      endDate,
+      ...parameters,
+    },
+    { enabled: !!websiteId && !stats },
+  );
+  const { data, error, isLoading, isFetching } = stats
+    ? { data: stats, error: null, isLoading: false, isFetching: false }
+    : query;
   const isPage = parameters?.type === 'path';
 
   return (
@@ -51,9 +64,17 @@ export function Goal({
       <Grid columns="1fr auto" gap>
         <Column gap>
           <Row>
-            <Text size="lg" weight="bold">
-              {name}
-            </Text>
+            {href ? (
+              <Link href={href} scroll={false} style={{ minWidth: 0 }}>
+                <Text size="lg" weight="bold" truncate title={name}>
+                  {name}
+                </Text>
+              </Link>
+            ) : (
+              <Text size="lg" weight="bold">
+                {name}
+              </Text>
+            )}
           </Row>
         </Column>
         <Row alignItems="center" gap="1">

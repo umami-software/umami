@@ -1,12 +1,29 @@
-import { DataColumn, DataTable, type DataTableProps, Icon, Row, Text } from '@umami/react-zen';
+import {
+  Column,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Icon,
+  Row,
+  Text,
+} from '@umami/react-zen';
 import Link from '@/components/common/Link';
+import { ProgressSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
+import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
-import { type GoalOverviewItem, useMessages, useNavigation } from '@/components/hooks';
+import {
+  type GoalOverviewItem,
+  useDateRange,
+  useMessages,
+  useNavigation,
+  useTimezone,
+} from '@/components/hooks';
 import { File } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { formatPercent } from '../funnels/format';
 import { useReportModal } from '../ReportModal';
+import { Goal } from './Goal';
 import { GoalEditButton } from './GoalEditButton';
 
 export interface GoalsTableProps extends DataTableProps {
@@ -16,16 +33,46 @@ export interface GoalsTableProps extends DataTableProps {
 
 /**
  * Saved goals, one per row, with the stats the goal list endpoint returns alongside each goal.
- * Each row's name opens the goal's detail.
+ * Each row's name opens the goal's detail. Card view shows each goal as it appears on a board.
  */
 export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
   const { getHref } = useReportModal('goal');
+  const { timezone } = useTimezone();
+  const {
+    dateRange: { startDate, endDate },
+  } = useDateRange({ timezone });
 
   return (
-    <DataTable {...props} data={data}>
+    <DataTable
+      {...props}
+      data={data}
+      renderCard={({ id, name, type, parameters, stats }: GoalOverviewItem) => (
+        <Panel>
+          <Goal
+            id={id}
+            name={name}
+            type={type}
+            parameters={parameters as any}
+            websiteId={websiteId}
+            startDate={startDate}
+            endDate={endDate}
+            stats={stats ?? undefined}
+            href={getHref(id)}
+          />
+        </Panel>
+      )}
+      renderCardSkeleton={() => (
+        <Panel>
+          <Column gap="6">
+            <TextSkeleton title lines={1} />
+            <ProgressSkeleton />
+          </Column>
+        </Panel>
+      )}
+    >
       <DataColumn id="name" label={t(labels.name)} width="minmax(160px, 1.5fr)">
         {({ id, name }: any) => (
           <Link href={getHref(id)} scroll={false} style={{ minWidth: 0 }}>

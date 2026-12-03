@@ -1,5 +1,6 @@
 import {
   Badge,
+  Column,
   DataColumn,
   DataTable,
   type DataTableProps,
@@ -9,12 +10,15 @@ import {
   Text,
 } from '@umami/react-zen';
 import Link from '@/components/common/Link';
+import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
+import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { ArrowRight, File } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { useReportModal } from '../ReportModal';
+import { Funnel } from './Funnel';
 import { FunnelEditButton } from './FunnelEditButton';
 import { useFunnelStats } from './FunnelExpandedView';
 import { formatPercent } from './format';
@@ -24,7 +28,10 @@ export interface FunnelsTableProps extends DataTableProps {
   data?: any[];
 }
 
-/** Saved funnels, one per row. Each row's name opens the funnel's detail. */
+/**
+ * Saved funnels, one per row. Each row's name opens the funnel's detail. Card view shows each
+ * funnel as it appears on a board.
+ */
 export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTableProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
@@ -32,7 +39,30 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
   const { getHref } = useReportModal('funnel');
 
   return (
-    <DataTable {...props} data={data}>
+    <DataTable
+      {...props}
+      data={data}
+      renderCard={({ id, name, type, parameters }: any) => (
+        <Panel>
+          <Funnel
+            id={id}
+            name={name}
+            type={type}
+            parameters={parameters}
+            websiteId={websiteId}
+            href={getHref(id)}
+          />
+        </Panel>
+      )}
+      renderCardSkeleton={() => (
+        <Panel>
+          <Column gap="6">
+            <TextSkeleton title lines={1} />
+            <FunnelStepsSkeleton />
+          </Column>
+        </Panel>
+      )}
+    >
       <DataColumn id="name" label={t(labels.name)} width="minmax(160px, 1.5fr)">
         {({ id, name, parameters }: any) => (
           <Row alignItems="center" gap="2" minWidth="0">

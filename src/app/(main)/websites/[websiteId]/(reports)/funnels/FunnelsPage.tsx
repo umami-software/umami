@@ -20,6 +20,8 @@ export function FunnelsPage({ websiteId }: { websiteId: string }) {
         allowSearch
         allowPaging
         autoFocus={false}
+        // Funnel steps need more room than the default card.
+        cardMinWidth="480px"
         renderActions={isSharePage ? undefined : () => <FunnelAddButton websiteId={websiteId} />}
       >
         {({ data }) => <FunnelsTable websiteId={websiteId} data={data} />}
