@@ -55,6 +55,33 @@ export function PercentageProgress({ value }: { value: number }) {
 }
 
 /**
+ * A rate (0–100) as a short bar followed by its formatted value (`children`), sized like the bars in
+ * the metric tables (PercentageProgress). The value is left aligned so it sits right after the bar.
+ */
+export function RateBar({ value, children }: { value: number; children: ReactNode }) {
+  return (
+    <Row alignItems="center" justifyContent="flex-end" gap="3" minWidth="0" width="100%">
+      <Progress
+        aria-hidden="true"
+        value={value}
+        min={0}
+        max={100}
+        style={{ width: PROGRESS_BAR_WIDTH, minWidth: 0, flexShrink: 1 }}
+      />
+      {/* A minimum width keeps the bars lined up across rows with values of different lengths. */}
+      <Text
+        align="left"
+        wrap="nowrap"
+        className="shrink-0 tabular-nums"
+        style={{ minWidth: PROGRESS_VALUE_MIN_WIDTH }}
+      >
+        {children}
+      </Text>
+    </Row>
+  );
+}
+
+/**
  * A share of the total as a muted percentage after a separator, shown after the value in a table
  * row. Matches the percentage column of the metric lists (ListTable).
  */

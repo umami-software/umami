@@ -257,7 +257,7 @@ export const labels: Record<string, string> = {
   biggestDropoff: 'label.biggest-dropoff',
   fromFirstStep: 'label.from-first-step',
   fromPreviousStep: 'label.from-previous-step',
-  conversionOverTime: 'label.conversion-over-time',
+  conversions: 'label.conversions',
   medianTimeToConvert: 'label.median-time-to-convert',
   completions: 'label.completions',
   perVisitor: 'label.per-visitor',

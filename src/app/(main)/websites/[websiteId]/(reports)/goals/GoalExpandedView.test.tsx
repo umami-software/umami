@@ -127,7 +127,7 @@ describe('GoalModal', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Signups' });
 
-    expect(within(dialog).getByRole('tab', { name: 'Conversion over time' })).toHaveAttribute(
+    expect(within(dialog).getByRole('tab', { name: 'Conversions' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -188,7 +188,7 @@ describe('GoalModal', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Signups' });
     const dateFilter = () =>
-      within(within(dialog).getByRole('tabpanel', { name: 'Conversion over time' })).getByRole(
+      within(within(dialog).getByRole('tabpanel', { name: 'Conversions' })).getByRole(
         'combobox',
       );
 

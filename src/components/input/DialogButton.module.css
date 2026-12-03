@@ -2,4 +2,16 @@
 /* Out-ranks Zen's `[data-slot="dialog-content"] [data-slot="dialog-footer"]` margin shorthand. */
 .dialog[data-slot="dialog-content"] [data-slot="dialog-footer"] {
   margin-top: auto;
+  /* Keeps the footer in view while a long body scrolls under it. */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  /* Zen's footer shade is translucent, so lay it over the dialog's own colour to hide the
+     content scrolling beneath. */
+  background:
+    linear-gradient(
+      color-mix(in oklab, var(--muted) 50%, transparent),
+      color-mix(in oklab, var(--muted) 50%, transparent)
+    ),
+    var(--popover);
 }

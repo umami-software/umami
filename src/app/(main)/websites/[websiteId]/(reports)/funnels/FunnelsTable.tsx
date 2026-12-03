@@ -3,13 +3,16 @@ import {
   DataColumn,
   DataTable,
   type DataTableProps,
+  Icon,
   Row,
   Skeleton,
   Text,
 } from '@umami/react-zen';
 import Link from '@/components/common/Link';
-import { PercentageBar } from '@/components/common/PercentageBar';
+import { RateBar } from '@/components/common/PercentageBar';
 import { useMessages, useNavigation } from '@/components/hooks';
+import { ArrowRight, File } from '@/components/icons';
+import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { useReportModal } from '../ReportModal';
 import { FunnelEditButton } from './FunnelEditButton';
@@ -65,18 +68,64 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
   );
 }
 
-/** The step count, then the first and last steps, which are what a funnel is named after. */
-function FunnelStepsSummary({ steps }: { steps: { type: string; value: string }[] }) {
-  const values = steps.map(step => step.value);
-  const path = values.length > 1 ? `${values[0]} → ${values[values.length - 1]}` : values[0];
+type FunnelStep = { type: string; value: string };
+
+/**
+ * The step count in a circle, then the first and last steps as shaded pills joined by an arrow:
+ * those are what a funnel is named after. The full path is in the title.
+ */
+function FunnelStepsSummary({ steps }: { steps: FunnelStep[] }) {
+  if (!steps.length) {
+    return null;
+  }
+
+  const first = steps[0];
+  const last = steps[steps.length - 1];
 
   return (
-    <Row alignItems="center" gap="2" minWidth="0">
-      <Text color="muted" wrap="nowrap" className="tabular-nums">
-        {steps.length}
-      </Text>
-      <Text truncate title={values.join(' → ')}>
-        {path}
+    <Row alignItems="center" gap="2" minWidth="0" title={steps.map(step => step.value).join(' → ')}>
+      <Row
+        className="border bg-muted"
+        borderRadius="full"
+        width="24px"
+        height="24px"
+        justifyContent="center"
+        alignItems="center"
+        flexShrink="0"
+      >
+        <Text size="sm" weight="bold" className="tabular-nums">
+          {steps.length}
+        </Text>
+      </Row>
+      <FunnelStepPill step={first} />
+      {steps.length > 1 && (
+        <>
+          <Icon size="sm" color="muted" className="shrink-0">
+            <ArrowRight />
+          </Icon>
+          <FunnelStepPill step={last} />
+        </>
+      )}
+    </Row>
+  );
+}
+
+function FunnelStepPill({ step }: { step: FunnelStep }) {
+  return (
+    <Row
+      className="bg-muted"
+      borderRadius="full"
+      alignItems="center"
+      gap="1"
+      paddingX="2"
+      paddingY="1"
+      minWidth="0"
+    >
+      <Icon size="sm" color="muted" className="shrink-0">
+        {step.type === 'path' ? <File /> : <Lightning />}
+      </Icon>
+      <Text size="sm" truncate>
+        {step.value}
       </Text>
     </Row>
   );
@@ -109,8 +158,8 @@ function FunnelConversion({ websiteId, id }: { websiteId: string; id: string }) 
   const ratio = first ? last / first : 0;
 
   if (isLoading) {
-    return <Skeleton style={{ width: 160, height: 14 }} />;
+    return <Skeleton style={{ width: 132, height: 14 }} />;
   }
 
-  return <PercentageBar value={ratio * 100}>{formatPercent(ratio)}</PercentageBar>;
+  return <RateBar value={ratio * 100}>{formatPercent(ratio)}</RateBar>;
 }

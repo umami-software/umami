@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Checkbox,
   Column,
@@ -9,13 +10,12 @@ import {
   FormSubmitButton,
   Grid,
   Icon,
-  ListSeparator,
   Row,
   Skeleton,
   Text,
   TextField,
 } from '@umami/react-zen';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import {
   useApi,
   useFunnelDefinitionQuery,
@@ -29,6 +29,57 @@ import { LookupField } from '@/components/input/LookupField';
 import { EventDataFilterRow, getEventDataDateRange } from './EventDataFilterRow';
 
 const FUNNEL_STEPS_MAX = 8;
+
+/**
+ * A step's number on the left rail, joined to the next step's number by a line.
+ * The circle is offset 4px to sit centred against the 36px inputs beside it; for every step
+ * after the first, that offset is filled with line so it meets the previous step's line.
+ */
+function StepRail({ index, isLast }: { index: number; isLast: boolean }) {
+  return (
+    <Column alignItems="center">
+      <Box
+        className={index > 0 ? 'bg-border' : undefined}
+        width="2px"
+        height="4px"
+        flexShrink="0"
+      />
+      <Row
+        className="border bg-muted"
+        borderRadius="full"
+        width="28px"
+        height="28px"
+        justifyContent="center"
+        alignItems="center"
+        flexShrink="0"
+      >
+        <Text weight="bold" size="sm">
+          {index + 1}
+        </Text>
+      </Row>
+      {!isLast && <Box className="bg-border" width="2px" flexGrow="1" />}
+    </Column>
+  );
+}
+
+function StepRailRow({
+  index,
+  isLast,
+  children,
+}: {
+  index: number;
+  isLast: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Grid columns="auto minmax(0, 1fr)" gapX="3">
+      <StepRail index={index} isLast={isLast} />
+      <Column paddingBottom={isLast ? undefined : '4'} minWidth="0">
+        {children}
+      </Column>
+    </Grid>
+  );
+}
 
 function StepRow({
   index,
@@ -236,24 +287,24 @@ export function FunnelEditForm({
       >
         {({ fields, append, remove }) => {
           return (
-            <Grid gap>
-              {fields.map(
-                (
-                  { id, value: initialEventName }: { id: string; value?: string },
-                  index: number,
-                ) => (
-                  <Fragment key={id}>
-                    {index > 0 && <ListSeparator />}
-                    <StepRow
-                      index={index}
-                      websiteId={websiteId}
-                      initialEventName={initialEventName}
-                      onRemove={() => remove(index)}
-                    />
-                  </Fragment>
-                ),
-              )}
-              <ListSeparator />
+            <Column gap>
+              <Column>
+                {fields.map(
+                  (
+                    { id, value: initialEventName }: { id: string; value?: string },
+                    index: number,
+                  ) => (
+                    <StepRailRow key={id} index={index} isLast={index === fields.length - 1}>
+                      <StepRow
+                        index={index}
+                        websiteId={websiteId}
+                        initialEventName={initialEventName}
+                        onRemove={() => remove(index)}
+                      />
+                    </StepRailRow>
+                  ),
+                )}
+              </Column>
               <Row>
                 <Button
                   variant="outline"
@@ -266,7 +317,7 @@ export function FunnelEditForm({
                   <Text>{t(labels.add)}</Text>
                 </Button>
               </Row>
-            </Grid>
+            </Column>
           );
         }}
       </FormFieldArray>
@@ -297,32 +348,32 @@ function FunnelEditFormSkeleton({ isMobile, steps = 2 }: { isMobile?: boolean; s
       </Column>
       <Column gap="2">
         {label}
-        <Grid gap>
-          {Array.from({ length: steps }, (_, index) => (
-            <Fragment key={index}>
-              {index > 0 && <ListSeparator />}
-              {isMobile ? (
-                <Grid columns="1fr auto" gap alignItems="start">
-                  <Column gap>
+        <Column gap>
+          <Column>
+            {Array.from({ length: steps }, (_, index) => (
+              <StepRailRow key={index} index={index} isLast={index === steps - 1}>
+                {isMobile ? (
+                  <Grid columns="1fr auto" gap alignItems="start">
+                    <Column gap>
+                      {input}
+                      {input}
+                    </Column>
+                    {iconButton}
+                  </Grid>
+                ) : (
+                  <Grid columns="260px 1fr auto" gap>
                     {input}
                     {input}
-                  </Column>
-                  {iconButton}
-                </Grid>
-              ) : (
-                <Grid columns="260px 1fr auto" gap>
-                  {input}
-                  {input}
-                  {iconButton}
-                </Grid>
-              )}
-            </Fragment>
-          ))}
-          <ListSeparator />
+                    {iconButton}
+                  </Grid>
+                )}
+              </StepRailRow>
+            ))}
+          </Column>
           <Row>
             <Skeleton style={{ width: 80, height: 36 }} />
           </Row>
-        </Grid>
+        </Column>
       </Column>
       <Row justifyContent="flex-end" gap="2">
         <Skeleton style={{ width: 80, height: 36 }} />

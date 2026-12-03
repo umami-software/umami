@@ -8,7 +8,7 @@ import {
   Text,
 } from '@umami/react-zen';
 import Link from '@/components/common/Link';
-import { PercentageBar } from '@/components/common/PercentageBar';
+import { RateBar } from '@/components/common/PercentageBar';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { File } from '@/components/icons';
 import { Lightning } from '@/components/svg';
@@ -94,8 +94,8 @@ function GoalConversion({ websiteId, id }: { websiteId: string; id: string }) {
   const ratio = total ? num / total : 0;
 
   if (isLoading) {
-    return <Skeleton style={{ width: 160, height: 14 }} />;
+    return <Skeleton style={{ width: 132, height: 14 }} />;
   }
 
-  return <PercentageBar value={ratio * 100}>{formatPercent(ratio)}</PercentageBar>;
+  return <RateBar value={ratio * 100}>{formatPercent(ratio)}</RateBar>;
 }

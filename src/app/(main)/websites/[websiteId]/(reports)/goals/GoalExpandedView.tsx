@@ -187,7 +187,7 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
       */}
       <Tabs defaultValue="chart" className="gap-6">
         <TabsList>
-          <TabsTrigger value="chart">{t(labels.conversionOverTime)}</TabsTrigger>
+          <TabsTrigger value="chart">{t(labels.conversions)}</TabsTrigger>
           <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
         </TabsList>
         <TabsContent value="chart">

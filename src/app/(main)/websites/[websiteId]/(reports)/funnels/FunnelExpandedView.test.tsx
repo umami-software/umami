@@ -116,7 +116,7 @@ describe('FunnelModal', () => {
       within(dialog)
         .getAllByRole('tab')
         .map(tab => tab.textContent),
-    ).toEqual(['Steps', 'Conversion over time', 'Breakdown']);
+    ).toEqual(['Steps', 'Conversions', 'Breakdown']);
 
     await user.click(within(dialog).getByRole('tab', { name: 'Breakdown' }));
 

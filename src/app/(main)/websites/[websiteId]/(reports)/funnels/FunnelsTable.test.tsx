@@ -38,7 +38,9 @@ describe('FunnelsTable', () => {
     });
 
     expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('/pricing → purchase')).toBeInTheDocument();
+    expect(screen.getByText('/pricing')).toBeInTheDocument();
+    expect(screen.getByText('purchase')).toBeInTheDocument();
+    expect(screen.getByTitle('/pricing → /cart → purchase')).toBeInTheDocument();
     expect(screen.getByText('347 / 1.24k')).toBeInTheDocument();
     expect(screen.getByText('28%')).toBeInTheDocument();
   });

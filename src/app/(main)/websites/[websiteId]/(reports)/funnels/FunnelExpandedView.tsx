@@ -193,7 +193,7 @@ function FunnelStats({
       <Tabs defaultValue="steps" className="gap-6">
         <TabsList>
           <TabsTrigger value="steps">{t(labels.steps)}</TabsTrigger>
-          <TabsTrigger value="chart">{t(labels.conversionOverTime)}</TabsTrigger>
+          <TabsTrigger value="chart">{t(labels.conversions)}</TabsTrigger>
           <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
         </TabsList>
         <TabsContent value="steps">
