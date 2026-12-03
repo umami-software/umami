@@ -1,5 +1,5 @@
 import { Box, Column, Heading, Row, SearchField, StatusLight, Text } from '@umami/react-zen';
-import { useMemo, useState } from 'react';
+import { type CSSProperties, type ReactElement, useMemo, useState } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
 import { Avatar } from '@/components/common/Avatar';
@@ -162,14 +162,8 @@ export function RealtimeLog({ data }: { data: any }) {
     }
   };
 
-  const TableRow = ({
-    index,
-    style,
-    logs,
-    activeSessions,
-  }: RowComponentProps<{ logs: any[]; activeSessions: Set<string> }>) => {
-    const row = logs[index];
-    const isActive = activeSessions?.has(row.sessionId);
+  const renderRow = (row: any, style: CSSProperties) => {
+    const isActive = activeSessions.has(row.sessionId);
     return (
       <Row alignItems="center" style={{ ...style, minWidth: 0 }} gap>
         <Row minWidth="30px">
@@ -273,7 +267,7 @@ export function RealtimeLog({ data }: { data: any }) {
             rowComponent={TableRow}
             rowCount={logs.length}
             rowHeight={ROW_HEIGHT}
-            rowProps={{ logs, activeSessions }}
+            rowProps={{ logs, renderRow }}
             defaultHeight={listHeight}
             style={{ width: '100%', height: listHeight }}
           />
@@ -283,3 +277,15 @@ export function RealtimeLog({ data }: { data: any }) {
     </Column>
   );
 }
+
+const TableRow = ({
+  index,
+  style,
+  logs,
+  renderRow,
+}: RowComponentProps<{
+  logs: any[];
+  renderRow: (row: any, style: CSSProperties) => ReactElement;
+}>) => {
+  return renderRow(logs[index], style);
+};
