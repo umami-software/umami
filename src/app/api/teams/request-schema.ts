@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidPixelUrl, normalizePixelUrl, PIXEL_URL_MAX_LENGTH } from '@/lib/pixel-url';
+import { isValidPublicUrl, normalizePublicUrl, PUBLIC_URL_MAX_LENGTH } from '@/lib/public-url';
 import { pagingParams, searchParams, sortingParams } from '@/lib/schema';
 
 export const listTeamsQuerySchema = z
@@ -21,15 +21,16 @@ export const updateTeamRequestSchema = z
   .object({
     name: z.string().max(50).optional(),
     accessCode: z.string().max(50).optional(),
-    pixelsUrl: z
+    publicUrl: z
       .string()
       .trim()
-      .max(PIXEL_URL_MAX_LENGTH)
-      .refine(isValidPixelUrl, {
-        message: 'Enter an HTTP or HTTPS URL without credentials, a query string, or a fragment.',
+      .max(PUBLIC_URL_MAX_LENGTH)
+      .refine(value => isValidPublicUrl(value, process.env.basePath || ''), {
+        message:
+          'Enter an HTTP or HTTPS URL with the instance base path, without credentials, a query string, or a fragment.',
       })
       .nullable()
-      .transform(normalizePixelUrl)
+      .transform(normalizePublicUrl)
       .optional(),
   })
   .meta({ id: 'UpdateTeamRequest' });

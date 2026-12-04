@@ -2,6 +2,7 @@ import { isRelationalOnly } from '@/lib/db';
 
 export type Config = {
   cloudMode: boolean;
+  collectApiEndpoint?: string;
   faviconUrl?: string;
   linksUrl?: string;
   pixelsUrl?: string;
@@ -19,6 +20,7 @@ export type Config = {
 export function getConfig(): Config {
   return {
     cloudMode: !!process.env.CLOUD_MODE,
+    collectApiEndpoint: process.env.COLLECT_API_ENDPOINT,
     faviconUrl: process.env.FAVICON_URL,
     linksUrl: process.env.LINKS_URL,
     pixelsUrl: process.env.PIXELS_URL,

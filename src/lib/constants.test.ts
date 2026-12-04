@@ -32,7 +32,7 @@ describe('DOMAIN_REGEX', () => {
   });
 });
 
-describe('PIXELS_URL', () => {
+describe('collection URLs', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -43,9 +43,10 @@ describe('PIXELS_URL', () => {
       vi.resetModules();
       vi.stubEnv('basePath', basePath);
 
-      const { PIXELS_URL } = await import('./constants');
+      const { LINKS_URL, PIXELS_URL } = await import('./constants');
 
       expect(PIXELS_URL).toBe(`${window.location.origin}${basePath || ''}/p`);
+      expect(LINKS_URL).toBe(`${window.location.origin}${basePath || ''}/q`);
     },
   );
 });

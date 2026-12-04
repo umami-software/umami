@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { parseRequest } from '@/lib/request';
 import { badRequest } from '@/lib/response';
@@ -24,9 +24,14 @@ const getAsMember = () =>
   }).then(r => r.json());
 
 beforeEach(() => {
+  vi.stubEnv('basePath', '/analytics');
   vi.clearAllMocks();
   vi.mocked(parseRequest).mockResolvedValue({ auth: { user: { id: 'user-1' } } } as any);
   vi.mocked(getTeam).mockResolvedValue({ id: 'team-1', name: 'Team', accessCode: 'secret' } as any);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 // The access code lets anyone join as a full member, so a view-only member reading it could
@@ -68,11 +73,11 @@ const updateAsMember = (body: Record<string, unknown>, allowed = true) => {
   );
 };
 
-test('POST saves a normalized pixel URL with the existing team settings', async () => {
+test('POST saves a normalized public URL with the existing team settings', async () => {
   const response = await updateAsMember({
     name: 'Team',
     accessCode: 'team-code',
-    pixelsUrl: ' https://pixel.example.com/analytics/p/// ',
+    publicUrl: ' https://track.example.com/analytics/// ',
   });
 
   expect(response.status).toBe(200);
@@ -80,18 +85,18 @@ test('POST saves a normalized pixel URL with the existing team settings', async 
   expect(updateTeam).toHaveBeenCalledWith('team-1', {
     name: 'Team',
     accessCode: 'team-code',
-    pixelsUrl: 'https://pixel.example.com/analytics/p',
+    publicUrl: 'https://track.example.com/analytics',
   });
 });
 
-test.each([null, '', '   '])('POST clears the pixel URL when given %s', async pixelsUrl => {
-  const response = await updateAsMember({ pixelsUrl });
+test.each([null, '', '   '])('POST clears the public URL when given %s', async publicUrl => {
+  const response = await updateAsMember({ publicUrl });
 
   expect(response.status).toBe(200);
-  expect(updateTeam).toHaveBeenCalledWith('team-1', { pixelsUrl: null });
+  expect(updateTeam).toHaveBeenCalledWith('team-1', { publicUrl: null });
 });
 
-test('POST does not change the pixel URL when it is omitted', async () => {
+test('POST does not change the public URL when it is omitted', async () => {
   const response = await updateAsMember({ name: 'Renamed' });
 
   expect(response.status).toBe(200);
@@ -99,42 +104,75 @@ test('POST does not change the pixel URL when it is omitted', async () => {
 });
 
 test.each([
+  'https://track.example.com',
+  'https://track.example.com/other',
+  'https://track.example.com/analytics/nested',
+  'https://track.example.com/Analytics',
+])('POST rejects a public URL that does not match the instance base path: %s', async publicUrl => {
+  const response = await updateAsMember({ publicUrl });
+
+  expect(response.status).toBe(400);
+  expect(updateTeam).not.toHaveBeenCalled();
+});
+
+test('POST accepts a root public URL when the instance has no base path', async () => {
+  vi.stubEnv('basePath', '');
+
+  const response = await updateAsMember({ publicUrl: ' https://track.example.com/// ' });
+
+  expect(response.status).toBe(200);
+  expect(updateTeam).toHaveBeenCalledWith('team-1', { publicUrl: 'https://track.example.com' });
+});
+
+test('POST rejects a nested public URL when the instance has no base path', async () => {
+  vi.stubEnv('basePath', '');
+
+  const response = await updateAsMember({ publicUrl: 'https://track.example.com/analytics' });
+
+  expect(response.status).toBe(400);
+  expect(updateTeam).not.toHaveBeenCalled();
+});
+
+test.each([
   'javascript:alert(1)',
-  'https://username:secret@pixel.example.com/p',
-  'https://pixel.example.com/p?key=secret',
-  'https://pixel.example.com/p#fragment',
-  `https://pixel.example.com/${'p'.repeat(500)}`,
+  'https://username:secret@track.example.com/analytics',
+  'https://track.example.com/analytics?key=secret',
+  'https://track.example.com/analytics#fragment',
+  `https://track.example.com/${'p'.repeat(500)}`,
   123,
-])('POST rejects an invalid pixel URL: %s', async pixelsUrl => {
-  const response = await updateAsMember({ pixelsUrl });
+])('POST rejects an invalid public URL: %s', async publicUrl => {
+  const response = await updateAsMember({ publicUrl });
   const result = await response.json();
 
   expect(response.status).toBe(400);
   expect(result.error.code).toBe('bad-request');
-  expect(result.error.properties.pixelsUrl.errors.length).toBeGreaterThan(0);
+  expect(result.error.properties.publicUrl.errors.length).toBeGreaterThan(0);
   expect(updateTeam).not.toHaveBeenCalled();
 });
 
-test('POST denies pixel URL changes to members without team update permission', async () => {
-  const response = await updateAsMember({ pixelsUrl: 'https://pixel.example.com/p' }, false);
+test('POST denies public URL changes to members without team update permission', async () => {
+  const response = await updateAsMember(
+    { publicUrl: 'https://track.example.com/analytics' },
+    false,
+  );
 
   expect(response.status).toBe(401);
   expect((await response.json()).error.message).toBe('You must be the owner/manager of this team.');
   expect(updateTeam).not.toHaveBeenCalled();
 });
 
-test('GET exposes the pixel URL to members without exposing the team access code', async () => {
+test('GET exposes the public URL to members without exposing the team access code', async () => {
   vi.mocked(canUpdateTeam).mockResolvedValue(false);
   vi.mocked(getTeam).mockResolvedValue({
     id: 'team-1',
     name: 'Team',
     accessCode: 'secret',
-    pixelsUrl: 'https://pixel.example.com/p',
+    publicUrl: 'https://track.example.com/analytics',
   } as any);
 
   expect(await getAsMember()).toEqual({
     id: 'team-1',
     name: 'Team',
-    pixelsUrl: 'https://pixel.example.com/p',
+    publicUrl: 'https://track.example.com/analytics',
   });
 });

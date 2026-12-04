@@ -7,7 +7,7 @@ import { ExternalLink } from '@/components/common/ExternalLink';
 import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { useMessages, useNavigation, usePixelListChartsQuery } from '@/components/hooks';
-import { usePixelUrl } from '@/components/hooks/usePixelUrl';
+import { useTrackingUrl } from '@/components/hooks/useTrackingUrl';
 import { PixelDeleteButton } from './PixelDeleteButton';
 import { PixelEditButton } from './PixelEditButton';
 
@@ -86,12 +86,12 @@ export function PixelsTable({
 }
 
 function PixelUrl({ slug, teamId }: { slug: string; teamId?: string | null }) {
-  const { getPixelUrl, isLoading, error } = usePixelUrl(teamId);
+  const { getSlugUrl, isLoading, error } = useTrackingUrl('pixel', teamId);
 
   if (isLoading) return <Loading placement="inline" />;
   if (error) return <ErrorMessage />;
 
-  const url = getPixelUrl(slug);
+  const url = getSlugUrl(slug);
   if (!url) return null;
 
   return (

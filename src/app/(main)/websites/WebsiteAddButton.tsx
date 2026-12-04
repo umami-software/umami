@@ -13,9 +13,12 @@ export function WebsiteAddButton({ teamId, onSave }: { teamId: string; onSave?: 
   const { touch } = useModified();
   const { cloudMode } = useConfig();
   const [isOpen, setIsOpen] = useState(false);
-  const [createdWebsite, setCreatedWebsite] = useState<{ id: string } | null>(null);
+  const [createdWebsite, setCreatedWebsite] = useState<{
+    id: string;
+    teamId?: string | null;
+  } | null>(null);
 
-  const handleSave = async (website: { id: string }) => {
+  const handleSave = async (website: { id: string; teamId?: string | null }) => {
     toast(t(messages.saved));
     touch('websites');
     onSave?.();
@@ -48,7 +51,11 @@ export function WebsiteAddButton({ teamId, onSave }: { teamId: string; onSave?: 
       >
         {({ close }) =>
           createdWebsite ? (
-            <TrackingCodeStep websiteId={createdWebsite.id} onClose={() => handleOpenChange(false)} />
+            <TrackingCodeStep
+              websiteId={createdWebsite.id}
+              teamId={createdWebsite.teamId}
+              onClose={() => handleOpenChange(false)}
+            />
           ) : (
             <WebsiteAddForm
               teamId={teamId}
@@ -63,12 +70,20 @@ export function WebsiteAddButton({ teamId, onSave }: { teamId: string; onSave?: 
   );
 }
 
-function TrackingCodeStep({ websiteId, onClose }: { websiteId: string; onClose: () => void }) {
+function TrackingCodeStep({
+  websiteId,
+  teamId,
+  onClose,
+}: {
+  websiteId: string;
+  teamId?: string | null;
+  onClose: () => void;
+}) {
   const { t, labels } = useMessages();
 
   return (
     <Column gap="4">
-      <WebsiteTrackingCode websiteId={websiteId} showHeader={false} />
+      <WebsiteTrackingCode websiteId={websiteId} teamId={teamId} showHeader={false} />
       <Row justifyContent="flex-end" paddingTop="2">
         <Button onPress={onClose}>{t(labels.close)}</Button>
       </Row>

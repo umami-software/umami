@@ -13,7 +13,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useMessages, usePixelQuery } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
-import { usePixelUrl } from '@/components/hooks/usePixelUrl';
+import { useTrackingUrl } from '@/components/hooks/useTrackingUrl';
 import { RefreshCw } from '@/components/icons';
 import { getRandomChars } from '@/lib/generate';
 
@@ -40,12 +40,12 @@ export function PixelEditForm({
   );
   const { data, isLoading, error: pixelError } = usePixelQuery(pixelId);
   const {
-    getPixelUrl,
+    getSlugUrl,
     isLoading: isUrlLoading,
     error: urlError,
-  } = usePixelUrl(pixelId ? data?.teamId : teamId);
+  } = useTrackingUrl('pixel', pixelId ? data?.teamId : teamId);
   const [slug, setSlug] = useState(generateId());
-  const pixelUrl = pixelId && !data ? undefined : getPixelUrl(slug);
+  const pixelUrl = pixelId && !data ? undefined : getSlugUrl(slug);
 
   const handleSubmit = async (data: any) => {
     await mutateAsync(data, {

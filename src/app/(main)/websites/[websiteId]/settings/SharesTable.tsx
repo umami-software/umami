@@ -1,19 +1,13 @@
-import {
-  Button,
-  Dialog,
-  Icon,
-  Modal,
-  Row,
-} from '@umami/react-zen';
-import { useState } from 'react';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
-import { ConfirmationForm } from '@/components/common/ConfirmationForm';
-import { useDeleteQuery, useMessages, useMobile, useModified } from '@/components/hooks';
+import { Button, Dialog, Icon, Modal, Row } from '@umami/react-zen';
 import { Edit, Trash } from 'lucide-react';
+import { useState } from 'react';
+import { ConfirmationForm } from '@/components/common/ConfirmationForm';
+import { ControlledDialog } from '@/components/common/ControlledDialog';
+import { useDeleteQuery, useMessages, useMobile, useModified } from '@/components/hooks';
 import { SharedSharesTable } from '@/components/share/SharedSharesTable';
 import { ShareEditForm } from './ShareEditForm';
 
-export function SharesTable({ data = [] }: { data?: any[] }) {
+export function SharesTable({ data = [], teamId }: { data?: any[]; teamId?: string | null }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [editShareId, setEditShareId] = useState<string | null>(null);
@@ -23,6 +17,7 @@ export function SharesTable({ data = [] }: { data?: any[] }) {
     <>
       <SharedSharesTable
         data={data}
+        teamId={teamId}
         renderActions={({ id, slug }) => (
           <Row>
             <Button variant="quiet" aria-label={t(labels.edit)} onPress={() => setEditShareId(id)}>
@@ -55,7 +50,11 @@ export function SharesTable({ data = [] }: { data?: any[] }) {
             }}
           >
             {editShareId && (
-              <ShareEditForm shareId={editShareId} onClose={() => setEditShareId(null)} />
+              <ShareEditForm
+                shareId={editShareId}
+                teamId={teamId}
+                onClose={() => setEditShareId(null)}
+              />
             )}
           </Dialog>
         </Modal>

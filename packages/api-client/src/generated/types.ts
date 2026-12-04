@@ -1013,7 +1013,7 @@ export interface paths {
     put?: never;
     /**
      * Update a team
-     * @description Updates the specified team's name, access code, or pixel base URL. An empty or null pixel URL clears the override; omitting it leaves the preference unchanged.
+     * @description Updates the specified team's name, access code, or public base URL for links, pixels, tracker and recorder scripts, and shared reports. The public URL must use the instance base path. An empty or null public URL clears the override; omitting it leaves the preference unchanged.
      */
     post: operations['updateTeam'];
     /**
@@ -3216,8 +3216,8 @@ export interface components {
       }[];
       /** @description Display name of the resource. */
       name: string;
-      /** @description Base URL used to generate pixel URLs for the team. Must use HTTP or HTTPS without credentials, query strings, or fragments. Null uses the instance default. Forwarding must be configured separately. */
-      pixelsUrl: string | null;
+      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl: string | null;
       /** @description Whether two-factor authentication is required. */
       twoFactorRequired: boolean;
       /** @description Date and time the record was last updated. */
@@ -3342,8 +3342,8 @@ export interface components {
       logoUrl: string | null;
       /** @description Display name of the resource. */
       name: string;
-      /** @description Base URL used to generate pixel URLs for the team. Must use HTTP or HTTPS without credentials, query strings, or fragments. Null uses the instance default. Forwarding must be configured separately. */
-      pixelsUrl: string | null;
+      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl: string | null;
       /** @description Whether two-factor authentication is required. */
       twoFactorRequired: boolean;
       /** @description Date and time the record was last updated. */
@@ -3367,8 +3367,8 @@ export interface components {
       members: components['schemas']['TeamUser'][];
       /** @description Display name of the resource. */
       name: string;
-      /** @description Base URL used to generate pixel URLs for the team. Must use HTTP or HTTPS without credentials, query strings, or fragments. Null uses the instance default. Forwarding must be configured separately. */
-      pixelsUrl: string | null;
+      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl: string | null;
       /** @description Whether two-factor authentication is required. */
       twoFactorRequired: boolean;
       /** @description Date and time the record was last updated. */
@@ -3422,8 +3422,8 @@ export interface components {
       accessCode?: string;
       /** @description Display name of the resource. */
       name?: string;
-      /** @description Base URL used to generate pixel URLs for the team. Must use HTTP or HTTPS without credentials, query strings, or fragments. Null uses the instance default. Forwarding must be configured separately. */
-      pixelsUrl?: string | null;
+      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl?: string | null;
     };
     UpdateWebsiteRequest: {
       /** @description Domain name associated with the resource. */

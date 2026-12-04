@@ -4,7 +4,7 @@ import { IconLabel } from '@/components/common/IconLabel';
 import { LinkButton } from '@/components/common/LinkButton';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useMessages, useNavigation, usePixel } from '@/components/hooks';
-import { usePixelUrl } from '@/components/hooks/usePixelUrl';
+import { useTrackingUrl } from '@/components/hooks/useTrackingUrl';
 import { Edit, ExternalLink, Grid2x2 } from '@/components/icons';
 
 export function PixelHeader({ showActions = true }: { showActions?: boolean }) {
@@ -30,8 +30,8 @@ function PixelHeaderActions({
 }) {
   const { t, labels } = useMessages();
   const { renderUrl } = useNavigation();
-  const { getPixelUrl, isLoading, error } = usePixelUrl(teamId);
-  const pixelUrl = getPixelUrl(slug);
+  const { getSlugUrl, isLoading, error } = useTrackingUrl('pixel', teamId);
+  const pixelUrl = getSlugUrl(slug);
 
   return (
     <Row alignItems="center" gap="3">

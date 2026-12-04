@@ -7,7 +7,7 @@ export const teamSchema = z
     id: z.uuid(),
     name: z.string(),
     accessCode: z.string().nullable(),
-    pixelsUrl: z.string().max(500).nullable(),
+    publicUrl: z.string().max(500).nullable(),
     logoUrl: z.string().nullable(),
     twoFactorRequired: z.boolean(),
     createdAt: nullableDateTimeSchema,

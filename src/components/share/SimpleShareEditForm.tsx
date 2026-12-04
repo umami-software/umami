@@ -10,20 +10,24 @@ import {
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
-import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { useApi, useMessages, useModified } from '@/components/hooks';
+import { usePublicUrl } from '@/components/hooks/usePublicUrl';
 import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
 
 export function SimpleShareEditForm({
   shareId,
+  teamId,
   onSave,
   onClose,
 }: {
   shareId: string;
+  teamId?: string | null;
   onSave?: () => void;
   onClose?: () => void;
 }) {
   const { t, labels, getErrorMessage } = useMessages();
-  const config = useConfig();
+  const { getShareUrl, isLoading: isUrlLoading, error: urlError } = usePublicUrl(teamId);
   const { get, post } = useApi();
   const { touch } = useModified();
   const { modified } = useModified('shares');
@@ -32,16 +36,15 @@ export function SimpleShareEditForm({
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<any>(null);
 
-  const getUrl = (slug: string) => {
-    return `${config?.cloudMode ? process.env.cloudUrl : window?.location.origin}${process.env.basePath || ''}/share/${slug}`;
-  };
-
   useEffect(() => {
     const loadShare = async () => {
       setIsLoading(true);
       try {
         const data = await get(`/share/id/${shareId}`);
         setShare(data);
+      } catch (e) {
+        setError(e);
+        setShare(null);
       } finally {
         setIsLoading(false);
       }
@@ -78,6 +81,7 @@ export function SimpleShareEditForm({
   if (isLoading) {
     return <Loading placement="absolute" />;
   }
+  const url = share?.slug ? getShareUrl(share.slug) : undefined;
 
   return (
     <Form
@@ -91,12 +95,13 @@ export function SimpleShareEditForm({
     >
       {({ watch, setValue }) => (
         <Column gap="6">
-          <TextField
-            label={t(labels.shareUrl)}
-            value={getUrl(share?.slug || '')}
-            isReadOnly
-            allowCopy
-          />
+          {isUrlLoading ? (
+            <Loading placement="inline" />
+          ) : urlError ? (
+            <ErrorMessage />
+          ) : (
+            url && <TextField label={t(labels.shareUrl)} value={url} isReadOnly allowCopy />
+          )}
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
             <TextField autoComplete="off" autoFocus />
           </FormField>
@@ -123,7 +128,7 @@ export function SimpleShareEditForm({
                 {t(labels.cancel)}
               </Button>
             )}
-            <FormSubmitButton variant="primary" isDisabled={isPending}>
+            <FormSubmitButton variant="primary" isDisabled={isPending || !share}>
               {t(labels.save)}
             </FormSubmitButton>
           </Row>

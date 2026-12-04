@@ -44,7 +44,7 @@ const pixel = {
 } as Pixel;
 
 beforeEach(() => {
-  get.mockReset().mockResolvedValue({ id: 'team-a', pixelsUrl: 'https://brand.example/p' });
+  get.mockReset().mockResolvedValue({ id: 'team-a', publicUrl: 'https://brand.example' });
   pixelQuery.data = undefined;
   pixelQuery.isLoading = false;
   pixelQuery.error = null;

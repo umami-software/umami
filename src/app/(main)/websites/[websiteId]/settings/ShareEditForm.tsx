@@ -14,23 +14,27 @@ import {
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
-import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { useApi, useMessages, useModified } from '@/components/hooks';
+import { usePublicUrl } from '@/components/hooks/usePublicUrl';
 import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
 import { SHARE_NAV_ITEMS } from './constants';
 
 export function ShareEditForm({
   shareId,
   websiteId,
+  teamId,
   onSave,
   onClose,
 }: {
   shareId?: string;
   websiteId?: string;
+  teamId?: string | null;
   onSave?: () => void;
   onClose?: () => void;
 }) {
   const { t, labels, getErrorMessage } = useMessages();
-  const { cloudMode } = useConfig();
+  const { getShareUrl, isLoading: isUrlLoading, error: urlError } = usePublicUrl(teamId);
   const { get, post } = useApi();
   const { touch } = useModified();
   const { modified } = useModified('shares');
@@ -41,10 +45,6 @@ export function ShareEditForm({
 
   const isEditing = !!shareId;
 
-  const getUrl = (slug: string) => {
-    return `${cloudMode ? process.env.cloudUrl : window?.location.origin}${process.env.basePath || ''}/share/${slug}`;
-  };
-
   useEffect(() => {
     if (!shareId) return;
 
@@ -53,6 +53,9 @@ export function ShareEditForm({
       try {
         const data = await get(`/share/id/${shareId}`);
         setShare(data);
+      } catch (e) {
+        setError(e);
+        setShare(null);
       } finally {
         setIsLoading(false);
       }
@@ -100,7 +103,7 @@ export function ShareEditForm({
     return <Loading placement="absolute" />;
   }
 
-  const url = isEditing ? getUrl(share?.slug || '') : null;
+  const url = isEditing && share?.slug ? getShareUrl(share.slug) : undefined;
 
   // Build default values from share parameters
   const defaultValues: Record<string, any> = {
@@ -126,7 +129,14 @@ export function ShareEditForm({
 
         return (
           <Column gap="6">
-            {url && <TextField label={t(labels.shareUrl)} value={url} isReadOnly allowCopy />}
+            {isEditing &&
+              (isUrlLoading ? (
+                <Loading placement="inline" />
+              ) : urlError ? (
+                <ErrorMessage />
+              ) : (
+                url && <TextField label={t(labels.shareUrl)} value={url} isReadOnly allowCopy />
+              ))}
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" autoFocus={!isEditing} />
             </FormField>
@@ -170,7 +180,7 @@ export function ShareEditForm({
               )}
               <FormSubmitButton
                 variant="primary"
-                isDisabled={isPending || !hasSelection || !values.name}
+                isDisabled={isPending || !hasSelection || !values.name || (isEditing && !share)}
               >
                 {t(labels.save)}
               </FormSubmitButton>

@@ -12,7 +12,7 @@ const team = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Marketing',
   accessCode: null,
-  pixelsUrl: null,
+  publicUrl: null,
   logoUrl: null,
   twoFactorRequired: false,
   createdAt: null,
@@ -29,11 +29,11 @@ const member = {
   updatedAt: null,
 };
 
-test('team responses preserve unset pixel URLs and existing nullable database fields', () => {
+test('team responses preserve unset public URLs and existing nullable database fields', () => {
   expect(teamSchema.parse(team)).toEqual(team);
-  expect(teamSchema.parse({ ...team, pixelsUrl: 'https://brand.example/p' }).pixelsUrl).toBe(
-    'https://brand.example/p',
-  );
+  expect(
+    teamSchema.parse({ ...team, publicUrl: 'https://brand.example/analytics' }).publicUrl,
+  ).toBe('https://brand.example/analytics');
 });
 
 test('team details and list responses allow the access code to be omitted for members', () => {
@@ -60,7 +60,7 @@ test('team creation returns the team and owner membership as a tuple', () => {
   expect(createTeamResponseSchema.parse([team, member])).toEqual([team, member]);
 });
 
-test('the generated team contract permits null pixel URLs in requests and responses', () => {
+test('the generated team contract permits null public URLs in requests and responses', () => {
   const document = createDocument({
     openapi: '3.1.0',
     info: { title: 'Test', version: '1' },
@@ -74,12 +74,12 @@ test('the generated team contract permits null pixel URLs in requests and respon
   const response = schemas.Team as any;
   const request = schemas.UpdateTeamRequest as any;
 
-  expect(response.properties.pixelsUrl).toMatchObject({
+  expect(response.properties.publicUrl).toMatchObject({
     anyOf: [{ type: 'string', maxLength: 500 }, { type: 'null' }],
   });
-  expect(response.required).toContain('pixelsUrl');
-  expect(request.properties.pixelsUrl).toMatchObject({
+  expect(response.required).toContain('publicUrl');
+  expect(request.properties.publicUrl).toMatchObject({
     anyOf: [{ type: 'string', maxLength: 500 }, { type: 'null' }],
   });
-  expect(request.required || []).not.toContain('pixelsUrl');
+  expect(request.required || []).not.toContain('publicUrl');
 });

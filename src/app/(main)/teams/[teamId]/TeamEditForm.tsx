@@ -8,10 +8,11 @@ import {
   TextField,
 } from '@umami/react-zen';
 import { IconLabel } from '@/components/common/IconLabel';
-import { useMessages, useSlug, useTeam, useUpdateQuery } from '@/components/hooks';
+import { useMessages, useTeam, useUpdateQuery } from '@/components/hooks';
 import { RefreshCw } from '@/components/icons';
 import { getRandomChars } from '@/lib/generate';
-import { isValidPixelUrl, PIXEL_URL_MAX_LENGTH } from '@/lib/pixel-url';
+import { isValidPublicUrl, PUBLIC_URL_MAX_LENGTH } from '@/lib/public-url';
+import { PublicForwardingGuide } from './PublicForwardingGuide';
 
 const generateId = () => `team_${getRandomChars(16)}`;
 
@@ -28,7 +29,7 @@ export function TeamEditForm({
 }) {
   const team = useTeam();
   const { t, labels, messages, getErrorMessage } = useMessages();
-  const { hostUrl } = useSlug('pixel');
+  const basePath = process.env.basePath || '';
 
   const { mutateAsync, error, isPending, touch, toast } = useUpdateQuery(`/teams/${teamId}`);
 
@@ -47,9 +48,9 @@ export function TeamEditForm({
     <Form
       onSubmit={handleSubmit}
       error={getErrorMessage(error)}
-      defaultValues={{ ...team, pixelsUrl: team.pixelsUrl ?? '' }}
+      defaultValues={{ ...team, publicUrl: team.publicUrl ?? '' }}
     >
-      {({ setValue }) => {
+      {({ setValue, watch }) => {
         return (
           <>
             <FormField name="id" label={t(labels.teamId)}>
@@ -59,20 +60,23 @@ export function TeamEditForm({
               <TextField isReadOnly={!allowEdit} />
             </FormField>
             <FormField
-              name="pixelsUrl"
-              label={t(labels.pixelUrl)}
-              description={t(messages.teamPixelUrl)}
+              name="publicUrl"
+              label={t(labels.publicUrl)}
+              description={t(messages.teamPublicUrl, { path: basePath || '/' })}
               rules={{
-                validate: (value: string) => isValidPixelUrl(value) || t(messages.invalidPixelUrl),
+                validate: (value: string) =>
+                  isValidPublicUrl(value, basePath) ||
+                  t(messages.invalidPublicUrl, { path: basePath || '/' }),
               }}
             >
               <TextField
                 isReadOnly={!allowEdit}
                 inputMode="url"
-                maxLength={PIXEL_URL_MAX_LENGTH}
-                placeholder={hostUrl}
+                maxLength={PUBLIC_URL_MAX_LENGTH}
+                placeholder={`https://analytics.example.com${basePath}`}
               />
             </FormField>
+            <PublicForwardingGuide publicUrl={watch('publicUrl') || ''} />
             {showAccessCode && (
               <Row alignItems="flex-end" gap>
                 <FormField name="accessCode" label={t(labels.accessCode)} style={{ flex: 1 }}>
