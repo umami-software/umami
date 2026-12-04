@@ -107,6 +107,20 @@ export async function getWebsite(websiteId: string) {
   return attachShareIdToWebsite(website);
 }
 
+export async function getWebsiteByDomain(
+  domain: string,
+  owner: { userId?: string | null; teamId?: string | null },
+) {
+  return prisma.client.website.findFirst({
+    where: {
+      domain,
+      deletedAt: null,
+      ...(owner.teamId ? { teamId: owner.teamId } : { userId: owner.userId, teamId: null }),
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+}
+
 export async function getWebsites(
   criteria: Prisma.WebsiteFindManyArgs,
   filters: QueryFilters,
