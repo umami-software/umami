@@ -4,7 +4,6 @@ import {
   Field,
   FieldLabel,
   Grid,
-  Heading,
   Row,
   Select,
   SelectContent,
@@ -12,10 +11,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   Text,
 } from '@umami/react-zen';
 import { colord } from 'colord';
@@ -30,6 +25,7 @@ import {
   TextSkeleton,
 } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
+import { ToggleTabs } from '@/components/common/ToggleTabs';
 import {
   useBarDrillDown,
   useLocale,
@@ -284,62 +280,64 @@ export function Performance({ websiteId, startDate, endDate, unit }: Performance
         </LoadingPanel>
         <GridRow layout="two">
           <Panel>
-            <Tabs>
-              <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
-                <Heading size="2xl">{t(labels.pages)}</Heading>
-                <TabsList>
-                  <TabsTrigger className="text-xs" value="path">
-                    {t(labels.path)}
-                  </TabsTrigger>
-                  <TabsTrigger className="text-xs" value="title">
-                    {t(labels.pageTitle)}
-                  </TabsTrigger>
-                </TabsList>
-              </Row>
-              <TabsContent value="path">
-                <PerformanceMetricsTable
-                  params={{ ...queryParams, metric: selectedMetric, type: 'path' }}
-                  percentile={selectedPercentile}
-                  renderLabel={({ label }: { label: string }) => <Text>{label}</Text>}
-                />
-              </TabsContent>
-              <TabsContent value="title">
-                <PerformanceMetricsTable
-                  params={{ ...queryParams, metric: selectedMetric, type: 'title' }}
-                  percentile={selectedPercentile}
-                  renderLabel={(row: any) => <MetricLabel type="title" data={row} />}
-                />
-              </TabsContent>
-            </Tabs>
+            <ToggleTabs
+              title={t(labels.pages)}
+              headingSize="2xl"
+              items={[
+                {
+                  id: 'path',
+                  label: t(labels.path),
+                  content: (
+                    <PerformanceMetricsTable
+                      params={{ ...queryParams, metric: selectedMetric, type: 'path' }}
+                      percentile={selectedPercentile}
+                      renderLabel={({ label }: { label: string }) => <Text>{label}</Text>}
+                    />
+                  ),
+                },
+                {
+                  id: 'title',
+                  label: t(labels.pageTitle),
+                  content: (
+                    <PerformanceMetricsTable
+                      params={{ ...queryParams, metric: selectedMetric, type: 'title' }}
+                      percentile={selectedPercentile}
+                      renderLabel={(row: any) => <MetricLabel type="title" data={row} />}
+                    />
+                  ),
+                },
+              ]}
+            />
           </Panel>
           <Panel>
-            <Tabs>
-              <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
-                <Heading size="2xl">{t(labels.environment)}</Heading>
-                <TabsList>
-                  <TabsTrigger className="text-xs" value="device">
-                    {t(labels.device)}
-                  </TabsTrigger>
-                  <TabsTrigger className="text-xs" value="browser">
-                    {t(labels.browser)}
-                  </TabsTrigger>
-                </TabsList>
-              </Row>
-              <TabsContent value="device">
-                <PerformanceMetricsTable
-                  params={{ ...queryParams, metric: selectedMetric, type: 'device' }}
-                  percentile={selectedPercentile}
-                  renderLabel={(row: any) => <MetricLabel type="device" data={row} />}
-                />
-              </TabsContent>
-              <TabsContent value="browser">
-                <PerformanceMetricsTable
-                  params={{ ...queryParams, metric: selectedMetric, type: 'browser' }}
-                  percentile={selectedPercentile}
-                  renderLabel={(row: any) => <MetricLabel type="browser" data={row} />}
-                />
-              </TabsContent>
-            </Tabs>
+            <ToggleTabs
+              title={t(labels.environment)}
+              headingSize="2xl"
+              items={[
+                {
+                  id: 'device',
+                  label: t(labels.device),
+                  content: (
+                    <PerformanceMetricsTable
+                      params={{ ...queryParams, metric: selectedMetric, type: 'device' }}
+                      percentile={selectedPercentile}
+                      renderLabel={(row: any) => <MetricLabel type="device" data={row} />}
+                    />
+                  ),
+                },
+                {
+                  id: 'browser',
+                  label: t(labels.browser),
+                  content: (
+                    <PerformanceMetricsTable
+                      params={{ ...queryParams, metric: selectedMetric, type: 'browser' }}
+                      percentile={selectedPercentile}
+                      renderLabel={(row: any) => <MetricLabel type="browser" data={row} />}
+                    />
+                  ),
+                },
+              ]}
+            />
           </Panel>
         </GridRow>
       </Column>

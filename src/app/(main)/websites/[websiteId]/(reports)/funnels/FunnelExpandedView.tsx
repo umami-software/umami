@@ -12,6 +12,7 @@ import {
   useMessages,
   useNavigation,
 } from '@/components/hooks';
+import { ChartLine, ListOrdered, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { Funnel } from '@/components/svg';
@@ -178,9 +179,18 @@ function FunnelStats({
       {/* The gap below the tabs matches the gap between the modal's other sections. */}
       <Tabs defaultValue="steps" className="gap-6">
         <TabsList>
-          <TabsTrigger value="steps">{t(labels.steps)}</TabsTrigger>
-          <TabsTrigger value="chart">{t(labels.conversions)}</TabsTrigger>
-          <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
+          <TabsTrigger value="steps">
+            <ListOrdered />
+            {t(labels.steps)}
+          </TabsTrigger>
+          <TabsTrigger value="chart">
+            <ChartLine />
+            {t(labels.conversions)}
+          </TabsTrigger>
+          <TabsTrigger value="breakdown">
+            <Sheet />
+            {t(labels.breakdown)}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="steps">
           <FunnelSteps data={data} stepTimes={times?.steps} />

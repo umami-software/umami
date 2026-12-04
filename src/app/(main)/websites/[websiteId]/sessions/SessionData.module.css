@@ -1,7 +1,3 @@
-.root {
-  padding-top: 8px;
-}
-
 .list {
   display: flex;
   flex-direction: column;

@@ -1,15 +1,5 @@
 'use client';
-import {
-  Button,
-  Column,
-  Heading,
-  Loading,
-  Row,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@umami/react-zen';
+import { Button, Column, Loading, Row } from '@umami/react-zen';
 import { addDays, differenceInCalendarDays, format, subDays } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
@@ -19,6 +9,7 @@ import { GridRow } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
+import { ToggleTabs } from '@/components/common/ToggleTabs';
 import {
   type SearchConsoleError,
   type SearchConsoleRow,
@@ -172,64 +163,64 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
             </LoadingPanel>
           </Panel>
           <GridRow layout="two">
-            <Tabs>
-              <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
-                <Heading size="base">{t('searches')}</Heading>
-                <TabsList>
-                  <TabsTrigger className="text-xs" value="query">
-                    {t('queries')}
-                  </TabsTrigger>
-                  <TabsTrigger className="text-xs" value="page">
-                    {t('pages')}
-                  </TabsTrigger>
-                </TabsList>
-              </Row>
-              <TabsContent value="query">
-                <SearchConsoleTable
-                  websiteId={websiteId}
-                  startDate={startDate}
-                  endDate={endDate}
-                  dimension="query"
-                />
-              </TabsContent>
-              <TabsContent value="page">
-                <SearchConsoleTable
-                  websiteId={websiteId}
-                  startDate={startDate}
-                  endDate={endDate}
-                  dimension="page"
-                />
-              </TabsContent>
-            </Tabs>
-            <Tabs>
-              <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
-                <Heading size="base">{tm(labels.audience)}</Heading>
-                <TabsList>
-                  <TabsTrigger className="text-xs" value="country">
-                    {t('countries')}
-                  </TabsTrigger>
-                  <TabsTrigger className="text-xs" value="device">
-                    {t('devices')}
-                  </TabsTrigger>
-                </TabsList>
-              </Row>
-              <TabsContent value="country">
-                <SearchConsoleTable
-                  websiteId={websiteId}
-                  startDate={startDate}
-                  endDate={endDate}
-                  dimension="country"
-                />
-              </TabsContent>
-              <TabsContent value="device">
-                <SearchConsoleTable
-                  websiteId={websiteId}
-                  startDate={startDate}
-                  endDate={endDate}
-                  dimension="device"
-                />
-              </TabsContent>
-            </Tabs>
+            <ToggleTabs
+              title={t('searches')}
+              items={[
+                {
+                  id: 'query',
+                  label: t('queries'),
+                  content: (
+                    <SearchConsoleTable
+                      websiteId={websiteId}
+                      startDate={startDate}
+                      endDate={endDate}
+                      dimension="query"
+                    />
+                  ),
+                },
+                {
+                  id: 'page',
+                  label: t('pages'),
+                  content: (
+                    <SearchConsoleTable
+                      websiteId={websiteId}
+                      startDate={startDate}
+                      endDate={endDate}
+                      dimension="page"
+                    />
+                  ),
+                },
+              ]}
+            />
+            <ToggleTabs
+              title={tm(labels.audience)}
+              items={[
+                {
+                  id: 'country',
+                  label: t('countries'),
+                  content: (
+                    <SearchConsoleTable
+                      websiteId={websiteId}
+                      startDate={startDate}
+                      endDate={endDate}
+                      dimension="country"
+                    />
+                  ),
+                },
+                {
+                  id: 'device',
+                  label: t('devices'),
+                  content: (
+                    <SearchConsoleTable
+                      websiteId={websiteId}
+                      startDate={startDate}
+                      endDate={endDate}
+                      dimension="device"
+                    />
+                  ),
+                },
+              ]}
+            />
           </GridRow>
         </>
       )}

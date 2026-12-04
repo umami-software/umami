@@ -31,7 +31,9 @@
 }
 
 .mainContent {
-  gap: 28px;
+  /* Shared with the tabs, so the space above and below the tab row is the same. */
+  --section-gap: 28px;
+  gap: var(--section-gap);
   padding: 32px;
 }
 
@@ -106,6 +108,10 @@
   justify-content: flex-end;
   gap: 4px;
   margin: -16px -16px -16px 0;
+}
+
+.tabs {
+  gap: var(--section-gap);
 }
 
 .tabLabel {

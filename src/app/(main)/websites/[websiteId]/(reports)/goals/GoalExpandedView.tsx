@@ -21,7 +21,7 @@ import {
   useMessages,
   useNavigation,
 } from '@/components/hooks';
-import { File } from '@/components/icons';
+import { ChartLine, File, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { Lightning, Target } from '@/components/svg';
@@ -194,8 +194,14 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
       */}
       <Tabs defaultValue="chart" className="gap-6">
         <TabsList>
-          <TabsTrigger value="chart">{t(labels.conversions)}</TabsTrigger>
-          <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
+          <TabsTrigger value="chart">
+            <ChartLine />
+            {t(labels.conversions)}
+          </TabsTrigger>
+          <TabsTrigger value="breakdown">
+            <Sheet />
+            {t(labels.breakdown)}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="chart">
           <GoalChart websiteId={websiteId} id={id} range={chartRange} />
