@@ -25,7 +25,7 @@ import {
   useTimezone,
   useWebsiteAnnotationsQuery,
 } from '@/components/hooks';
-import { Edit, Plus } from '@/components/icons';
+import { Calendar, Edit, MessageSquareText, Plus } from '@/components/icons';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { AnnotationDeleteButton } from './AnnotationDeleteButton';
 import { type Annotation, AnnotationEditForm } from './AnnotationEditForm';
@@ -114,9 +114,13 @@ export function AnnotationsModal({
       <Tabs value={filter} onValueChange={value => handleFilterChange(value as string)}>
         <TabsList>
           <TabsTrigger value={RANGE_FILTER}>
+            <Calendar />
             {`${t(labels.current)} ${t(labels.dateRange)}`}
           </TabsTrigger>
-          <TabsTrigger value={ALL_FILTER}>{`${t(labels.all)} ${t(labels.notes)}`}</TabsTrigger>
+          <TabsTrigger value={ALL_FILTER}>
+            <MessageSquareText />
+            {`${t(labels.all)} ${t(labels.notes)}`}
+          </TabsTrigger>
         </TabsList>
       </Tabs>
       <Column minHeight={`${TABLE_MIN_HEIGHT}px`}>

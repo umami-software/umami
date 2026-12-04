@@ -48,6 +48,8 @@ export interface DataGridProps {
   renderEmpty?: () => ReactNode;
   /** In card view, the minimum width of a card. Cards fill as many columns as fit. */
   cardMinWidth?: string;
+  /** Offer card view. When false the grid always shows a table and hides the view toggle. */
+  allowCardView?: boolean;
   children: ReactNode | ((data: any) => ReactNode);
 }
 
@@ -61,6 +63,7 @@ export function DataGrid({
   renderActions,
   renderEmpty,
   cardMinWidth = DEFAULT_CARD_MIN_WIDTH,
+  allowCardView = true,
   children,
 }: DataGridProps) {
   const { t, labels, messages } = useMessages();
@@ -75,7 +78,11 @@ export function DataGrid({
     return stored === 'table' || stored === 'cards' ? stored : null;
   });
 
-  const displayMode: DisplayMode | undefined = isMobile ? 'cards' : (userDisplayMode ?? undefined);
+  const displayMode: DisplayMode | undefined = !allowCardView
+    ? 'table'
+    : isMobile
+      ? 'cards'
+      : (userDisplayMode ?? undefined);
 
   const handleDisplayModeChange = (next: DisplayMode) => {
     setItem(DISPLAY_MODE_STORAGE_KEY, next);
@@ -218,7 +225,7 @@ export function DataGrid({
             isMobile ? { width: '100%', justifyContent: 'flex-start' } : { marginLeft: 'auto' }
           }
         >
-          {!isMobile && displayModeToggle}
+          {allowCardView && !isMobile && displayModeToggle}
           {renderActions?.()}
         </Row>
       </Row>

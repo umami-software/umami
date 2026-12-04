@@ -70,7 +70,7 @@ export function HeatmapsPage({ websiteId }: { websiteId: string }) {
                     value={search}
                     onSearch={setSearch}
                     placeholder="Search"
-                    className="w-full max-w-md"
+                    className="w-full max-w-[280px]"
                   />
                 </Row>
                 <Row justifyContent="flex-end">
@@ -87,7 +87,7 @@ export function HeatmapsPage({ websiteId }: { websiteId: string }) {
                   value={search}
                   onSearch={setSearch}
                   placeholder="Search"
-                  className="w-full max-w-md"
+                  className="w-full max-w-[280px]"
                 />
                 <FilterButtons
                   items={buttons}

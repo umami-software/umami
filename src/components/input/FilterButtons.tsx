@@ -5,9 +5,17 @@ export interface FilterButtonsProps {
   value: string;
   onChange?: (value: string) => void;
   size?: 'sm' | 'default' | 'lg';
+  /** Applied to each button, e.g. to set its text size. */
+  itemClassName?: string;
 }
 
-export function FilterButtons({ items, value, onChange, size }: FilterButtonsProps) {
+export function FilterButtons({
+  items,
+  value,
+  onChange,
+  size,
+  itemClassName,
+}: FilterButtonsProps) {
   return (
     <Box>
       <ToggleGroup
@@ -24,7 +32,7 @@ export function FilterButtons({ items, value, onChange, size }: FilterButtonsPro
         }}
       >
         {items.map(({ id, label }) => (
-          <ToggleGroupItem key={id} value={id} size={size}>
+          <ToggleGroupItem key={id} value={id} size={size} className={itemClassName}>
             {label}
           </ToggleGroupItem>
         ))}

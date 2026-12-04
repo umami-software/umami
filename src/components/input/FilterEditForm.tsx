@@ -10,9 +10,11 @@ import {
 import { useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useFilters, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { ChartPie, ListFilter, User, UserPlus } from '@/components/icons';
 import { FieldFilters } from '@/components/input/FieldFilters';
 import { SegmentFilters } from '@/components/input/SegmentFilters';
 import { PropertyFilters } from '@/components/property-data/PropertyFilters';
+import { Lightning } from '@/components/svg';
 import type { EventPropertyFilter, SessionPropertyFilter } from '@/lib/types';
 import { isEventsPagePath } from '@/lib/url';
 
@@ -135,23 +137,28 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
       >
         <TabsList style={mobileTabListStyle}>
           <TabsTrigger value="fields" style={mobileTabStyle}>
+            <ListFilter />
             {t(labels.fields)}
           </TabsTrigger>
           {!isPixelLink && (
             <>
               <TabsTrigger value="segments" style={mobileTabStyle}>
+                <ChartPie />
                 {t(labels.segments)}
               </TabsTrigger>
               <TabsTrigger value="cohorts" style={mobileTabStyle}>
+                <UserPlus />
                 {t(labels.cohorts)}
               </TabsTrigger>
               {websiteId && isEventsPath && (
                 <TabsTrigger value="event-properties" style={mobileTabStyle}>
+                  <Lightning />
                   {t(labels.eventProperties)}
                 </TabsTrigger>
               )}
               {websiteId && (
                 <TabsTrigger value="session-data" style={mobileTabStyle}>
+                  <User />
                   {t(labels.sessionData)}
                 </TabsTrigger>
               )}

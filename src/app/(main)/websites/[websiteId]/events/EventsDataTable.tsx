@@ -1,7 +1,7 @@
-import { Tabs, TabsList, TabsTrigger } from '@umami/react-zen';
 import { useState } from 'react';
 import { DataGrid } from '@/components/common/DataGrid';
 import { useMessages, useWebsiteEventsQuery } from '@/components/hooks';
+import { FilterButtons } from '@/components/input/FilterButtons';
 import { EventsTable } from './EventsTable';
 
 export function EventsDataTable({ websiteId }: { websiteId: string }) {
@@ -9,22 +9,20 @@ export function EventsDataTable({ websiteId }: { websiteId: string }) {
   const [view, setView] = useState('all');
   const query = useWebsiteEventsQuery(websiteId, { view });
 
-  const tabs = [
+  const buttons = [
     { id: 'all', label: t(labels.all) },
     { id: 'views', label: t(labels.views) },
     { id: 'events', label: t(labels.events) },
   ];
 
   const renderActions = () => (
-    <Tabs value={view} onValueChange={value => setView(String(value))}>
-      <TabsList>
-        {tabs.map(({ id, label }) => (
-          <TabsTrigger key={id} value={id} className="text-xs">
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <FilterButtons
+      items={buttons}
+      value={view}
+      onChange={setView}
+      size="sm"
+      itemClassName="text-xs"
+    />
   );
 
   return (
@@ -33,6 +31,7 @@ export function EventsDataTable({ websiteId }: { websiteId: string }) {
       allowSearch={true}
       autoFocus={false}
       allowPaging={true}
+      allowCardView={false}
       renderActions={renderActions}
     >
       {({ data }) => <EventsTable data={data} />}

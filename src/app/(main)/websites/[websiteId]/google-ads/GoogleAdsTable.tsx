@@ -247,7 +247,7 @@ export function GoogleAdsTable({
                 setPage(1);
               }}
               placeholder={tm(labels.search)}
-              className="w-full max-w-md"
+              className="w-full max-w-[280px]"
             />
             {activeFilter && (
               <Button variant="outline" onClick={onClearFilter} title={t('clearFilter')}>

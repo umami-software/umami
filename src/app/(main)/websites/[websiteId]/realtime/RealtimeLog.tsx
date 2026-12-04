@@ -247,7 +247,7 @@ export function RealtimeLog({ data }: { data: any }) {
               value={search}
               onSearch={setSearch}
               placeholder={t(labels.search)}
-              className="w-full max-w-md"
+              className="w-full max-w-[280px]"
             />
           </Row>
           <Row>
@@ -260,7 +260,7 @@ export function RealtimeLog({ data }: { data: any }) {
             value={search}
             onSearch={setSearch}
             placeholder={t(labels.search)}
-            className="w-full max-w-md"
+            className="w-full max-w-[280px]"
           />
           <FilterButtons items={buttons} value={filter} onChange={setFilter} />
         </Row>

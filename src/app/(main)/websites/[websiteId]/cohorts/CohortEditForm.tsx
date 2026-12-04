@@ -7,11 +7,13 @@ import {
   FormSubmitButton,
   Grid,
   Label,
-  Loading,
+  Row,
+  Skeleton,
   Text,
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
+import { FieldFiltersSkeleton } from '@/components/common/LoadingSkeletons';
 import { useMessages, useUpdateQuery, useWebsiteCohortQuery } from '@/components/hooks';
 import { ActionSelect } from '@/components/input/ActionSelect';
 import { DateFilter } from '@/components/input/DateFilter';
@@ -68,7 +70,7 @@ export function CohortEditForm({
   };
 
   if (cohortId && !data) {
-    return <Loading placement="absolute" />;
+    return <CohortEditFormSkeleton />;
   }
 
   const defaultValues = {
@@ -161,5 +163,41 @@ export function CohortEditForm({
         );
       }}
     </Form>
+  );
+}
+
+function CohortEditFormSkeleton() {
+  const label = <Skeleton style={{ width: 72, height: 14 }} />;
+  const input = <Skeleton style={{ width: '100%', height: 36 }} />;
+  const button = <Skeleton style={{ width: 80, height: 36 }} />;
+
+  return (
+    <Column aria-busy="true" data-test="cohort-edit-form-skeleton" gap="6">
+      <Column gap="4">
+        <Column gap="2">
+          {label}
+          {input}
+        </Column>
+        <Column gap="2">
+          {label}
+          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap>
+            {input}
+            {input}
+          </Grid>
+        </Column>
+        <Column width="260px" gap="2">
+          {label}
+          {input}
+        </Column>
+        <Column gap="2">
+          <Skeleton style={{ width: 56, height: 16 }} />
+          <FieldFiltersSkeleton />
+        </Column>
+      </Column>
+      <Row justifyContent="flex-end" gap="2">
+        {button}
+        {button}
+      </Row>
+    </Column>
   );
 }

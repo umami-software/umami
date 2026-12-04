@@ -146,3 +146,23 @@ test('shows the empty message inside the table', () => {
   expect(screen.getByText('Name')).toBeInTheDocument();
   expect(container.querySelector('[data-slot="data-table-empty"]')).toHaveTextContent(/\S/);
 });
+
+test('always shows a table, with no view toggle, when card view is off', () => {
+  // A card view the user picked on another grid must not apply here.
+  localStorage.setItem('umami.datagrid.displayMode', JSON.stringify('cards'));
+  const data = { data: [{ id: '1', name: 'a' }], count: 1, page: 1, pageSize: 10 };
+
+  try {
+    const { container } = render(
+      <DataGrid query={{ data, isLoading: false, isFetching: false } as any} allowCardView={false}>
+        {columns}
+      </DataGrid>,
+      { route: '/websites' },
+    );
+
+    expect(container.querySelector('tbody tr')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="toggle-group"]')).not.toBeInTheDocument();
+  } finally {
+    localStorage.removeItem('umami.datagrid.displayMode');
+  }
+});

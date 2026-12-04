@@ -1,10 +1,12 @@
 import {
   Button,
+  Column,
   DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
-  Loading,
+  Row,
+  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
@@ -12,6 +14,7 @@ import {
   TextField,
 } from '@umami/react-zen';
 import { type CSSProperties, useEffect, useState } from 'react';
+import { FieldFiltersSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useMessages, useUpdateQuery, useWebsiteSegmentQuery } from '@/components/hooks';
 import { FieldFilters } from '@/components/input/FieldFilters';
@@ -82,7 +85,7 @@ export function SegmentEditForm({
   };
 
   if (segmentId && !data) {
-    return <Loading placement="absolute" />;
+    return <SegmentEditFormSkeleton showFilters={showFilters} />;
   }
 
   return (
@@ -147,5 +150,37 @@ export function SegmentEditForm({
         </FormSubmitButton>
       </DialogFooter>
     </Form>
+  );
+}
+
+function SegmentEditFormSkeleton({ showFilters }: { showFilters?: boolean }) {
+  const label = <Skeleton style={{ width: 72, height: 14 }} />;
+  const button = <Skeleton style={{ width: 80, height: 36 }} />;
+
+  return (
+    <Column
+      aria-busy="true"
+      data-test="segment-edit-form-skeleton"
+      gap="6"
+      style={{ flexGrow: 1, minHeight: 0 }}
+    >
+      <Column gap="2">
+        {label}
+        <Skeleton style={{ width: '100%', height: 36 }} />
+      </Column>
+      {showFilters && (
+        <Column gap="4" style={{ flexGrow: 1, minHeight: 0 }}>
+          <Row gap="4">
+            <Skeleton style={{ width: 56, height: 20 }} />
+            <Skeleton style={{ width: 96, height: 20 }} />
+          </Row>
+          <FieldFiltersSkeleton />
+        </Column>
+      )}
+      <Row justifyContent="flex-end" gap="2">
+        {button}
+        {button}
+      </Row>
+    </Column>
   );
 }

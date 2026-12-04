@@ -13,6 +13,7 @@ import {
   useSessionDataQuery,
   useWebsiteSessionQuery,
 } from '@/components/hooks';
+import { List, Tag, Video } from '@/components/icons';
 import { SessionActivity } from './SessionActivity';
 import { SessionData } from './SessionData';
 import { SessionDeleteButton } from './SessionDeleteButton';
@@ -128,6 +129,7 @@ export function SessionProfile({
                 <TabsList>
                   <TabsTrigger value="activity">
                     <span className={styles.tabLabel}>
+                      <List />
                       <span>{t(labels.activity)}</span>
                       {activityCount !== undefined && (
                         <Badge variant="secondary" className={styles.tabBadge}>
@@ -138,6 +140,7 @@ export function SessionProfile({
                   </TabsTrigger>
                   <TabsTrigger value="properties">
                     <span className={styles.tabLabel}>
+                      <Tag />
                       <span>{t(labels.properties)}</span>
                       {propertiesCount !== undefined && (
                         <Badge variant="secondary" className={styles.tabBadge}>
@@ -146,7 +149,12 @@ export function SessionProfile({
                       )}
                     </span>
                   </TabsTrigger>
-                  {showReplays && <TabsTrigger value="replays">{t(labels.replays)}</TabsTrigger>}
+                  {showReplays && (
+                    <TabsTrigger value="replays">
+                      <Video />
+                      {t(labels.replays)}
+                    </TabsTrigger>
+                  )}
                 </TabsList>
                 <TabsContent value="activity">
                   <SessionActivity

@@ -236,3 +236,28 @@ export function FieldsSkeleton({ count = 6, columns = 2 }: FieldsSkeletonProps) 
     </Grid>
   );
 }
+
+/** Placeholder matching `FieldFilters`: a field list beside the match select, or an add button on phones. */
+export function FieldFiltersSkeleton() {
+  return (
+    <Grid
+      aria-busy="true"
+      data-test="field-filters-skeleton"
+      columns={{ base: '1fr', md: '180px 1fr' }}
+      gapY="6"
+    >
+      <Row display={{ base: 'flex', md: 'none' }}>
+        <Skeleton style={{ width: 32, height: 32, borderRadius: 8 }} />
+      </Row>
+      <Column display={{ base: 'none', md: 'flex' }} border="right" marginRight="6">
+        <Column paddingRight="3">
+          <ListSkeleton rows={8} />
+        </Column>
+      </Column>
+      <Column gap="2">
+        <Skeleton style={line(48)} />
+        <Skeleton style={line(150, 36)} />
+      </Column>
+    </Grid>
+  );
+}
