@@ -6,6 +6,7 @@ import { SortableLabel } from '@/components/common/SortableLabel';
 import { useMessages, useNavigation, useWebsiteListChartsQuery } from '@/components/hooks';
 import { SquarePen } from '@/components/icons';
 import { decodePunycodeDomain } from '@/lib/format';
+import { WebsiteCard, WebsiteCardSkeleton } from './WebsiteCard';
 import { WebsiteSparkline } from './WebsiteSparkline';
 
 export interface WebsitesTableProps extends DataTableProps {
@@ -27,7 +28,26 @@ export function WebsitesTable({
   const isChartLoading = chartsQuery.isLoading && !chartsQuery.data;
 
   return (
-    <DataTable {...props} data={data}>
+    <DataTable
+      {...props}
+      data={data}
+      renderCard={(row: any) => {
+        const chart = charts[row.id];
+
+        return (
+          <WebsiteCard
+            id={row.id}
+            name={row.name}
+            domain={row.domain}
+            values={chart?.values}
+            total={chart?.total}
+            isChartLoading={isChartLoading}
+            showActions={showActions}
+          />
+        );
+      }}
+      renderCardSkeleton={() => <WebsiteCardSkeleton />}
+    >
       <DataColumn
         id="name"
         label={<SortableLabel label={t(labels.name)} sortKey="name" />}
