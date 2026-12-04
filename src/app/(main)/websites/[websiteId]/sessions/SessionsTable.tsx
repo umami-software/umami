@@ -4,6 +4,7 @@ import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useFormat, useMessages } from '@/components/hooks';
+import { SessionCard, SessionCardSkeleton } from './SessionCard';
 
 export function SessionsTable({
   websiteId,
@@ -12,17 +13,24 @@ export function SessionsTable({
 }: DataTableProps & { websiteId: string; getSessionHref?: (row: any) => string }) {
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
+  const renderHref = (row: any) =>
+    getSessionHref ? getSessionHref(row) : `/websites/${websiteId}/sessions/${row.id}`;
 
   return (
-    <DataTable {...props}>
+    <DataTable
+      {...props}
+      renderCard={(row: any) => (
+        <SessionCard
+          session={row}
+          href={renderHref(row)}
+          scroll={getSessionHref ? false : undefined}
+        />
+      )}
+      renderCardSkeleton={() => <SessionCardSkeleton />}
+    >
       <DataColumn id="id" label={t(labels.session)} width="80px">
         {(row: any) => (
-          <Link
-            href={
-              getSessionHref ? getSessionHref(row) : `/websites/${websiteId}/sessions/${row.id}`
-            }
-            scroll={getSessionHref ? false : undefined}
-          >
+          <Link href={renderHref(row)} scroll={getSessionHref ? false : undefined}>
             <Avatar seed={row.id} size={32} />
           </Link>
         )}
