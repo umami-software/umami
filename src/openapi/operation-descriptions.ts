@@ -326,7 +326,8 @@ export const operationDescriptions: Record<string, OperationDescription> = {
   },
   'POST /api/teams/{teamId}': {
     summary: 'Update a team',
-    description: "Updates the specified team's name or access code.",
+    description:
+      "Updates the specified team's name, access code, or public base URL for links, pixels, tracker and recorder scripts, and shared reports. The public URL must use the instance base path. An empty or null public URL clears the override; omitting it leaves the preference unchanged.",
   },
   'GET /api/teams/{teamId}/boards': {
     summary: "List a team's boards",

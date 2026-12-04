@@ -1,22 +1,16 @@
-import { z } from 'zod';
 import { uuid } from '@/lib/crypto';
 import { getRandomChars } from '@/lib/generate';
 import { fetchAccount } from '@/lib/load';
 import redis from '@/lib/redis';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { json, unauthorized } from '@/lib/response';
-import { pagingParams, sortingParams } from '@/lib/schema';
 import { getCloudTeamLimit } from '@/lib/subscription';
 import { canCreateTeam } from '@/permissions';
 import { createTeam, getUserOwnedTeamCount, getUserTeams } from '@/queries/prisma';
+import { createTeamRequestSchema, listTeamsQuerySchema } from './request-schema';
 
 export async function GET(request: Request) {
-  const schema = z.object({
-    ...pagingParams,
-    ...sortingParams,
-  });
-
-  const { auth, query, error } = await parseRequest(request, schema);
+  const { auth, query, error } = await parseRequest(request, listTeamsQuerySchema);
 
   if (error) {
     return error();
@@ -30,12 +24,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const schema = z.object({
-    name: z.string().max(50),
-    ownerId: z.uuid().optional(),
-  });
-
-  const { auth, body, error } = await parseRequest(request, schema);
+  const { auth, body, error } = await parseRequest(request, createTeamRequestSchema);
 
   if (error) {
     return error();

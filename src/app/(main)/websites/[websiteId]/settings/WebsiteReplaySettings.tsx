@@ -8,7 +8,6 @@ import {
   Select,
   Slider,
   Switch,
-  Text,
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
@@ -16,8 +15,7 @@ import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { useMessages, useSubscription, useUpdateQuery, useWebsite } from '@/components/hooks';
 import { Video } from '@/components/icons';
 import { getRecorderConfig, type RecorderConfig } from '@/lib/recorder';
-
-const RECORDER_NAME = 'recorder.js';
+import { WebsiteScriptCode } from './WebsiteScriptCode';
 
 export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
   const website = useWebsite();
@@ -52,11 +50,6 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
     config.sampleRate,
   ]);
 
-  const recorderUrl = cloudMode
-    ? `${process.env.cloudUrl}/${RECORDER_NAME}`
-    : `${window?.location?.origin || ''}${process.env.basePath || ''}/${RECORDER_NAME}`;
-
-  const recorderCode = `<script defer src="${recorderUrl}" data-website-id="${websiteId}"></script>`;
   const sectionLabel = `${t(labels.replays)} & ${t(labels.heatmaps)}`;
 
   const saveRecorderConfig = async (nextConfig: RecorderConfig, rollback?: () => void) => {
@@ -147,16 +140,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
       </Switch>
       {(replayEnabled || heatmapEnabled) && (
         <>
-          <Label>{t(labels.recorderCode)}</Label>
-          <Text color="muted">{t(messages.trackingCode)}</Text>
-          <TextField
-            value={recorderCode}
-            isReadOnly
-            allowCopy
-            asTextArea
-            resize="none"
-            className="code-textarea"
-          />
+          <WebsiteScriptCode websiteId={websiteId} type="recorder" />
           {heatmapEnabled && (
             <Slider
               label={`Heatmap ${t(labels.sampleRate).toLowerCase()}`}

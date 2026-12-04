@@ -1013,7 +1013,7 @@ export interface paths {
     put?: never;
     /**
      * Update a team
-     * @description Updates the specified team's name or access code.
+     * @description Updates the specified team's name, access code, or public base URL for links, pixels, tracker and recorder scripts, and shared reports. The public URL must use the instance base path. An empty or null public URL clears the override; omitting it leaves the preference unchanged.
      */
     post: operations['updateTeam'];
     /**
@@ -3142,6 +3142,13 @@ export interface components {
         [key: string]: unknown;
       };
     };
+    CreateTeamRequest: {
+      /** @description Display name of the resource. */
+      name: string;
+      /** Format: uuid */
+      ownerId?: string;
+    };
+    CreateTeamResponse: [components['schemas']['Team'], components['schemas']['TeamUser']];
     CreateWebsiteRequest: {
       /** @description Domain name associated with the resource. */
       domain: string;
@@ -3153,6 +3160,72 @@ export interface components {
       shareId?: string | null;
       /** @description ID of the associated team. */
       teamId?: string | null;
+    };
+    ListedTeam: {
+      _count: {
+        /** @description Members of the team. */
+        members: number;
+        websites: number;
+      };
+      /** @description Code used to join the team. */
+      accessCode?: string | null;
+      /** @description Date and time the record was created. */
+      createdAt: string | null;
+      /** @description Date and time the record was deleted, if applicable. */
+      deletedAt: string | null;
+      /**
+       * Format: uuid
+       * @description Unique identifier of the resource.
+       */
+      id: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl: string | null;
+      /** @description URL of the logo image. */
+      logoUrl: string | null;
+      /** @description Members of the team. */
+      members: {
+        /** @description Date and time the record was created. */
+        createdAt: string | null;
+        /**
+         * Format: uuid
+         * @description Unique identifier of the resource.
+         */
+        id: string;
+        /** @description Permission role assigned to the user. */
+        role: string;
+        /**
+         * Format: uuid
+         * @description ID of the associated team.
+         */
+        teamId: string;
+        /** @description Date and time the record was last updated. */
+        updatedAt: string | null;
+        /** @description User associated with the resource. */
+        user: {
+          /**
+           * Format: uuid
+           * @description Unique identifier of the resource.
+           */
+          id: string;
+          /** @description Username of the account. */
+          username: string;
+        };
+        /**
+         * Format: uuid
+         * @description ID of the associated user.
+         */
+        userId: string;
+      }[];
+      /** @description Display name of the resource. */
+      name: string;
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl: string | null;
+      /** @description Whether two-factor authentication is required. */
+      twoFactorRequired: boolean;
+      /** @description Date and time the record was last updated. */
+      updatedAt: string | null;
     };
     LoginRequest: {
       /** @description Umami password. */
@@ -3257,11 +3330,116 @@ export interface components {
       /** @description Fraction of sessions to record for replay, from 0 to 1. */
       sampleRate?: number;
     };
+    Team: {
+      /** @description Code used to join the team. */
+      accessCode: string | null;
+      /** @description Date and time the record was created. */
+      createdAt: string | null;
+      /** @description Date and time the record was deleted, if applicable. */
+      deletedAt: string | null;
+      /**
+       * Format: uuid
+       * @description Unique identifier of the resource.
+       */
+      id: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl: string | null;
+      /** @description URL of the logo image. */
+      logoUrl: string | null;
+      /** @description Display name of the resource. */
+      name: string;
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl: string | null;
+      /** @description Whether two-factor authentication is required. */
+      twoFactorRequired: boolean;
+      /** @description Date and time the record was last updated. */
+      updatedAt: string | null;
+    };
+    TeamDetails: {
+      /** @description Code used to join the team. */
+      accessCode?: string | null;
+      /** @description Date and time the record was created. */
+      createdAt: string | null;
+      /** @description Date and time the record was deleted, if applicable. */
+      deletedAt: string | null;
+      /**
+       * Format: uuid
+       * @description Unique identifier of the resource.
+       */
+      id: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl: string | null;
+      /** @description URL of the logo image. */
+      logoUrl: string | null;
+      /** @description Members of the team. */
+      members: components['schemas']['TeamUser'][];
+      /** @description Display name of the resource. */
+      name: string;
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl: string | null;
+      /** @description Whether two-factor authentication is required. */
+      twoFactorRequired: boolean;
+      /** @description Date and time the record was last updated. */
+      updatedAt: string | null;
+    };
+    TeamPage: {
+      /** @description Number of matching records. */
+      count: number;
+      /** @description Data returned by the operation. */
+      data: components['schemas']['ListedTeam'][];
+      /** @description Field to sort the results by. */
+      orderBy?: string;
+      /** @description Page number, starting at 1. */
+      page: number;
+      /** @description Number of results per page. */
+      pageSize: number;
+      /** @description Search text used to filter results. */
+      search?: string;
+    };
+    TeamUser: {
+      /** @description Date and time the record was created. */
+      createdAt: string | null;
+      /**
+       * Format: uuid
+       * @description Unique identifier of the resource.
+       */
+      id: string;
+      /** @description Permission role assigned to the user. */
+      role: string;
+      /**
+       * Format: uuid
+       * @description ID of the associated team.
+       */
+      teamId: string;
+      /** @description Date and time the record was last updated. */
+      updatedAt: string | null;
+      /**
+       * Format: uuid
+       * @description ID of the associated user.
+       */
+      userId: string;
+    };
     TimeSeriesPoint: {
       /** @description Bucket start (ISO date/time). */
       x: string;
       /** @description Value for the bucket. */
       y: number;
+    };
+    UpdateTeamRequest: {
+      /** @description Code used to join the team. */
+      accessCode?: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl?: string | null;
+      /** @description Display name of the resource. */
+      name?: string;
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl?: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      publicUrl?: string | null;
     };
     UpdateWebsiteRequest: {
       /** @description Domain name associated with the resource. */
@@ -4440,56 +4618,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description A page of teams with membership details and counts. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /** @description Number of matching records. */
-            count: number;
-            /** @description Data returned by the operation. */
-            data: {
-              /** @description Code used to join the team. */
-              accessCode: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was created.
-               */
-              createdAt: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was deleted, if applicable.
-               */
-              deletedAt: string;
-              /** @description Unique identifier of the resource. */
-              id: string;
-              /** @description URL of the logo image. */
-              logoUrl: string;
-              /** @description Display name of the resource. */
-              name: string;
-              /** @description Whether two-factor authentication is required. */
-              twoFactorRequired: boolean;
-              /**
-               * Format: date-time
-               * @description Date and time the record was last updated.
-               */
-              updatedAt: string;
-            }[];
-            /** @description Whether the results were truncated by the maximum result limit. */
-            isCapped?: boolean;
-            /** @description Field to sort the results by. */
-            orderBy?: string;
-            /** @description Page number, starting at 1. */
-            page: number;
-            /** @description Number of results per page. */
-            pageSize: number;
-            /** @description Search text used to filter results. */
-            search?: string;
-            /** @description Whether to sort results in descending order. */
-            sortDescending?: boolean;
-          };
+          'application/json': components['schemas']['TeamPage'];
         };
       };
       /** @description Bad request. */
@@ -7907,57 +8042,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description A page of teams the current user belongs to. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /** @description Number of matching records. */
-            count: number;
-            /** @description Data returned by the operation. */
-            data: ({
-              /**
-               * Format: date-time
-               * @description Date and time the record was created.
-               */
-              createdAt: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was deleted, if applicable.
-               */
-              deletedAt: string;
-              /** @description Unique identifier of the resource. */
-              id: string;
-              /** @description URL of the logo image. */
-              logoUrl: string;
-              /** @description Display name of the resource. */
-              name: string;
-              /** @description Whether two-factor authentication is required. */
-              twoFactorRequired: boolean;
-              /**
-               * Format: date-time
-               * @description Date and time the record was last updated.
-               */
-              updatedAt: string;
-            } & {
-              /** @description Code used to join the team. */
-              accessCode?: string;
-            })[];
-            /** @description Whether the results were truncated by the maximum result limit. */
-            isCapped?: boolean;
-            /** @description Field to sort the results by. */
-            orderBy?: string;
-            /** @description Page number, starting at 1. */
-            page: number;
-            /** @description Number of results per page. */
-            pageSize: number;
-            /** @description Search text used to filter results. */
-            search?: string;
-            /** @description Whether to sort results in descending order. */
-            sortDescending?: boolean;
-          };
+          'application/json': components['schemas']['TeamPage'];
         };
       };
       /** @description Bad request. */
@@ -10023,57 +10114,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description A page of teams. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /** @description Number of matching records. */
-            count: number;
-            /** @description Data returned by the operation. */
-            data: ({
-              /**
-               * Format: date-time
-               * @description Date and time the record was created.
-               */
-              createdAt: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was deleted, if applicable.
-               */
-              deletedAt: string;
-              /** @description Unique identifier of the resource. */
-              id: string;
-              /** @description URL of the logo image. */
-              logoUrl: string;
-              /** @description Display name of the resource. */
-              name: string;
-              /** @description Whether two-factor authentication is required. */
-              twoFactorRequired: boolean;
-              /**
-               * Format: date-time
-               * @description Date and time the record was last updated.
-               */
-              updatedAt: string;
-            } & {
-              /** @description Code used to join the team. */
-              accessCode?: string;
-            })[];
-            /** @description Whether the results were truncated by the maximum result limit. */
-            isCapped?: boolean;
-            /** @description Field to sort the results by. */
-            orderBy?: string;
-            /** @description Page number, starting at 1. */
-            page: number;
-            /** @description Number of results per page. */
-            pageSize: number;
-            /** @description Search text used to filter results. */
-            search?: string;
-            /** @description Whether to sort results in descending order. */
-            sortDescending?: boolean;
-          };
+          'application/json': components['schemas']['TeamPage'];
         };
       };
       /** @description Bad request. */
@@ -10123,70 +10170,17 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': {
-          /** @description Display name of the resource. */
-          name: string;
-          /** Format: uuid */
-          ownerId?: string;
-        };
+        'application/json': components['schemas']['CreateTeamRequest'];
       };
     };
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description The team and its owner membership. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': [
-            {
-              /** @description Code used to join the team. */
-              accessCode: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was created.
-               */
-              createdAt: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was deleted, if applicable.
-               */
-              deletedAt: string;
-              /** @description Unique identifier of the resource. */
-              id: string;
-              /** @description URL of the logo image. */
-              logoUrl: string;
-              /** @description Display name of the resource. */
-              name: string;
-              /** @description Whether two-factor authentication is required. */
-              twoFactorRequired: boolean;
-              /**
-               * Format: date-time
-               * @description Date and time the record was last updated.
-               */
-              updatedAt: string;
-            },
-            {
-              /**
-               * Format: date-time
-               * @description Date and time the record was created.
-               */
-              createdAt: string;
-              /** @description Unique identifier of the resource. */
-              id: string;
-              /** @description Permission role assigned to the user. */
-              role: string;
-              /** @description ID of the associated team. */
-              teamId: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was last updated.
-               */
-              updatedAt: string;
-              /** @description ID of the associated user. */
-              userId: string;
-            },
-          ];
+          'application/json': components['schemas']['CreateTeamResponse'];
         };
       };
       /** @description Bad request. */
@@ -10239,65 +10233,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description Team details, including members. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json':
-            | {
-                /**
-                 * Format: date-time
-                 * @description Date and time the record was created.
-                 */
-                createdAt: string;
-                /**
-                 * Format: date-time
-                 * @description Date and time the record was deleted, if applicable.
-                 */
-                deletedAt: string;
-                /** @description Unique identifier of the resource. */
-                id: string;
-                /** @description URL of the logo image. */
-                logoUrl: string;
-                /** @description Display name of the resource. */
-                name: string;
-                /** @description Whether two-factor authentication is required. */
-                twoFactorRequired: boolean;
-                /**
-                 * Format: date-time
-                 * @description Date and time the record was last updated.
-                 */
-                updatedAt: string;
-              }
-            | {
-                /** @description Code used to join the team. */
-                accessCode: string;
-                /**
-                 * Format: date-time
-                 * @description Date and time the record was created.
-                 */
-                createdAt: string;
-                /**
-                 * Format: date-time
-                 * @description Date and time the record was deleted, if applicable.
-                 */
-                deletedAt: string;
-                /** @description Unique identifier of the resource. */
-                id: string;
-                /** @description URL of the logo image. */
-                logoUrl: string;
-                /** @description Display name of the resource. */
-                name: string;
-                /** @description Whether two-factor authentication is required. */
-                twoFactorRequired: boolean;
-                /**
-                 * Format: date-time
-                 * @description Date and time the record was last updated.
-                 */
-                updatedAt: string;
-              };
+          'application/json': components['schemas']['TeamDetails'];
         };
       };
       /** @description Unauthorized. */
@@ -10350,48 +10292,17 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': {
-          /** @description Code used to join the team. */
-          accessCode?: string;
-          /** @description Display name of the resource. */
-          name?: string;
-        };
+        'application/json': components['schemas']['UpdateTeamRequest'];
       };
     };
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description Team updated. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /** @description Code used to join the team. */
-            accessCode: string;
-            /**
-             * Format: date-time
-             * @description Date and time the record was created.
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description Date and time the record was deleted, if applicable.
-             */
-            deletedAt: string;
-            /** @description Unique identifier of the resource. */
-            id: string;
-            /** @description URL of the logo image. */
-            logoUrl: string;
-            /** @description Display name of the resource. */
-            name: string;
-            /** @description Whether two-factor authentication is required. */
-            twoFactorRequired: boolean;
-            /**
-             * Format: date-time
-             * @description Date and time the record was last updated.
-             */
-            updatedAt: string;
-          };
+          'application/json': components['schemas']['Team'];
         };
       };
       /** @description Bad request. */
@@ -10444,19 +10355,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description Team deleted. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /**
-             * @description Whether the operation succeeded.
-             * @constant
-             */
-            ok: true;
-          };
+          'application/json': components['schemas']['Ok'];
         };
       };
       /** @description Unauthorized. */
@@ -12251,57 +12156,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description A page of teams the specified user belongs to. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /** @description Number of matching records. */
-            count: number;
-            /** @description Data returned by the operation. */
-            data: ({
-              /**
-               * Format: date-time
-               * @description Date and time the record was created.
-               */
-              createdAt: string;
-              /**
-               * Format: date-time
-               * @description Date and time the record was deleted, if applicable.
-               */
-              deletedAt: string;
-              /** @description Unique identifier of the resource. */
-              id: string;
-              /** @description URL of the logo image. */
-              logoUrl: string;
-              /** @description Display name of the resource. */
-              name: string;
-              /** @description Whether two-factor authentication is required. */
-              twoFactorRequired: boolean;
-              /**
-               * Format: date-time
-               * @description Date and time the record was last updated.
-               */
-              updatedAt: string;
-            } & {
-              /** @description Code used to join the team. */
-              accessCode?: string;
-            })[];
-            /** @description Whether the results were truncated by the maximum result limit. */
-            isCapped?: boolean;
-            /** @description Field to sort the results by. */
-            orderBy?: string;
-            /** @description Page number, starting at 1. */
-            page: number;
-            /** @description Number of results per page. */
-            pageSize: number;
-            /** @description Search text used to filter results. */
-            search?: string;
-            /** @description Whether to sort results in descending order. */
-            sortDescending?: boolean;
-          };
+          'application/json': components['schemas']['TeamPage'];
         };
       };
       /** @description Bad request. */

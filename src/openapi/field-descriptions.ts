@@ -40,6 +40,12 @@ const fieldDescriptions: Record<string, string> = {
   boards: 'Boards associated with the user.',
   links: 'Tracked links associated with the user.',
   pixels: 'Tracking pixels associated with the user.',
+  publicUrl:
+    'General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately.',
+  linksUrl:
+    'Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately.',
+  pixelsUrl:
+    'Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately.',
   reports: 'Saved reports associated with the user.',
   apiKeys: 'API keys associated with the user.',
   password: 'Password used to authenticate the account.',

@@ -1,11 +1,13 @@
-import { DataColumn, DataTable, type DataTableProps, Row } from '@umami/react-zen';
+import { DataColumn, DataTable, type DataTableProps, Loading, Row } from '@umami/react-zen';
 import { useMemo } from 'react';
 import { WebsiteSparkline } from '@/app/(main)/websites/WebsiteSparkline';
 import { DateDistance } from '@/components/common/DateDistance';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { ExternalLink } from '@/components/common/ExternalLink';
 import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
-import { useMessages, useNavigation, usePixelListChartsQuery, useSlug } from '@/components/hooks';
+import { useMessages, useNavigation, usePixelListChartsQuery } from '@/components/hooks';
+import { useTrackingUrl } from '@/components/hooks/useTrackingUrl';
 import { PixelDeleteButton } from './PixelDeleteButton';
 import { PixelEditButton } from './PixelEditButton';
 
@@ -20,7 +22,6 @@ export function PixelsTable({
 }: PixelsTableProps & { data?: any[] }) {
   const { t, labels } = useMessages();
   const { renderUrl } = useNavigation();
-  const { getSlugUrl } = useSlug('pixel');
   const pixelIds = useMemo(() => data.map(row => row.id), [data]);
   const chartsQuery = usePixelListChartsQuery(pixelIds);
   const charts = chartsQuery.data?.data || {};
@@ -33,15 +34,12 @@ export function PixelsTable({
           return <Link href={renderUrl(`/pixels/${id}`)}>{name}</Link>;
         }}
       </DataColumn>
-      <DataColumn id="url" label={<SortableLabel label="URL" sortKey="slug" />} style={{ minWidth: 0 }}>
-        {({ slug }: any) => {
-          const url = getSlugUrl(slug);
-          return (
-            <ExternalLink href={url} prefetch={false}>
-              {url}
-            </ExternalLink>
-          );
-        }}
+      <DataColumn
+        id="url"
+        label={<SortableLabel label="URL" sortKey="slug" />}
+        style={{ minWidth: 0 }}
+      >
+        {({ slug, teamId }: any) => <PixelUrl slug={slug} teamId={teamId} />}
       </DataColumn>
       <DataColumn
         id="chart"
@@ -84,5 +82,21 @@ export function PixelsTable({
         </DataColumn>
       )}
     </DataTable>
+  );
+}
+
+function PixelUrl({ slug, teamId }: { slug: string; teamId?: string | null }) {
+  const { getSlugUrl, isLoading, error } = useTrackingUrl('pixel', teamId);
+
+  if (isLoading) return <Loading placement="inline" />;
+  if (error) return <ErrorMessage />;
+
+  const url = getSlugUrl(slug);
+  if (!url) return null;
+
+  return (
+    <ExternalLink href={url} prefetch={false}>
+      {url}
+    </ExternalLink>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "team" ADD COLUMN "public_url" VARCHAR(500);

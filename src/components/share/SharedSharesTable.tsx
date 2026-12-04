@@ -1,7 +1,9 @@
-import { Button, Icon, Row, Text } from '@umami/react-zen';
+import { Button, Icon, Loading, Row, Text } from '@umami/react-zen';
 import type { CSSProperties, ReactNode } from 'react';
 import { CopyButton } from '@/components/common/CopyButton';
-import { useConfig, useMessages, useMobile } from '@/components/hooks';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { useMessages, useMobile } from '@/components/hooks';
+import { usePublicUrl } from '@/components/hooks/usePublicUrl';
 import { ExternalLink } from '@/components/icons';
 
 const desktopGridTemplateColumns = 'minmax(180px, 1fr) minmax(0, 2fr) auto';
@@ -23,29 +25,21 @@ export interface ShareRow {
 export function SharedSharesTable({
   data = [],
   renderActions,
+  teamId,
 }: {
   data?: ShareRow[];
   renderActions: (row: ShareRow) => ReactNode;
+  teamId?: string | null;
 }) {
   const { t, labels } = useMessages();
-  const { cloudMode } = useConfig();
   const { isMobile } = useMobile();
-
-  const getUrl = (slug: string) => {
-    if (cloudMode) {
-      return `${process.env.cloudUrl}/share/${slug}`;
-    }
-
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-
-    return `${origin}${process.env.basePath || ''}/share/${slug}`;
-  };
+  const { getShareUrl, isLoading, error } = usePublicUrl(teamId);
 
   if (isMobile) {
     return (
       <div style={{ width: '100%' }}>
         {data.map(row => {
-          const url = getUrl(row.slug);
+          const url = getShareUrl(row.slug);
 
           return (
             <div
@@ -61,7 +55,7 @@ export function SharedSharesTable({
                 </Text>
                 <Row style={{ flexShrink: 0 }}>{renderActions(row)}</Row>
               </Row>
-              <ShareUrlCell url={url} value={url} />
+              <ShareUrlCell url={url} isLoading={isLoading} error={error} />
             </div>
           );
         })}
@@ -86,12 +80,12 @@ export function SharedSharesTable({
         <div />
       </div>
       {data.map(row => {
-        const url = getUrl(row.slug);
+        const url = getShareUrl(row.slug);
 
         return (
           <div key={row.id} style={{ ...subgridRow, minHeight: '56px', padding: '12px 0' }}>
             <Text>{row.name}</Text>
-            <ShareUrlCell url={url} value={url} />
+            <ShareUrlCell url={url} isLoading={isLoading} error={error} />
             <Row justifyContent="flex-end">{renderActions(row)}</Row>
           </div>
         );
@@ -100,7 +94,19 @@ export function SharedSharesTable({
   );
 }
 
-function ShareUrlCell({ url, value }: { url: string; value: string }) {
+function ShareUrlCell({
+  url,
+  isLoading,
+  error,
+}: {
+  url?: string;
+  isLoading: boolean;
+  error?: unknown;
+}) {
+  if (isLoading) return <Loading placement="inline" />;
+  if (error) return <ErrorMessage />;
+  if (!url) return null;
+
   return (
     <Row alignItems="center" minWidth="0" width="100%">
       <Text title={url} truncate style={{ minWidth: 0, flex: 1 }}>
@@ -110,7 +116,7 @@ function ShareUrlCell({ url, value }: { url: string; value: string }) {
           rel="noreferrer"
           className="underline decoration-edge underline-offset-4 hover:text-foreground-primary hover:decoration-primary"
         >
-          {value}
+          {url}
         </a>
       </Text>
       <Row style={{ flexShrink: 0 }}>

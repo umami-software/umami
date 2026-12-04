@@ -12,8 +12,8 @@ import {
 import { useState } from 'react';
 import { useConfig, useLinkQuery, useMessages } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
+import { useTrackingUrl } from '@/components/hooks/useTrackingUrl';
 import { RefreshCw } from '@/components/icons';
-import { LINKS_URL } from '@/lib/constants';
 import { getRandomChars } from '@/lib/generate';
 import { isValidLinkUrl } from '@/lib/url';
 
@@ -40,9 +40,12 @@ export function LinkEditForm({
   );
   const config = useConfig();
   const cloudMode = config?.cloudMode;
-  const linksUrl = config?.linksUrl;
-  const hostUrl = linksUrl || LINKS_URL;
-  const { data, isLoading } = useLinkQuery(linkId);
+  const { data, isLoading, error: linkError } = useLinkQuery(linkId);
+  const {
+    getSlugUrl,
+    isLoading: isUrlLoading,
+    error: urlError,
+  } = useTrackingUrl('link', linkId ? data?.teamId : teamId);
   const [defaultSlug] = useState(generateId());
 
   const handleSubmit = async (data: any) => {
@@ -58,24 +61,25 @@ export function LinkEditForm({
   };
 
   const checkUrl = (url: string, formValues: any) => {
-    if (!isValidLinkUrl(url, cloudMode) || url === `${hostUrl}/${formValues.slug}`) {
+    if (!isValidLinkUrl(url, cloudMode) || url === getSlugUrl(formValues.slug)) {
       return t(labels.invalidUrl);
     }
     return true;
   };
 
-  if (linkId && isLoading) {
+  if ((linkId && isLoading) || isUrlLoading) {
     return <Loading placement="absolute" />;
   }
 
   return (
     <Form
       onSubmit={handleSubmit}
-      error={getErrorMessage(error)}
+      error={getErrorMessage(error || linkError || urlError)}
       defaultValues={{ slug: defaultSlug, ...data }}
     >
       {({ setValue, watch }) => {
         const slug = watch('slug');
+        const linkUrl = linkId && !data ? undefined : getSlugUrl(slug);
 
         return (
           <>
@@ -125,10 +129,10 @@ export function LinkEditForm({
 
             <TextField
               label={t(labels.link)}
-              value={`${hostUrl}/${slug}`}
+              value={linkUrl || ''}
               autoComplete="off"
               isReadOnly
-              allowCopy
+              allowCopy={!!linkUrl}
             />
 
             <Row justifyContent="flex-end" paddingTop="3" gap="3">
@@ -137,7 +141,9 @@ export function LinkEditForm({
                   {t(labels.cancel)}
                 </Button>
               )}
-              <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
+              <FormSubmitButton isDisabled={!!linkError || !!urlError || !linkUrl}>
+                {t(labels.save)}
+              </FormSubmitButton>
             </Row>
           </>
         );

@@ -1,11 +1,13 @@
-import { DataColumn, DataTable, type DataTableProps, Row } from '@umami/react-zen';
+import { DataColumn, DataTable, type DataTableProps, Loading, Row } from '@umami/react-zen';
 import { useMemo } from 'react';
 import { WebsiteSparkline } from '@/app/(main)/websites/WebsiteSparkline';
 import { DateDistance } from '@/components/common/DateDistance';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { ExternalLink } from '@/components/common/ExternalLink';
 import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
-import { useLinkListChartsQuery, useMessages, useNavigation, useSlug } from '@/components/hooks';
+import { useLinkListChartsQuery, useMessages, useNavigation } from '@/components/hooks';
+import { useTrackingUrl } from '@/components/hooks/useTrackingUrl';
 import { LinkDeleteButton } from './LinkDeleteButton';
 import { LinkEditButton } from './LinkEditButton';
 
@@ -13,10 +15,13 @@ export interface LinksTableProps extends DataTableProps {
   showActions?: boolean;
 }
 
-export function LinksTable({ showActions, data = [], ...props }: LinksTableProps & { data?: any[] }) {
+export function LinksTable({
+  showActions,
+  data = [],
+  ...props
+}: LinksTableProps & { data?: any[] }) {
   const { t, labels } = useMessages();
   const { websiteId, renderUrl } = useNavigation();
-  const { getSlugUrl } = useSlug('link');
   const linkIds = useMemo(() => data.map(row => row.id), [data]);
   const chartsQuery = useLinkListChartsQuery(linkIds);
   const charts = chartsQuery.data?.data || {};
@@ -34,10 +39,7 @@ export function LinksTable({ showActions, data = [], ...props }: LinksTableProps
         label={<SortableLabel label={t(labels.link)} sortKey="slug" />}
         style={{ minWidth: 0 }}
       >
-        {({ slug }: any) => {
-          const url = getSlugUrl(slug);
-          return <ExternalLink href={url}>{url}</ExternalLink>;
-        }}
+        {({ slug, teamId }: any) => <LinkUrl slug={slug} teamId={teamId} />}
       </DataColumn>
       <DataColumn
         id="url"
@@ -87,5 +89,21 @@ export function LinksTable({ showActions, data = [], ...props }: LinksTableProps
         </DataColumn>
       )}
     </DataTable>
+  );
+}
+
+function LinkUrl({ slug, teamId }: { slug: string; teamId?: string | null }) {
+  const { getSlugUrl, isLoading, error } = useTrackingUrl('link', teamId);
+
+  if (isLoading) return <Loading placement="inline" />;
+  if (error) return <ErrorMessage />;
+
+  const url = getSlugUrl(slug);
+  if (!url) return null;
+
+  return (
+    <ExternalLink href={url} prefetch={false}>
+      {url}
+    </ExternalLink>
   );
 }
