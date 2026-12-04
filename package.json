@@ -164,7 +164,7 @@
     "postcss-flexbugs-fixes": "^5.0.2",
     "postcss-preset-env": "11.6.1",
     "rollup": "^4.68.5",
-    "tar": "^7.5.23",
+    "tar": "8.0.5",
     "tsup": "^8.5.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

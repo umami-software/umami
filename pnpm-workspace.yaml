@@ -22,8 +22,11 @@ overrides:
   'brace-expansion@>=2.0.0 <2.1.7': 2.1.7
   'brace-expansion@>=4.0.0 <5.0.12': 5.0.12
   'browserslist@<4.28.7': 4.28.7
+  'cross-spawn@<6.0.7': 6.0.7
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
   'd3-color@<3.1.0': 3.1.0
   'deepmerge-ts@<8.0.0': 8.0.2
+  'effect@<3.22.1': 3.22.1
   'esbuild@>=0.27.3 <0.28.1': 0.28.2
   'fast-uri@>=3.0.0 <3.1.9': 3.1.9
   'fflate@>=0.4.5 <0.4.9': 0.4.9
@@ -41,6 +44,7 @@ overrides:
   # sucrase 3.35.1 replaces glob (and its minimatch) with tinyglobby.
   'sucrase@<3.35.1': 3.35.1
   'svgo@>=3.0.0 <3.3.5': 3.3.5
+  'terser@<5.51.3': 5.51.3
   'undici@>=7.0.0 <7.30.1': 7.30.2
   'undici@>=8.0.0 <8.12.2': 8.12.4
   'vite@>=8.0.0 <8.1.6': 8.1.6
