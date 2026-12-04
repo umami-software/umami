@@ -1,11 +1,12 @@
-import { Column, Grid, Icon, Progress, Row, Text } from '@umami/react-zen';
+import { Column, Grid, Icon, Row, Text } from '@umami/react-zen';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
-import { useGoalQuery, useMessages, useNavigation } from '@/components/hooks';
-import { File, User } from '@/components/icons';
+import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { File } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
+import { FunnelStepBar } from '../funnels/FunnelSteps';
 import { formatPercent } from '../funnels/format';
 import { GoalEditButton } from './GoalEditButton';
 
@@ -44,6 +45,7 @@ export function Goal({
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
+  const { isMobile } = useMobile();
   const query = useGoalQuery(
     {
       websiteId,
@@ -58,12 +60,15 @@ export function Goal({
     ? { data: stats, error: null, isLoading: false, isFetching: false }
     : query;
   const isPage = parameters?.type === 'path';
+  const num = Number(data?.num) || 0;
+  const total = Number(data?.total) || 0;
+  const ratio = total ? num / total : 0;
 
   return (
     <Grid gap>
       <Grid columns="1fr auto" gap>
         <Column gap>
-          <Row>
+          <Row alignItems="center" gap minWidth="0">
             {href ? (
               <Link href={href} scroll={false} style={{ minWidth: 0 }}>
                 <Text size="lg" weight="bold" truncate title={name}>
@@ -90,35 +95,33 @@ export function Goal({
         error={error}
         renderLoading={() => <ProgressSkeleton />}
       >
-        <Row alignItems="center" justifyContent="space-between" gap>
-          <Text color="muted">{t(isPage ? labels.viewedPage : labels.triggeredEvent)}</Text>
-          <Text color="muted">{t(labels.conversionRate)}</Text>
-        </Row>
-        <Row alignItems="center" justifyContent="space-between" gap>
-          <Row alignItems="center" gap>
-            <Icon>{parameters.type === 'path' ? <File /> : <Lightning />}</Icon>
-            <Text>{parameters.value}</Text>
+        {/* Laid out like a funnel step, so goal and funnel cards read the same. */}
+        <Column gap="3">
+          <Row justifyContent="space-between" alignItems="flex-start" gap="4">
+            <Column gap="1" minWidth="0">
+              <Text size="sm" color="muted">
+                {t(isPage ? labels.viewedPage : labels.triggeredEvent)}
+              </Text>
+              <Row alignItems="center" gap="2" minWidth="0">
+                <Icon size="sm" color="muted">
+                  {isPage ? <File /> : <Lightning />}
+                </Icon>
+                <Text size="lg" weight="semibold" truncate title={parameters.value}>
+                  {parameters.value}
+                </Text>
+              </Row>
+            </Column>
+            <Column alignItems="end" flexShrink="0">
+              <Text weight="bold" size={isMobile ? 'xl' : '2xl'}>
+                {formatPercent(ratio)}
+              </Text>
+              <Text color="muted" title={`${num} / ${total}`} transform="lowercase">
+                {`${formatLongNumber(num)} / ${formatLongNumber(total)} ${t(labels.visitors)}`}
+              </Text>
+            </Column>
           </Row>
-          <Row alignItems="center" gap>
-            <Icon>
-              <User />
-            </Icon>
-            <Text title={`${data?.num} / ${data?.total}`}>{`${formatLongNumber(
-              data?.num,
-            )} / ${formatLongNumber(data?.total)}`}</Text>
-          </Row>
-        </Row>
-        <Row alignItems="center" gap="6">
-          <Progress
-            value={data?.num || 0}
-            min={0}
-            max={data?.total || 1}
-            style={{ width: '100%' }}
-          />
-          <Text weight="bold" size="4xl">
-            {formatPercent(data?.total ? +data.num / +data.total : 0)}
-          </Text>
-        </Row>
+          <FunnelStepBar width={ratio} previousWidth={0} hasVisitors={num > 0} />
+        </Column>
       </LoadingPanel>
     </Grid>
   );

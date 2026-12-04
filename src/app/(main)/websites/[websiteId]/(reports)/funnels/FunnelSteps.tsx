@@ -119,7 +119,7 @@ export function FunnelSteps({
  * A step's bar on a shaded track, left aligned so steps compare by length. The tinted bar behind it
  * is the previous step's length.
  */
-function FunnelStepBar({
+export function FunnelStepBar({
   width,
   previousWidth,
   hasVisitors,

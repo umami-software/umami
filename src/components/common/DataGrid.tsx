@@ -1,11 +1,11 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import {
-  Button,
   Column,
   Icon,
   Row,
   SearchField,
-  Text,
+  ToggleGroup,
+  ToggleGroupItem,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -77,8 +77,7 @@ export function DataGrid({
 
   const displayMode: DisplayMode | undefined = isMobile ? 'cards' : (userDisplayMode ?? undefined);
 
-  const handleToggleDisplayMode = () => {
-    const next: DisplayMode = displayMode === 'cards' ? 'table' : 'cards';
+  const handleDisplayModeChange = (next: DisplayMode) => {
     setItem(DISPLAY_MODE_STORAGE_KEY, next);
     setUserDisplayMode(next);
   };
@@ -167,26 +166,34 @@ export function DataGrid({
     );
   };
 
-  const viewToggleButton = (
-    <Tooltip>
-      <TooltipTrigger
-        delay={0}
-        render={
-          <Button
-            variant="ghost"
-            className="hover:bg-input dark:hover:bg-input"
-            onClick={handleToggleDisplayMode}
-          />
+  const displayModeItems: { id: DisplayMode; label: string; icon: ReactNode }[] = [
+    { id: 'table', label: t(labels.switchToTableView), icon: <Table2 /> },
+    { id: 'cards', label: t(labels.switchToCardView), icon: <LayoutGrid /> },
+  ];
+
+  const displayModeToggle = (
+    <ToggleGroup
+      variant="outline"
+      spacing={0}
+      value={[displayMode ?? 'table']}
+      onValueChange={values => {
+        const next = values[0] as DisplayMode | undefined;
+
+        // Pressing the selected item would clear the group; keep a mode selected.
+        if (next) {
+          handleDisplayModeChange(next);
         }
-      >
-        <Icon>{displayMode === 'cards' ? <Table2 /> : <LayoutGrid />}</Icon>
-      </TooltipTrigger>
-      <TooltipContent>
-        <Text>
-          {displayMode === 'cards' ? t(labels.switchToTableView) : t(labels.switchToCardView)}
-        </Text>
-      </TooltipContent>
-    </Tooltip>
+      }}
+    >
+      {displayModeItems.map(({ id, label, icon }) => (
+        <Tooltip key={id}>
+          <TooltipTrigger delay={0} render={<ToggleGroupItem value={id} aria-label={label} />}>
+            <Icon>{icon}</Icon>
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      ))}
+    </ToggleGroup>
   );
 
   return (
@@ -212,7 +219,7 @@ export function DataGrid({
           }
         >
           {renderActions?.()}
-          {!isMobile && viewToggleButton}
+          {!isMobile && displayModeToggle}
         </Row>
       </Row>
       {renderContent()}
