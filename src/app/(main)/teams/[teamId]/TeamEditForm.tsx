@@ -8,9 +8,10 @@ import {
   TextField,
 } from '@umami/react-zen';
 import { IconLabel } from '@/components/common/IconLabel';
-import { useMessages, useTeam, useUpdateQuery } from '@/components/hooks';
+import { useMessages, useSlug, useTeam, useUpdateQuery } from '@/components/hooks';
 import { RefreshCw } from '@/components/icons';
 import { getRandomChars } from '@/lib/generate';
+import { isValidPixelUrl, PIXEL_URL_MAX_LENGTH } from '@/lib/pixel-url';
 
 const generateId = () => `team_${getRandomChars(16)}`;
 
@@ -27,6 +28,7 @@ export function TeamEditForm({
 }) {
   const team = useTeam();
   const { t, labels, messages, getErrorMessage } = useMessages();
+  const { hostUrl } = useSlug('pixel');
 
   const { mutateAsync, error, isPending, touch, toast } = useUpdateQuery(`/teams/${teamId}`);
 
@@ -42,7 +44,11 @@ export function TeamEditForm({
   };
 
   return (
-    <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={{ ...team }}>
+    <Form
+      onSubmit={handleSubmit}
+      error={getErrorMessage(error)}
+      defaultValues={{ ...team, pixelsUrl: team.pixelsUrl ?? '' }}
+    >
       {({ setValue }) => {
         return (
           <>
@@ -51,6 +57,21 @@ export function TeamEditForm({
             </FormField>
             <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
               <TextField isReadOnly={!allowEdit} />
+            </FormField>
+            <FormField
+              name="pixelsUrl"
+              label={t(labels.pixelUrl)}
+              description={t(messages.teamPixelUrl)}
+              rules={{
+                validate: (value: string) => isValidPixelUrl(value) || t(messages.invalidPixelUrl),
+              }}
+            >
+              <TextField
+                isReadOnly={!allowEdit}
+                inputMode="url"
+                maxLength={PIXEL_URL_MAX_LENGTH}
+                placeholder={hostUrl}
+              />
             </FormField>
             {showAccessCode && (
               <Row alignItems="flex-end" gap>

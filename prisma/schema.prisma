@@ -233,6 +233,7 @@ model Team {
   id                String    @id() @map("team_id") @db.Uuid
   name              String    @db.VarChar(50)
   accessCode        String?   @unique @map("access_code") @db.VarChar(50)
+  pixelsUrl         String?   @map("pixels_url") @db.VarChar(500)
   logoUrl           String?   @map("logo_url") @db.VarChar(2183)
   twoFactorRequired Boolean   @default(false) @map("two_factor_required")
   createdAt         DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)

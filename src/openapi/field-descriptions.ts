@@ -40,6 +40,8 @@ const fieldDescriptions: Record<string, string> = {
   boards: 'Boards associated with the user.',
   links: 'Tracked links associated with the user.',
   pixels: 'Tracking pixels associated with the user.',
+  pixelsUrl:
+    'Base URL used to generate pixel URLs for the team. Must use HTTP or HTTPS without credentials, query strings, or fragments. Null uses the instance default. Forwarding must be configured separately.',
   reports: 'Saved reports associated with the user.',
   apiKeys: 'API keys associated with the user.',
   password: 'Password used to authenticate the account.',

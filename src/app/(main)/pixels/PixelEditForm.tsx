@@ -11,10 +11,10 @@ import {
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
-import { useConfig, useMessages, usePixelQuery } from '@/components/hooks';
+import { useMessages, usePixelQuery } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
+import { usePixelUrl } from '@/components/hooks/usePixelUrl';
 import { RefreshCw } from '@/components/icons';
-import { PIXELS_URL } from '@/lib/constants';
 import { getRandomChars } from '@/lib/generate';
 
 const generateId = () => getRandomChars(9);
@@ -38,11 +38,14 @@ export function PixelEditForm({
       teamId,
     },
   );
-  const config = useConfig();
-  const pixelsUrl = config?.pixelsUrl;
-  const hostUrl = pixelsUrl || PIXELS_URL;
-  const { data, isLoading } = usePixelQuery(pixelId);
+  const { data, isLoading, error: pixelError } = usePixelQuery(pixelId);
+  const {
+    getPixelUrl,
+    isLoading: isUrlLoading,
+    error: urlError,
+  } = usePixelUrl(pixelId ? data?.teamId : teamId);
   const [slug, setSlug] = useState(generateId());
+  const pixelUrl = pixelId && !data ? undefined : getPixelUrl(slug);
 
   const handleSubmit = async (data: any) => {
     await mutateAsync(data, {
@@ -70,12 +73,16 @@ export function PixelEditForm({
     }
   }, [data]);
 
-  if (pixelId && isLoading) {
+  if ((pixelId && isLoading) || isUrlLoading) {
     return <Loading placement="absolute" />;
   }
 
   return (
-    <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={{ slug, ...data }}>
+    <Form
+      onSubmit={handleSubmit}
+      error={getErrorMessage(error || pixelError || urlError)}
+      defaultValues={{ slug, ...data }}
+    >
       {({ setValue }) => {
         return (
           <>
@@ -97,10 +104,11 @@ export function PixelEditForm({
               <Label>{t(labels.link)}</Label>
               <Row alignItems="center" gap>
                 <TextField
-                  value={`${hostUrl}/${slug}`}
+                  value={pixelUrl || ''}
+                  aria-label={t(labels.link)}
                   autoComplete="off"
                   isReadOnly
-                  allowCopy
+                  allowCopy={!!pixelUrl}
                   style={{ width: '100%' }}
                 />
                 <Button onPress={() => setValue('slug', handleSlug(), { shouldDirty: true })}>
@@ -117,7 +125,9 @@ export function PixelEditForm({
                   {t(labels.cancel)}
                 </Button>
               )}
-              <FormSubmitButton isDisabled={false}>{t(labels.save)}</FormSubmitButton>
+              <FormSubmitButton isDisabled={!!pixelError || !!urlError || !pixelUrl}>
+                {t(labels.save)}
+              </FormSubmitButton>
             </Row>
           </>
         );

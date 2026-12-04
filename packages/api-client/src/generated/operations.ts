@@ -5563,7 +5563,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Update a team
-   * Updates the specified team's name or access code.
+   * Updates the specified team's name, access code, or pixel base URL. An empty or null pixel URL clears the override; omitting it leaves the preference unchanged.
    * `POST /api/teams/{teamId}`
    */
   updateTeam(
