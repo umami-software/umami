@@ -1,5 +1,6 @@
 import { Icon, Text } from '@umami/react-zen';
 import type { ReactNode } from 'react';
+import { CopyButton } from '@/components/common/CopyButton';
 import { DateDistance } from '@/components/common/DateDistance';
 import { Favicon } from '@/components/common/Favicon';
 import { TypeIcon } from '@/components/common/TypeIcon';
@@ -11,24 +12,19 @@ import styles from './SessionInfo.module.css';
 export interface SessionInfoProps {
   data: Record<string, any>;
   layout?: 'sidebar' | 'grid';
-  showDistinctId?: boolean;
 }
 
-export function SessionInfo({
-  data,
-  layout = 'grid',
-  showDistinctId = layout === 'grid',
-}: SessionInfoProps) {
+export function SessionInfo({ data, layout = 'grid' }: SessionInfoProps) {
   const { locale } = useLocale();
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
   const { getRegionName } = useRegionNames(locale);
   const { formatTimezoneDate } = useTimezone();
 
-  const distinctId =
-    data?.distinctIds?.length > 1
-      ? `${data.distinctIds.length} linked IDs`
-      : data?.distinctId?.trim();
+  const hasLinkedIds = data?.distinctIds?.length > 1;
+  const distinctId = hasLinkedIds
+    ? `${data.distinctIds.length} linked IDs`
+    : data?.distinctId?.trim();
   const stitchedSessionCount = data?.stitchedSessionCount;
 
   const firstDate = data?.firstAt ? new Date(data.firstAt) : null;
@@ -101,9 +97,19 @@ export function SessionInfo({
               )}
             </InfoRow>
 
-            {showDistinctId && distinctId && (
+            {distinctId && (
               <InfoRow label={t(labels.distinctId)}>
-                <span style={{ overflowWrap: 'anywhere' }}>{distinctId}</span>
+                <span className={styles.truncate} title={distinctId}>
+                  {distinctId}
+                </span>
+                {!hasLinkedIds && (
+                  <CopyButton
+                    value={distinctId}
+                    label={t(labels.copy)}
+                    size="icon-xs"
+                    className={styles.copy}
+                  />
+                )}
               </InfoRow>
             )}
 

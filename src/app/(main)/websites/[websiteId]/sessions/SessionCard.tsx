@@ -1,13 +1,12 @@
 import { Column, Row, Skeleton, Text } from '@umami/react-zen';
 import type { ReactNode } from 'react';
-import { Avatar } from '@/components/common/Avatar';
 import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
 import { Panel } from '@/components/common/Panel';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useFormat, useMessages } from '@/components/hooks';
-import { getColor } from '@/lib/colors';
 import { formatLongNumber } from '@/lib/format';
+import { SessionAvatar } from './SessionAvatar';
 
 const AVATAR_SIZE = 96;
 const BANNER_HEIGHT = 84;
@@ -31,14 +30,13 @@ export interface SessionCardProps {
 }
 
 /**
- * A session profile as a card: a tinted banner in the session's own color, a large centered avatar
+ * A session profile as a card: a light gray banner, a large centered avatar
  * overlapping it, where they are, what they used, and how much they did. The whole card links to
  * the session.
  */
 export function SessionCard({ session, href, scroll }: SessionCardProps) {
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
-  const color = `#${getColor(session.id)}`;
   const country = formatValue(session.country, 'country');
   const location = session.city ? `${session.city}, ${country}` : country;
 
@@ -49,15 +47,14 @@ export function SessionCard({ session, href, scroll }: SessionCardProps) {
       paddingY="0"
       gap="0"
     >
-      <SessionCardBanner color={color} />
+      <SessionCardBanner />
 
       <Column alignItems="center" paddingX="5" gap="3" style={{ marginTop: -AVATAR_SIZE / 2 }}>
-        <div
-          className="relative rounded-full bg-card p-1 shadow-sm transition-transform duration-200 group-hover:scale-[1.03]"
-          style={{ boxShadow: `0 6px 20px -8px ${color}` }}
-        >
-          <Avatar seed={session.id} size={AVATAR_SIZE} />
-        </div>
+        <SessionAvatar
+          seed={session.id}
+          size={AVATAR_SIZE}
+          className="transition-transform duration-200 group-hover:scale-[1.03]"
+        />
 
         <Column alignItems="center" gap="1" minWidth="0" className="w-full text-center">
           <Link
@@ -112,7 +109,7 @@ export function SessionCard({ session, href, scroll }: SessionCardProps) {
 export function SessionCardSkeleton() {
   return (
     <Panel className="overflow-hidden" paddingX="0" paddingY="0" gap="0">
-      <div className="bg-muted/40" style={{ height: BANNER_HEIGHT }} />
+      <SessionCardBanner />
       <Column alignItems="center" paddingX="5" gap="3" style={{ marginTop: -AVATAR_SIZE / 2 }}>
         <div className="rounded-full bg-card p-1">
           <Skeleton style={{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: 9999 }} />
@@ -139,25 +136,9 @@ export function SessionCardSkeleton() {
   );
 }
 
-/** A soft wash of the session's color, so each card reads as its own person at a glance. */
-function SessionCardBanner({ color }: { color: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="relative overflow-hidden"
-      style={{
-        height: BANNER_HEIGHT,
-        background: `linear-gradient(135deg, color-mix(in srgb, ${color} 34%, transparent), color-mix(in srgb, ${color} 10%, transparent))`,
-      }}
-    >
-      <div
-        className="absolute inset-0 opacity-60 transition-opacity duration-200 group-hover:opacity-100"
-        style={{
-          background: `radial-gradient(circle at 50% 120%, color-mix(in srgb, ${color} 45%, transparent), transparent 65%)`,
-        }}
-      />
-    </div>
-  );
+/** A neutral light gray band behind the top half of the avatar. */
+function SessionCardBanner() {
+  return <div aria-hidden="true" className="bg-muted" style={{ height: BANNER_HEIGHT }} />;
 }
 
 function SessionCardChip({ children }: { children: ReactNode }) {

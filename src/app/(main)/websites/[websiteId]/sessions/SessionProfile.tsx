@@ -1,6 +1,5 @@
 'use client';
 import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
-import { Avatar } from '@/components/common/Avatar';
 import { CopyButton } from '@/components/common/CopyButton';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
@@ -15,6 +14,7 @@ import {
 } from '@/components/hooks';
 import { List, Tag, Video } from '@/components/icons';
 import { SessionActivity } from './SessionActivity';
+import { SessionAvatar } from './SessionAvatar';
 import { SessionData } from './SessionData';
 import { SessionDeleteButton } from './SessionDeleteButton';
 import { SessionInfo } from './SessionInfo';
@@ -46,8 +46,6 @@ export function SessionProfile({
     !isSharePage && config?.sessionDeletionEnabled && data?.canDelete,
   );
 
-  const singleDistinctId = data?.distinctIds?.length > 1 ? '' : data?.distinctId?.trim() || '';
-
   const locationSummary = [data?.city, data?.country ? formatValue(data.country, 'country') : '']
     .filter(Boolean)
     .join(', ');
@@ -76,28 +74,14 @@ export function SessionProfile({
           <OverlayScrollArea className={styles.sidebar}>
             <aside className={styles.sidebarContent}>
               <div className={styles.identity}>
-                <Avatar seed={data?.id} size={isMobile ? 72 : 96} />
+                <SessionAvatar seed={data.id} size={isMobile ? 72 : 96} />
                 <div className={styles.identityText}>
-                  {singleDistinctId ? (
-                    <>
-                      <div className={styles.distinctTitle} title={singleDistinctId}>
-                        {singleDistinctId}
-                      </div>
-                      <div className={styles.titleRow}>
-                        <span className={styles.sessionIdSecondary} title={data.id}>
-                          {data.id}
-                        </span>
-                        <CopyButton value={data.id} label={t(labels.copy)} />
-                      </div>
-                    </>
-                  ) : (
-                    <div className={styles.titleRow}>
-                      <span className={styles.sessionIdPrimary} title={data.id}>
-                        {data.id}
-                      </span>
-                      <CopyButton value={data.id} label={t(labels.copy)} />
-                    </div>
-                  )}
+                  <div className={styles.titleRow}>
+                    <span className={styles.sessionIdPrimary} title={data.id}>
+                      {data.id}
+                    </span>
+                    <CopyButton value={data.id} label={t(labels.copy)} />
+                  </div>
 
                   {summaryParts.length > 0 && (
                     <div className={styles.summary} title={summaryParts.join(' · ')}>
@@ -107,7 +91,7 @@ export function SessionProfile({
                 </div>
               </div>
 
-              <SessionInfo data={data} layout="sidebar" showDistinctId={!singleDistinctId} />
+              <SessionInfo data={data} layout="sidebar" />
             </aside>
           </OverlayScrollArea>
 

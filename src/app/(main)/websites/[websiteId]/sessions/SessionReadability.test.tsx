@@ -112,6 +112,23 @@ test('SessionInfo combines location fields, shows screen and language, and colla
   expect(screen.getByText('Direct')).toBeInTheDocument();
 });
 
+test('SessionInfo shows the distinct id in the session section, truncated with a tooltip and a copy button', () => {
+  const distinctId = '0cd083e5-d1e4-47d6-a22f-577e8d57eb20';
+
+  render(<SessionInfo layout="sidebar" data={{ distinctId }} />);
+
+  expect(screen.getByText('Distinct ID')).toBeInTheDocument();
+  expect(screen.getByText(distinctId)).toHaveAttribute('title', distinctId);
+  expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+});
+
+test('SessionInfo does not offer to copy a linked-IDs count', () => {
+  render(<SessionInfo layout="sidebar" data={{ distinctIds: ['a', 'b'] }} />);
+
+  expect(screen.getByText('2 linked IDs')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
+});
+
 test('SessionStats formats zero duration as em dash', () => {
   render(<SessionStats data={{ visits: 1, views: 1, events: 0, totaltime: 0 }} />);
 

@@ -114,7 +114,7 @@ test('shows the delete button on regular website routes when deletion is allowed
   expect(screen.getByTestId('session-delete-button')).toBeInTheDocument();
 });
 
-test('promotes distinctId as header title, renders summary subtitle, and shows tab counts', () => {
+test('shows the session id as the header title, the summary subtitle, and shows tab counts', () => {
   mockUseConfig.mockReturnValue({ sessionDeletionEnabled: false });
   mockUseWebsiteSessionQuery.mockReturnValue(createSessionQueryResult(false));
   mockUseSessionDataQuery.mockReturnValue({ data: [{ dataKey: 'plan' }, { dataKey: 'role' }] });
@@ -123,8 +123,9 @@ test('promotes distinctId as header title, renders summary subtitle, and shows t
     route: '/websites/website-1/sessions/session-1',
   });
 
-  expect(screen.getByText('distinct-1')).toBeInTheDocument();
-  expect(screen.getByText('session-1')).toBeInTheDocument();
+  expect(screen.getByText('session-1')).toHaveAttribute('title', 'session-1');
+  // The distinct id lives in the session section (SessionInfo), not the header.
+  expect(screen.queryByText('distinct-1')).not.toBeInTheDocument();
   expect(screen.getByText('Hangzhou, China · Chrome · Windows 10')).toBeInTheDocument();
   expect(screen.getByText('5')).toBeInTheDocument();
   expect(screen.getByText('2')).toBeInTheDocument();
