@@ -23,7 +23,7 @@ const team = {
   pixelsUrl: null,
 } as Team;
 const hint =
-  "Base URL for this team's pixels, including the pixel path. Configure this address to forward pixel requests to your Umami instance. Leave blank to use the default URL.";
+  'Forwarding to your Umami instance must be configured separately. Include the configured path. Leave blank to use the default URL.';
 
 function TeamForm({
   pixelsUrl = null,
