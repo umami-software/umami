@@ -339,8 +339,28 @@ describe('generated public Cloudflare proxy', () => {
     );
   });
 
-  test.each(['/script.js', '/recorder.js', '/_next/static/chunks/app.js', '/custom/tracker.js'])(
-    'honors upstream caching for static assets: %s',
+  test.each([
+    ['/script.js', 'custom/tracker.js', 'GET'],
+    ['/recorder.js', 'custom/tracker.js', 'HEAD'],
+    ['/custom/tracker.js', 'custom/tracker.js', 'GET'],
+    ['/custom/tracker.js', '/custom/tracker.js', 'HEAD'],
+    ['/_next/static/tracker.js', '_next/static/tracker.js', 'GET'],
+  ])('revalidates unversioned scripts: %s (%s, %s)', async (path, scriptPath, method) => {
+    const { worker, upstreamFetch } = createWorker(
+      getReadyGuide(undefined, undefined, { scriptPath }),
+    );
+    const response = await worker.fetch(
+      new Request(`https://public.example.com/analytics${path}?v=1`, { method }),
+    );
+    const [url, options] = upstreamFetch.mock.calls[0];
+    expect(url.href).toBe(`https://umami.example.com/analytics${path}?v=1`);
+    expect(options).toMatchObject({ method, cache: 'no-cache', redirect: 'manual' });
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600');
+    expect(response.headers.get('Set-Cookie')).toBeNull();
+  });
+
+  test.each(['/_next/static/chunks/app-4a56bc.js', '/_next/static/css/12ab34.css'])(
+    'honors upstream caching for hashed application assets: %s',
     async path => {
       const { worker, upstreamFetch } = createWorker(
         getReadyGuide(undefined, undefined, { scriptPath: 'custom/tracker.js' }),
@@ -354,23 +374,64 @@ describe('generated public Cloudflare proxy', () => {
     },
   );
 
-  test('does not allow a static-looking collector or a write request to become cacheable', async () => {
-    const guide = getReadyGuide(undefined, undefined, {
-      collectPath: 'events.js',
-      scriptPath: 'events.js',
-    });
-    const { worker, upstreamFetch } = createWorker(guide);
+  test('preserves conditional script revalidation headers and an upstream 304', async () => {
+    const { worker, upstreamFetch } = createWorker();
+    upstreamFetch.mockResolvedValueOnce(
+      new Response(null, {
+        status: 304,
+        headers: { ETag: '"script-version"', 'Cache-Control': 'no-cache' },
+      }),
+    );
     const response = await worker.fetch(
-      new Request('https://public.example.com/analytics/events.js', {
-        method: 'POST',
-        body: '{}',
-        headers: { Authorization: 'Bearer private' },
+      new Request('https://public.example.com/analytics/script.js', {
+        headers: { 'If-None-Match': '"script-version"' },
+      }),
+    );
+    const options = upstreamFetch.mock.calls[0][1];
+    expect(options.cache).toBe('no-cache');
+    expect(options.headers.get('If-None-Match')).toBe('"script-version"');
+    expect(response.status).toBe(304);
+    expect(response.headers.get('ETag')).toBe('"script-version"');
+    expect(response.headers.get('Cache-Control')).toBe('no-cache');
+    expect(await response.text()).toBe('');
+  });
+
+  test.each([
+    ['POST', {}],
+    ['GET', { 'X-Umami-Website-Id': 'website-id' }],
+  ])('keeps script-looking dynamic requests uncached: %s %j', async (method, headers) => {
+    const { worker, upstreamFetch } = createWorker();
+    const response = await worker.fetch(
+      new Request('https://public.example.com/analytics/script.js', {
+        method,
+        headers,
+        body: method === 'POST' ? '{}' : undefined,
       }),
     );
     expect(upstreamFetch.mock.calls[0][1].cache).toBe('no-store');
-    expect(upstreamFetch.mock.calls[0][1].headers.get('Authorization')).toBeNull();
     expect(response.headers.get('Cache-Control')).toBe('no-store');
   });
+
+  test.each(['GET', 'POST'])(
+    'keeps an overlapping script and collector uncached: %s',
+    async method => {
+      const guide = getReadyGuide(undefined, undefined, {
+        collectPath: 'events.js',
+        scriptPath: 'events.js',
+      });
+      const { worker, upstreamFetch } = createWorker(guide);
+      const response = await worker.fetch(
+        new Request('https://public.example.com/analytics/events.js', {
+          method,
+          body: method === 'POST' ? '{}' : undefined,
+          headers: { Authorization: 'Bearer private' },
+        }),
+      );
+      expect(upstreamFetch.mock.calls[0][1].cache).toBe('no-store');
+      expect(upstreamFetch.mock.calls[0][1].headers.get('Authorization')).toBeNull();
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+    },
+  );
 
   test.each([
     'https://wrong.example.com/analytics/share/abcdefgh',

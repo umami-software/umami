@@ -91,7 +91,8 @@ export function getPublicForwardingGuide(
   const publicBase = `${publicUrl.origin}${publicPath}`;
   const collectorBase = `${collectorUrl.origin}${collectorPath}`;
   const collectorPattern = `^(?:/[pq]/[^/]+/?|/api/(?:send|batch|record)/?|/api/websites/[^/]+/recorder/?|${escapeRegex(relativePath(options.collectPath, 'api/send'))}/?)$`;
-  const staticPattern = `^(?:/_next/static/|(?:/script\\.js|/recorder\\.js|${escapeRegex(relativePath(options.scriptPath, 'script.js'))})$)`;
+  const scriptPattern = `^(?:/script\\.js|/recorder\\.js|${escapeRegex(relativePath(options.scriptPath, 'script.js'))})$`;
+  const staticPattern = `^(?:/_next/static/|${scriptPattern.slice(1)})`;
   const hasCloudflareHostname =
     !publicUrl.port &&
     publicUrl.hostname !== collectorUrl.hostname &&
@@ -123,7 +124,7 @@ export function getPublicForwardingGuide(
       publicBase,
       collectorBase,
       collectorPattern,
-      staticPattern,
+      scriptPattern,
     ),
     cloudflareRoutes: hasCloudflareHostname ? [`${publicUrl.origin}/*`] : null,
   };
@@ -202,13 +203,13 @@ function createCloudflareWorker(
   publicBase: string,
   collectorBase: string,
   collectorPattern: string,
-  staticPattern: string,
+  scriptPattern: string,
 ) {
   return `const PUBLIC_URL = new URL(${JSON.stringify(publicBase)});
 const UMAMI_URL = new URL(${JSON.stringify(collectorBase)});
 const BASE_PATH = PUBLIC_URL.pathname.replace(/\\/+$/, "");
 const COLLECTOR_PATH = new RegExp(${JSON.stringify(collectorPattern)});
-const STATIC_PATH = new RegExp(${JSON.stringify(staticPattern)});
+const SCRIPT_PATH = new RegExp(${JSON.stringify(scriptPattern)});
 
 function failure(status) {
   return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
@@ -229,7 +230,11 @@ export default {
     const path = url.pathname.slice(BASE_PATH.length);
     const isCollector = COLLECTOR_PATH.test(path) ||
       !!request.headers.get("x-umami-website-id") || !!request.headers.get("x-umami-cache");
-    const isStatic = !isCollector && /^(GET|HEAD)$/.test(request.method) && STATIC_PATH.test(path);
+    const isScript = SCRIPT_PATH.test(path);
+    const isStatic = !isCollector && /^(GET|HEAD)$/.test(request.method) &&
+      (isScript || path.startsWith("/_next/static/"));
+    // Script URLs are unversioned; revalidate them after an Umami upgrade.
+    const cache = !isStatic ? "no-store" : isScript ? "no-cache" : undefined;
     const headers = new Headers(request.headers);
     for (const name of [
       "Host", "Cookie", "X-Umami-Client-IP", "True-Client-IP", "CF-Connecting-IP",
@@ -257,7 +262,7 @@ export default {
         headers,
         body: /^(GET|HEAD)$/.test(request.method) ? undefined : request.body,
         redirect: "manual",
-        ...(isStatic ? {} : { cache: "no-store" }),
+        ...(cache ? { cache } : {}),
       });
       const responseHeaders = new Headers(response.headers);
       responseHeaders.delete("Set-Cookie");
