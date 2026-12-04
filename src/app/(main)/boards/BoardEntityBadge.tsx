@@ -16,7 +16,8 @@ export function BoardEntityBadge({
   domain?: string;
   href?: string;
 }) {
-  const { renderUrl } = useNavigation();
+  const { renderUrl, pathname } = useNavigation();
+  const isSharePage = pathname.startsWith('/share');
 
   const badge = (
     <Row padding borderRadius="full" backgroundColor="surface" border gap="2" alignItems="center">
@@ -33,7 +34,7 @@ export function BoardEntityBadge({
     </Row>
   );
 
-  if (href) {
+  if (href && !isSharePage) {
     return <Link href={renderUrl(href)}>{badge}</Link>;
   }
 
