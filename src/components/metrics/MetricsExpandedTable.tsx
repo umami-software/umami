@@ -4,7 +4,7 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
-import { useMessages, useWebsiteExpandedMetricsQuery } from '@/components/hooks';
+import { useFormat, useMessages, useWebsiteExpandedMetricsQuery } from '@/components/hooks';
 import { DownloadButton } from '@/components/input/DownloadButton';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { DEFAULT_PAGE_SIZE, SESSION_COLUMNS } from '@/lib/constants';
@@ -35,6 +35,7 @@ export function MetricsExpandedTable({
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const { t, labels } = useMessages();
+  const { formatValue } = useFormat();
   const isType = ['browser', 'country', 'device', 'os'].includes(type);
   const showBounceDuration = SESSION_COLUMNS.includes(type);
 
@@ -48,7 +49,18 @@ export function MetricsExpandedTable({
     setPage(1);
   }, [type, search]);
 
-  const items = data?.map(({ name, ...props }) => ({ label: name, ...props }));
+  // These types are stored as codes (US, ios) but shown as names (United States, iOS), so the
+  // server cannot search them. Filter the loaded rows by the shown name or the code instead.
+  const query = isType ? search.trim().toLowerCase() : '';
+  const items = data
+    ?.map(({ name, ...props }) => ({ label: name, ...props }))
+    .filter(
+      ({ label }) =>
+        !query ||
+        [label, formatValue(label, type)].some(value =>
+          value?.toString().toLowerCase().includes(query),
+        ),
+    );
   const pageItems = items?.slice((page - 1) * DEFAULT_PAGE_SIZE, page * DEFAULT_PAGE_SIZE);
   const isPending = isLoading || isFetching;
 

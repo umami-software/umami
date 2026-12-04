@@ -198,7 +198,7 @@ export function MetricsTable({
           justifyContent="flex-end"
           paddingX="2"
           paddingY="1"
-          className="rounded-b-lg border border-t-0 border-border bg-white dark:bg-black"
+          className="rounded-b-lg border border-t-0 border-border bg-card"
         >
           <LinkButton href={getMoreUrl()} variant="ghost" size="sm">
             <Row alignItems="center" gap="2">

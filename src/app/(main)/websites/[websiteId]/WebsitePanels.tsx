@@ -188,10 +188,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
 // Same frame as the metric tables (DataTable), so the panels in a row line up.
 function TrafficContainer({ children }: { children: ReactNode }) {
   return (
-    <Column
-      height="100%"
-      className="overflow-hidden rounded-lg border border-border bg-white dark:bg-black"
-    >
+    <Column height="100%" className="overflow-hidden rounded-lg border border-border bg-card">
       {children}
     </Column>
   );

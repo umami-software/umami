@@ -29,3 +29,15 @@ test('keeps the current chart type selected when clicking the active button', as
 
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test('shows the highlight behind the selected chart type', () => {
+  // The group's highlight only finds items that keep their toggle-group-item slot, which a
+  // tooltip trigger wrapped around them would replace.
+  const { container } = render(<ChartTypeToggle value="bar" onChange={vi.fn()} />);
+
+  expect(container.querySelectorAll('[data-slot="toggle-group-item"]')).toHaveLength(2);
+  expect(container.querySelector('[data-slot="toggle-group-indicator"]')).toHaveAttribute(
+    'data-active',
+    'true',
+  );
+});

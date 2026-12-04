@@ -26,8 +26,6 @@ export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
 
   return (
     <ToggleGroup
-      variant="outline"
-      spacing={0}
       value={[value]}
       onValueChange={values => {
         const nextValue = values[0] as ChartType | undefined;
@@ -39,9 +37,11 @@ export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
     >
       {items.map(({ id, label, icon }) => (
         <Tooltip key={id}>
-          <TooltipTrigger delay={0} render={<ToggleGroupItem value={id} aria-label={label} />}>
+          {/* The item renders the trigger, not the other way round: the trigger's props would
+              replace the item's data-slot, and the group's selected highlight looks for it. */}
+          <ToggleGroupItem value={id} aria-label={label} render={<TooltipTrigger delay={0} />}>
             <Icon>{icon}</Icon>
-          </TooltipTrigger>
+          </ToggleGroupItem>
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>
       ))}

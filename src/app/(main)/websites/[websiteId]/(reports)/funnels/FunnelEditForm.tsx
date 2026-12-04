@@ -24,7 +24,7 @@ import {
   useUpdateQuery,
 } from '@/components/hooks';
 import { Plus, X } from '@/components/icons';
-import { ActionSelect } from '@/components/input/ActionSelect';
+import { ActionToggle } from '@/components/input/ActionToggle';
 import { LookupField } from '@/components/input/LookupField';
 import { EventDataFilterRow, getEventDataDateRange } from './EventDataFilterRow';
 
@@ -136,7 +136,7 @@ function StepRow({
         <Grid columns="1fr auto" gap alignItems="start">
           <Column gap>
             <FormField name={`steps.${index}.type`} rules={{ required: t(labels.required) }}>
-              <ActionSelect />
+              <ActionToggle />
             </FormField>
             {valueField}
           </Column>
@@ -147,10 +147,10 @@ function StepRow({
           </Button>
         </Grid>
       ) : (
-        <Grid columns="260px 1fr auto" gap>
+        <Grid columns="auto 1fr auto" gap>
           <Column>
             <FormField name={`steps.${index}.type`} rules={{ required: t(labels.required) }}>
-              <ActionSelect />
+              <ActionToggle />
             </FormField>
           </Column>
           <Column>{valueField}</Column>
@@ -334,6 +334,8 @@ export function FunnelEditForm({
 function FunnelEditFormSkeleton({ isMobile, steps = 2 }: { isMobile?: boolean; steps?: number }) {
   const label = <Skeleton style={{ width: 72, height: 14 }} />;
   const input = <Skeleton style={{ width: '100%', height: 36 }} />;
+  // About the width of the action toggle, which sizes to its labels.
+  const action = <Skeleton style={{ width: 270, height: 36 }} />;
   const iconButton = <Skeleton style={{ width: 36, height: 36 }} />;
 
   return (
@@ -355,14 +357,14 @@ function FunnelEditFormSkeleton({ isMobile, steps = 2 }: { isMobile?: boolean; s
                 {isMobile ? (
                   <Grid columns="1fr auto" gap alignItems="start">
                     <Column gap>
-                      {input}
+                      {action}
                       {input}
                     </Column>
                     {iconButton}
                   </Grid>
                 ) : (
-                  <Grid columns="260px 1fr auto" gap>
-                    {input}
+                  <Grid columns="auto 1fr auto" gap>
+                    {action}
                     {input}
                     {iconButton}
                   </Grid>

@@ -59,3 +59,29 @@ test('defaults to the supplied date range and can show all notes', async () => {
     pageSize: 20,
   });
 });
+
+test('shows placeholder rows under the table headers while loading', () => {
+  // The heading, tabs and headers stay put, so the modal does not jump when the notes arrive.
+  mockUseWebsiteAnnotationsQuery.mockReturnValue({ data: undefined, isLoading: true });
+  const { container } = render(
+    <AnnotationsModal websiteId="website-1" range={{ startAt: 1000, endAt: 2000 }} />,
+  );
+
+  expect(screen.getByRole('tab', { name: 'All Notes' })).toBeInTheDocument();
+  expect(screen.getByText('Note')).toBeInTheDocument();
+  expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+});
+
+test('keeps the loading height when there are no notes', () => {
+  // Otherwise the modal shrinks from the placeholder rows down to a one-line message.
+  const { container } = render(
+    <AnnotationsModal websiteId="website-1" range={{ startAt: 1000, endAt: 2000 }} />,
+  );
+  const empty = screen.getByText('No data available');
+  const area = [...container.querySelectorAll<HTMLElement>('*')].find(
+    element => element.style.minHeight === '228px',
+  );
+
+  expect(area).toBeDefined();
+  expect(area).toContainElement(empty);
+});

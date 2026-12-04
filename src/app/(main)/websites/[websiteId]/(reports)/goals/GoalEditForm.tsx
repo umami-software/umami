@@ -12,7 +12,7 @@ import {
   TextField,
 } from '@umami/react-zen';
 import { useGoalDefinitionQuery, useMessages, useMobile, useUpdateQuery } from '@/components/hooks';
-import { ActionSelect } from '@/components/input/ActionSelect';
+import { ActionToggle } from '@/components/input/ActionToggle';
 import { LookupField } from '@/components/input/LookupField';
 
 export function GoalEditForm({
@@ -70,7 +70,7 @@ export function GoalEditForm({
               {isMobile ? (
                 <Column gap style={{ minWidth: 0 }}>
                   <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
-                    <ActionSelect />
+                    <ActionToggle />
                   </FormField>
                   <FormField name="parameters.value" rules={{ required: t(labels.required) }}>
                     {({ field }) => {
@@ -86,10 +86,10 @@ export function GoalEditForm({
                   </FormField>
                 </Column>
               ) : (
-                <Grid columns="260px 1fr" gap>
+                <Grid columns="auto 1fr" gap>
                   <Column style={{ minWidth: 0 }}>
                     <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
-                      <ActionSelect />
+                      <ActionToggle />
                     </FormField>
                   </Column>
                   <Column style={{ minWidth: 0 }}>
@@ -126,6 +126,8 @@ export function GoalEditForm({
 function GoalEditFormSkeleton({ isMobile }: { isMobile?: boolean }) {
   const label = <Skeleton style={{ width: 72, height: 14 }} />;
   const input = <Skeleton style={{ width: '100%', height: 36 }} />;
+  // About the width of the action toggle, which sizes to its labels.
+  const action = <Skeleton style={{ width: 270, height: 36 }} />;
 
   return (
     <Column aria-busy="true" data-test="goal-edit-form-skeleton" gap="6">
@@ -137,12 +139,12 @@ function GoalEditFormSkeleton({ isMobile }: { isMobile?: boolean }) {
         {label}
         {isMobile ? (
           <Column gap>
-            {input}
+            {action}
             {input}
           </Column>
         ) : (
-          <Grid columns="260px 1fr" gap>
-            {input}
+          <Grid columns="auto 1fr" gap>
+            {action}
             {input}
           </Grid>
         )}

@@ -5,7 +5,6 @@ import {
   DataTable,
   DialogFooter,
   Heading,
-  Loading,
   Row,
   Tabs,
   TabsList,
@@ -32,6 +31,9 @@ import { AnnotationDeleteButton } from './AnnotationDeleteButton';
 import { type Annotation, AnnotationEditForm } from './AnnotationEditForm';
 
 const PAGE_SIZE = 20;
+// Height of the loading table: a 40px header and five 36px placeholder rows, each with a 1px
+// border, inside the table's 1px frame. An empty list keeps this height so the modal doesn't shrink.
+const TABLE_MIN_HEIGHT = 41 + 5 * 37 + 2;
 
 const RANGE_FILTER = 'range';
 const ALL_FILTER = 'all';
@@ -95,10 +97,7 @@ export function AnnotationsModal({
     );
   }
 
-  if (isLoading && !data) {
-    return <Loading placement="absolute" />;
-  }
-
+  const isPending = isLoading && !data;
   const rows: Annotation[] = data?.data || [];
 
   return (
@@ -120,40 +119,43 @@ export function AnnotationsModal({
           <TabsTrigger value={ALL_FILTER}>{`${t(labels.all)} ${t(labels.notes)}`}</TabsTrigger>
         </TabsList>
       </Tabs>
-      {rows.length === 0 ? (
-        <Empty />
-      ) : (
-        <DataTable data={rows} displayMode={isMobile ? 'cards' : 'table'}>
-          <DataColumn id="date" label={t(labels.date)} width="200px">
-            {(row: Annotation) => (
-              <Button variant="outline" onClick={() => handleSelect(row)}>
-                {formatAnnotationDate(
-                  { id: row.id, date: toLocalDate(row), label: row.note, allDay: row.allDay },
-                  locale,
-                )}
-              </Button>
-            )}
-          </DataColumn>
-          <DataColumn id="note" label={t(labels.note)}>
-            {(row: Annotation) => <Text style={{ whiteSpace: 'pre-wrap' }}>{row.note}</Text>}
-          </DataColumn>
-          {!share && (
-            <DataColumn id="action" align="end" width="100px">
+      <Column minHeight={`${TABLE_MIN_HEIGHT}px`}>
+        {!isPending && rows.length === 0 ? (
+          <Empty />
+        ) : (
+          // While loading, the table shows placeholder rows under its headers.
+          <DataTable data={rows} loading={isPending} displayMode={isMobile ? 'cards' : 'table'}>
+            <DataColumn id="date" label={t(labels.date)} width="200px">
               {(row: Annotation) => (
-                <Row>
-                  <Button
-                    variant="ghost"
-                    onClick={() => setView({ mode: 'edit', annotation: row })}
-                  >
-                    <IconLabel icon={<Edit />} />
-                  </Button>
-                  <AnnotationDeleteButton annotationId={row.id} websiteId={websiteId} />
-                </Row>
+                <Button variant="outline" onClick={() => handleSelect(row)}>
+                  {formatAnnotationDate(
+                    { id: row.id, date: toLocalDate(row), label: row.note, allDay: row.allDay },
+                    locale,
+                  )}
+                </Button>
               )}
             </DataColumn>
-          )}
-        </DataTable>
-      )}
+            <DataColumn id="note" label={t(labels.note)}>
+              {(row: Annotation) => <Text style={{ whiteSpace: 'pre-wrap' }}>{row.note}</Text>}
+            </DataColumn>
+            {!share && (
+              <DataColumn id="action" align="end" width="100px">
+                {(row: Annotation) => (
+                  <Row>
+                    <Button
+                      variant="ghost"
+                      onClick={() => setView({ mode: 'edit', annotation: row })}
+                    >
+                      <IconLabel icon={<Edit />} />
+                    </Button>
+                    <AnnotationDeleteButton annotationId={row.id} websiteId={websiteId} />
+                  </Row>
+                )}
+              </DataColumn>
+            )}
+          </DataTable>
+        )}
+      </Column>
       {data?.count > PAGE_SIZE && (
         <Pager page={page} pageSize={PAGE_SIZE} count={data.count} onPageChange={setPage} />
       )}

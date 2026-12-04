@@ -67,3 +67,24 @@ test('shows the rows once loaded', () => {
   expect(screen.getByText('7')).toBeInTheDocument();
   expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
 });
+
+test('filters countries by their shown name, since the server only knows the codes', () => {
+  vi.useFakeTimers();
+  mocks.query = {
+    data: [
+      { name: 'US', visitors: 11, visits: 12, pageviews: 13 },
+      { name: 'DE', visitors: 21, visits: 22, pageviews: 23 },
+    ],
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  };
+  render(<MetricsExpandedTable websiteId="website-1" type="country" allowDownload={false} />);
+
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'germ' } });
+  act(() => vi.advanceTimersByTime(300));
+
+  expect(screen.getByText('23')).toBeInTheDocument();
+  expect(screen.queryByText('13')).not.toBeInTheDocument();
+  expect(mocks.searches.at(-1)).toBeUndefined();
+});

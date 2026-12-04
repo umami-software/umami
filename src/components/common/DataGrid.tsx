@@ -173,8 +173,6 @@ export function DataGrid({
 
   const displayModeToggle = (
     <ToggleGroup
-      variant="outline"
-      spacing={0}
       value={[displayMode ?? 'table']}
       onValueChange={values => {
         const next = values[0] as DisplayMode | undefined;
@@ -187,9 +185,11 @@ export function DataGrid({
     >
       {displayModeItems.map(({ id, label, icon }) => (
         <Tooltip key={id}>
-          <TooltipTrigger delay={0} render={<ToggleGroupItem value={id} aria-label={label} />}>
+          {/* The item renders the trigger, not the other way round: the trigger's props would
+              replace the item's data-slot, and the group's selected highlight looks for it. */}
+          <ToggleGroupItem value={id} aria-label={label} render={<TooltipTrigger delay={0} />}>
             <Icon>{icon}</Icon>
-          </TooltipTrigger>
+          </ToggleGroupItem>
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>
       ))}
@@ -218,8 +218,8 @@ export function DataGrid({
             isMobile ? { width: '100%', justifyContent: 'flex-start' } : { marginLeft: 'auto' }
           }
         >
-          {renderActions?.()}
           {!isMobile && displayModeToggle}
+          {renderActions?.()}
         </Row>
       </Row>
       {renderContent()}
