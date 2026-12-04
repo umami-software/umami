@@ -16,13 +16,7 @@ export function EventsDataTable({ websiteId }: { websiteId: string }) {
   ];
 
   const renderActions = () => (
-    <FilterButtons
-      items={buttons}
-      value={view}
-      onChange={setView}
-      size="sm"
-      itemClassName="text-xs"
-    />
+    <FilterButtons items={buttons} value={view} onChange={setView} size="sm" />
   );
 
   return (

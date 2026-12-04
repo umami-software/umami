@@ -32,13 +32,22 @@ export function SegmentFilters({
       isEmpty={!data?.data?.length}
       renderLoading={() => <ListSkeleton icon />}
     >
-      <List selectionMode="single" value={[segmentId]} onValueChange={ids => handleChange(ids[0])}>
+      {/* Capped so a selected row doesn't stretch across the whole dialog. */}
+      <List
+        selectionMode="single"
+        value={[segmentId]}
+        onValueChange={ids => handleChange(ids[0])}
+        style={{ maxWidth: 400 }}
+      >
         {data?.data?.map(item => {
           return (
             <ListItem key={item.id} value={item.id}>
-              <IconLabel icon={type === 'segment' ? <ChartPie /> : <UserPlus />}>
-                {item.name}
-              </IconLabel>
+              <IconLabel
+                icon={type === 'segment' ? <ChartPie /> : <UserPlus />}
+                label={item.name}
+                labelProps={{ truncate: true, title: item.name }}
+                style={{ minWidth: 0 }}
+              />
             </ListItem>
           );
         })}

@@ -45,13 +45,7 @@ export function ToggleTabs({
     <Column gap="2" style={style}>
       <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
         <Heading size={headingSize}>{title}</Heading>
-        <FilterButtons
-          items={items}
-          value={selected?.id}
-          onChange={handleChange}
-          size="sm"
-          itemClassName="text-xs"
-        />
+        <FilterButtons items={items} value={selected?.id} onChange={handleChange} size="sm" />
       </Row>
       {/* Fills the remaining height, so content sized to 100% (e.g. a chart frame) stretches.
           Keyed so switching items remounts the content rather than reusing it with new props. */}

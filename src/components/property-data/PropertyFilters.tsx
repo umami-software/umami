@@ -1,36 +1,16 @@
 'use client';
-import {
-  Button,
-  Column,
-  DropdownMenu,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Grid,
-  Icon,
-  List,
-  ListItem,
-  Row,
-  Skeleton,
-} from '@umami/react-zen';
+import { Column, Grid, Row, Skeleton } from '@umami/react-zen';
 import { format } from 'date-fns';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { ScrollableDropdownMenuContent } from '@/components/common/ScrollableDropdownMenuContent';
 import { useMessages, useMobile, usePropertyFieldsQuery } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
-import { Plus } from '@/components/icons';
+import { FilterFieldNav } from '@/components/input/FilterFieldNav';
 import { DATA_TYPE, OPERATORS } from '@/lib/constants';
 import type { PropertyFilter } from '@/lib/types';
 import { PropertyFilterRecord } from './PropertyFilterRecord';
-
-const propertyNameStyle = {
-  display: 'block',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap' as const,
-};
 
 export function PropertyFilters({
   source,
@@ -127,56 +107,22 @@ export function PropertyFilters({
           gridTemplateRows: isPhone ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)',
         }}
       >
-        <Row display={{ base: 'flex', md: 'none' }} alignItems="flex-start">
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-              <Icon>
-                <Plus />
-              </Icon>
-            </DropdownMenuTrigger>
-            <ScrollableDropdownMenuContent
-              side="bottom"
-              align="start"
-              style={{ width: 'auto', maxHeight: 'calc(100vh - 2rem)' }}
-            >
-              {(fields as any[]).map(field => (
-                <DropdownMenuItem
-                  key={`${field.propertyName}:${field.dataType}`}
-                  onClick={() => handleAdd(field)}
-                >
-                  <span title={field.propertyName} style={propertyNameStyle}>
-                    {field.propertyName}
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </ScrollableDropdownMenuContent>
-          </DropdownMenu>
-        </Row>
-        <Column
-          display={{ base: 'none', md: 'flex' }}
-          border="right"
-          marginRight="6"
-          alignSelf="stretch"
-          minHeight="0"
-        >
-          <OverlayScrollArea showScrollIndicators style={{ flex: 1 }}>
-            <Column paddingRight="3">
-              <List>
-                {(fields as any[]).map(field => (
-                  <ListItem
-                    key={`${field.propertyName}:${field.dataType}`}
-                    value={`${field.propertyName}:${field.dataType}`}
-                    onClick={() => handleAdd(field)}
-                  >
-                    <span title={field.propertyName} style={propertyNameStyle}>
-                      {field.propertyName}
-                    </span>
-                  </ListItem>
-                ))}
-              </List>
-            </Column>
-          </OverlayScrollArea>
-        </Column>
+        <FilterFieldNav
+          groups={[
+            {
+              id: 'properties',
+              items: (fields as any[]).map(field => ({
+                id: `${field.propertyName}:${field.dataType}`,
+                label: field.propertyName,
+              })),
+            },
+          ]}
+          onSelect={id =>
+            handleAdd(
+              (fields as any[]).find(field => `${field.propertyName}:${field.dataType}` === id),
+            )
+          }
+        />
         <OverlayScrollArea scrollbarGutter style={{ contain: 'layout' }}>
           <Column gapY="4">
             {value.map((filter, index) => (

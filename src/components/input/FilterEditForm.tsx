@@ -126,8 +126,9 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
 
   return (
     <Column width={isMobile ? 'auto' : '800px'} gap="6" style={{ flex: 1, minHeight: 0 }}>
+      {/* The same gap as the dialog puts above the tabs (its header to this form). */}
       <Tabs
-        className="gap-4"
+        className="gap-6"
         style={{
           flex: 1,
           minHeight: 0,

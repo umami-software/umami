@@ -1,34 +1,12 @@
-import {
-  Button,
-  Column,
-  DropdownMenu,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-  Field,
-  FieldLabel,
-  Grid,
-  Icon,
-  List,
-  ListItem,
-  ListSection,
-  Row,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@umami/react-zen';
+import { Column, Field, FieldLabel, Grid, Row } from '@umami/react-zen';
 import { endOfDay, subMonths } from 'date-fns';
 import type { Key } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { FilterRecord } from '@/components/common/FilterRecord';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { ScrollableDropdownMenuContent } from '@/components/common/ScrollableDropdownMenuContent';
 import { type FieldGroup, useFields, useMessages, useMobile } from '@/components/hooks';
-import { Plus } from '@/components/icons';
+import { FilterButtons } from '@/components/input/FilterButtons';
+import { FilterFieldNav } from '@/components/input/FilterFieldNav';
 
 export interface FieldFiltersProps {
   websiteId?: string;
@@ -55,8 +33,8 @@ export function FieldFilters({
   const endDate = endOfDay(new Date());
   const { isMobile, isPhone } = useMobile();
   const matchItems = [
-    { value: 'all', label: t(labels.matchAll) },
-    { value: 'any', label: t(labels.matchAny) },
+    { id: 'all', label: t(labels.matchAll) },
+    { id: 'any', label: t(labels.matchAny) },
   ];
 
   const groupedFields = fields
@@ -72,6 +50,12 @@ export function FieldFilters({
       },
       {} as Record<FieldGroup, typeof fields>,
     );
+
+  const navGroups = groupLabels.map(({ key, label }) => ({
+    id: key,
+    label,
+    items: (groupedFields[key] ?? []).map(field => ({ id: field.name, label: field.filterLabel })),
+  }));
 
   const updateFilter = (index: number, props: Record<string, any>) => {
     onChange(value.map((filter, i) => (i === index ? { ...filter, ...props } : filter)));
@@ -101,89 +85,25 @@ export function FieldFilters({
       // In a container with a bounded height, the nav and the filters each scroll on their own.
       style={{ minHeight: 0, gridTemplateRows: isPhone ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)' }}
     >
-      <Row display={{ base: 'flex', md: 'none' }} alignItems="flex-start">
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-            <Icon>
-              <Plus />
-            </Icon>
-          </DropdownMenuTrigger>
-          <ScrollableDropdownMenuContent
-            side={isMobile ? 'left' : 'bottom'}
-            align={isMobile ? undefined : 'start'}
-            style={{ maxHeight: 'calc(100vh - 2rem)' }}
-          >
-            {groupLabels.map(({ key: groupKey, label }) => {
-              const groupFields = groupedFields[groupKey];
-              if (!groupFields || groupFields.length === 0) return null;
-              return (
-                <DropdownMenuGroup key={groupKey}>
-                  <DropdownMenuLabel>{label}</DropdownMenuLabel>
-                  {groupFields.map(field => {
-                    return (
-                      <DropdownMenuItem key={field.name} onClick={() => handleAdd(field.name)}>
-                        {field.filterLabel}
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuGroup>
-              );
-            })}
-          </ScrollableDropdownMenuContent>
-        </DropdownMenu>
-      </Row>
-      <Column display={{ base: 'none', md: 'flex' }} border="right" marginRight="6" minHeight="0">
-        <OverlayScrollArea showScrollIndicators style={{ flex: 1 }}>
-          <Column paddingRight="3">
-            <List>
-              {groupLabels.map(({ key: groupKey, label }) => {
-                const groupFields = groupedFields[groupKey];
-                if (!groupFields || groupFields.length === 0) return null;
-
-                return (
-                  <ListSection key={groupKey} title={label}>
-                    {groupFields.map(field => {
-                      return (
-                        <ListItem
-                          key={field.name}
-                          value={field.name}
-                          onClick={() => handleAdd(field.name)}
-                        >
-                          {field.filterLabel}
-                        </ListItem>
-                      );
-                    })}
-                  </ListSection>
-                );
-              })}
-            </List>
-          </Column>
-        </OverlayScrollArea>
-      </Column>
+      <FilterFieldNav
+        groups={navGroups}
+        onSelect={handleAdd}
+        // Opens beside its button, as the menu is only offered on narrow screens.
+        menuSide="left"
+        menuAlign="center"
+      />
       <OverlayScrollArea scrollbarGutter style={{ contain: 'layout' }}>
         <Column gapY="4">
           {onMatchChange && (
             <Row alignItems="center" gap>
               <Field>
                 <FieldLabel>{t(labels.match)}</FieldLabel>
-                <Select
+                <FilterButtons
                   items={matchItems}
                   value={match}
-                  onValueChange={value => onMatchChange(value as string)}
-                >
-                  <SelectTrigger style={{ width: 150 }}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    <SelectGroup>
-                      {matchItems.map(item => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                  onChange={onMatchChange}
+                  size="sm"
+                />
               </Field>
             </Row>
           )}

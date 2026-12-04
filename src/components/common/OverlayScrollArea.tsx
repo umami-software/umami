@@ -140,7 +140,7 @@ function ScrollIndicators({ containerRef }: { containerRef: RefObject<HTMLDivEle
           aria-label={t(labels.scrollUp)}
           onClick={() => scroll(-1)}
         >
-          <ChevronUp size={16} />
+          <ChevronUp size={14} />
         </button>
       </div>
       <div
@@ -153,7 +153,7 @@ function ScrollIndicators({ containerRef }: { containerRef: RefObject<HTMLDivEle
           aria-label={t(labels.scrollDown)}
           onClick={() => scroll(1)}
         >
-          <ChevronDown size={16} />
+          <ChevronDown size={14} />
         </button>
       </div>
     </>

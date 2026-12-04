@@ -122,22 +122,28 @@
   background: linear-gradient(to top, var(--overlay-scroll-indicator-background) 35%, transparent);
 }
 
+/* A small bordered circle, inset from the edge so its shadow isn't clipped. */
 .indicatorButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  margin: 4px 0;
   padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background-color: var(--overlay-scroll-indicator-background);
+  box-shadow:
+    0 1px 3px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px -1px rgb(0 0 0 / 0.1);
   color: var(--muted-foreground);
   cursor: pointer;
   pointer-events: auto;
 }
 
 .indicatorButton:hover {
+  background-color: var(--muted);
   color: var(--foreground);
 }
 

@@ -237,7 +237,7 @@ export function FieldsSkeleton({ count = 6, columns = 2 }: FieldsSkeletonProps) 
   );
 }
 
-/** Placeholder matching `FieldFilters`: a field list beside the match select, or an add button on phones. */
+/** Placeholder matching `FieldFilters`: a field list beside the match toggle, or an add button on phones. */
 export function FieldFiltersSkeleton() {
   return (
     <Grid
@@ -256,7 +256,7 @@ export function FieldFiltersSkeleton() {
       </Column>
       <Column gap="2">
         <Skeleton style={line(48)} />
-        <Skeleton style={line(150, 36)} />
+        <Skeleton style={line(96, 36)} />
       </Column>
     </Grid>
   );
