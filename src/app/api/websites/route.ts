@@ -1,12 +1,11 @@
 import { ENTITY_TYPE } from '@/lib/constants';
 import { uuid } from '@/lib/crypto';
 import { isEntityIdInUse } from '@/lib/entity';
-import { fetchAccount, fetchTeam } from '@/lib/load';
+import { isWebsiteLimitReached } from '@/lib/load';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
-import { getCloudWebsiteLimit } from '@/lib/subscription';
 import { canCreateTeamWebsite, canCreateWebsite } from '@/permissions';
-import { createShare, createWebsite, getTeamWebsiteCount, getWebsiteCount } from '@/queries/prisma';
+import { createShare, createWebsite } from '@/queries/prisma';
 import { getAllUserWebsitesIncludingTeamAccess, getUserWebsites } from '@/queries/prisma/website';
 import { createWebsiteRequestSchema, listWebsitesQuerySchema } from './request-schema';
 
@@ -37,19 +36,8 @@ export async function POST(request: Request) {
 
   const { id, name, domain, shareId, teamId } = body;
 
-  if (process.env.CLOUD_MODE) {
-    const account = teamId ? await fetchTeam(teamId) : await fetchAccount(auth.user.id);
-    const websiteLimit = getCloudWebsiteLimit(account);
-
-    if (websiteLimit !== null) {
-      const count = teamId
-        ? await getTeamWebsiteCount(teamId)
-        : await getWebsiteCount(auth.user.id);
-
-      if (count >= websiteLimit) {
-        return unauthorized({ message: 'Website limit reached.' });
-      }
-    }
+  if (await isWebsiteLimitReached(auth.user.id, teamId)) {
+    return unauthorized({ message: 'Website limit reached.' });
   }
 
   const canCreate = teamId
