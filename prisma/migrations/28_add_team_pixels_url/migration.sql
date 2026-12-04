@@ -1,1 +1,0 @@
-ALTER TABLE "team" ADD COLUMN "pixels_url" VARCHAR(500);
