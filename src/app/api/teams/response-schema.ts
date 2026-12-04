@@ -8,6 +8,8 @@ export const teamSchema = z
     name: z.string(),
     accessCode: z.string().nullable(),
     publicUrl: z.string().max(500).nullable(),
+    linksUrl: z.string().max(500).nullable(),
+    pixelsUrl: z.string().max(500).nullable(),
     logoUrl: z.string().nullable(),
     twoFactorRequired: z.boolean(),
     createdAt: nullableDateTimeSchema,

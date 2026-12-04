@@ -13,6 +13,8 @@ const team = {
   name: 'Marketing',
   accessCode: null,
   publicUrl: null,
+  linksUrl: null,
+  pixelsUrl: null,
   logoUrl: null,
   twoFactorRequired: false,
   createdAt: null,
@@ -29,11 +31,21 @@ const member = {
   updatedAt: null,
 };
 
-test('team responses preserve unset public URLs and existing nullable database fields', () => {
+test('team responses preserve unset URL settings and existing nullable database fields', () => {
   expect(teamSchema.parse(team)).toEqual(team);
   expect(
     teamSchema.parse({ ...team, publicUrl: 'https://brand.example/analytics' }).publicUrl,
   ).toBe('https://brand.example/analytics');
+  expect(
+    teamSchema.parse({
+      ...team,
+      linksUrl: 'https://example.com/q',
+      pixelsUrl: 'https://pixel.example.com/p',
+    }),
+  ).toMatchObject({
+    linksUrl: 'https://example.com/q',
+    pixelsUrl: 'https://pixel.example.com/p',
+  });
 });
 
 test('team details and list responses allow the access code to be omitted for members', () => {
@@ -60,26 +72,29 @@ test('team creation returns the team and owner membership as a tuple', () => {
   expect(createTeamResponseSchema.parse([team, member])).toEqual([team, member]);
 });
 
-test('the generated team contract permits null public URLs in requests and responses', () => {
-  const document = createDocument({
-    openapi: '3.1.0',
-    info: { title: 'Test', version: '1' },
-    paths: {
-      '/api/teams/{teamId}': Object.fromEntries(
-        teamOperations.map(({ method, operation }) => [method, operation]),
-      ),
-    },
-  });
-  const schemas = document.components.schemas;
-  const response = schemas.Team as any;
-  const request = schemas.UpdateTeamRequest as any;
+test.each(['publicUrl', 'linksUrl', 'pixelsUrl'])(
+  'the generated team contract permits null %s in requests and responses',
+  field => {
+    const document = createDocument({
+      openapi: '3.1.0',
+      info: { title: 'Test', version: '1' },
+      paths: {
+        '/api/teams/{teamId}': Object.fromEntries(
+          teamOperations.map(({ method, operation }) => [method, operation]),
+        ),
+      },
+    });
+    const schemas = document.components.schemas;
+    const response = schemas.Team as any;
+    const request = schemas.UpdateTeamRequest as any;
 
-  expect(response.properties.publicUrl).toMatchObject({
-    anyOf: [{ type: 'string', maxLength: 500 }, { type: 'null' }],
-  });
-  expect(response.required).toContain('publicUrl');
-  expect(request.properties.publicUrl).toMatchObject({
-    anyOf: [{ type: 'string', maxLength: 500 }, { type: 'null' }],
-  });
-  expect(request.required || []).not.toContain('publicUrl');
-});
+    expect(response.properties[field]).toMatchObject({
+      anyOf: [{ type: 'string', maxLength: 500 }, { type: 'null' }],
+    });
+    expect(response.required).toContain(field);
+    expect(request.properties[field]).toMatchObject({
+      anyOf: [{ type: 'string', maxLength: 500 }, { type: 'null' }],
+    });
+    expect(request.required || []).not.toContain(field);
+  },
+);

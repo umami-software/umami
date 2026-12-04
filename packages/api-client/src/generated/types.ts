@@ -3178,6 +3178,8 @@ export interface components {
        * @description Unique identifier of the resource.
        */
       id: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl: string | null;
       /** @description URL of the logo image. */
       logoUrl: string | null;
       /** @description Members of the team. */
@@ -3216,7 +3218,9 @@ export interface components {
       }[];
       /** @description Display name of the resource. */
       name: string;
-      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
       publicUrl: string | null;
       /** @description Whether two-factor authentication is required. */
       twoFactorRequired: boolean;
@@ -3338,11 +3342,15 @@ export interface components {
        * @description Unique identifier of the resource.
        */
       id: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl: string | null;
       /** @description URL of the logo image. */
       logoUrl: string | null;
       /** @description Display name of the resource. */
       name: string;
-      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
       publicUrl: string | null;
       /** @description Whether two-factor authentication is required. */
       twoFactorRequired: boolean;
@@ -3361,13 +3369,17 @@ export interface components {
        * @description Unique identifier of the resource.
        */
       id: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl: string | null;
       /** @description URL of the logo image. */
       logoUrl: string | null;
       /** @description Members of the team. */
       members: components['schemas']['TeamUser'][];
       /** @description Display name of the resource. */
       name: string;
-      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
       publicUrl: string | null;
       /** @description Whether two-factor authentication is required. */
       twoFactorRequired: boolean;
@@ -3420,9 +3432,13 @@ export interface components {
     UpdateTeamRequest: {
       /** @description Code used to join the team. */
       accessCode?: string;
+      /** @description Complete base URL used to generate short tracking links. Include the desired path, such as /q; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      linksUrl?: string | null;
       /** @description Display name of the resource. */
       name?: string;
-      /** @description Public base URL used to generate team links, pixels, tracker and recorder script URLs, and shared report URLs. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
+      /** @description Complete base URL used to generate tracking pixels. Include the desired path, such as /p; only the slug is appended. Must use HTTP or HTTPS without credentials, query strings, or fragments. Forwarding must be configured separately. */
+      pixelsUrl?: string | null;
+      /** @description General public base URL for team tracker and recorder scripts and shared reports, and for links and pixels without a feature-specific URL. Must use HTTP or HTTPS with the instance base path, without credentials, query strings, or fragments. Null uses the instance defaults. Forwarding must be configured separately. */
       publicUrl?: string | null;
     };
     UpdateWebsiteRequest: {

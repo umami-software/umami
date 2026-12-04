@@ -8,10 +8,12 @@ export type PublicForwardingGuide =
         | 'invalid-collector-url'
         | 'unsupported-path'
         | 'path-mismatch'
+        | 'overlapping-paths'
         | 'same-url';
     }
   | {
       status: 'ready';
+      scope: 'app' | 'link' | 'pixel';
       publicBaseUrl: string;
       collectorBaseUrl: string;
       publicHostname: string;
@@ -19,10 +21,6 @@ export type PublicForwardingGuide =
       collectorPath: string;
       sourcePattern: string;
       destinationPattern: string;
-      pixelSourcePattern: string;
-      pixelDestinationPattern: string;
-      linkSourcePattern: string;
-      linkDestinationPattern: string;
       nginxConfig: string;
       cloudflareWorker: string;
       cloudflareRoutes: string[] | null;
@@ -102,6 +100,7 @@ export function getPublicForwardingGuide(
 
   return {
     status: 'ready',
+    scope: 'app',
     publicBaseUrl: publicBase,
     collectorBaseUrl: collectorBase,
     publicHostname: publicUrl.hostname,
@@ -109,10 +108,6 @@ export function getPublicForwardingGuide(
     collectorPath,
     sourcePattern: `${publicBase}/{path}`,
     destinationPattern: `${collectorBase}/{path}`,
-    pixelSourcePattern: `${publicBase}/p/{slug}`,
-    pixelDestinationPattern: `${collectorBase}/p/{slug}`,
-    linkSourcePattern: `${publicBase}/q/{slug}`,
-    linkDestinationPattern: `${collectorBase}/q/{slug}`,
     nginxConfig: createNginxConfig(
       publicPath,
       publicUrl.host,
@@ -128,6 +123,166 @@ export function getPublicForwardingGuide(
     ),
     cloudflareRoutes: hasCloudflareHostname ? [`${publicUrl.origin}/*`] : null,
   };
+}
+
+export function getTrackingForwardingGuide(
+  type: 'link' | 'pixel',
+  publicEndpoint: string,
+  collectorBaseUrl: string,
+): PublicForwardingGuide {
+  if (!publicEndpoint.trim()) return { status: 'empty' };
+  const publicUrl = parseBaseUrl(publicEndpoint);
+  if (!publicUrl) return { status: 'invalid-public-url' };
+  const collectorUrl = parseBaseUrl(collectorBaseUrl);
+  if (!collectorUrl) return { status: 'invalid-collector-url' };
+  if (!hasSupportedPath(publicUrl.pathname) || !hasSupportedPath(collectorUrl.pathname)) {
+    return { status: 'unsupported-path' };
+  }
+
+  const publicPath = publicUrl.pathname.replace(/\/+$/, '');
+  const collectorPath = `${collectorUrl.pathname.replace(/\/+$/, '')}/${type === 'link' ? 'q' : 'p'}`;
+  const publicBase = `${publicUrl.origin}${publicPath}`;
+  const collectorBase = `${collectorUrl.origin}${collectorPath}`;
+  if (publicUrl.origin === collectorUrl.origin) {
+    if (publicPath === collectorPath) return { status: 'same-url' };
+    if (collectorPath.startsWith(`${publicPath}/`) || publicPath.startsWith(`${collectorPath}/`)) {
+      return { status: 'overlapping-paths' };
+    }
+  }
+
+  const hasCloudflareHostname =
+    !publicUrl.port &&
+    publicUrl.hostname.includes('.') &&
+    !/^[\d.]+$/.test(publicUrl.hostname) &&
+    !publicUrl.hostname.startsWith('[');
+
+  return {
+    status: 'ready',
+    scope: type,
+    publicBaseUrl: publicBase,
+    collectorBaseUrl: collectorBase,
+    publicHostname: publicUrl.hostname,
+    publicPath,
+    collectorPath,
+    sourcePattern: `${publicBase}/{slug}`,
+    destinationPattern: `${collectorBase}/{slug}`,
+    nginxConfig: createTrackingNginxConfig(publicPath, publicUrl.host, collectorUrl, collectorPath),
+    cloudflareWorker: createTrackingCloudflareWorker(publicBase, collectorBase),
+    cloudflareRoutes: hasCloudflareHostname ? [`${publicBase}/*`] : null,
+  };
+}
+
+function createTrackingNginxConfig(
+  publicPath: string,
+  publicHost: string,
+  collectorUrl: URL,
+  collectorPath: string,
+) {
+  const tls =
+    collectorUrl.protocol === 'https:'
+      ? `
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    # Adjust the CA bundle path for your operating system.
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;`
+      : '';
+
+  return `# Add this location to the public hostname's existing server block.
+# Retain its listen/TLS settings and other website locations.
+# A root endpoint requires a dedicated hostname.
+location ^~ ${publicPath}/ {
+    # Matching trailing slashes replace only the configured path prefix.
+    proxy_pass ${collectorUrl.origin}${collectorPath}/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $proxy_host;
+    proxy_set_header Connection "";
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_set_header X-Forwarded-Host ${JSON.stringify(publicHost)};
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # Behind another proxy, configure trusted real_ip sources first.
+    proxy_set_header X-Umami-Client-IP "";
+    proxy_set_header True-Client-IP $remote_addr;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header Cache-Control "no-cache";${tls}
+
+    proxy_next_upstream off;
+    proxy_intercept_errors off;
+    proxy_cache off;
+    proxy_ignore_headers X-Accel-Redirect;
+    proxy_hide_header Set-Cookie;
+    # Preserve the link's saved destination, including external/custom URLs.
+    proxy_redirect off;
+    # This replaces inherited add_header directives; retain required headers here.
+    add_header Cache-Control "no-store" always;
+}`;
+}
+
+function createTrackingCloudflareWorker(publicBase: string, collectorBase: string) {
+  return `const PUBLIC_URL = new URL(${JSON.stringify(publicBase)});
+const UMAMI_URL = new URL(${JSON.stringify(collectorBase)});
+const PUBLIC_PATH = PUBLIC_URL.pathname.replace(/\\/+$/, "");
+const UPSTREAM_PATH = UMAMI_URL.pathname.replace(/\\/+$/, "");
+
+function failure(status) {
+  return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.origin !== PUBLIC_URL.origin || !url.pathname.startsWith(PUBLIC_PATH + "/")) {
+      return failure(404);
+    }
+    const suffix = url.pathname.slice(PUBLIC_PATH.length);
+    if (!/^\\/[^/]+\\/?$/.test(suffix)) return failure(404);
+
+    // The request can supply a slug and query, never the upstream origin or prefix.
+    const target = new URL(UMAMI_URL);
+    target.pathname = UPSTREAM_PATH + suffix;
+    target.search = url.search;
+    const headers = new Headers(request.headers);
+    for (const name of [
+      "Host", "Cookie", "Authorization", "X-Umami-Client-IP", "True-Client-IP",
+      "CF-Connecting-IP", "Fastly-Client-IP", "X-Nf-Client-Connection-Ip",
+      "DO-Connecting-IP", "X-Real-IP", "X-Appengine-User-IP", "X-Forwarded-For",
+      "Forwarded", "X-Client-IP", "X-Cluster-Client-IP", "X-Forwarded",
+    ]) {
+      headers.delete(name);
+    }
+    headers.set("X-Forwarded-Host", PUBLIC_URL.host);
+    headers.set("X-Forwarded-Proto", PUBLIC_URL.protocol.slice(0, -1));
+    const clientIp = request.headers.get("CF-Connecting-IP");
+    if (clientIp) {
+      headers.set("True-Client-IP", clientIp);
+      headers.set("X-Real-IP", clientIp);
+      headers.set("X-Forwarded-For", clientIp);
+    }
+
+    try {
+      const response = await fetch(target, {
+        method: request.method,
+        headers,
+        body: /^(GET|HEAD)$/.test(request.method) ? undefined : request.body,
+        redirect: "manual",
+        cache: "no-store",
+      });
+      const responseHeaders = new Headers(response.headers);
+      responseHeaders.delete("Set-Cookie");
+      responseHeaders.set("Cache-Control", "no-store");
+      // Return Umami's redirect without following or rewriting its destination.
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders,
+      });
+    } catch {
+      return failure(502);
+    }
+  },
+};`;
 }
 
 function createNginxConfig(

@@ -54,7 +54,13 @@ beforeEach(() => {
   linkQuery.error = null;
 });
 
-test('the creation form generates and copies a link using the shared team base', async () => {
+test('the creation form generates and copies the root link override independently of pixels', async () => {
+  get.mockResolvedValue({
+    id: 'team-a',
+    publicUrl: 'https://analytics.example',
+    linksUrl: 'https://example.com',
+    pixelsUrl: 'https://pixel.example.com/p',
+  });
   const { user } = render(
     <ConfigContext.Provider value={config}>
       <LinkEditForm teamId="team-a" />
@@ -62,7 +68,7 @@ test('the creation form generates and copies a link using the shared team base',
   );
 
   const input = await screen.findByRole('textbox', { name: 'Link' });
-  expect((input as HTMLInputElement).value).toMatch(/^https:\/\/brand\.example\/q\/[\w-]+$/);
+  expect((input as HTMLInputElement).value).toMatch(/^https:\/\/example\.com\/[\w-]+$/);
   await user.click(screen.getByRole('button', { name: 'Copy' }));
   expect(await navigator.clipboard.readText()).toBe((input as HTMLInputElement).value);
   expect(get).toHaveBeenCalledWith('/teams/team-a');

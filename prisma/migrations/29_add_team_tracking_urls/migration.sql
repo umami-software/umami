@@ -1,0 +1,3 @@
+ALTER TABLE "team"
+ADD COLUMN "links_url" VARCHAR(500),
+ADD COLUMN "pixels_url" VARCHAR(500);

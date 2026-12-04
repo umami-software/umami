@@ -142,3 +142,20 @@ test('public shared views never request authenticated team settings', () => {
     `${window.location.origin}/share/public-report`,
   );
 });
+
+test('feature overrides do not change the general script or share URLs', async () => {
+  get.mockResolvedValue({
+    id: 'team-a',
+    publicUrl: 'https://analytics.example',
+    linksUrl: 'https://example.com',
+    pixelsUrl: 'https://pixel.example.com/p',
+  });
+  const { result } = renderHook(() => usePublicUrl('team-a'), { wrapper: Wrapper });
+
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  expect(result.current.linksUrl).toBe('https://example.com');
+  expect(result.current.pixelsUrl).toBe('https://pixel.example.com/p');
+  expect(result.current.trackerUrl).toBe('https://analytics.example/script.js');
+  expect(result.current.recorderUrl).toBe('https://analytics.example/recorder.js');
+  expect(result.current.getShareUrl('report')).toBe('https://analytics.example/share/report');
+});

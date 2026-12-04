@@ -35,6 +35,17 @@ export function isValidPublicUrl(value: string, basePath = ''): boolean {
   }
 }
 
+export function isValidTrackingUrl(value: string): boolean {
+  if (!value.trim()) return true;
+
+  try {
+    const url = new URL(value.trim());
+    return isValidPublicUrl(value, url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export interface PublicUrlOptions {
   publicUrl?: string | null;
   origin: string;

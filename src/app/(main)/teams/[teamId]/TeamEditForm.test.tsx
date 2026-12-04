@@ -26,18 +26,22 @@ const team = {
   publicUrl: null,
 } as Team;
 const hint =
-  "Public base URL for this team's links, pixels, tracker and recorder snippets, and share URLs. Use the path /. Configure forwarding separately. Leave blank to use the defaults.";
+  "Default base URL for this team's tracker and recorder snippets, share URLs, links, and pixels. Link URL and Pixel URL can override their respective URLs. Use the path /. Configure forwarding separately. Leave blank to use the defaults.";
 
 function TeamForm({
   publicUrl = null,
+  linksUrl = null,
+  pixelsUrl = null,
   allowEdit = true,
 }: {
   publicUrl?: string | null;
+  linksUrl?: string | null;
+  pixelsUrl?: string | null;
   allowEdit?: boolean;
 }) {
   return (
     <ConfigContext.Provider value={config}>
-      <TeamContext.Provider value={{ ...team, publicUrl }}>
+      <TeamContext.Provider value={{ ...team, publicUrl, linksUrl, pixelsUrl }}>
         <TeamEditForm teamId={team.id} allowEdit={allowEdit} onSave={onSave} />
       </TeamContext.Provider>
     </ConfigContext.Provider>
@@ -118,16 +122,189 @@ test.each([
   expect(mutateAsync).not.toHaveBeenCalled();
 });
 
-test('team members without edit access can view but cannot change the public URL', async () => {
-  const { user } = render(<TeamForm publicUrl="https://brand.example" allowEdit={false} />);
+test('team members without edit access can view but cannot change the generated URL settings', async () => {
+  const { user } = render(
+    <TeamForm
+      publicUrl="https://brand.example"
+      linksUrl="https://example.com"
+      pixelsUrl="https://pixel.example.com/p"
+      allowEdit={false}
+    />,
+  );
 
   const field = screen.getByRole('textbox', { name: 'Public URL' });
   expect(field).toHaveAttribute('readonly');
   await user.type(field, 'changed');
   expect(field).toHaveValue('https://brand.example');
+  expect(screen.getByRole('textbox', { name: 'Link URL' })).toHaveAttribute('readonly');
+  expect(screen.getByRole('textbox', { name: 'Pixel URL' })).toHaveAttribute('readonly');
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   expect(mutateAsync).not.toHaveBeenCalled();
 });
+
+test('feature URL fields explain their independent scope and inherited defaults', () => {
+  render(<TeamForm />);
+
+  const link = screen.getByRole('textbox', { name: 'Link URL' });
+  expect(link).toHaveValue('');
+  expect(link).toHaveAttribute('placeholder', 'https://example.com/q');
+  expect(link).toHaveAttribute('maxlength', '500');
+  expect(link).toHaveAccessibleDescription(
+    'Overrides generated link URLs only. Include the full path prefix. Leave blank to use Public URL or the default link URL. Configure forwarding separately.',
+  );
+  const pixel = screen.getByRole('textbox', { name: 'Pixel URL' });
+  expect(pixel).toHaveValue('');
+  expect(pixel).toHaveAttribute('placeholder', 'https://pixel.example.com/p');
+  expect(pixel).toHaveAccessibleDescription(
+    'Overrides generated pixel URLs only. Include the full path prefix. Leave blank to use Public URL or the default pixel URL. Configure forwarding separately.',
+  );
+});
+
+test('feature URL overrides save independent full bases even when Public URL has a base path', async () => {
+  vi.stubEnv('basePath', '/analytics');
+  const { user } = render(<TeamForm publicUrl="https://analytics.example/analytics" />);
+
+  await user.type(screen.getByRole('textbox', { name: 'Link URL' }), 'https://example.com');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Pixel URL' }),
+    'https://pixel.example.com/p',
+  );
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  await waitFor(() =>
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        publicUrl: 'https://analytics.example/analytics',
+        linksUrl: 'https://example.com',
+        pixelsUrl: 'https://pixel.example.com/p',
+      }),
+      expect.any(Object),
+    ),
+  );
+});
+
+test('clearing feature overrides restores inheritance without clearing Public URL', async () => {
+  const { user } = render(
+    <TeamForm
+      publicUrl="https://analytics.example"
+      linksUrl="https://example.com"
+      pixelsUrl="https://pixel.example.com/p"
+    />,
+  );
+
+  await user.clear(screen.getByRole('textbox', { name: 'Link URL' }));
+  await user.clear(screen.getByRole('textbox', { name: 'Pixel URL' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  await waitFor(() =>
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        publicUrl: 'https://analytics.example',
+        linksUrl: '',
+        pixelsUrl: '',
+      }),
+      expect.any(Object),
+    ),
+  );
+});
+
+test.each([
+  ['Link URL', 'https://example.com/q?source=email'],
+  ['Pixel URL', 'ftp://pixel.example.com/p'],
+])('an invalid %s cannot be saved', async (label, value) => {
+  const { user } = render(<TeamForm />);
+  await user.type(screen.getByRole('textbox', { name: label }), value);
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Enter an HTTP or HTTPS URL without credentials, a query string, or a fragment.',
+  );
+  expect(mutateAsync).not.toHaveBeenCalled();
+});
+
+test.each([
+  {
+    label: 'Link URL',
+    action: 'Set up link forwarding',
+    type: 'link',
+    path: 'q',
+    value: 'https://example.com',
+    route: 'https://example.com/*',
+    root: true,
+  },
+  {
+    label: 'Pixel URL',
+    action: 'Set up pixel forwarding',
+    type: 'pixel',
+    path: 'p',
+    value: 'https://pixel.example.com/p',
+    route: 'https://pixel.example.com/p/*',
+    root: false,
+  },
+])(
+  '$label forwarding uses its unsaved full base and only its collector path',
+  async ({ label, action, path, value, route, root }) => {
+    vi.stubEnv('basePath', '/analytics');
+    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
+    const { user } = render(
+      <TeamForm
+        publicUrl="https://analytics.example/analytics"
+        linksUrl="https://saved.example/q"
+        pixelsUrl="https://saved.example/p"
+      />,
+    );
+
+    const field = screen.getByRole('textbox', { name: label });
+    await user.clear(field);
+    await user.type(field, value);
+    await user.click(screen.getByRole('button', { name: action }));
+    const dialog = within(await screen.findByRole('dialog', { name: action }));
+    expect(dialog.getByRole('textbox', { name: 'URL mapping' })).toHaveValue(
+      `${value}/{slug}\n→ ${window.location.origin}/analytics/${path}/{slug}`,
+    );
+    const nginxPanel = within(dialog.getByRole('tabpanel', { name: 'Nginx' }));
+    const nginx = nginxPanel.getByRole('textbox', { name: 'Nginx configuration' });
+    await user.click(nginxPanel.getByRole('button', { name: 'Copy' }));
+    expect(await navigator.clipboard.readText()).toBe((nginx as HTMLTextAreaElement).value);
+    if (root) {
+      expect(
+        dialog.getByText(
+          'This URL has no path prefix. Use a dedicated hostname so forwarding does not replace existing website routes.',
+        ),
+      ).toBeInTheDocument();
+    }
+    await user.click(dialog.getByRole('tab', { name: 'Cloudflare' }));
+    expect(dialog.getByRole('textbox', { name: 'Worker route' })).toHaveValue(route);
+    if (!root) {
+      expect(
+        dialog.getByText(
+          /For an existing website, use the route below with its proxied DNS record/,
+        ),
+      ).toBeInTheDocument();
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  },
+);
+
+test.each([
+  ['Link URL', 'Set up link forwarding'],
+  ['Pixel URL', 'Set up pixel forwarding'],
+])(
+  'an empty %s guide asks for that field instead of generating a default configuration',
+  async (label, action) => {
+    const { user } = render(<TeamForm publicUrl="https://analytics.example" />);
+    await user.click(screen.getByRole('button', { name: action }));
+    const dialog = within(await screen.findByRole('dialog', { name: action }));
+
+    expect(
+      dialog.getByText(`Enter a ${label} in the form to generate setup instructions.`),
+    ).toBeInTheDocument();
+    expect(dialog.queryByRole('tab')).not.toBeInTheDocument();
+    expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  },
+);
 
 test('the forwarding guide uses the unsaved URL and the actual collector with its base path', async () => {
   vi.stubEnv('basePath', '/analytics');
@@ -270,4 +447,38 @@ test('the public URL must preserve the instance base path for scripts and share 
       expect.any(Object),
     );
   });
+});
+
+test.each([
+  [
+    '',
+    'This path would also forward the Umami endpoint it needs to reach. Use a different hostname or a separate path.',
+  ],
+  ['/q', 'This is already the Umami endpoint for this feature. No forwarding is needed.'],
+])(
+  'a same-origin link endpoint at %s distinguishes overlapping paths from the existing endpoint',
+  async (path, message) => {
+    const { user } = render(<TeamForm linksUrl={`${window.location.origin}${path}`} />);
+    await user.click(screen.getByRole('button', { name: 'Set up link forwarding' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Set up link forwarding' }));
+
+    expect(dialog.getByText(message)).toBeInTheDocument();
+    expect(dialog.queryByRole('tab')).not.toBeInTheDocument();
+    expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
+  },
+);
+
+test('a feature path on the Umami hostname offers a narrow Worker Route without a Custom Domain', async () => {
+  vi.stubGlobal('location', { origin: 'https://analytics.example' });
+  const { user } = render(<TeamForm linksUrl="https://analytics.example/go" />);
+  await user.click(screen.getByRole('button', { name: 'Set up link forwarding' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Set up link forwarding' }));
+  await user.click(dialog.getByRole('tab', { name: 'Cloudflare' }));
+  const panel = within(dialog.getByRole('tabpanel', { name: 'Cloudflare' }));
+
+  expect(panel.getByRole('textbox', { name: 'Worker route' })).toHaveValue(
+    'https://analytics.example/go/*',
+  );
+  expect(panel.getByText(/add the route below for analytics\.example/)).toBeInTheDocument();
+  expect(panel.queryByText(/Custom Domain/)).not.toBeInTheDocument();
 });

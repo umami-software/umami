@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { isValidPublicUrl, normalizePublicUrl, PUBLIC_URL_MAX_LENGTH } from '@/lib/public-url';
+import {
+  isValidPublicUrl,
+  isValidTrackingUrl,
+  normalizePublicUrl,
+  PUBLIC_URL_MAX_LENGTH,
+} from '@/lib/public-url';
 import { pagingParams, searchParams, sortingParams } from '@/lib/schema';
 
 export const listTeamsQuerySchema = z
@@ -17,6 +22,17 @@ export const createTeamRequestSchema = z
   })
   .meta({ id: 'CreateTeamRequest' });
 
+const trackingUrlSchema = z
+  .string()
+  .trim()
+  .max(PUBLIC_URL_MAX_LENGTH)
+  .refine(isValidTrackingUrl, {
+    message: 'Enter an HTTP or HTTPS URL without credentials, a query string, or a fragment.',
+  })
+  .nullable()
+  .transform(normalizePublicUrl)
+  .optional();
+
 export const updateTeamRequestSchema = z
   .object({
     name: z.string().max(50).optional(),
@@ -32,6 +48,8 @@ export const updateTeamRequestSchema = z
       .nullable()
       .transform(normalizePublicUrl)
       .optional(),
+    linksUrl: trackingUrlSchema,
+    pixelsUrl: trackingUrlSchema,
   })
   .meta({ id: 'UpdateTeamRequest' });
 

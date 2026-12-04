@@ -26,6 +26,8 @@ export function usePublicUrl(teamId?: string | null, options?: { hostUrl?: strin
 
   return {
     publicUrl,
+    linksUrl: team?.linksUrl || null,
+    pixelsUrl: team?.pixelsUrl || null,
     baseUrl,
     trackerUrl: scripts?.trackerUrl,
     recorderUrl: scripts?.recorderUrl,

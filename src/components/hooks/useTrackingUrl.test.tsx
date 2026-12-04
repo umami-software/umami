@@ -132,3 +132,87 @@ test('links and pixels share one team base while retaining their own collector p
   });
   expect(get).toHaveBeenCalledOnce();
 });
+
+test('feature overrides keep independent full bases instead of appending collector paths', async () => {
+  get.mockResolvedValue({
+    id: 'team-a',
+    publicUrl: 'https://analytics.example',
+    linksUrl: 'https://example.com',
+    pixelsUrl: 'https://pixel.example.com/p',
+  });
+  const { result } = renderHook(
+    () => ({ pixel: useTrackingUrl('pixel', 'team-a'), link: useTrackingUrl('link', 'team-a') }),
+    { wrapper: Wrapper },
+  );
+
+  await waitFor(() => {
+    expect(result.current.link.getSlugUrl('summer')).toBe('https://example.com/summer');
+    expect(result.current.pixel.getSlugUrl('newsletter')).toBe(
+      'https://pixel.example.com/p/newsletter',
+    );
+  });
+  expect(get).toHaveBeenCalledOnce();
+});
+
+test.each([
+  { field: 'linksUrl', type: 'link' as const, other: 'pixel' as const, otherPath: 'p' },
+  { field: 'pixelsUrl', type: 'pixel' as const, other: 'link' as const, otherPath: 'q' },
+])('$field overrides only its own feature', async ({ field, type, other, otherPath }) => {
+  get.mockResolvedValue({
+    id: 'team-a',
+    publicUrl: 'https://analytics.example',
+    [field]: 'https://feature.example/custom',
+  });
+  const { result } = renderHook(
+    () => ({ selected: useTrackingUrl(type, 'team-a'), other: useTrackingUrl(other, 'team-a') }),
+    { wrapper: Wrapper },
+  );
+
+  await waitFor(() => {
+    expect(result.current.selected.getSlugUrl('campaign')).toBe(
+      'https://feature.example/custom/campaign',
+    );
+    expect(result.current.other.getSlugUrl('campaign')).toBe(
+      `https://analytics.example/${otherPath}/campaign`,
+    );
+  });
+});
+
+test('changing teams hides feature overrides until the next team resolves', async () => {
+  get.mockResolvedValueOnce({
+    id: 'team-a',
+    linksUrl: 'https://a.example',
+    pixelsUrl: 'https://pixel-a.example/p',
+  });
+  let resolve!: (team: object) => void;
+  get.mockReturnValueOnce(
+    new Promise(team => {
+      resolve = team;
+    }),
+  );
+  const { result, rerender } = renderHook(
+    ({ teamId }) => ({
+      link: useTrackingUrl('link', teamId),
+      pixel: useTrackingUrl('pixel', teamId),
+    }),
+    { initialProps: { teamId: 'team-a' }, wrapper: Wrapper },
+  );
+
+  await waitFor(() =>
+    expect(result.current.link.getSlugUrl('campaign')).toBe('https://a.example/campaign'),
+  );
+  rerender({ teamId: 'team-b' });
+  expect(result.current.link.getSlugUrl('campaign')).toBeUndefined();
+  expect(result.current.pixel.getSlugUrl('campaign')).toBeUndefined();
+  await act(async () =>
+    resolve({
+      id: 'team-b',
+      linksUrl: 'https://b.example/go',
+      pixelsUrl: 'https://pixel-b.example',
+    }),
+  );
+  await waitFor(() => {
+    expect(result.current.link.getSlugUrl('campaign')).toBe('https://b.example/go/campaign');
+    expect(result.current.pixel.getSlugUrl('campaign')).toBe('https://pixel-b.example/campaign');
+  });
+});

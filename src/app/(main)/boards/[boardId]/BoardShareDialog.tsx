@@ -3,19 +3,34 @@ import { useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { IconLabel } from '@/components/common/IconLabel';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { useBoard, useBoardSharesQuery, useMessages } from '@/components/hooks';
+import { useBoard, useBoardQuery, useBoardSharesQuery, useMessages } from '@/components/hooks';
 import { Plus } from '@/components/icons';
 import { BoardShareCreateForm } from './BoardShareCreateForm';
 import { BoardSharesTable } from './BoardSharesTable';
 
 export function BoardShareDialog({ boardId }: { boardId: string }) {
-  const board = useBoard()?.board;
+  const contextBoard = useBoard()?.board;
+  const matchingBoard = contextBoard?.id === boardId ? contextBoard : undefined;
+  const {
+    data: fetchedBoard,
+    isLoading: isBoardLoading,
+    error: boardError,
+  } = useBoardQuery(boardId, {
+    enabled: !matchingBoard && !!boardId && boardId !== 'create',
+    placeholderData: undefined,
+  });
+  const board = matchingBoard || (fetchedBoard?.id === boardId ? fetchedBoard : undefined);
   const { data, error, isLoading } = useBoardSharesQuery({ boardId });
   const shares = data?.data || [];
   const hasShares = shares.length > 0;
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading || board?.id !== boardId} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading || isBoardLoading}
+      error={error || (!board && boardError)}
+      isEmpty={!board}
+    >
       <BoardShareDialogContent
         boardId={boardId}
         teamId={board?.teamId}

@@ -50,7 +50,13 @@ beforeEach(() => {
   pixelQuery.error = null;
 });
 
-test('the creation form generates and copies the team URL', async () => {
+test('the creation form generates and copies the dedicated pixel override independently of links', async () => {
+  get.mockResolvedValue({
+    id: 'team-a',
+    publicUrl: 'https://analytics.example',
+    linksUrl: 'https://example.com',
+    pixelsUrl: 'https://pixel.example.com/p',
+  });
   const { user } = render(
     <ConfigContext.Provider value={config}>
       <PixelEditForm teamId="team-a" />
@@ -58,7 +64,7 @@ test('the creation form generates and copies the team URL', async () => {
   );
 
   const input = await screen.findByRole('textbox', { name: 'Link' });
-  expect((input as HTMLInputElement).value).toMatch(/^https:\/\/brand\.example\/p\/[\w-]+$/);
+  expect((input as HTMLInputElement).value).toMatch(/^https:\/\/pixel\.example\.com\/p\/[\w-]+$/);
   await user.click(screen.getByRole('button', { name: 'Copy' }));
 
   expect(await navigator.clipboard.readText()).toBe((input as HTMLInputElement).value);

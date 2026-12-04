@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { parseRequest } from '@/lib/request';
 import { badRequest } from '@/lib/response';
@@ -96,7 +96,7 @@ test.each([null, '', '   '])('POST clears the public URL when given %s', async p
   expect(updateTeam).toHaveBeenCalledWith('team-1', { publicUrl: null });
 });
 
-test('POST does not change the public URL when it is omitted', async () => {
+test('POST does not change omitted URL settings', async () => {
   const response = await updateAsMember({ name: 'Renamed' });
 
   expect(response.status).toBe(200);
@@ -161,18 +161,99 @@ test('POST denies public URL changes to members without team update permission',
   expect(updateTeam).not.toHaveBeenCalled();
 });
 
-test('GET exposes the public URL to members without exposing the team access code', async () => {
+test('POST saves separate tracking bases alongside the general public URL', async () => {
+  const response = await updateAsMember({
+    name: 'Team',
+    publicUrl: 'https://analytics.example.com/analytics',
+    linksUrl: ' https://example.com/q/// ',
+    pixelsUrl: ' https://pixel.example.com/p/// ',
+  });
+
+  expect(response.status).toBe(200);
+  expect(updateTeam).toHaveBeenCalledWith('team-1', {
+    name: 'Team',
+    publicUrl: 'https://analytics.example.com/analytics',
+    linksUrl: 'https://example.com/q',
+    pixelsUrl: 'https://pixel.example.com/p',
+  });
+});
+
+describe.each(['linksUrl', 'pixelsUrl'] as const)('%s', field => {
+  test.each([null, '', '   '])('POST clears the override when given %s', async value => {
+    const response = await updateAsMember({ [field]: value });
+
+    expect(response.status).toBe(200);
+    expect(updateTeam).toHaveBeenCalledWith('team-1', { [field]: null });
+  });
+
+  test.each([
+    'https://example.com',
+    'https://example.com/custom/tracking',
+    'https://example.com/encoded%20path',
+    'http://localhost:3000/events',
+  ])('POST accepts a full base independently of the instance base path: %s', async value => {
+    const response = await updateAsMember({ [field]: value });
+
+    expect(response.status).toBe(200);
+    expect(updateTeam).toHaveBeenCalledWith('team-1', { [field]: value });
+  });
+
+  test('POST accepts a base at the database length limit', async () => {
+    const value = `https://example.com/${'a'.repeat(480)}`;
+    expect(value).toHaveLength(500);
+
+    const response = await updateAsMember({ [field]: value });
+
+    expect(response.status).toBe(200);
+    expect(updateTeam).toHaveBeenCalledWith('team-1', { [field]: value });
+  });
+
+  test.each([
+    'javascript:alert(1)',
+    '//example.com/q',
+    'https://username:secret@example.com/q',
+    'https://example.com/q?source=campaign',
+    'https://example.com/q#fragment',
+    'https://example.com/a path',
+    'https://example.com/a\\path',
+    'https://example.com/a\npath',
+    'https://example.com/a\tpath',
+    `https://example.com/${'a'.repeat(481)}`,
+    123,
+  ])('POST rejects an invalid complete base: %s', async value => {
+    const response = await updateAsMember({ [field]: value });
+    const result = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(result.error.code).toBe('bad-request');
+    expect(result.error.properties[field].errors.length).toBeGreaterThan(0);
+    expect(updateTeam).not.toHaveBeenCalled();
+  });
+
+  test('POST requires existing team update permission', async () => {
+    const response = await updateAsMember({ [field]: 'https://example.com/q' }, false);
+
+    expect(response.status).toBe(401);
+    expect(updateTeam).not.toHaveBeenCalled();
+  });
+});
+
+test('GET exposes the URL settings to members without exposing the team access code', async () => {
   vi.mocked(canUpdateTeam).mockResolvedValue(false);
   vi.mocked(getTeam).mockResolvedValue({
     id: 'team-1',
     name: 'Team',
     accessCode: 'secret',
     publicUrl: 'https://track.example.com/analytics',
+    linksUrl: 'https://example.com/q',
+    pixelsUrl: 'https://pixel.example.com/p',
   } as any);
 
   expect(await getAsMember()).toEqual({
     id: 'team-1',
     name: 'Team',
     publicUrl: 'https://track.example.com/analytics',
+    linksUrl: 'https://example.com/q',
+    pixelsUrl: 'https://pixel.example.com/p',
   });
 });
