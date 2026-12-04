@@ -56,6 +56,17 @@ export async function getTeamUsers(
   );
 }
 
+export async function getTeamUserCount(teamId: string) {
+  return prisma.client.teamUser.count({
+    where: {
+      teamId,
+      user: {
+        deletedAt: null,
+      },
+    },
+  });
+}
+
 export async function createTeamUser(
   userId: string,
   teamId: string,

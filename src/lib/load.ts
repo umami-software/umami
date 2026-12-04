@@ -1,7 +1,12 @@
 import type { Session, Website } from '@/generated/prisma/client';
 import redis from '@/lib/redis';
 import { getCloudWebsiteLimit } from '@/lib/subscription';
-import { getTeamWebsiteCount, getWebsite, getWebsiteCount } from '@/queries/prisma';
+import {
+  getTeamUserCount,
+  getTeamWebsiteCount,
+  getWebsite,
+  getWebsiteCount,
+} from '@/queries/prisma';
 import { getWebsiteSession } from '@/queries/sql';
 
 export async function fetchWebsite(websiteId: string): Promise<Website> {
@@ -135,6 +140,17 @@ export async function isWebsiteLimitReached(userId: string, teamId?: string | nu
   const count = teamId ? await getTeamWebsiteCount(teamId) : await getWebsiteCount(userId);
 
   return count >= websiteLimit;
+}
+
+export async function isTeamMemberLimitReached(teamId: string) {
+  if (!process.env.CLOUD_MODE) {
+    return false;
+  }
+
+  const limit = (await fetchTeam(teamId))?.teamMemberLimit;
+
+  // 0 means unlimited. Cache keys written before teamMemberLimit existed don't limit members.
+  return !!limit && (await getTeamUserCount(teamId)) >= limit;
 }
 
 export async function getCollectionBlockReason(accountId?: string | null) {

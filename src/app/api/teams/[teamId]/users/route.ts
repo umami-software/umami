@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isTeamMemberLimitReached } from '@/lib/load';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
 import { pagingParams, searchParams, teamRoleParam } from '@/lib/schema';
@@ -67,6 +68,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tea
 
   if (!(await canUpdateTeam(auth, teamId))) {
     return unauthorized({ message: 'You must be the owner/manager of this team.' });
+  }
+
+  if (!auth.user.isAdmin && (await isTeamMemberLimitReached(teamId))) {
+    return unauthorized({ message: 'Team member limit reached.' });
   }
 
   const { userId, role } = body;

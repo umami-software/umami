@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { ROLES } from '@/lib/constants';
+import { isTeamMemberLimitReached } from '@/lib/load';
 import { parseRequest } from '@/lib/request';
-import { badRequest, json, notFound } from '@/lib/response';
+import { badRequest, json, notFound, unauthorized } from '@/lib/response';
 import { createTeamUser, findTeam, TeamMembershipExistsError } from '@/queries/prisma';
 
 export async function POST(request: Request) {
@@ -26,6 +27,10 @@ export async function POST(request: Request) {
 
   if (!team) {
     return notFound({ message: 'Team not found.', code: 'team-not-found' });
+  }
+
+  if (await isTeamMemberLimitReached(team.id)) {
+    return unauthorized({ message: 'Team member limit reached.' });
   }
 
   try {
