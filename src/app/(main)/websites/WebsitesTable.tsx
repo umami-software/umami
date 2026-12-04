@@ -9,6 +9,8 @@ import { decodePunycodeDomain } from '@/lib/format';
 import { WebsiteCard, WebsiteCardSkeleton } from './WebsiteCard';
 import { WebsiteSparkline } from './WebsiteSparkline';
 
+const LOADING_ROWS = 3;
+
 export interface WebsitesTableProps extends DataTableProps {
   showActions?: boolean;
   renderLink?: (row: any) => ReactNode;
@@ -31,6 +33,7 @@ export function WebsitesTable({
     <DataTable
       {...props}
       data={data}
+      loadingRows={props.loadingRows ?? LOADING_ROWS}
       renderCard={(row: any) => {
         const chart = charts[row.id];
 

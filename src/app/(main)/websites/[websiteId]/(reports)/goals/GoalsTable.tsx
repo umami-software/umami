@@ -26,6 +26,9 @@ import { useReportModal } from '../ReportModal';
 import { Goal } from './Goal';
 import { GoalEditButton } from './GoalEditButton';
 
+// Placeholder cards while loading: two rows of two cards.
+const MAX_LOADING_ROWS = 4;
+
 export interface GoalsTableProps extends DataTableProps {
   websiteId: string;
   data?: GoalOverviewItem[];
@@ -48,6 +51,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
   return (
     <DataTable
       {...props}
+      loadingRows={Math.min(props.loadingRows ?? MAX_LOADING_ROWS, MAX_LOADING_ROWS)}
       data={data}
       renderCard={({ id, name, type, parameters, stats }: GoalOverviewItem) => (
         <Panel>

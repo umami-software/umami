@@ -4,12 +4,14 @@ export interface FilterButtonsProps {
   items: { id: string; label: string }[];
   value: string;
   onChange?: (value: string) => void;
+  size?: 'sm' | 'default' | 'lg';
 }
 
-export function FilterButtons({ items, value, onChange }: FilterButtonsProps) {
+export function FilterButtons({ items, value, onChange, size }: FilterButtonsProps) {
   return (
     <Box>
       <ToggleGroup
+        size={size}
         variant="outline"
         spacing={0}
         value={[value]}
@@ -22,7 +24,7 @@ export function FilterButtons({ items, value, onChange }: FilterButtonsProps) {
         }}
       >
         {items.map(({ id, label }) => (
-          <ToggleGroupItem key={id} value={id}>
+          <ToggleGroupItem key={id} value={id} size={size}>
             {label}
           </ToggleGroupItem>
         ))}

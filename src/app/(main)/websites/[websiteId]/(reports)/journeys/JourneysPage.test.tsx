@@ -74,7 +74,12 @@ vi.mock('@/app/(main)/websites/[websiteId]/WebsiteControls', () => ({
 }));
 
 vi.mock('@/components/common/Panel', () => ({
-  Panel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Panel: ({ toolbar, children }: { toolbar?: ReactNode; children: ReactNode }) => (
+    <div>
+      {toolbar}
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/input/FilterButtons', () => ({

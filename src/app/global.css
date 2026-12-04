@@ -24,14 +24,16 @@
   --page: color-mix(in oklch, var(--background) 97%, var(--foreground));
 }
 
-/* Tab lists: Zen fills them with --muted, which in light mode is almost exactly the tinted page
-   above, so tabs sitting on the page vanish into it. Derive the fill from the page instead, one
-   step darker in light mode and one step lighter in dark mode. */
-[data-slot="tabs-list"][data-variant="default"] {
+/* Tab lists and toggle groups: Zen fills them with --muted, which in light mode is almost exactly
+   the tinted page above, so they vanish into it when sitting on the page. Derive the fill from the
+   page instead, one step darker in light mode and one step lighter in dark mode. */
+[data-slot="tabs-list"][data-variant="default"],
+[data-slot="toggle-group"] {
   background-color: color-mix(in oklch, var(--page) 96%, var(--foreground));
 }
 
-.dark [data-slot="tabs-list"][data-variant="default"] {
+.dark [data-slot="tabs-list"][data-variant="default"],
+.dark [data-slot="toggle-group"] {
   background-color: color-mix(in oklch, var(--page) 90%, var(--foreground));
 }
 

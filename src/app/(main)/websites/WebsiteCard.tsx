@@ -45,7 +45,7 @@ export function WebsiteCard({
 
   return (
     <Panel
-      className="group overflow-hidden transition-colors duration-150 hover:border-foreground/20 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
+      className="group overflow-hidden transition-colors duration-150 hover:border-foreground/20 has-[:focus-visible]:border-ring"
       paddingX="0"
       paddingY="0"
       gap="0"

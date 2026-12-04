@@ -4,7 +4,6 @@ import {
   Field,
   FieldLabel,
   Grid,
-  Row,
   Select,
   SelectContent,
   SelectGroup,
@@ -97,10 +96,11 @@ export function JourneysPage({ websiteId }: { websiteId: string }) {
           />
         </Column>
       </Grid>
-      <Row justifyContent="flex-end">
-        <FilterButtons items={buttons} value={view} onChange={setView} />
-      </Row>
-      <Panel height="900px" allowFullscreen>
+      <Panel
+        height="900px"
+        allowFullscreen
+        toolbar={<FilterButtons items={buttons} value={view} onChange={setView} size="sm" />}
+      >
         <Journey
           websiteId={websiteId}
           startDate={startDate}

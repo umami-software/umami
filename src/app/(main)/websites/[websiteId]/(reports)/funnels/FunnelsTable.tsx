@@ -23,6 +23,9 @@ import { FunnelEditButton } from './FunnelEditButton';
 import { useFunnelStats } from './FunnelExpandedView';
 import { formatPercent } from './format';
 
+// At most four placeholder rows or cards while loading.
+const MAX_LOADING_ROWS = 4;
+
 export interface FunnelsTableProps extends DataTableProps {
   websiteId: string;
   data?: any[];
@@ -41,6 +44,7 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
   return (
     <DataTable
       {...props}
+      loadingRows={Math.min(props.loadingRows ?? MAX_LOADING_ROWS, MAX_LOADING_ROWS)}
       data={data}
       renderCard={({ id, name, type, parameters }: any) => (
         <Panel>
