@@ -21,7 +21,7 @@ import {
   useMessages,
   useNavigation,
 } from '@/components/hooks';
-import { ChartLine, File, Sheet } from '@/components/icons';
+import { ChartLine, Eye, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { Lightning, Target } from '@/components/svg';
@@ -99,7 +99,7 @@ function GoalTarget({ type, value }: { type: string; value: string }) {
   return (
     <Row alignItems="center" gap="2" minWidth="0">
       <Icon size="sm" color="muted">
-        {type === 'path' ? <File /> : <Lightning />}
+        {type === 'path' ? <Eye /> : <Lightning />}
       </Icon>
       <Text color="muted" truncate title={value}>
         {value}

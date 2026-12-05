@@ -3,8 +3,8 @@ import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
 import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
-import { File } from '@/components/icons';
-import { Lightning } from '@/components/svg';
+import { Eye } from '@/components/icons';
+import { Lightning, Target } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { FunnelStepBar } from '../funnels/FunnelSteps';
 import { formatPercent } from '../funnels/format';
@@ -69,14 +69,17 @@ export function Goal({
       <Grid columns="1fr auto" gap>
         <Column gap>
           <Row alignItems="center" gap minWidth="0">
+            <Icon>
+              <Target />
+            </Icon>
             {href ? (
               <Link href={href} scroll={false} style={{ minWidth: 0 }}>
-                <Text size="lg" weight="bold" truncate title={name}>
+                <Text size="base" weight="bold" truncate title={name}>
                   {name}
                 </Text>
               </Link>
             ) : (
-              <Text size="lg" weight="bold">
+              <Text size="base" weight="bold">
                 {name}
               </Text>
             )}
@@ -104,9 +107,9 @@ export function Goal({
               </Text>
               <Row alignItems="center" gap="2" minWidth="0">
                 <Icon size="sm" color="muted">
-                  {isPage ? <File /> : <Lightning />}
+                  {isPage ? <Eye /> : <Lightning />}
                 </Icon>
-                <Text size="lg" weight="semibold" truncate title={parameters.value}>
+                <Text size="sm" weight="semibold" truncate title={parameters.value}>
                   {parameters.value}
                 </Text>
               </Row>

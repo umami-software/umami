@@ -1,6 +1,6 @@
 import { Box, Column, Grid, Icon, Row, Text } from '@umami/react-zen';
 import { useMessages, useMobile, useOperatorLabels } from '@/components/hooks';
-import { Clock, File, TrendingDown } from '@/components/icons';
+import { Clock, Eye, TrendingDown } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
@@ -56,9 +56,9 @@ export function FunnelSteps({
                   </Text>
                   <Row alignItems="center" gap="2" minWidth="0">
                     <Icon size="sm" color="muted">
-                      {type === 'path' ? <File /> : <Lightning />}
+                      {type === 'path' ? <Eye /> : <Lightning />}
                     </Icon>
-                    <Text size="lg" weight="semibold" truncate title={value}>
+                    <Text size="sm" weight="semibold" truncate title={value}>
                       {value}
                     </Text>
                   </Row>

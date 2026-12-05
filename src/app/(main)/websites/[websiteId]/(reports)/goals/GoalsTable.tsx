@@ -18,7 +18,7 @@ import {
   useNavigation,
   useTimezone,
 } from '@/components/hooks';
-import { File } from '@/components/icons';
+import { Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { formatPercent } from '../funnels/format';
@@ -90,7 +90,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
         {({ parameters }: any) => (
           <Row alignItems="center" gap="2" minWidth="0">
             <Icon size="sm" color="muted">
-              {parameters?.type === 'path' ? <File /> : <Lightning />}
+              {parameters?.type === 'path' ? <Eye /> : <Lightning />}
             </Icon>
             <Text truncate title={parameters?.value}>
               {parameters?.value}

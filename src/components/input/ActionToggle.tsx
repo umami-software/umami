@@ -1,7 +1,7 @@
 import { Icon, Text, ToggleGroup, ToggleGroupItem } from '@umami/react-zen';
 import type { ReactNode } from 'react';
 import { useMessages } from '@/components/hooks';
-import { File } from '@/components/icons';
+import { Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 
 export interface ActionToggleProps {
@@ -14,7 +14,7 @@ export function ActionToggle({ value = 'path', onValueChange }: ActionToggleProp
   const { t, labels } = useMessages();
 
   const items: { value: string; label: string; icon: ReactNode }[] = [
-    { value: 'path', label: t(labels.viewedPage), icon: <File /> },
+    { value: 'path', label: t(labels.viewedPage), icon: <Eye /> },
     { value: 'event', label: t(labels.triggeredEvent), icon: <Lightning /> },
   ];
 

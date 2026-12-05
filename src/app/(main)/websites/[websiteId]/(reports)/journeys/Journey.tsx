@@ -14,7 +14,7 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useEscapeKey, useJourneyQuery, useMessages } from '@/components/hooks';
-import { File } from '@/components/icons';
+import { Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { objectToArray } from '@/lib/data';
 import { formatLongNumber } from '@/lib/format';
@@ -240,7 +240,7 @@ export function Journey({ websiteId, steps, startStep, endStep, view }: JourneyP
                               onClick={() => handleClick(name, columnIndex, paths)}
                             >
                               <Row alignItems="center" className={styles.name} title={name} gap>
-                                <Icon>{name.startsWith('/') ? <File /> : <Lightning />}</Icon>
+                                <Icon>{name.startsWith('/') ? <Eye /> : <Lightning />}</Icon>
                                 <Text truncate>{name}</Text>
                               </Row>
                               <div className={styles.count} title={nodeCount}>

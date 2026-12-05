@@ -96,6 +96,10 @@
   gap: var(--section-gap);
 }
 
+.tabsList {
+  gap: 6px;
+}
+
 .tabLabel {
   display: inline-flex;
   align-items: center;

@@ -14,7 +14,7 @@ import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSk
 import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
 import { useMessages, useNavigation } from '@/components/hooks';
-import { ArrowRight, File } from '@/components/icons';
+import { ArrowRight, Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { useReportModal } from '../ReportModal';
@@ -156,7 +156,7 @@ function FunnelStepPill({ step }: { step: FunnelStep }) {
       minWidth="0"
     >
       <Icon size="sm" color="muted" className="shrink-0">
-        {step.type === 'path' ? <File /> : <Lightning />}
+        {step.type === 'path' ? <Eye /> : <Lightning />}
       </Icon>
       <Text size="sm" truncate>
         {step.value}

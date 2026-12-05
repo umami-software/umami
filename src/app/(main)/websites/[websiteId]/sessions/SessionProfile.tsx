@@ -110,7 +110,7 @@ export function SessionProfile({
               <SessionStats data={data} />
 
               <Tabs className={styles.tabs}>
-                <TabsList>
+                <TabsList className={styles.tabsList}>
                   <TabsTrigger value="activity">
                     <span className={styles.tabLabel}>
                       <List />
