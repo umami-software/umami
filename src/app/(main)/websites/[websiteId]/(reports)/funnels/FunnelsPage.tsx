@@ -2,13 +2,14 @@
 import { Column } from '@umami/react-zen';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { DataGrid } from '@/components/common/DataGrid';
-import { useFunnelsQuery, useNavigation } from '@/components/hooks';
+import { useFunnelsOverviewQuery, useNavigation } from '@/components/hooks';
 import { FunnelAddButton } from './FunnelAddButton';
 import { FunnelModal } from './FunnelExpandedView';
 import { FunnelsTable } from './FunnelsTable';
 
 export function FunnelsPage({ websiteId }: { websiteId: string }) {
-  const query = useFunnelsQuery({ websiteId });
+  // One request for the funnels and all of their stats.
+  const query = useFunnelsOverviewQuery({ websiteId });
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
 

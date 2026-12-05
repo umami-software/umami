@@ -54,7 +54,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
       loadingRows={Math.min(props.loadingRows ?? MAX_LOADING_ROWS, MAX_LOADING_ROWS)}
       data={data}
       renderCard={({ id, name, type, parameters, stats }: GoalOverviewItem) => (
-        <Panel>
+        <Panel className="group transition-colors duration-150 hover:border-foreground/20 has-[:focus-visible]:border-ring">
           <Goal
             id={id}
             name={name}

@@ -8,7 +8,9 @@ import {
   useMessages,
   useNavigation,
 } from '@/components/hooks';
+import { ChevronRight } from '@/components/icons';
 import { Funnel as FunnelIcon } from '@/components/svg';
+import type { FunnelResult, FunnelTimesData } from '@/queries/sql/funnels/getFunnel';
 import { FunnelEditButton } from './FunnelEditButton';
 import { FunnelSteps } from './FunnelSteps';
 
@@ -21,18 +23,39 @@ interface FunnelProps {
   allowEdit?: boolean;
   /** Where the funnel's name links to. Without it, the name is plain text. */
   href?: string;
+  /** Stats already loaded by the caller. Without them, the funnel fetches its own. */
+  stats?: FunnelResult[];
+  /** Step times already loaded by the caller. Without them, the funnel fetches its own. */
+  times?: FunnelTimesData;
 }
 
-export function Funnel({ id, name, parameters, websiteId, allowEdit = true, href }: FunnelProps) {
+export function Funnel({
+  id,
+  name,
+  parameters,
+  websiteId,
+  allowEdit = true,
+  href,
+  stats,
+  times: preloadedTimes,
+}: FunnelProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
-  const { data, error, isLoading } = useFunnelQuery({
-    websiteId,
-    id,
-    ...parameters,
-  });
-  const { data: times } = useFunnelTimesQuery({ websiteId, id });
+  const query = useFunnelQuery(
+    {
+      websiteId,
+      id,
+      ...parameters,
+    },
+    { enabled: !!websiteId && !stats },
+  );
+  const { data: fetchedTimes } = useFunnelTimesQuery(
+    { websiteId, id },
+    { enabled: !!websiteId && !preloadedTimes },
+  );
+  const { data, error, isLoading } = stats ? { data: stats, error: null, isLoading: false } : query;
+  const times = preloadedTimes ?? fetchedTimes;
 
   return (
     <Grid gap>
@@ -43,10 +66,19 @@ export function Funnel({ id, name, parameters, websiteId, allowEdit = true, href
               <FunnelIcon />
             </Icon>
             {href ? (
-              <Link href={href} scroll={false} style={{ minWidth: 0 }}>
-                <Text size="base" weight="bold" truncate title={name}>
-                  {name}
-                </Text>
+              <Link
+                href={href}
+                scroll={false}
+                className="flex min-w-0 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
+              >
+                <Text size="base" weight="bold" truncate title={name} className="min-w-0"></Text>
+                <Icon
+                  size="sm"
+                  color="muted"
+                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+                >
+                  <ChevronRight />
+                </Icon>
               </Link>
             ) : (
               <Text size="base" weight="bold">
@@ -56,7 +88,7 @@ export function Funnel({ id, name, parameters, websiteId, allowEdit = true, href
             {parameters?.strict && <Badge variant="outline">{t(labels.strictOrder)}</Badge>}
           </Row>
         </Column>
-        <Row alignItems="center" gap="1">
+        <Row alignItems="center" gap="1" className="relative z-10">
           {allowEdit && !isSharePage && (
             <FunnelEditButton websiteId={websiteId} id={id} name={name} />
           )}

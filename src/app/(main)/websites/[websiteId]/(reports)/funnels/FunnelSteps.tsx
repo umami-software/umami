@@ -51,7 +51,7 @@ export function FunnelSteps({
             <Column gap="3" paddingBottom={isLast ? undefined : '8'} minWidth="0">
               <Row justifyContent="space-between" alignItems="flex-start" gap="4">
                 <Column gap="1" minWidth="0">
-                  <Text size="sm" color="muted">
+                  <Text size="xs" color="muted">
                     {t(type === 'path' ? labels.viewedPage : labels.triggeredEvent)}
                   </Text>
                   <Row alignItems="center" gap="2" minWidth="0">

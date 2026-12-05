@@ -18,6 +18,7 @@ export function ReplaysDataTable({ websiteId }: { websiteId: string }) {
       query={queryResult}
       allowPaging
       allowSearch
+      allowCardView={false}
       renderActions={() => <ReplayFilterButton />}
     >
       {({ data }) => {

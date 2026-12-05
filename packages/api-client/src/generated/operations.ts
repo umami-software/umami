@@ -1969,6 +1969,48 @@ export const operations = {
     queryParams: ['page', 'pageSize', 'maxResults', 'search'],
     hasBody: false,
   },
+  getWebsiteFunnelsOverview: {
+    operationId: 'getWebsiteFunnelsOverview',
+    method: 'get',
+    path: '/api/websites/{websiteId}/funnels/overview',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'page',
+      'pageSize',
+      'maxResults',
+      'search',
+    ],
+    hasBody: false,
+  },
   getWebsiteFunnelStats: {
     operationId: 'getWebsiteFunnelStats',
     method: 'get',
@@ -4900,6 +4942,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getWebsiteFunnels'>> {
     return this.execute('getWebsiteFunnels', input, options);
+  }
+
+  /**
+   * Get website funnels with stats
+   * `GET /api/websites/{websiteId}/funnels/overview`
+   */
+  getWebsiteFunnelsOverview(
+    input: OperationInput<'getWebsiteFunnelsOverview'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteFunnelsOverview'>> {
+    return this.execute('getWebsiteFunnelsOverview', input, options);
   }
 
   /**

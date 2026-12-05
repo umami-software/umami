@@ -6,21 +6,19 @@ import {
   type DataTableProps,
   Icon,
   Row,
-  Skeleton,
   Text,
 } from '@umami/react-zen';
 import Link from '@/components/common/Link';
 import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
-import { useMessages, useNavigation } from '@/components/hooks';
+import { type FunnelOverviewItem, useMessages, useNavigation } from '@/components/hooks';
 import { ArrowRight, Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { useReportModal } from '../ReportModal';
 import { Funnel } from './Funnel';
 import { FunnelEditButton } from './FunnelEditButton';
-import { useFunnelStats } from './FunnelExpandedView';
 import { formatPercent } from './format';
 
 // At most four placeholder rows or cards while loading.
@@ -28,12 +26,13 @@ const MAX_LOADING_ROWS = 4;
 
 export interface FunnelsTableProps extends DataTableProps {
   websiteId: string;
-  data?: any[];
+  data?: FunnelOverviewItem[];
 }
 
 /**
- * Saved funnels, one per row. Each row's name opens the funnel's detail. Card view shows each
- * funnel as it appears on a board.
+ * Saved funnels, one per row, with the stats the funnel list endpoint returns alongside each
+ * funnel. Each row's name opens the funnel's detail. Card view shows each funnel as it appears on
+ * a board.
  */
 export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTableProps) {
   const { t, labels } = useMessages();
@@ -46,8 +45,8 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
       {...props}
       loadingRows={Math.min(props.loadingRows ?? MAX_LOADING_ROWS, MAX_LOADING_ROWS)}
       data={data}
-      renderCard={({ id, name, type, parameters }: any) => (
-        <Panel>
+      renderCard={({ id, name, type, parameters, stats, times }: FunnelOverviewItem) => (
+        <Panel className="group transition-colors duration-150 hover:border-foreground/20 has-[:focus-visible]:border-ring">
           <Funnel
             id={id}
             name={name}
@@ -55,6 +54,8 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
             parameters={parameters}
             websiteId={websiteId}
             href={getHref(id)}
+            stats={stats ?? undefined}
+            times={times ?? undefined}
           />
         </Panel>
       )}
@@ -83,7 +84,7 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
         {({ parameters }: any) => <FunnelStepsSummary steps={parameters?.steps ?? []} />}
       </DataColumn>
       <DataColumn id="visitors" label={t(labels.visitors)} align="end" width="140px">
-        {({ id }: any) => <FunnelVisitors websiteId={websiteId} id={id} />}
+        {({ stats }: FunnelOverviewItem) => <FunnelVisitors stats={stats} />}
       </DataColumn>
       <DataColumn
         id="conversion"
@@ -91,7 +92,7 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
         align="end"
         width="minmax(200px, 1.5fr)"
       >
-        {({ id }: any) => <FunnelConversion websiteId={websiteId} id={id} />}
+        {({ stats }: FunnelOverviewItem) => <FunnelConversion stats={stats} />}
       </DataColumn>
       {!isSharePage && (
         <DataColumn id="actions" align="end" width="56px">
@@ -165,20 +166,19 @@ function FunnelStepPill({ step }: { step: FunnelStep }) {
   );
 }
 
-function useFunnelTotals(websiteId: string, id: string) {
-  const { data, isLoading } = useFunnelStats(websiteId, id);
-  const first = data?.[0]?.visitors || 0;
-  const last = data?.[data.length - 1]?.visitors || 0;
+function getFunnelTotals(stats: NonNullable<FunnelOverviewItem['stats']>) {
+  const first = Number(stats[0]?.visitors) || 0;
+  const last = Number(stats[stats.length - 1]?.visitors) || 0;
 
-  return { first, last, isLoading };
+  return { first, last };
 }
 
-function FunnelVisitors({ websiteId, id }: { websiteId: string; id: string }) {
-  const { first, last, isLoading } = useFunnelTotals(websiteId, id);
-
-  if (isLoading) {
-    return <Skeleton style={{ width: 72, height: 14 }} />;
+function FunnelVisitors({ stats }: { stats: FunnelOverviewItem['stats'] }) {
+  if (!stats) {
+    return <Text color="muted">-</Text>;
   }
+
+  const { first, last } = getFunnelTotals(stats);
 
   return (
     <Text wrap="nowrap" className="tabular-nums" title={`${last} / ${first}`}>
@@ -187,13 +187,13 @@ function FunnelVisitors({ websiteId, id }: { websiteId: string; id: string }) {
   );
 }
 
-function FunnelConversion({ websiteId, id }: { websiteId: string; id: string }) {
-  const { first, last, isLoading } = useFunnelTotals(websiteId, id);
-  const ratio = first ? last / first : 0;
-
-  if (isLoading) {
-    return <Skeleton style={{ width: 132, height: 14 }} />;
+function FunnelConversion({ stats }: { stats: FunnelOverviewItem['stats'] }) {
+  if (!stats) {
+    return <Text color="muted">-</Text>;
   }
+
+  const { first, last } = getFunnelTotals(stats);
+  const ratio = first ? last / first : 0;
 
   return <RateBar value={ratio * 100}>{formatPercent(ratio)}</RateBar>;
 }

@@ -6,7 +6,7 @@ export function SavedReplaysDataTable({ websiteId }: { websiteId: string }) {
   const queryResult = useSavedReplaysQuery(websiteId);
 
   return (
-    <DataGrid query={queryResult} allowPaging allowSearch>
+    <DataGrid query={queryResult} allowPaging allowSearch allowCardView={false}>
       {({ data }) => {
         return <SavedReplaysTable websiteId={websiteId} data={data} />;
       }}

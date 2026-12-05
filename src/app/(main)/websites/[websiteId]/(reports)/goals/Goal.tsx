@@ -3,7 +3,7 @@ import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
 import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
-import { Eye } from '@/components/icons';
+import { ChevronRight, Eye } from '@/components/icons';
 import { Lightning, Target } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { FunnelStepBar } from '../funnels/FunnelSteps';
@@ -73,10 +73,19 @@ export function Goal({
               <Target />
             </Icon>
             {href ? (
-              <Link href={href} scroll={false} style={{ minWidth: 0 }}>
-                <Text size="base" weight="bold" truncate title={name}>
-                  {name}
-                </Text>
+              <Link
+                href={href}
+                scroll={false}
+                className="flex min-w-0 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
+              >
+                <Text size="base" weight="bold" truncate title={name} className="min-w-0"></Text>
+                <Icon
+                  size="sm"
+                  color="muted"
+                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+                >
+                  <ChevronRight />
+                </Icon>
               </Link>
             ) : (
               <Text size="base" weight="bold">
@@ -85,7 +94,7 @@ export function Goal({
             )}
           </Row>
         </Column>
-        <Row alignItems="center" gap="1">
+        <Row alignItems="center" gap="1" className="relative z-10">
           {allowEdit && !isSharePage && (
             <GoalEditButton websiteId={websiteId} id={id} name={name} />
           )}
@@ -102,7 +111,7 @@ export function Goal({
         <Column gap="3">
           <Row justifyContent="space-between" alignItems="flex-start" gap="4">
             <Column gap="1" minWidth="0">
-              <Text size="sm" color="muted">
+              <Text size="xs" color="muted">
                 {t(isPage ? labels.viewedPage : labels.triggeredEvent)}
               </Text>
               <Row alignItems="center" gap="2" minWidth="0">
