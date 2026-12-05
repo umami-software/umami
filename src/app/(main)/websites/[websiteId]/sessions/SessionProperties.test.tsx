@@ -95,13 +95,13 @@ describe('SessionProperties', () => {
       '/websites/website-1/sessions/properties?spf0=1.eq.plan.pro',
     );
 
-    // Switching to Breakdown renders a single-metric (non-stacked) chart with a metric switcher.
+    // Switching to Breakdown renders a single-metric (non-stacked) chart with a metric toggle group.
     await user.click(screen.getByRole('tab', { name: 'Breakdown' }));
     const chart = screen.getByTestId('distribution-bar-chart');
     expect(chart).toHaveAttribute('data-stacked', 'false');
     expect(chart).toHaveTextContent('Visitors:7,3');
 
-    await user.click(screen.getByRole('tab', { name: 'Views' }));
+    await user.click(screen.getByRole('button', { name: 'Views', pressed: false }));
     expect(screen.getByTestId('distribution-bar-chart')).toHaveTextContent('Views:60,10');
   });
 

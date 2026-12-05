@@ -81,10 +81,14 @@ function DistributionBarChartComponent({
     .filter(({ label }) => label)
     .map(({ label, backgroundColor }) => ({ text: label, color: backgroundColor }));
 
+  // Room between the tick labels and the bars, so labels don't sit flush against them.
+  const tickMargin = 8;
+
   const numberAxis = {
     type: 'number' as const,
     tickLine: false,
     axisLine: false,
+    tickMargin,
     tickFormatter: (value: number) => String(renderNumberLabels(String(value))),
   };
   const categoryAxis = {
@@ -92,6 +96,7 @@ function DistributionBarChartComponent({
     dataKey: 'label',
     tickLine: false,
     axisLine: false,
+    tickMargin,
   };
 
   return (

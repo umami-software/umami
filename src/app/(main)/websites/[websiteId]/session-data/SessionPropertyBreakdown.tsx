@@ -1,15 +1,5 @@
 'use client';
-import {
-  Column,
-  DataColumn,
-  DataTable,
-  Row,
-  SearchField,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  Text,
-} from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Heading, Row, SearchField, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { DistributionBarChart } from '@/components/charts/DistributionBarChart';
 import { Empty } from '@/components/common/Empty';
@@ -17,6 +7,7 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, TableSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useSessionDataActivityStatsQuery } from '@/components/hooks';
+import { FilterButtons } from '@/components/input/FilterButtons';
 import { CHART_COLORS, DATA_TYPE } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 import type { PropertyFilter } from '@/lib/types';
@@ -114,16 +105,13 @@ export function SessionPropertyBreakdown({
         <Column gap="6" minWidth="0">
           <Panel gap="4">
             <Row justifyContent="space-between" alignItems="center" wrap="wrap" gap="3">
-              <Text weight="bold">{activeMetricLabel}</Text>
-              <Tabs value={metric} onValueChange={value => setMetric(value as BreakdownMetric)}>
-                <TabsList>
-                  {metricOptions.map(option => (
-                    <TabsTrigger key={option.id} value={option.id}>
-                      {option.label}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
+              <Heading size="base">{activeMetricLabel}</Heading>
+              <FilterButtons
+                items={metricOptions}
+                value={metric}
+                onChange={value => setMetric(value as BreakdownMetric)}
+                size="sm"
+              />
             </Row>
             {chartRows.length > 0 ? (
               <DistributionBarChart

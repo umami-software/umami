@@ -24,6 +24,7 @@ import {
   useSessionDataPropertiesQuery,
   useShare,
 } from '@/components/hooks';
+import { ChartPie, Sheet } from '@/components/icons';
 import { DATA_TYPE, DATA_TYPES, OPERATORS } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 import { serializeSessionPropertyFilters } from '@/lib/params';
@@ -207,8 +208,14 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
             style={{ minWidth: 0, width: '100%' }}
           >
             <TabsList>
-              <TabsTrigger value="values">{t(labels.values)}</TabsTrigger>
-              <TabsTrigger value="breakdown">{t(labels.breakdown)}</TabsTrigger>
+              <TabsTrigger value="values">
+                <ChartPie />
+                {t(labels.values)}
+              </TabsTrigger>
+              <TabsTrigger value="breakdown">
+                <Sheet />
+                {t(labels.breakdown)}
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="values" style={{ minWidth: 0, width: '100%' }}>
               <SessionPropertyValues
