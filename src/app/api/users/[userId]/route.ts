@@ -56,7 +56,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
   // Only admin can change these fields. Users change their own password through
   // /api/me/password, which requires the current password.
   if (password && auth.user.isAdmin) {
-    data.password = hashPassword(password);
+    data.password = await hashPassword(password);
   }
 
   if (role && auth.user.isAdmin) {
