@@ -64,8 +64,8 @@ function mockSuccessfulChange(auth: Record<string, unknown> = {}) {
     role: 'admin',
     password: 'seeded-password',
   } as any);
-  checkPasswordMock.mockReturnValue(true);
-  hashPasswordMock.mockReturnValue('new-password-hash');
+  checkPasswordMock.mockResolvedValue(true);
+  hashPasswordMock.mockResolvedValue('new-password-hash');
   updateUserMock.mockResolvedValue({ id: 'admin-user' } as any);
   createSessionTokenMock.mockResolvedValue('new-session-token');
 }
@@ -102,7 +102,7 @@ test('POST removes the replaced Redis session', async () => {
 
 test('POST does not issue a session when the current password is wrong', async () => {
   mockSuccessfulChange();
-  checkPasswordMock.mockReturnValue(false);
+  checkPasswordMock.mockResolvedValue(false);
 
   const response = await changePassword();
 
