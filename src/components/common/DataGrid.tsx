@@ -33,6 +33,8 @@ const DEFAULT_SEARCH_DELAY = 600;
 const DISPLAY_MODE_STORAGE_KEY = 'umami.datagrid.displayMode';
 // Cards fill as many columns as fit at this width; narrow screens get one.
 const DEFAULT_CARD_MIN_WIDTH = '360px';
+// Even, so placeholder cards fill a 1-, 2- or 3-column grid without a ragged last row.
+const DEFAULT_LOADING_ROWS = 6;
 
 type DisplayMode = 'table' | 'cards';
 
@@ -164,7 +166,7 @@ export function DataGrid({
                   // An empty result keeps the table's headers, matching the loading state.
                   emptyState: renderEmpty ? renderEmpty() : t(messages.noDataAvailable),
                   // Keep the height steady when refetching a page that already has rows.
-                  loadingRows: rowCount || undefined,
+                  loadingRows: rowCount || DEFAULT_LOADING_ROWS,
                 })
               : child}
           </Column>
