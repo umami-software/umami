@@ -1,117 +1,49 @@
-.layoutGrid {
-  height: 100%;
-  min-height: 0;
-  overflow: visible;
-}
-
-.pageList {
+.pageLink {
+  display: inline-flex;
   min-width: 0;
-  padding-right: 6px;
-}
-
-.railDivider {
-  width: 1px;
-  height: 100%;
-  background: var(--border);
-  justify-self: center;
-}
-
-.contentColumn {
-  min-width: 0;
-  min-height: 0;
-  padding-left: 20px;
-}
-
-.pageListItems {
-  max-height: 850px;
-}
-
-.pageListItemsContent {
-  padding-top: 8px;
-  padding-right: 8px;
-}
-
-.pageButton {
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  border-radius: 6px;
-  padding: 8px 10px 8px 6px;
-  cursor: pointer;
-  font: inherit;
+  max-width: 100%;
   color: inherit;
+  text-decoration: none;
 }
 
-.pageMetric {
-  flex: 0 0 88px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.pageLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.pageButton:hover {
-  background: var(--muted);
-}
-
-.pageButtonSelected,
-.pageButtonSelected:hover {
-  background: var(--muted);
-  font-weight: 600;
-}
-
-.mobilePageHeader {
+.pagePath {
+  display: inline-flex;
   min-width: 0;
-}
-
-.mobilePageSection {
-  padding: 4px 0 2px;
-}
-
-.mobileSectionLabel {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.mobileSelectedPageButton {
-  width: 100%;
-  text-align: left;
-  border: 1px solid var(--border);
-  background: var(--muted);
-  border-radius: 8px;
-  padding: 10px 12px;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-}
-
-.mobileSelectedPageButton:hover {
-  background: var(--muted);
-}
-
-.summaryHeader {
-  min-width: 0;
-}
-
-.summaryPath {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 100%;
   white-space: nowrap;
 }
 
-.summaryStats {
-  flex-wrap: wrap;
+.pagePathPrefix {
+  min-width: 1ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+}
+
+.pagePathLeaf {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.pagePathLeaf:only-child {
+  max-width: 100%;
 }
 
 .summaryStat {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--muted);
-  border: 1px solid var(--border);
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.modalToolbar {
+  flex-wrap: wrap;
 }
 
 .screenWidthControl {
@@ -126,10 +58,6 @@
 
 .screenWidthValue {
   min-width: 0;
-}
-
-.mobileSummaryControls {
-  width: 100%;
 }
 
 .screenWidthCount {
@@ -161,17 +89,6 @@
      top-right corner (where the band right-aligns it) so it grows inward and
      stays pinned to the edge instead of drifting off-canvas. */
   transform-origin: top right;
-}
-
-.canvasScroll {
-  width: 100%;
-  max-width: 100%;
-  max-height: 75vh;
-}
-
-.canvasScroll > [data-slot="scroll-area-viewport"] {
-  overflow-x: hidden;
-  overscroll-behavior: contain;
 }
 
 .canvasWrapper {
@@ -287,21 +204,6 @@
 }
 
 @media (max-width: 640px) {
-  .summaryStats,
-  .summaryHeader {
-    width: 100%;
-    align-items: stretch;
-  }
-
-  .summaryStats {
-    gap: 8px;
-  }
-
-  .summaryStat {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
   .screenWidthControl {
     width: 100%;
     margin-left: 0;
@@ -310,10 +212,6 @@
 
   .screenWidthLabel {
     font-size: 12px;
-  }
-
-  .canvasScroll {
-    max-height: 70vh;
   }
 
   .scrollBandLabel {

@@ -7,8 +7,8 @@ import { useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { X } from '@/components/icons';
 import styles from './ReportModal.module.css';
 
-/** The URL parameter that opens a saved goal or funnel over its list. */
-export type ReportModalParam = 'goal' | 'funnel';
+/** The URL parameter that opens a saved goal, funnel, or heatmap over its list. */
+export type ReportModalParam = 'goal' | 'funnel' | 'heatmap';
 
 /**
  * Reads and writes the URL parameter that opens a saved report's detail, so the detail can be
