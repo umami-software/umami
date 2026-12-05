@@ -52,7 +52,7 @@ export interface TableSkeletonProps {
 
 /** Placeholder matching a `DataTable`: an optional header, then rows split by lines. */
 export function TableSkeleton({
-  rows = 5,
+  rows = 6,
   columns = 3,
   header = true,
   title = false,
@@ -161,7 +161,7 @@ export function ProgressSkeleton() {
 }
 
 /** Placeholder for numbered funnel steps: a circle beside each progress row. */
-export function FunnelStepsSkeleton({ steps = 3 }: { steps?: number }) {
+export function FunnelStepsSkeleton({ steps = 4 }: { steps?: number }) {
   return (
     <Column aria-busy="true" data-test="funnel-steps-skeleton" gap="6">
       {Array.from({ length: steps }, (_, index) => (

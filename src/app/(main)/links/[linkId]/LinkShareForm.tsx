@@ -18,7 +18,7 @@ export function LinkShareForm({ linkId }: { linkId: string }) {
       data={data}
       isLoading={isLoading}
       error={error}
-      renderLoading={() => <TableSkeleton title rows={3} />}
+      renderLoading={() => <TableSkeleton title rows={4} />}
     >
       <LinkShareFormContent linkId={linkId} hasShares={hasShares} shares={shares} />
     </LoadingPanel>

@@ -14,7 +14,7 @@ export function SessionData({ websiteId, sessionId }: { websiteId: string; sessi
       data={data}
       isLoading={isLoading}
       error={error}
-      renderLoading={() => <TableSkeleton columns={2} rows={5} header={false} />}
+      renderLoading={() => <TableSkeleton columns={2} rows={6} header={false} />}
     >
       <div>
         {!data?.length ? (

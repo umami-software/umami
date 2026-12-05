@@ -85,7 +85,7 @@ export function BoardUTM({
           <Heading>
             <Text transform="capitalize">{param.replace(/^utm_/, '')}</Text>
           </Heading>
-          <ListTable metric={t(labels.views)} loading loadingRows={5} />
+          <ListTable metric={t(labels.views)} loading loadingRows={6} />
         </Column>
       )}
     >

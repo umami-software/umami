@@ -96,7 +96,7 @@ export function Attribution({
           <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap>
             {[labels.referrer, labels.paidAds].map(label => (
               <Panel key={label}>
-                <ListTable title={t(label)} metric={t(labels.visitors)} loading loadingRows={5} />
+                <ListTable title={t(label)} metric={t(labels.visitors)} loading loadingRows={6} />
               </Panel>
             ))}
           </Grid>

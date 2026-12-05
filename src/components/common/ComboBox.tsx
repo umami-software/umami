@@ -73,7 +73,7 @@ export function ComboBox({
       />
       <ComboboxContent>
         {isLoading ? (
-          <ListSkeleton rows={5} />
+          <ListSkeleton rows={6} />
         ) : (
           <ComboboxEmpty>
             {emptyState ?? <Empty message={t(messages.noResultsFound)} />}

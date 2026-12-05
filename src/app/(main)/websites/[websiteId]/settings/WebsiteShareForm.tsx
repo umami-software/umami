@@ -24,7 +24,7 @@ export function WebsiteShareForm({ websiteId }: WebsiteShareFormProps) {
       data={data}
       isLoading={isLoading}
       error={error}
-      renderLoading={() => <TableSkeleton title rows={3} />}
+      renderLoading={() => <TableSkeleton title rows={4} />}
     >
       <Column gap="4">
         <Row justifyContent="space-between" alignItems="center">

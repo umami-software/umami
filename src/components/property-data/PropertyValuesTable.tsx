@@ -28,7 +28,7 @@ export function PropertyValuesTable({
     <DataTable
       data={rows}
       loading={loading}
-      loadingRows={5}
+      loadingRows={6}
       emptyState={<Empty />}
       aria-busy={loading}
     >

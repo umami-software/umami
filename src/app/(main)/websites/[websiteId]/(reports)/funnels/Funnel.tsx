@@ -98,7 +98,7 @@ export function Funnel({
         data={data}
         isLoading={isLoading}
         error={error}
-        renderLoading={() => <FunnelStepsSkeleton steps={parameters?.steps?.length || 3} />}
+        renderLoading={() => <FunnelStepsSkeleton steps={parameters?.steps?.length || 4} />}
       >
         {data && <FunnelSteps data={data} stepTimes={times?.steps} />}
       </LoadingPanel>

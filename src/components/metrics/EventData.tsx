@@ -12,7 +12,7 @@ export function EventData({ websiteId, eventId }: { websiteId: string; eventId: 
     <LoadingPanel
       isLoading={isLoading}
       error={error}
-      renderLoading={() => <FieldsSkeleton count={3} columns={1} />}
+      renderLoading={() => <FieldsSkeleton count={4} columns={1} />}
     >
       <Column gap="3" minWidth="180px" style={{ maxWidth: 320 }}>
         {data?.map(row => {

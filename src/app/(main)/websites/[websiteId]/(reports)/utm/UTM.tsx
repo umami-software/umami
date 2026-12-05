@@ -56,7 +56,7 @@ function UTMDimension({ websiteId, startDate, endDate, param }: UTMProps & { par
               <Heading>
                 <Text transform="capitalize">{param.replace(/^utm_/, '')}</Text>
               </Heading>
-              <ListTable metric={t(labels.views)} loading loadingRows={5} />
+              <ListTable metric={t(labels.views)} loading loadingRows={6} />
             </Column>
             <Row justifyContent="center" alignItems="center">
               <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />

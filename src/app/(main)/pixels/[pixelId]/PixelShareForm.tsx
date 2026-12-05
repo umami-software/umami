@@ -18,7 +18,7 @@ export function PixelShareForm({ pixelId }: { pixelId: string }) {
       data={data}
       isLoading={isLoading}
       error={error}
-      renderLoading={() => <TableSkeleton title rows={3} />}
+      renderLoading={() => <TableSkeleton title rows={4} />}
     >
       <PixelShareFormContent pixelId={pixelId} hasShares={hasShares} shares={shares} />
     </LoadingPanel>

@@ -9,7 +9,7 @@ import { decodePunycodeDomain } from '@/lib/format';
 import { WebsiteCard, WebsiteCardSkeleton } from './WebsiteCard';
 import { WebsiteSparkline } from './WebsiteSparkline';
 
-const LOADING_ROWS = 3;
+const LOADING_ROWS = 4;
 
 export interface WebsitesTableProps extends DataTableProps {
   showActions?: boolean;

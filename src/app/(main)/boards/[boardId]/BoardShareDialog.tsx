@@ -19,7 +19,7 @@ export function BoardShareDialog({ boardId }: { boardId: string }) {
       data={data}
       isLoading={isLoading}
       error={error}
-      renderLoading={() => <TableSkeleton title rows={3} />}
+      renderLoading={() => <TableSkeleton title rows={4} />}
     >
       <BoardShareDialogContent boardId={boardId} hasShares={hasShares} shares={shares} />
     </LoadingPanel>

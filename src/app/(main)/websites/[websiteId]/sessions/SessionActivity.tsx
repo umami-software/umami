@@ -316,7 +316,7 @@ export function SessionActivity({
   );
 }
 
-const SKELETON_ROW_WIDTHS = ['45%', '60%', '35%', '50%', '40%'];
+const SKELETON_ROW_WIDTHS = ['45%', '60%', '35%', '50%', '40%', '55%'];
 
 /** Placeholder with the same layout as the activity timeline, shown while it loads. */
 export function SessionActivitySkeleton() {
