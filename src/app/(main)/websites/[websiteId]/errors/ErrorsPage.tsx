@@ -4,11 +4,9 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/common/Badge';
 import { DataGrid } from '@/components/common/DataGrid';
 import { DateDistance } from '@/components/common/DateDistance';
-import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { TextLink } from '@/components/common/TextLink';
 import { useNavigation } from '@/components/hooks/useNavigation';
-import { Bug } from '@/components/icons';
 import { formatLongNumber } from '@/lib/format';
 import {
   ErrorControls,
@@ -47,13 +45,6 @@ export function ErrorsPage({ websiteId }: { websiteId: string }) {
           autoFocus={false}
           allowCardView={false}
           renderFilters={() => <ErrorStatusFilter />}
-          renderEmpty={() => (
-            <EmptyPlaceholder
-              icon={<Bug />}
-              title={t('empty')}
-              description={t('emptyDescription')}
-            />
-          )}
         >
           {({ data }) => (
             <DataTable data={data}>
@@ -67,9 +58,7 @@ export function ErrorsPage({ websiteId }: { websiteId: string }) {
                       search: undefined,
                     })}
                   >
-                    <Text weight="medium" style={{ overflowWrap: 'anywhere' }}>
-                      {row.title}
-                    </Text>
+                    <Text style={{ overflowWrap: 'anywhere' }}>{row.title}</Text>
                   </TextLink>
                 )}
               </DataColumn>

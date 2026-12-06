@@ -205,7 +205,7 @@ test('renders ErrorsPage stats, chart type toggle, status SegmentedControl, and 
   });
 });
 
-test('renders localized empty state when no errors are found and inline skeletons while loading', () => {
+test('renders standard empty state when no errors are found and inline skeletons while loading', () => {
   apiMocks.byPath['/stats'] = { data: undefined, isLoading: true, isFetching: true, error: null };
   apiMocks.byPath[''] = {
     data: { data: [], count: 0, page: 1, pageSize: 25 },
@@ -217,7 +217,7 @@ test('renders localized empty state when no errors are found and inline skeleton
   render(<ErrorsPage websiteId="site-1" />);
 
   expect(screen.getAllByTestId('metric-skeleton')).toHaveLength(3);
-  expect(screen.getByText('No errors found')).toBeInTheDocument();
+  expect(screen.getByText('No data available.')).toBeInTheDocument();
 });
 
 test('renders active filter chips in FilterBar style on their own row and clears them', async () => {

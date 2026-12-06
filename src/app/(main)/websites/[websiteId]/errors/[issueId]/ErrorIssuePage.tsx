@@ -15,7 +15,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/common/Badge';
 import { DataGrid } from '@/components/common/DataGrid';
-import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { IconLabel } from '@/components/common/IconLabel';
@@ -29,7 +28,7 @@ import { useApi } from '@/components/hooks/useApi';
 import { useFormat } from '@/components/hooks/useFormat';
 import { useNavigation } from '@/components/hooks/useNavigation';
 import { useTimezone } from '@/components/hooks/useTimezone';
-import { ArrowLeft, Bug, User, Video } from '@/components/icons';
+import { ArrowLeft, User, Video } from '@/components/icons';
 import { SessionModal } from '../../sessions/SessionModal';
 import { ErrorControls, ErrorStats, useErrorFilters, useErrorQuery } from '../ErrorShared';
 
@@ -155,13 +154,6 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
             searchWidth={280}
             autoFocus={false}
             allowCardView={false}
-            renderEmpty={() => (
-              <EmptyPlaceholder
-                icon={<Bug />}
-                title={t('empty')}
-                description={t('emptyDescription')}
-              />
-            )}
           >
             {({ data }) => (
               <DataTable data={data}>
