@@ -1,11 +1,13 @@
 import { Column, Grid, Icon, ProgressBar, Row, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { useMessages, useNavigation, useResultQuery } from '@/components/hooks';
+import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { File, User } from '@/components/icons';
-import { ReportEditButton } from '@/components/input/ReportEditButton';
+import { SavedDefinitionEditButton } from '@/components/input/SavedDefinitionEditButton';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
+import { formatPercent } from '../funnels/format';
 import { GoalEditForm } from './GoalEditForm';
+import { GoalMaximizeButton } from './GoalExpandedView';
 
 export interface GoalProps {
   id: string;
@@ -19,16 +21,31 @@ export interface GoalProps {
   websiteId: string;
   startDate: Date;
   endDate: Date;
+  allowEdit?: boolean;
+  allowMaximize?: boolean;
 }
 
 export type GoalData = { num: number; total: number };
 
-export function Goal({ id, name, type, parameters, websiteId, startDate, endDate }: GoalProps) {
+export function Goal({
+  id,
+  name,
+  type,
+  parameters,
+  websiteId,
+  startDate,
+  endDate,
+  allowEdit = true,
+  allowMaximize = true,
+}: GoalProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
-  const { data, error, isLoading, isFetching } = useResultQuery<GoalData>(type, {
+  // The expanded view is a desktop analysis layout, so small screens keep the compact goal.
+  const { isMobile } = useMobile();
+  const { data, error, isLoading, isFetching } = useGoalQuery({
     websiteId,
+    id,
     startDate,
     endDate,
     ...parameters,
@@ -36,56 +53,72 @@ export function Goal({ id, name, type, parameters, websiteId, startDate, endDate
   const isPage = parameters?.type === 'path';
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
-      {data && (
-        <Grid gap>
-          <Grid columns="1fr auto" gap>
-            <Column gap>
-              <Row>
-                <Text size="lg" weight="bold">
-                  {name}
-                </Text>
-              </Row>
-            </Column>
-            {!isSharePage && (
-              <Column>
-                <ReportEditButton id={id} name={name} type={type} title={t(labels.goal)} minWidth="400px" minHeight="300px">
-                  {({ close }) => <GoalEditForm id={id} websiteId={websiteId} onClose={close} />}
-                </ReportEditButton>
-              </Column>
-            )}
-          </Grid>
-          <Row alignItems="center" justifyContent="space-between" gap>
-            <Text color="muted">{t(isPage ? labels.viewedPage : labels.triggeredEvent)}</Text>
-            <Text color="muted">{t(labels.conversionRate)}</Text>
-          </Row>
-          <Row alignItems="center" justifyContent="space-between" gap>
-            <Row alignItems="center" gap>
-              <Icon>{parameters.type === 'path' ? <File /> : <Lightning />}</Icon>
-              <Text>{parameters.value}</Text>
-            </Row>
-            <Row alignItems="center" gap>
-              <Icon>
-                <User />
-              </Icon>
-              <Text title={`${data?.num} / ${data?.total}`}>{`${formatLongNumber(
-                data?.num,
-              )} / ${formatLongNumber(data?.total)}`}</Text>
-            </Row>
-          </Row>
-          <Row alignItems="center" gap="6">
-            <ProgressBar
-              value={data?.num || 0}
-              minValue={0}
-              maxValue={data?.total || 1}
-              style={{ width: '100%' }}
-            />
-            <Text weight="bold" size="4xl">
-              {data?.total ? Math.round((+data?.num / +data?.total) * 100) : '0'}%
+    <Grid gap>
+      <Grid columns="1fr auto" gap>
+        <Column gap>
+          <Row>
+            <Text size="lg" weight="bold">
+              {name}
             </Text>
           </Row>
-        </Grid>
-      )}
-    </LoadingPanel>
+        </Column>
+        <Row alignItems="center" gap="1">
+          {allowMaximize && !isMobile && data && (
+            <GoalMaximizeButton
+              websiteId={websiteId}
+              id={id}
+              name={name}
+              type={parameters.type}
+              value={parameters.value}
+              data={data}
+            />
+          )}
+          {allowEdit && !isSharePage && (
+            <SavedDefinitionEditButton
+              websiteId={websiteId}
+              id={id}
+              name={name}
+              type={type}
+              title={t(labels.goal)}
+              minWidth="400px"
+              minHeight="300px"
+            >
+              {({ close }) => <GoalEditForm id={id} websiteId={websiteId} onClose={close} />}
+            </SavedDefinitionEditButton>
+          )}
+        </Row>
+      </Grid>
+      <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+        <Row alignItems="center" justifyContent="space-between" gap>
+          <Text color="muted">{t(isPage ? labels.viewedPage : labels.triggeredEvent)}</Text>
+          <Text color="muted">{t(labels.conversionRate)}</Text>
+        </Row>
+        <Row alignItems="center" justifyContent="space-between" gap>
+          <Row alignItems="center" gap>
+            <Icon>{parameters.type === 'path' ? <File /> : <Lightning />}</Icon>
+            <Text>{parameters.value}</Text>
+          </Row>
+          <Row alignItems="center" gap>
+            <Icon>
+              <User />
+            </Icon>
+            <Text title={`${data?.num} / ${data?.total}`}>{`${formatLongNumber(
+              data?.num,
+            )} / ${formatLongNumber(data?.total)}`}</Text>
+          </Row>
+        </Row>
+        <Row alignItems="center" gap="6">
+          <ProgressBar
+            value={data?.num || 0}
+            min={0}
+            max={data?.total || 1}
+            style={{ width: '100%' }}
+          />
+          <Text weight="bold" size="4xl">
+            {formatPercent(data?.total ? +data.num / +data.total : 0)}
+          </Text>
+        </Row>
+      </LoadingPanel>
+    </Grid>
   );
 }

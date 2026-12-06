@@ -1,40 +1,20 @@
-import { Button, Dialog, Grid, Icon, MenuTrigger, Popover, Text } from '@umami/react-zen';
-import { Globe } from 'lucide-react';
-import { useLocale } from '@/components/hooks';
-import { languages } from '@/lib/lang';
+import { Button, Icon, MenuTrigger, Popover } from '@umami/react-zen';
+import { useMessages } from '@/components/hooks';
+import { Globe } from '@/components/icons';
+import { LanguageMenu } from '@/components/input/LanguageMenu';
 
 export function LanguageButton() {
-  const { locale, saveLocale } = useLocale();
-  const items = Object.keys(languages).map(key => ({ ...languages[key], value: key }));
-
-  function handleSelect(value: string) {
-    saveLocale(value);
-  }
+  const { t, labels } = useMessages();
 
   return (
-    <MenuTrigger key="language">
-      <Button variant="quiet">
-        <Icon color="primary">
+    <MenuTrigger>
+      <Button variant="quiet" aria-label={t(labels.language)}>
+        <Icon>
           <Globe />
         </Icon>
       </Button>
-      <Popover placement="bottom end">
-        <Dialog>
-          <Grid columns="repeat(3, minmax(200px, 1fr))" overflow="hidden">
-            {items.map(({ value, label }) => {
-              return (
-                <Button key={value} variant="quiet" onPress={() => handleSelect(value)}>
-                  <Text
-                    weight={value === locale ? 'bold' : 'medium'}
-                    color={value === locale ? undefined : 'muted'}
-                  >
-                    {label}
-                  </Text>
-                </Button>
-              );
-            })}
-          </Grid>
-        </Dialog>
+      <Popover side="top" align="start">
+        <LanguageMenu />
       </Popover>
     </MenuTrigger>
   );

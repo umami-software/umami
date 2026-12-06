@@ -2,9 +2,10 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import https from 'https';
 import { list } from 'tar';
-import zlib from 'zlib';
 
 if (process.env.SKIP_BUILD_GEO) {
   console.log('SKIP_BUILD_GEO is set. Skipping geo setup.');
@@ -43,10 +44,8 @@ const isDirectMmdb = url.endsWith('.mmdb');
 
 // Download handler for compressed tar.gz files
 const downloadCompressed = url =>
-  new Promise(resolve => {
-    https.get(url, res => {
-      resolve(res.pipe(zlib.createGunzip({})).pipe(list()));
-    });
+  new Promise((resolve, reject) => {
+    https.get(url, resolve).on('error', reject);
   });
 
 // Download handler for direct .mmdb files
@@ -86,28 +85,95 @@ if (isDirectMmdb) {
   });
 } else {
   downloadCompressed(url)
-    .then(
-      res =>
-        new Promise((resolve, reject) => {
-          res.on('entry', entry => {
-            if (entry.path.endsWith('.mmdb')) {
-              const filename = path.join(dest, path.basename(entry.path));
-              entry.pipe(fs.createWriteStream(filename));
+    .then(res =>
+      list({
+        input: Readable.toWeb(res),
+        onEntry: async entry => {
+          if (!entry.path.endsWith('.mmdb')) {
+            return;
+          }
 
-              console.log('Saved geo database:', filename);
-            }
-          });
+          const filename = path.join(dest, path.basename(entry.path));
+          await pipeline(Readable.fromWeb(entry.body), fs.createWriteStream(filename));
 
-          res.on('error', e => {
-            reject(e);
-          });
-          res.on('finish', () => {
-            resolve();
-          });
-        }),
+          console.log('Saved geo database:', filename);
+        },
+      }),
     )
     .catch(e => {
       console.error('Failed to download geo database:', e);
       process.exit(1);
     });
 }
+
+// ASN database, loaded at runtime only when IGNORE_ASN is set. It's optional, so a
+// failed download logs a warning instead of failing the build.
+const asnDb = 'GeoLite2-ASN';
+const asnUrl = process.env.MAXMIND_LICENSE_KEY
+  ? `https://download.maxmind.com/app/geoip_download` +
+    `?edition_id=${asnDb}&license_key=${process.env.MAXMIND_LICENSE_KEY}&suffix=tar.gz`
+  : `https://raw.githubusercontent.com/GitSquared/node-geolite2-redist/master/redist/${asnDb}.tar.gz`;
+
+const skipAsn = e => console.warn(`Skipping ${asnDb} (IGNORE_ASN will not work):`, e.message || e);
+
+// Resolves with the response once a 200 arrives, following redirects.
+const requestAsn = url =>
+  new Promise((resolve, reject) => {
+    // Time out instead of stalling the build when outbound traffic is silently dropped.
+    const req = https.get(url, { timeout: 30000 }, res => {
+      if (res.statusCode === 301 || res.statusCode === 302) {
+        res.resume();
+        requestAsn(res.headers.location).then(resolve, reject);
+        return;
+      }
+
+      if (res.statusCode !== 200) {
+        res.resume();
+        reject(new Error(`HTTP ${res.statusCode}`));
+        return;
+      }
+
+      resolve(res);
+    });
+
+    req.on('timeout', () => req.destroy(new Error('Timed out')));
+    req.on('error', reject);
+  });
+
+// Extracts to temporary files and only renames them into place once the whole download
+// succeeded, so a failure at any point in the stream chain leaves no partial database behind.
+const downloadAsn = async url => {
+  const files = [];
+
+  try {
+    const res = await requestAsn(url);
+
+    await list({
+      input: Readable.toWeb(res),
+      onEntry: async entry => {
+        if (!entry.path.endsWith('.mmdb')) {
+          return;
+        }
+
+        const filename = path.join(dest, path.basename(entry.path));
+        const tmp = `${filename}.tmp`;
+        files.push({ filename, tmp });
+
+        await pipeline(Readable.fromWeb(entry.body), fs.createWriteStream(tmp));
+      },
+    });
+
+    for (const { filename, tmp } of files) {
+      fs.renameSync(tmp, filename);
+      console.log('Saved geo database:', filename);
+    }
+  } catch (e) {
+    for (const { tmp } of files) {
+      fs.rmSync(tmp, { force: true });
+    }
+
+    skipAsn(e);
+  }
+};
+
+downloadAsn(asnUrl);

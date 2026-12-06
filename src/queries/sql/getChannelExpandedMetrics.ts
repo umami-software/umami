@@ -1,6 +1,8 @@
 import clickhouse from '@/lib/clickhouse';
 import {
   EMAIL_DOMAINS,
+  EVENT_TYPE,
+  LLM_DOMAINS,
   PAID_AD_PARAMS,
   SEARCH_DOMAINS,
   SHOPPING_DOMAINS,
@@ -46,6 +48,10 @@ async function relationalQuery(
       ...filters,
       websiteId,
     });
+  const bounceQuery =
+    filters.excludeBounce !== true
+      ? `sum(case when visit_stats.c = 1 and visit_stats.has_custom_event = 0 then 1 else 0 end) as "bounces",`
+      : '0 as "bounces",';
 
   return rawQuery(
     `
@@ -61,25 +67,17 @@ async function relationalQuery(
             website_event.session_id,
             website_event.visit_id,
             website_event.hostname,
-            count(*) c,
-            min(website_event.created_at) min_time,
-            max(website_event.created_at) max_time
+            website_event.event_id,
+            website_event.event_type,
+            website_event.created_at
         from website_event
         ${cohortQuery}
         ${excludeBounceQuery}
         ${joinSessionQuery}
         where website_event.website_id = {{websiteId::uuid}}
-          and website_event.event_type NOT IN (2, 5)
+          and website_event.event_type != ${EVENT_TYPE.performance}
           ${dateQuery}
-          ${filterQuery}
-        group by prefix, 
-            website_event.referrer_domain,
-            website_event.url_query,
-            website_event.utm_medium,
-            website_event.utm_source,
-            website_event.session_id,
-            website_event.visit_id,
-            website_event.hostname),
+          ${filterQuery}),
   
       channels as (
         select case
@@ -88,6 +86,7 @@ async function relationalQuery(
             when ${toPostgresPositionClause('utm_medium', ['referral', 'app', 'link'])} then 'referral'
             when utm_medium ilike '%affiliate%' then 'affiliate'
             when utm_medium ilike '%sms%' or utm_source ilike '%sms%' then 'sms'
+            when ${toPostgresPositionClause('referrer_domain', LLM_DOMAINS)} then 'llm'
             when ${toPostgresPositionClause('referrer_domain', SEARCH_DOMAINS)} or utm_medium ilike '%organic%' then concat(prefix, 'Search')
             when ${toPostgresPositionClause('referrer_domain', SOCIAL_DOMAINS)} then concat(prefix, 'Social')
             when ${toPostgresPositionClause('referrer_domain', EMAIL_DOMAINS)} or utm_medium ilike '%mail%' then 'email'
@@ -97,26 +96,59 @@ async function relationalQuery(
             else '' end as "name",
             session_id,
             visit_id,
-            c,
-            min_time,
-            max_time
-        from prefix)
-  
+            event_id,
+            event_type,
+            created_at
+        from prefix),
+
+      visit_channels as (
+        select
+          session_id,
+          visit_id,
+          coalesce(nullif(name, ''), 'direct') as "name"
+        from (
+          select
+            name,
+            session_id,
+            visit_id,
+            row_number() over (
+              partition by session_id, visit_id
+              order by case when name != '' then 0 else 1 end, created_at, event_id
+            ) as row_num
+          from channels
+          where event_type != ${EVENT_TYPE.customEvent}
+        ) as ranked_channels
+        where row_num = 1),
+
+      visit_stats as (
+        select
+          session_id,
+          visit_id,
+          sum(case when event_type NOT IN (2, 5) then 1 else 0 end) as c,
+          min(created_at) as min_time,
+          max(created_at) as max_time,
+          max(case when event_type = ${EVENT_TYPE.customEvent} then 1 else 0 end) as has_custom_event
+        from prefix
+        group by session_id, visit_id
+        having sum(case when event_type NOT IN (2, 5) then 1 else 0 end) > 0)
+
       select
-        name,
-        sum(c) as "pageviews",
-        count(distinct session_id) as "visitors",
-        count(distinct visit_id) as "visits",
-        sum(case when c = 1 then 1 else 0 end) as "bounces",
-        sum(${getTimestampDiffSQL('min_time', 'max_time')}) as "totaltime"
-      from channels
-      where name != ''
-      group by name 
+        visit_channels.name,
+        sum(visit_stats.c) as "pageviews",
+        count(distinct visit_stats.session_id) as "visitors",
+        count(distinct visit_stats.visit_id) as "visits",
+        ${bounceQuery}
+        sum(${getTimestampDiffSQL('visit_stats.min_time', 'visit_stats.max_time')}) as "totaltime"
+      from visit_stats
+      join visit_channels
+        on visit_channels.session_id = visit_stats.session_id
+        and visit_channels.visit_id = visit_stats.visit_id
+      group by visit_channels.name
       order by visitors desc, visits desc
       `,
     queryParams,
     FUNCTION_NAME,
-  ).then(results => results.map(item => ({ ...item, y: Number(item.y) })));
+  );
 }
 
 async function clickhouseQuery(
@@ -128,6 +160,10 @@ async function clickhouseQuery(
     ...filters,
     websiteId,
   });
+  const bounceQuery =
+    filters.excludeBounce !== true
+      ? `sumIf(1, t.c = 1 and t.has_custom_event = 0) as "bounces",`
+      : '0 as "bounces",';
 
   return rawQuery(
     `
@@ -136,10 +172,19 @@ async function clickhouseQuery(
       sum(t.c) as "pageviews",
       uniq(t.session_id) as "visitors",
       uniq(t.visit_id) as "visits",
-      sum(if(t.c = 1, 1, 0)) as "bounces",
+      ${bounceQuery}
       sum(max_time-min_time) as "totaltime"
     from (
       select
+        session_id,
+        visit_id,
+        coalesce(nullIf(argMinIf(name, tuple(if(name != '', 0, 1), created_at, event_id), event_type != ${EVENT_TYPE.customEvent}), ''), 'direct') as name,
+        sumIf(1, event_type NOT IN (2, 5)) c,
+        min(created_at) min_time,
+        max(created_at) max_time,
+        max(if(event_type = ${EVENT_TYPE.customEvent}, 1, 0)) has_custom_event
+      from (
+        select
         case when multiSearchAny(lower(utm_medium), ['cp', 'ppc', 'retargeting', 'paid']) != 0 then 'paid' else 'organic' end prefix,
         case
           when referrer_domain = '' and url_query = '' then 'direct'
@@ -149,6 +194,9 @@ async function clickhouseQuery(
           when multiSearchAny(lower(utm_medium), ['referral', 'app','link']) != 0 then 'referral'
           when position(lower(utm_medium), 'affiliate') > 0 then 'affiliate'
           when position(lower(utm_medium), 'sms') > 0 or position(lower(utm_source), 'sms') > 0 then 'sms'
+          when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
+            LLM_DOMAINS,
+          )}]) != 0 then 'llm'
           when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
             SEARCH_DOMAINS,
           )}]) != 0 or position(lower(utm_medium), 'organic') > 0 then concat(prefix, 'Search')
@@ -168,20 +216,21 @@ async function clickhouseQuery(
         else '' end AS "name",
         session_id,
         visit_id,
-        count(*) c,
-        min(created_at) min_time,
-        max(created_at) max_time
-      from website_event
-      ${cohortQuery}
-      ${excludeBounceQuery}
-      where website_id = {websiteId:UUID}
-        and created_at between {startDate:DateTime64} and {endDate:DateTime64}
-        and event_type NOT IN (2, 5)
-        and name != ''
-        ${filterQuery}
-      group by prefix, name, session_id, visit_id
+        event_id,
+        event_type,
+        created_at
+        from website_event
+        ${cohortQuery}
+        ${excludeBounceQuery}
+        where website_id = {websiteId:UUID}
+          and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+          and event_type != ${EVENT_TYPE.performance}
+          ${filterQuery}
+      )
+      group by session_id, visit_id
+      having c > 0
     ) as t
-    group by name 
+    group by name
     order by visitors desc, visits desc;
     `,
     queryParams,
@@ -190,9 +239,16 @@ async function clickhouseQuery(
 }
 
 function toClickHouseStringArray(arr: string[]): string {
-  return arr.map(p => `'${p.replace(/'/g, "\\'")}'`).join(', ');
+  // Escape backslashes first, then single quotes, for ClickHouse string literals.
+  return arr.map(p => `'${p.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`).join(', ');
+}
+
+function escapePostgresLikeValue(val: string) {
+  // Escape LIKE wildcards/backslashes so the value is matched literally, then
+  // escape single quotes for the surrounding SQL string literal.
+  return val.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_').replace(/'/g, "''");
 }
 
 function toPostgresPositionClause(column: string, arr: string[]) {
-  return arr.map(val => `${column} ilike '%${val.replace(/'/g, "''")}%'`).join(' OR\n  ');
+  return arr.map(val => `${column} ilike '%${escapePostgresLikeValue(val)}%'`).join(' OR\n  ');
 }
