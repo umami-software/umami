@@ -71,6 +71,7 @@ export function AttributionPage({ websiteId }: { websiteId: string }) {
             icon={<Network />}
             title={t(labels.attribution)}
             description={t(labels.attributionDescription)}
+            minHeight="400px"
           />
         </Panel>
       </Column>
