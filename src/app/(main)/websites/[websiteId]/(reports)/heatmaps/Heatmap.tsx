@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { useHeatmapQuery } from '@/components/hooks';
-import { ArrowDownToLine, Flame, MousePointerClick } from '@/components/icons';
+import { Flame } from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPoint, HeatmapResult, HeatmapSnapshot } from '@/queries/sql';
@@ -62,8 +62,8 @@ export function HeatmapModeToggle({
       value={value}
       onChange={onChange}
       items={[
-        { value: 'click', label: 'Clicks', icon: <MousePointerClick /> },
-        { value: 'scroll', label: 'Scroll', icon: <ArrowDownToLine /> },
+        { value: 'click', label: 'Clicks' },
+        { value: 'scroll', label: 'Scroll' },
       ]}
     />
   );
