@@ -1,8 +1,9 @@
 import { fromZonedTime } from 'date-fns-tz';
 import type { ReactNode } from 'react';
 import { expect, test, vi } from 'vitest';
-import { render } from '@/test/render';
+import { render, screen } from '@/test/render';
 import { CompareTables } from './CompareTables';
+import styles from './CompareTables.module.css';
 
 const TIMEZONE = 'Asia/Tokyo';
 const compareStart = new Date('2026-07-23T00:00:00');
@@ -51,4 +52,14 @@ test('queries the previous period in the profile timezone, like the current peri
     startAt: +fromZonedTime(compareStart, TIMEZONE),
     endAt: +fromZonedTime(compareEnd, TIMEZONE),
   });
+});
+
+test('renders previous and current columns inside the container-query grid', () => {
+  const { container } = render(<CompareTables websiteId="website-1" />);
+
+  expect(screen.getByRole('heading', { name: 'previous' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'current' })).toBeInTheDocument();
+  expect(container.querySelector(`.${styles.container}`)).toBeInTheDocument();
+  expect(container.querySelector(`.${styles.grid}`)).toBeInTheDocument();
+  expect(container.querySelector(`.${styles.currentColumn}`)).toBeInTheDocument();
 });

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { AnimatedDiv } from '@/components/common/AnimatedDiv';
 import { Empty } from '@/components/common/Empty';
-import { useMessages, useMobile } from '@/components/hooks';
+import { useMessages } from '@/components/hooks';
 import { useReducedMotion } from '@/components/hooks/useReducedMotion';
 import { formatLongNumber } from '@/lib/format';
 
@@ -43,7 +43,6 @@ export function ListTable({
   formatCount,
 }: ListTableProps) {
   const { t, labels } = useMessages();
-  const { isPhone } = useMobile();
   const reducedMotion = useReducedMotion();
 
   const getRow = (row: ListData, index: number) => {
@@ -59,20 +58,21 @@ export function ListTable({
         showPercentage={showPercentage}
         change={renderChange ? renderChange(row, index) : null}
         formatCount={formatCount}
-        isPhone={isPhone}
       />
     );
   };
 
   return (
-    <Column gap>
+    <Column gap minWidth="0" width="100%">
       <Grid
         alignItems="center"
         justifyContent="space-between"
         paddingLeft="2"
-        columns={'1fr 100px'}
+        columns="minmax(0, 1fr) 100px"
       >
-        <Text weight="bold">{title}</Text>
+        <Text weight="bold" truncate>
+          {title}
+        </Text>
         <Text weight="bold" align="center">
           {metric}
         </Text>
@@ -116,7 +116,6 @@ const AnimatedRow = ({
   animate,
   showPercentage = true,
   formatCount,
-  isPhone,
 }) => {
   const y = !Number.isNaN(value) ? value : 0;
   const ySpring = useSpring(0, { stiffness: 170, damping: 26 });
@@ -136,15 +135,15 @@ const AnimatedRow = ({
 
   return (
     <Grid
-      columns={showPercentage ? '1fr 50px 50px' : '1fr 100px'}
+      columns={showPercentage ? 'minmax(0, 1fr) minmax(50px, auto) 50px' : 'minmax(0, 1fr) 100px'}
       paddingLeft="2"
       alignItems="center"
       borderRadius
       gap
       hover={{ backgroundColor: 'surface-sunken' }}
     >
-      <Row alignItems="center">
-        <Text truncate={true} style={{ maxWidth: isPhone ? '200px' : '400px' }}>
+      <Row alignItems="center" minWidth="0" width="100%" overflow="hidden">
+        <Text truncate={true} style={{ minWidth: 0, width: '100%', maxWidth: '100%' }}>
           {label}
         </Text>
       </Row>
@@ -152,6 +151,7 @@ const AnimatedRow = ({
         alignItems="center"
         height="30px"
         justifyContent={showPercentage ? 'flex-end' : 'center'}
+        style={{ whiteSpace: 'nowrap' }}
       >
         {change}
         <Text weight="bold">

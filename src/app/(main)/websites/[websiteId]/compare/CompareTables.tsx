@@ -1,4 +1,4 @@
-import { Column, Grid, Heading, ListItem, Row, Select } from '@umami/react-zen';
+import { Column, Heading, ListItem, Row, Select } from '@umami/react-zen';
 import { useState } from 'react';
 import { DateDisplay } from '@/components/common/DateDisplay';
 import { Panel } from '@/components/common/Panel';
@@ -6,6 +6,7 @@ import { useDateRange, useMessages, useNavigation, useTimezone } from '@/compone
 import { ChangeLabel } from '@/components/metrics/ChangeLabel';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
 import { formatNumber } from '@/lib/format';
+import styles from './CompareTables.module.css';
 
 export function CompareTables({ websiteId }: { websiteId: string }) {
   const [data, setData] = useState([]);
@@ -166,36 +167,38 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
           ))}
         </Select>
       </Row>
-      <Panel minHeight="300px">
-        <Grid columns={{ base: '1fr', lg: '1fr 1fr' }} gap="6" height="100%">
-          <Column gap="6">
-            <Row alignItems="center" justifyContent="space-between">
-              <Heading size="base">{t(labels.previous)}</Heading>
-              <DateDisplay startDate={startDate} endDate={endDate} />
-            </Row>
-            <MetricsTable
-              websiteId={websiteId}
-              type={view}
-              limit={20}
-              showMore={false}
-              params={params}
-              onDataLoad={setData}
-            />
-          </Column>
-          <Column border="left" paddingLeft="6" gap="6">
-            <Row alignItems="center" justifyContent="space-between">
-              <Heading size="base"> {t(labels.current)}</Heading>
-              <DateDisplay startDate={dateRange.startDate} endDate={dateRange.endDate} />
-            </Row>
-            <MetricsTable
-              websiteId={websiteId}
-              type={view}
-              limit={20}
-              showMore={false}
-              renderChange={renderChange}
-            />
-          </Column>
-        </Grid>
+      <Panel minHeight="300px" overflow="hidden">
+        <div className={styles.container}>
+          <div className={styles.grid}>
+            <Column gap="6" minWidth="0">
+              <Row alignItems="center" justifyContent="space-between" gap="2" wrap="wrap">
+                <Heading size="base">{t(labels.previous)}</Heading>
+                <DateDisplay startDate={startDate} endDate={endDate} />
+              </Row>
+              <MetricsTable
+                websiteId={websiteId}
+                type={view}
+                limit={20}
+                showMore={false}
+                params={params}
+                onDataLoad={setData}
+              />
+            </Column>
+            <Column gap="6" className={styles.currentColumn}>
+              <Row alignItems="center" justifyContent="space-between" gap="2" wrap="wrap">
+                <Heading size="base">{t(labels.current)}</Heading>
+                <DateDisplay startDate={dateRange.startDate} endDate={dateRange.endDate} />
+              </Row>
+              <MetricsTable
+                websiteId={websiteId}
+                type={view}
+                limit={20}
+                showMore={false}
+                renderChange={renderChange}
+              />
+            </Column>
+          </div>
+        </div>
       </Panel>
     </>
   );

@@ -1,0 +1,31 @@
+.container {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.currentColumn {
+  min-width: 0;
+  border-top: 1px solid var(--zen-border);
+  padding-top: 1.5rem;
+}
+
+@container (min-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .currentColumn {
+    border-top: 0;
+    padding-top: 0;
+    border-left: 1px solid var(--zen-border);
+    padding-left: 1.5rem;
+  }
+}
