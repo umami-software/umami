@@ -1,10 +1,16 @@
-import { Column, DataColumn, DataTable, Icon, Row, Text } from '@umami/react-zen';
+import { Column, cn, DataColumn, DataTable, Icon, Row, Text } from '@umami/react-zen';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { LinkButton } from '@/components/common/LinkButton';
 import { PercentageProgress, PercentageText } from '@/components/common/PercentageBar';
-import { useMessages, useNavigation, useShare, useWebsiteMetricsQuery } from '@/components/hooks';
+import {
+  useLoadingRows,
+  useMessages,
+  useNavigation,
+  useShare,
+  useWebsiteMetricsQuery,
+} from '@/components/hooks';
 import { ArrowRight } from '@/components/icons';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
@@ -108,6 +114,7 @@ export function MetricsTable({
   };
 
   const isPending = isLoading || isFetching;
+  const loadingRows = useLoadingRows(filteredData.length, isPending, limit);
   const withProgress = showPercentage && showProgress;
   const hasFooter = showMore && !!limit;
 
@@ -120,15 +127,22 @@ export function MetricsTable({
   }
 
   return (
-    <Column>
+    // Grows to fill its container, with the table frame taking the extra height and the footer
+    // staying at the bottom, so tables side by side in a row line up. DataTable wraps its table in
+    // a container, which has to grow too.
+    <Column
+      flexGrow="1"
+      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
+    >
       <DataTable
         data={filteredData}
         getRowId={(row: MetricsRow, index) => `${row.label}${index}`}
         loading={isPending}
-        // Keep the height steady when refetching a list that already has rows.
-        loadingRows={filteredData.length || limit || undefined}
+        // As many as the table last showed, so its height holds while it loads.
+        loadingRows={loadingRows}
         emptyState={<Empty />}
-        className={hasFooter ? 'rounded-b-none' : undefined}
+        // Rows keep their height when the frame grows; the extra space sits below them.
+        className={cn('flex-1 content-start', hasFooter && 'rounded-b-none')}
       >
         {renderChange && (
           // Each row is its own grid, so an auto width would differ per row and misalign the labels.

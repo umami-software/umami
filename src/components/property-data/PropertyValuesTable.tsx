@@ -2,7 +2,7 @@ import { DataColumn, DataTable, Row, Text } from '@umami/react-zen';
 import { useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { PercentageBar, PercentageText } from '@/components/common/PercentageBar';
-import { useMessages } from '@/components/hooks';
+import { useLoadingRows, useMessages } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 
 export interface PropertyValueRow {
@@ -23,12 +23,14 @@ export function PropertyValuesTable({
 }) {
   const { t, labels } = useMessages();
   const rows = useMemo(() => (data ?? []).map(row => ({ ...row, id: row.label })), [data]);
+  const loadingRows = useLoadingRows(rows.length, !!loading, 6);
 
   return (
     <DataTable
       data={rows}
       loading={loading}
-      loadingRows={6}
+      // As many as the table last showed, so its height holds while it loads.
+      loadingRows={loadingRows}
       emptyState={<Empty />}
       aria-busy={loading}
     >

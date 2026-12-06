@@ -119,6 +119,7 @@ export * from './useForceUpdate';
 export * from './useFormat';
 export * from './useGlobalState';
 export * from './useLanguageNames';
+export * from './useLoadingRows';
 export * from './useLocale';
 export * from './useMessages';
 export * from './useMetricsNavItems';

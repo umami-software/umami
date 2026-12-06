@@ -5,7 +5,7 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import Link from '@/components/common/Link';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { useMessages } from '@/components/hooks';
+import { useLoadingRows, useMessages } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPage } from '@/queries/sql';
 import { useReportModal } from '../ReportModal';
@@ -55,6 +55,7 @@ export function HeatmapsTable({
       })),
     [pages],
   );
+  const loadingRows = useLoadingRows(rows.length, loading, 10);
 
   if (error && !loading) {
     return <ErrorMessage />;
@@ -70,7 +71,8 @@ export function HeatmapsTable({
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
         loading={loading}
-        loadingRows={10}
+        // As many as the table last showed, so its height holds while it loads.
+        loadingRows={loadingRows}
         aria-busy={loading}
         emptyState={<Empty message={search ? 'No matching pages' : undefined} />}
       >

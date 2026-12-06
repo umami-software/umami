@@ -7,6 +7,7 @@ import {
   type SearchConsoleDimension,
   type SearchConsoleRow,
   useFormat,
+  useLoadingRows,
   useMessages,
   useSearchConsoleQuery,
 } from '@/components/hooks';
@@ -36,6 +37,7 @@ export function SearchConsoleTable({
     dimension,
     limit,
   });
+  const loadingRows = useLoadingRows(data?.rows?.length ?? 0, isLoading, limit);
 
   if (error && !isLoading) {
     return <ErrorMessage />;
@@ -45,7 +47,8 @@ export function SearchConsoleTable({
     <DataTable
       data={data?.rows ?? []}
       loading={isLoading}
-      loadingRows={limit}
+      // As many as the table last showed, so its height holds while it loads.
+      loadingRows={loadingRows}
       emptyState={<Empty />}
     >
       {/* The header and each row are separate grids, so every column needs a size that does not

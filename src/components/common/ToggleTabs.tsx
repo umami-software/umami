@@ -1,5 +1,6 @@
 import { Column, Heading, type HeadingSize, Row } from '@umami/react-zen';
 import { type CSSProperties, type ReactNode, useState } from 'react';
+import { LoadingRowsProvider } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 export interface ToggleTabsItem {
@@ -42,7 +43,8 @@ export function ToggleTabs({
   };
 
   return (
-    <Column gap="2" style={style}>
+    // Grows to fill its container, so panels side by side in a grid row are the same height.
+    <Column gap="2" style={{ flexGrow: 1, ...style }}>
       <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
         <Heading size={headingSize}>{title}</Heading>
         <SegmentedControl
@@ -52,11 +54,15 @@ export function ToggleTabs({
           onChange={handleChange}
         />
       </Row>
-      {/* Fills the remaining height, so content sized to 100% (e.g. a chart frame) stretches.
-          Keyed so switching items remounts the content rather than reusing it with new props. */}
-      <div key={selected?.id} className="flex-1 text-sm">
-        {selected?.content}
-      </div>
+      {/* A table in the next item starts with as many placeholder rows as this one showed. */}
+      <LoadingRowsProvider>
+        {/* Fills the remaining height, so content sized to 100% (e.g. a chart frame) or set to grow
+            (e.g. a metrics table) stretches. Keyed so switching items remounts the content rather
+            than reusing it with new props. */}
+        <div key={selected?.id} className="flex flex-1 flex-col text-sm">
+          {selected?.content}
+        </div>
+      </LoadingRowsProvider>
     </Column>
   );
 }
