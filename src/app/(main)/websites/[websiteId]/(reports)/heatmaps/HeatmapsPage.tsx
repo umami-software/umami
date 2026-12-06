@@ -1,16 +1,11 @@
 'use client';
-import { Button, Column, Loading, Row, SearchField } from '@umami/react-zen';
+import { Button, Column, Loading, SearchField } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
+import { DataToolbar } from '@/components/common/DataToolbar';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { Panel } from '@/components/common/Panel';
-import {
-  useHeatmapQuery,
-  useMessages,
-  useMobile,
-  useSubscription,
-  useWebsite,
-} from '@/components/hooks';
+import { useHeatmapQuery, useMessages, useSubscription, useWebsite } from '@/components/hooks';
 import { Flame } from '@/components/icons';
 import type { HeatmapMode } from '@/queries/sql';
 import { HeatmapModal, HeatmapModeToggle } from './Heatmap';
@@ -19,7 +14,6 @@ import { HeatmapsTable } from './HeatmapsTable';
 export function HeatmapsPage({ websiteId }: { websiteId: string }) {
   const [mode, setMode] = useState<HeatmapMode>('click');
   const [search, setSearch] = useState('');
-  const { isPhone } = useMobile();
   const website = useWebsite();
   const { t, labels, messages } = useMessages();
   const {
@@ -68,32 +62,22 @@ export function HeatmapsPage({ websiteId }: { websiteId: string }) {
     );
   }
 
-  const searchField = (
-    <SearchField
-      value={search}
-      onSearch={setSearch}
-      delay={0}
-      placeholder={t(labels.search)}
-      className="w-full max-w-[280px]"
-    />
-  );
-
-  const modeToggle = <HeatmapModeToggle value={mode} onChange={setMode} />;
-
   return (
     <Column gap minWidth="0" width="100%">
       <WebsiteControls websiteId={websiteId} />
-      {isPhone ? (
-        <Column gap="3">
-          <Row>{searchField}</Row>
-          <Row justifyContent="flex-end">{modeToggle}</Row>
-        </Column>
-      ) : (
-        <Row alignItems="center" justifyContent="space-between" gap="4">
-          {searchField}
-          {modeToggle}
-        </Row>
-      )}
+      <DataToolbar
+        search={
+          <SearchField
+            value={search}
+            onSearch={setSearch}
+            delay={0}
+            placeholder={t(labels.search)}
+            className="w-full max-w-[280px]"
+          />
+        }
+      >
+        <HeatmapModeToggle value={mode} onChange={setMode} />
+      </DataToolbar>
       <HeatmapsTable
         pages={filteredPages}
         mode={mode}

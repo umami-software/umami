@@ -6,9 +6,6 @@ import {
   DialogFooter,
   Heading,
   Row,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   Text,
 } from '@umami/react-zen';
 import { useState } from 'react';
@@ -26,6 +23,7 @@ import {
   useWebsiteAnnotationsQuery,
 } from '@/components/hooks';
 import { Calendar, Edit, MessageSquareText, Plus } from '@/components/icons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { AnnotationDeleteButton } from './AnnotationDeleteButton';
 import { type Annotation, AnnotationEditForm } from './AnnotationEditForm';
@@ -102,27 +100,33 @@ export function AnnotationsModal({
 
   return (
     <Column gap flexGrow={1}>
-      <Row alignItems="center" justifyContent="space-between">
+      <Row alignItems="center" justifyContent="space-between" gap wrap="wrap">
         <Heading size="xl">{t(labels.notes)}</Heading>
-        {!share && (
-          <Button onClick={() => setView({ mode: 'add' })}>
-            <Plus />
-            {t(labels.addNote)}
-          </Button>
-        )}
+        <Row alignItems="center" gap wrap="wrap">
+          <SegmentedControl
+            value={filter}
+            onChange={handleFilterChange}
+            items={[
+              {
+                value: RANGE_FILTER,
+                label: `${t(labels.current)} ${t(labels.dateRange)}`,
+                icon: <Calendar />,
+              },
+              {
+                value: ALL_FILTER,
+                label: `${t(labels.all)} ${t(labels.notes)}`,
+                icon: <MessageSquareText />,
+              },
+            ]}
+          />
+          {!share && (
+            <Button onClick={() => setView({ mode: 'add' })}>
+              <Plus />
+              {t(labels.addNote)}
+            </Button>
+          )}
+        </Row>
       </Row>
-      <Tabs value={filter} onValueChange={value => handleFilterChange(value as string)}>
-        <TabsList>
-          <TabsTrigger value={RANGE_FILTER}>
-            <Calendar />
-            {`${t(labels.current)} ${t(labels.dateRange)}`}
-          </TabsTrigger>
-          <TabsTrigger value={ALL_FILTER}>
-            <MessageSquareText />
-            {`${t(labels.all)} ${t(labels.notes)}`}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
       <Column minHeight={`${TABLE_MIN_HEIGHT}px`}>
         {!isPending && rows.length === 0 ? (
           <Empty />

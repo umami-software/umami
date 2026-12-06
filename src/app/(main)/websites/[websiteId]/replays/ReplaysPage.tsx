@@ -1,20 +1,13 @@
 'use client';
-import {
-  Button,
-  Column,
-  Loading,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@umami/react-zen';
-import { type Key, useState } from 'react';
+import { Button, Column, Loading } from '@umami/react-zen';
+import { useState } from 'react';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useSubscription, useWebsite } from '@/components/hooks';
 import { Video } from '@/components/icons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { getItem, setItem } from '@/lib/storage';
 import type { ReplaySource } from '@/store/replays';
 import { ReplayModal } from './ReplayModal';
@@ -31,11 +24,21 @@ export function ReplaysPage({ websiteId }: { websiteId: string }) {
   const { t, labels, messages } = useMessages();
   const { hasFeature, cloudMode, isLoading } = useSubscription(website?.teamId);
 
-  const handleSelect = (value: Key) => {
-    const source: ReplaySource = value === 'saved' ? 'saved' : 'replays';
+  const handleSelect = (source: ReplaySource) => {
     setItem(KEY_NAME, source);
     setTab(source);
   };
+
+  const renderSourceFilter = () => (
+    <SegmentedControl<ReplaySource>
+      value={tab}
+      onChange={handleSelect}
+      items={[
+        { value: 'replays', label: t(labels.replays) },
+        { value: 'saved', label: t(labels.saved) },
+      ]}
+    />
+  );
 
   if (isLoading) {
     return <Loading placement="absolute" />;
@@ -64,18 +67,11 @@ export function ReplaysPage({ websiteId }: { websiteId: string }) {
   return (
     <Column gap="3">
       <WebsiteControls websiteId={websiteId} />
-      <Tabs value={tab} onValueChange={handleSelect}>
-        <TabsList>
-          <TabsTrigger value="replays">{t(labels.replays)}</TabsTrigger>
-          <TabsTrigger value="saved">{t(labels.saved)}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="replays">
-          <ReplaysDataTable websiteId={websiteId} />
-        </TabsContent>
-        <TabsContent value="saved">
-          <SavedReplaysDataTable websiteId={websiteId} />
-        </TabsContent>
-      </Tabs>
+      {tab === 'saved' ? (
+        <SavedReplaysDataTable websiteId={websiteId} renderFilters={renderSourceFilter} />
+      ) : (
+        <ReplaysDataTable websiteId={websiteId} renderFilters={renderSourceFilter} />
+      )}
       <SessionModal websiteId={websiteId} />
       <ReplayModal websiteId={websiteId} replaySource={tab} />
     </Column>

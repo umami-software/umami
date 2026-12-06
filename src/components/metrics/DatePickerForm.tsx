@@ -1,13 +1,4 @@
-import {
-  Button,
-  Calendar,
-  DialogFooter,
-  Row,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@umami/react-zen';
+import { Button, Calendar, Column, DialogFooter, Row } from '@umami/react-zen';
 import {
   endOfDay,
   isAfter,
@@ -20,6 +11,7 @@ import {
 } from 'date-fns';
 import { type ReactNode, useState } from 'react';
 import { useMessages } from '@/components/hooks';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 const FILTER_DAY = 'filter-day';
 const FILTER_RANGE = 'filter-range';
@@ -98,19 +90,20 @@ export function DatePickerForm({
 
   return (
     <>
-      <Tabs
-        value={selected}
-        onValueChange={value => setSelected(value as string)}
-        style={{ gap: '1.5rem' }}
-      >
+      <Column gap="6">
         <Row alignItems="center" justifyContent="space-between" gap wrap="wrap">
           {title}
-          <TabsList>
-            <TabsTrigger value={FILTER_DAY}>{t(labels.singleDay)}</TabsTrigger>
-            <TabsTrigger value={FILTER_RANGE}>{t(labels.dateRange)}</TabsTrigger>
-          </TabsList>
+          <SegmentedControl
+            size="sm"
+            value={selected}
+            onChange={setSelected}
+            items={[
+              { value: FILTER_DAY, label: t(labels.singleDay) },
+              { value: FILTER_RANGE, label: t(labels.dateRange) },
+            ]}
+          />
         </Row>
-        <TabsContent value={FILTER_DAY}>
+        {selected === FILTER_DAY ? (
           <Calendar
             mode="single"
             selected={date}
@@ -120,8 +113,7 @@ export function DatePickerForm({
             required
             style={{ margin: '0 auto' }}
           />
-        </TabsContent>
-        <TabsContent value={FILTER_RANGE}>
+        ) : (
           <Calendar
             mode="range"
             numberOfMonths={2}
@@ -137,8 +129,8 @@ export function DatePickerForm({
             required
             style={{ margin: '0 auto' }}
           />
-        </TabsContent>
-      </Tabs>
+        )}
+      </Column>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
           {t(labels.cancel)}

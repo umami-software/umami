@@ -7,7 +7,7 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, TableSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useSessionDataActivityStatsQuery } from '@/components/hooks';
-import { FilterButtons } from '@/components/input/FilterButtons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { CHART_COLORS, DATA_TYPE } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 import type { PropertyFilter } from '@/lib/types';
@@ -52,11 +52,11 @@ export function SessionPropertyBreakdown({
     propertyFilters,
   );
 
-  const metricOptions: { id: BreakdownMetric; label: string }[] = [
-    { id: 'sessions', label: t(labels.visitors) },
-    { id: 'visits', label: t(labels.visits) },
-    { id: 'views', label: t(labels.views) },
-    { id: 'events', label: t(labels.events) },
+  const metricOptions: { value: BreakdownMetric; label: string }[] = [
+    { value: 'sessions', label: t(labels.visitors) },
+    { value: 'visits', label: t(labels.visits) },
+    { value: 'views', label: t(labels.views) },
+    { value: 'events', label: t(labels.events) },
   ];
 
   const rows = useMemo<BreakdownRow[]>(() => {
@@ -79,7 +79,7 @@ export function SessionPropertyBreakdown({
   }, [rows, search]);
 
   const chartRows = useMemo(() => rows.filter(row => row[metric] > 0).slice(0, 10), [rows, metric]);
-  const activeMetricLabel = metricOptions.find(option => option.id === metric)?.label ?? '';
+  const activeMetricLabel = metricOptions.find(option => option.value === metric)?.label ?? '';
   const canFilterValue = !!onSelectValue && dataType !== DATA_TYPE.date;
 
   return (
@@ -106,10 +106,10 @@ export function SessionPropertyBreakdown({
           <Panel gap="4">
             <Row justifyContent="space-between" alignItems="center" wrap="wrap" gap="3">
               <Heading size="base">{activeMetricLabel}</Heading>
-              <FilterButtons
+              <SegmentedControl<BreakdownMetric>
                 items={metricOptions}
                 value={metric}
-                onChange={value => setMetric(value as BreakdownMetric)}
+                onChange={setMetric}
                 size="sm"
               />
             </Row>

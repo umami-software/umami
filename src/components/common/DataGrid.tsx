@@ -1,15 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import {
-  Column,
-  Icon,
-  Row,
-  SearchField,
-  ToggleGroup,
-  ToggleGroupItem,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@umami/react-zen';
+import { Column, Row, SearchField } from '@umami/react-zen';
 import { LayoutGrid, Table2 } from 'lucide-react';
 import {
   cloneElement,
@@ -21,11 +11,13 @@ import {
   useRef,
   useState,
 } from 'react';
+import { DataToolbar } from '@/components/common/DataToolbar';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
 import { useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { getItem, setItem } from '@/lib/storage';
 import type { PageResult } from '@/lib/types';
 
@@ -45,6 +37,12 @@ export interface DataGridProps {
   allowSearch?: boolean;
   allowPaging?: boolean;
   autoFocus?: boolean;
+  /**
+   * Filters for the rows, shown right of search and before the view toggle: filter buttons
+   * first, then a SegmentedControl.
+   */
+  renderFilters?: () => ReactNode;
+  /** Buttons that act on the grid. Shown last, after the view toggle. */
   renderActions?: () => ReactNode;
   /** Shown inside the table, below its headers, when there are no rows. */
   renderEmpty?: () => ReactNode;
@@ -62,6 +60,7 @@ export function DataGrid({
   allowSearch,
   allowPaging = true,
   autoFocus,
+  renderFilters,
   renderActions,
   renderEmpty,
   cardMinWidth = DEFAULT_CARD_MIN_WIDTH,
@@ -175,62 +174,38 @@ export function DataGrid({
     );
   };
 
-  const displayModeItems: { id: DisplayMode; label: string; icon: ReactNode }[] = [
-    { id: 'table', label: t(labels.switchToTableView), icon: <Table2 /> },
-    { id: 'cards', label: t(labels.switchToCardView), icon: <LayoutGrid /> },
-  ];
-
-  const displayModeToggle = (
-    <ToggleGroup
-      value={[displayMode ?? 'table']}
-      onValueChange={values => {
-        const next = values[0] as DisplayMode | undefined;
-
-        // Pressing the selected item would clear the group; keep a mode selected.
-        if (next) {
-          handleDisplayModeChange(next);
-        }
-      }}
-    >
-      {displayModeItems.map(({ id, label, icon }) => (
-        <Tooltip key={id}>
-          {/* The item renders the trigger, not the other way round: the trigger's props would
-              replace the item's data-slot, and the group's selected highlight looks for it. */}
-          <ToggleGroupItem value={id} aria-label={label} render={<TooltipTrigger delay={0} />}>
-            <Icon>{icon}</Icon>
-          </ToggleGroupItem>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-      ))}
-    </ToggleGroup>
-  );
-
   return (
     <Column gap="4" minHeight="300px">
-      <Row alignItems="center" wrap="wrap" gap>
-        {allowSearch && (
-          <div style={{ width: '100%', maxWidth: searchWidth }}>
-            <SearchField
-              value={search}
-              onSearch={handleSearch}
-              delay={0}
-              autoFocus={autoFocus}
-              placeholder={t(labels.search)}
-              className="w-full"
-            />
-          </div>
+      <DataToolbar
+        search={
+          allowSearch && (
+            <div style={{ width: '100%', maxWidth: searchWidth }}>
+              <SearchField
+                value={search}
+                onSearch={handleSearch}
+                delay={0}
+                autoFocus={autoFocus}
+                placeholder={t(labels.search)}
+                className="w-full"
+              />
+            </div>
+          )
+        }
+      >
+        {renderFilters?.()}
+        {allowCardView && !isMobile && (
+          <SegmentedControl
+            iconOnly
+            value={displayMode ?? 'table'}
+            onChange={handleDisplayModeChange}
+            items={[
+              { value: 'table', label: t(labels.switchToTableView), icon: <Table2 /> },
+              { value: 'cards', label: t(labels.switchToCardView), icon: <LayoutGrid /> },
+            ]}
+          />
         )}
-        <Row
-          alignItems="center"
-          gap
-          style={
-            isMobile ? { width: '100%', justifyContent: 'flex-start' } : { marginLeft: 'auto' }
-          }
-        >
-          {allowCardView && !isMobile && displayModeToggle}
-          {renderActions?.()}
-        </Row>
-      </Row>
+        {renderActions?.()}
+      </DataToolbar>
       {renderContent()}
       {showPager && (
         <Row>

@@ -82,23 +82,23 @@ vi.mock('@/components/common/Panel', () => ({
   ),
 }));
 
-vi.mock('@/components/input/FilterButtons', () => ({
-  FilterButtons: ({
+vi.mock('@/components/input/SegmentedControl', () => ({
+  SegmentedControl: ({
     items,
     value,
     onChange,
   }: {
-    items: { id: string; label: string }[];
+    items: { value: string; label: string }[];
     value: string;
     onChange: (value: string) => void;
   }) => (
     <div>
       {items.map(item => (
         <button
-          key={item.id}
+          key={item.value}
           type="button"
-          aria-pressed={value === item.id}
-          onClick={() => onChange(item.id)}
+          aria-pressed={value === item.value}
+          onClick={() => onChange(item.value)}
         >
           {item.label}
         </button>

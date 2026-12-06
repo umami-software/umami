@@ -29,13 +29,13 @@ test('switches from a saved theme to system mode and follows appearance changes'
   localStorage.setItem('theme', 'light');
 
   const { user } = render(<ThemeSetting />);
-  const lightTab = screen.getByRole('tab', { name: 'Light' });
-  const systemTab = screen.getByRole('tab', { name: 'System' });
+  const lightButton = screen.getByRole('button', { name: 'Light' });
+  const systemButton = screen.getByRole('button', { name: 'System' });
 
-  expect(lightTab).toHaveAttribute('aria-selected', 'true');
-  await user.click(systemTab);
+  expect(lightButton).toHaveAttribute('aria-pressed', 'true');
+  await user.click(systemButton);
 
-  expect(systemTab).toHaveAttribute('aria-selected', 'true');
+  expect(systemButton).toHaveAttribute('aria-pressed', 'true');
   expect(localStorage.getItem('theme')).toBeNull();
   expect(document.documentElement).toHaveClass('dark');
 
@@ -45,9 +45,9 @@ test('switches from a saved theme to system mode and follows appearance changes'
   });
 
   expect(document.documentElement).not.toHaveClass('dark');
-  expect(systemTab).toHaveAttribute('aria-selected', 'true');
+  expect(systemButton).toHaveAttribute('aria-pressed', 'true');
   expect(localStorage.getItem('theme')).toBeNull();
 
-  await user.click(lightTab);
+  await user.click(lightButton);
   expect(localStorage.getItem('theme')).toBe('light');
 });

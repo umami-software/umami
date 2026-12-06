@@ -59,7 +59,8 @@ export function Funnel({
 
   return (
     <Grid gap>
-      <Grid columns="1fr auto" gap>
+      {/* Centred, so the title lines up with the 36px edit button beside it. */}
+      <Grid columns="1fr auto" alignItems="center" gap>
         <Column gap>
           <Row alignItems="center" gap minWidth="0">
             <Icon>
@@ -71,7 +72,9 @@ export function Funnel({
                 scroll={false}
                 className="flex min-w-0 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
               >
-                <Text size="base" weight="bold" truncate title={name} className="min-w-0"></Text>
+                <Text size="base" weight="bold" truncate title={name} className="min-w-0">
+                  {name}
+                </Text>
                 <Icon
                   size="sm"
                   color="muted"

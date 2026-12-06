@@ -52,7 +52,7 @@ test('defaults to the supplied date range and can show all notes', async () => {
     endAt: 2000,
   });
 
-  await user.click(screen.getByRole('tab', { name: 'All Notes' }));
+  await user.click(screen.getByRole('button', { name: 'All Notes' }));
 
   expect(mockUseWebsiteAnnotationsQuery).toHaveBeenLastCalledWith('website-1', {
     page: 1,
@@ -67,7 +67,7 @@ test('shows placeholder rows under the table headers while loading', () => {
     <AnnotationsModal websiteId="website-1" range={{ startAt: 1000, endAt: 2000 }} />,
   );
 
-  expect(screen.getByRole('tab', { name: 'All Notes' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'All Notes' })).toBeInTheDocument();
   expect(screen.getByText('Note')).toBeInTheDocument();
   expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
 });

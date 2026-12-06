@@ -96,16 +96,6 @@
   gap: var(--section-gap);
 }
 
-.tabsList {
-  gap: 6px;
-}
-
-.tabLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .tabBadge {
   font-variant-numeric: tabular-nums;
 }

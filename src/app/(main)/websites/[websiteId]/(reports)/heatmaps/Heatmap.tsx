@@ -11,15 +11,14 @@ import {
   SelectValue,
   Skeleton,
   Text,
-  ToggleGroup,
-  ToggleGroupItem,
 } from '@umami/react-zen';
 import { Laptop, Monitor, Smartphone, Tablet } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { useHeatmapQuery } from '@/components/hooks';
 import { ArrowDownToLine, Flame, MousePointerClick } from '@/components/icons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPoint, HeatmapResult, HeatmapSnapshot } from '@/queries/sql';
 import { ReportModal, useReportModal } from '../ReportModal';
@@ -58,30 +57,15 @@ export function HeatmapModeToggle({
   value: HeatmapMode;
   onChange: (value: HeatmapMode) => void;
 }) {
-  const items: { value: HeatmapMode; label: string; icon: ReactNode }[] = [
-    { value: 'click', label: 'Clicks', icon: <MousePointerClick /> },
-    { value: 'scroll', label: 'Scroll', icon: <ArrowDownToLine /> },
-  ];
-
   return (
-    <ToggleGroup
-      value={[value]}
-      onValueChange={values => {
-        const next = values[0] as HeatmapMode | undefined;
-
-        // Pressing the selected item would clear the group; keep a mode selected.
-        if (next) {
-          onChange(next);
-        }
-      }}
-    >
-      {items.map(item => (
-        <ToggleGroupItem key={item.value} value={item.value}>
-          <Icon size="sm">{item.icon}</Icon>
-          <Text size="sm">{item.label}</Text>
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <SegmentedControl
+      value={value}
+      onChange={onChange}
+      items={[
+        { value: 'click', label: 'Clicks', icon: <MousePointerClick /> },
+        { value: 'scroll', label: 'Scroll', icon: <ArrowDownToLine /> },
+      ]}
+    />
   );
 }
 

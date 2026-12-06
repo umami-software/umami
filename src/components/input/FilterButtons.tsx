@@ -1,4 +1,4 @@
-import { Box, ToggleGroup, ToggleGroupItem } from '@umami/react-zen';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 export interface FilterButtonsProps {
   items: { id: string; label: string }[];
@@ -7,28 +7,15 @@ export interface FilterButtonsProps {
   size?: 'sm' | 'default' | 'lg';
 }
 
+/** @deprecated Use SegmentedControl. Kept so the published components package does not break. */
 export function FilterButtons({ items, value, onChange, size }: FilterButtonsProps) {
   return (
-    <Box>
-      <ToggleGroup
-        size={size}
-        variant="outline"
-        spacing={0}
-        value={[value]}
-        onValueChange={e => {
-          const nextValue = e[0];
-
-          if (nextValue) {
-            onChange?.(nextValue);
-          }
-        }}
-      >
-        {items.map(({ id, label }) => (
-          <ToggleGroupItem key={id} value={id} size={size}>
-            {label}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </Box>
+    <SegmentedControl
+      items={items.map(({ id, label }) => ({ value: id, label }))}
+      value={value}
+      onChange={onChange}
+      // SegmentedControl has no large size; it matches the 36px of buttons and inputs.
+      size={size === 'lg' ? 'default' : size}
+    />
   );
 }

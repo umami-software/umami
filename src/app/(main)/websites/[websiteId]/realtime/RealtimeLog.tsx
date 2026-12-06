@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
 import { Avatar } from '@/components/common/Avatar';
+import { DataToolbar } from '@/components/common/DataToolbar';
 import { Empty } from '@/components/common/Empty';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
@@ -10,14 +11,13 @@ import {
   useCountryNames,
   useLocale,
   useMessages,
-  useMobile,
   useNavigation,
   useTimezone,
   useWebsite,
 } from '@/components/hooks';
 import { useFormat } from '@/components/hooks/useFormat';
 import { Eye, User } from '@/components/icons';
-import { FilterButtons } from '@/components/input/FilterButtons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { Lightning } from '@/components/svg';
 import { OS_NAMES } from '@/lib/constants';
 
@@ -45,7 +45,6 @@ export function RealtimeLog({ data }: { data: any }) {
   const { countryNames } = useCountryNames(locale);
   const [filter, setFilter] = useState(TYPE_ALL);
   const { updateParams } = useNavigation();
-  const { isPhone } = useMobile();
 
   const activeSessions = useMemo(() => {
     const active = new Set<string>();
@@ -85,22 +84,22 @@ export function RealtimeLog({ data }: { data: any }) {
     return active;
   }, [data]);
 
-  const buttons = [
+  const filterItems = [
     {
       label: t(labels.all),
-      id: TYPE_ALL,
+      value: TYPE_ALL,
     },
     {
       label: t(labels.views),
-      id: TYPE_PAGEVIEW,
+      value: TYPE_PAGEVIEW,
     },
     {
       label: t(labels.visitors),
-      id: TYPE_SESSION,
+      value: TYPE_SESSION,
     },
     {
       label: t(labels.events),
-      id: TYPE_EVENT,
+      value: TYPE_EVENT,
     },
   ];
 
@@ -240,31 +239,18 @@ export function RealtimeLog({ data }: { data: any }) {
   return (
     <Column gap="3">
       <Heading size="base">{t(labels.activity)}</Heading>
-      {isPhone ? (
-        <>
-          <Row marginBottom="1">
-            <SearchField
-              value={search}
-              onSearch={setSearch}
-              placeholder={t(labels.search)}
-              className="w-full max-w-[280px]"
-            />
-          </Row>
-          <Row>
-            <FilterButtons items={buttons} value={filter} onChange={setFilter} />
-          </Row>
-        </>
-      ) : (
-        <Row alignItems="center" justifyContent="space-between" gap="4">
+      <DataToolbar
+        search={
           <SearchField
             value={search}
             onSearch={setSearch}
             placeholder={t(labels.search)}
             className="w-full max-w-[280px]"
           />
-          <FilterButtons items={buttons} value={filter} onChange={setFilter} />
-        </Row>
-      )}
+        }
+      >
+        <SegmentedControl items={filterItems} value={filter} onChange={setFilter} />
+      </DataToolbar>
 
       <Column gap="3">
         {logs?.length === 0 && <Empty />}

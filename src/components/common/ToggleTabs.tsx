@@ -1,6 +1,6 @@
 import { Column, Heading, type HeadingSize, Row } from '@umami/react-zen';
 import { type CSSProperties, type ReactNode, useState } from 'react';
-import { FilterButtons } from '@/components/input/FilterButtons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 export interface ToggleTabsItem {
   id: string;
@@ -45,7 +45,12 @@ export function ToggleTabs({
     <Column gap="2" style={style}>
       <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
         <Heading size={headingSize}>{title}</Heading>
-        <FilterButtons items={items} value={selected?.id} onChange={handleChange} size="sm" />
+        <SegmentedControl
+          size="sm"
+          items={items.map(({ id, label }) => ({ value: id, label }))}
+          value={selected?.id}
+          onChange={handleChange}
+        />
       </Row>
       {/* Fills the remaining height, so content sized to 100% (e.g. a chart frame) stretches.
           Keyed so switching items remounts the content rather than reusing it with new props. */}

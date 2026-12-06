@@ -5,14 +5,17 @@ import {
   Column,
   Heading,
   Loading,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
+  Row,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@umami/react-zen';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
@@ -118,6 +121,16 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
   const [performanceMetric, setPerformanceMetric] = useState<GoogleAdsMetric>('cost');
   const [conversionMetric, setConversionMetric] = useState<GoogleAdsMetric>('conversions');
   const [tab, setTab] = useState('campaign');
+  const dimensionLabelId = useId();
+  const dimensionItems = [
+    { value: 'campaign', label: t('campaigns') },
+    { value: 'ad_group', label: t('adGroups') },
+    { value: 'keyword', label: t('keywords') },
+    { value: 'search_term', label: t('searchTerms') },
+    { value: 'landing_page', label: t('landingPages') },
+    { value: 'device', label: t('devices') },
+    { value: 'network', label: t('networks') },
+  ];
   // Set by opening a campaign or ad group; it narrows the tabs below that level.
   const [filter, setFilter] = useState<GoogleAdsTableFilter | null>(null);
 
@@ -283,74 +296,87 @@ function GoogleAdsReport({ websiteId }: { websiteId: string }) {
             startDate={startDate}
             endDate={endDate}
           />
-          <Heading size="2xl">{t('ads')}</Heading>
-          <Tabs value={tab} onValueChange={setTab}>
-            <TabsList>
-              <TabsTrigger value="campaign">{t('campaigns')}</TabsTrigger>
-              <TabsTrigger value="ad_group">{t('adGroups')}</TabsTrigger>
-              <TabsTrigger value="keyword">{t('keywords')}</TabsTrigger>
-              <TabsTrigger value="search_term">{t('searchTerms')}</TabsTrigger>
-              <TabsTrigger value="landing_page">{t('landingPages')}</TabsTrigger>
-              <TabsTrigger value="device">{t('devices')}</TabsTrigger>
-              <TabsTrigger value="network">{t('networks')}</TabsTrigger>
-            </TabsList>
-            <TabsContent value="campaign">
-              <GoogleAdsTable
-                websiteId={websiteId}
-                startDate={startDate}
-                endDate={endDate}
-                dimension="campaign"
-                onDrill={row => {
-                  setFilter({ type: 'campaign', id: row.key, name: row.name });
-                  setTab('ad_group');
-                }}
-              />
-            </TabsContent>
-            <TabsContent value="ad_group">
-              <GoogleAdsTable
-                websiteId={websiteId}
-                startDate={startDate}
-                endDate={endDate}
-                dimension="ad_group"
-                filter={filter}
-                onClearFilter={() => setFilter(null)}
-                onDrill={row => {
-                  setFilter({ type: 'adGroup', id: row.key, name: row.name });
-                  setTab('keyword');
-                }}
-              />
-            </TabsContent>
-            <TabsContent value="keyword">
-              <GoogleAdsTable
-                websiteId={websiteId}
-                startDate={startDate}
-                endDate={endDate}
-                dimension="keyword"
-                filter={filter}
-                onClearFilter={() => setFilter(null)}
-              />
-            </TabsContent>
-            <TabsContent value="search_term">
-              <GoogleAdsTable
-                websiteId={websiteId}
-                startDate={startDate}
-                endDate={endDate}
-                dimension="search_term"
-                filter={filter}
-                onClearFilter={() => setFilter(null)}
-              />
-            </TabsContent>
-            {(['landing_page', 'device', 'network'] as const).map(dimension => (
-              <TabsContent key={dimension} value={dimension}>
+          <Row alignItems="center" justifyContent="space-between" gap wrap="wrap">
+            <Heading size="2xl" id={dimensionLabelId}>
+              {t('ads')}
+            </Heading>
+            <Select
+              items={dimensionItems}
+              value={tab}
+              onValueChange={value => setTab(value as string)}
+            >
+              <SelectTrigger aria-labelledby={dimensionLabelId} style={{ minWidth: 160 }}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent side="bottom" align="end" alignItemWithTrigger={false}>
+                <SelectGroup>
+                  {dimensionItems.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Row>
+          {tab === 'campaign' && (
+            <GoogleAdsTable
+              websiteId={websiteId}
+              startDate={startDate}
+              endDate={endDate}
+              dimension="campaign"
+              onDrill={row => {
+                setFilter({ type: 'campaign', id: row.key, name: row.name });
+                setTab('ad_group');
+              }}
+            />
+          )}
+          {tab === 'ad_group' && (
+            <GoogleAdsTable
+              websiteId={websiteId}
+              startDate={startDate}
+              endDate={endDate}
+              dimension="ad_group"
+              filter={filter}
+              onClearFilter={() => setFilter(null)}
+              onDrill={row => {
+                setFilter({ type: 'adGroup', id: row.key, name: row.name });
+                setTab('keyword');
+              }}
+            />
+          )}
+          {tab === 'keyword' && (
+            <GoogleAdsTable
+              websiteId={websiteId}
+              startDate={startDate}
+              endDate={endDate}
+              dimension="keyword"
+              filter={filter}
+              onClearFilter={() => setFilter(null)}
+            />
+          )}
+          {tab === 'search_term' && (
+            <GoogleAdsTable
+              websiteId={websiteId}
+              startDate={startDate}
+              endDate={endDate}
+              dimension="search_term"
+              filter={filter}
+              onClearFilter={() => setFilter(null)}
+            />
+          )}
+          {(['landing_page', 'device', 'network'] as const).map(
+            dimension =>
+              tab === dimension && (
                 <GoogleAdsTable
+                  key={dimension}
                   websiteId={websiteId}
                   startDate={startDate}
                   endDate={endDate}
                   dimension={dimension}
                 />
-              </TabsContent>
-            ))}
-          </Tabs>
+              ),
+          )}
         </>
       )}
     </Column>

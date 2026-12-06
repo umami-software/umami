@@ -5,8 +5,8 @@ import { Empty } from '@/components/common/Empty';
 import { FilterRecord } from '@/components/common/FilterRecord';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { type FieldGroup, useFields, useMessages, useMobile } from '@/components/hooks';
-import { FilterButtons } from '@/components/input/FilterButtons';
 import { FilterFieldNav } from '@/components/input/FilterFieldNav';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 export interface FieldFiltersProps {
   websiteId?: string;
@@ -33,8 +33,8 @@ export function FieldFilters({
   const endDate = endOfDay(new Date());
   const { isMobile, isPhone } = useMobile();
   const matchItems = [
-    { id: 'all', label: t(labels.matchAll) },
-    { id: 'any', label: t(labels.matchAny) },
+    { value: 'all', label: t(labels.matchAll) },
+    { value: 'any', label: t(labels.matchAny) },
   ];
 
   const groupedFields = fields
@@ -98,12 +98,7 @@ export function FieldFilters({
             <Row alignItems="center" gap>
               <Field>
                 <FieldLabel>{t(labels.match)}</FieldLabel>
-                <FilterButtons
-                  items={matchItems}
-                  value={match}
-                  onChange={onMatchChange}
-                  size="sm"
-                />
+                <SegmentedControl items={matchItems} value={match} onChange={onMatchChange} />
               </Field>
             </Row>
           )}

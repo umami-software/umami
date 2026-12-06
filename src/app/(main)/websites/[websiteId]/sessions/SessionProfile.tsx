@@ -110,28 +110,24 @@ export function SessionProfile({
               <SessionStats data={data} />
 
               <Tabs className={styles.tabs}>
-                <TabsList className={styles.tabsList}>
+                <TabsList>
                   <TabsTrigger value="activity">
-                    <span className={styles.tabLabel}>
-                      <List />
-                      <span>{t(labels.activity)}</span>
-                      {activityCount !== undefined && (
-                        <Badge variant="secondary" className={styles.tabBadge}>
-                          {activityCount}
-                        </Badge>
-                      )}
-                    </span>
+                    <List />
+                    {t(labels.activity)}
+                    {activityCount !== undefined && (
+                      <Badge variant="secondary" className={styles.tabBadge}>
+                        {activityCount}
+                      </Badge>
+                    )}
                   </TabsTrigger>
                   <TabsTrigger value="properties">
-                    <span className={styles.tabLabel}>
-                      <Tag />
-                      <span>{t(labels.properties)}</span>
-                      {propertiesCount !== undefined && (
-                        <Badge variant="secondary" className={styles.tabBadge}>
-                          {propertiesCount}
-                        </Badge>
-                      )}
-                    </span>
+                    <Tag />
+                    {t(labels.properties)}
+                    {propertiesCount !== undefined && (
+                      <Badge variant="secondary" className={styles.tabBadge}>
+                        {propertiesCount}
+                      </Badge>
+                    )}
                   </TabsTrigger>
                   {showReplays && (
                     <TabsTrigger value="replays">

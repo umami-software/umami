@@ -5,6 +5,15 @@ import { getTestRouter } from '@/test/navigation';
 import { render, screen, userEvent, waitFor } from '@/test/render';
 import { GoogleAdsPage } from './GoogleAdsPage';
 
+/**
+ * Picks which rows the ads table shows, from the select beside the Ads heading. Select is mocked
+ * as a native select below, so pick the option within whichever select holds it.
+ */
+async function showDimension(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const option = await screen.findByRole('option', { name });
+  await user.selectOptions(option.closest('select') as HTMLSelectElement, option);
+}
+
 const ACCOUNT = { provider: 'google_ads', currencyCode: 'EUR', createdAt: '2026-01-01' };
 const ads = vi.hoisted(() => ({ connections: [] as unknown[] }));
 
@@ -318,11 +327,11 @@ test('lists campaigns, then loads ad groups with their campaign and keywords wit
   expect(screen.getByText('€12.50')).toBeInTheDocument();
   expect(screen.getByText('25.0%')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('tab', { name: 'Ad groups' }));
+  await showDimension(user, 'Ad groups');
   expect(await screen.findByText('Shoes')).toBeInTheDocument();
   expect(screen.getByText('Spring sale')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('tab', { name: 'Keywords' }));
+  await showDimension(user, 'Keywords');
   expect(await screen.findByText('red shoes')).toBeInTheDocument();
   expect(screen.getByText('Shoes · Exact match')).toBeInTheDocument();
 });
@@ -430,11 +439,11 @@ test('lists search terms with their ad group and landing pages by URL', async ()
 
   render(<GoogleAdsPage websiteId="site-1" />);
 
-  await user.click(await screen.findByRole('tab', { name: 'Search terms' }));
+  await showDimension(user, 'Search terms');
   expect(await screen.findByText('buy red shoes')).toBeInTheDocument();
   expect(screen.getByText('Shoes')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('tab', { name: 'Landing pages' }));
+  await showDimension(user, 'Landing pages');
   expect(await screen.findByText('https://example.com/shoes')).toBeInTheDocument();
 });
 
@@ -450,11 +459,11 @@ test('names devices and networks the way Google Ads does', async () => {
 
   render(<GoogleAdsPage websiteId="site-1" />);
 
-  await user.click(await screen.findByRole('tab', { name: 'Devices' }));
+  await showDimension(user, 'Devices');
   expect(await screen.findByText('Mobile phones')).toBeInTheDocument();
   expect(screen.getByText('Other')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('tab', { name: 'Networks' }));
+  await showDimension(user, 'Networks');
   expect(await screen.findByText('Display Network')).toBeInTheDocument();
   // A value without a name of its own is still made readable.
   expect(screen.getByText('Google tv')).toBeInTheDocument();
@@ -470,7 +479,7 @@ test('narrows search terms to the campaign that was opened', async () => {
   render(<GoogleAdsPage websiteId="site-1" />);
 
   await user.click(await screen.findByRole('button', { name: 'Spring sale' }));
-  await user.click(screen.getByRole('tab', { name: 'Search terms' }));
+  await showDimension(user, 'Search terms');
 
   expect(await screen.findByText('buy red shoes')).toBeInTheDocument();
   expect(httpGet).toHaveBeenCalledWith(
