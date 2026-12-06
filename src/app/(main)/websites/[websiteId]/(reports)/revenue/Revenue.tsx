@@ -1,8 +1,7 @@
-import { Column, Grid, Heading, Row } from '@umami/react-zen';
+import { Column, Grid, Heading } from '@umami/react-zen';
 import { type ReactNode, useState } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
-import { Panel } from '@/components/common/Panel';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
 import {
   useChartType,
@@ -15,6 +14,7 @@ import {
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { CurrencySelect } from '@/components/input/CurrencySelect';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { CURRENCY_CONFIG, DEFAULT_CURRENCY } from '@/lib/constants';
 import { getItem, setItem } from '@/lib/storage';
 import { SessionModal } from '../../sessions/SessionModal';
@@ -76,24 +76,30 @@ export function Revenue({ websiteId, startDate, endDate, unit, controls }: Reven
         <Grid columns={{ base: '1fr', sm: '280px' }} gap>
           <CurrencySelect value={currency} onChange={handleCurrencyChange} />
         </Grid>
-        <RevenueMetricsBar
-          data={statsQuery.data}
-          currency={currency}
-          loading={isStatsPending}
-          error={statsQuery.error}
-        />
-        <Panel>
-          <Row justifyContent="end" alignItems="center" gap="2" wrap="wrap">
-            <SegmentedControl<RevenueChartMode>
-              value={revenueChartMode}
-              onChange={handleRevenueChartModeChange}
-              items={revenueChartModeItems}
-              aria-label={t(labels.revenue)}
+        <MetricsChartPanel
+          metrics={
+            <RevenueMetricsBar
+              data={statsQuery.data}
+              currency={currency}
+              loading={isStatsPending}
+              error={statsQuery.error}
             />
-            {revenueChartMode === 'period' && (
-              <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-            )}
-          </Row>
+          }
+          controls={
+            <>
+              <SegmentedControl<RevenueChartMode>
+                size="sm"
+                value={revenueChartMode}
+                onChange={handleRevenueChartModeChange}
+                items={revenueChartModeItems}
+                aria-label={t(labels.revenue)}
+              />
+              {revenueChartMode === 'period' && (
+                <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
+              )}
+            </>
+          }
+        >
           {chartQuery.error && !isChartPending ? (
             <ErrorMessage />
           ) : (
@@ -109,7 +115,7 @@ export function Revenue({ websiteId, startDate, endDate, unit, controls }: Reven
               allowBarDrill={true}
             />
           )}
-        </Panel>
+        </MetricsChartPanel>
       </Column>
       <GridRow layout="two">
         <Column>

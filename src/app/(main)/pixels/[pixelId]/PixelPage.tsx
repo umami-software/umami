@@ -8,7 +8,7 @@ import { PixelProvider } from '@/app/(main)/pixels/PixelProvider';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { PageBody } from '@/components/common/PageBody';
-import { Panel } from '@/components/common/Panel';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 
 export function PixelPage({
   pixelId,
@@ -26,10 +26,11 @@ export function PixelPage({
             <Column gap={SECTION_GAP}>
               <Column gap>
                 <PixelControls pixelId={pixelId} />
-                <PixelMetricsBar pixelId={pixelId} showChange={true} />
-                <Panel>
+                <MetricsChartPanel
+                  metrics={<PixelMetricsBar pixelId={pixelId} showChange={true} />}
+                >
                   <WebsiteChart websiteId={pixelId} allowBarDrill={true} />
-                </Panel>
+                </MetricsChartPanel>
               </Column>
               <PixelPanels pixelId={pixelId} />
             </Column>

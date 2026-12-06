@@ -1,5 +1,5 @@
 'use client';
-import { Button, Column, Loading, Row } from '@umami/react-zen';
+import { Button, Column, Loading } from '@umami/react-zen';
 import { addDays, differenceInCalendarDays, format, subDays } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
@@ -25,6 +25,7 @@ import { Search } from '@/components/icons';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { formatLongNumber } from '@/lib/format';
 import { SearchConsoleChart } from './SearchConsoleChart';
 import { SearchConsoleTable } from './SearchConsoleTable';
@@ -124,46 +125,45 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
       <Column gap>
         <WebsiteControls websiteId={websiteId} allowFilter={false} />
         {placeholder || (
-          <>
-            <LoadingPanel
-              data={daily.data}
-              isLoading={daily.isLoading || previous.isLoading}
-              error={daily.error}
-              minHeight="120px"
-              renderLoading={() => <MetricsBarSkeleton count={4} />}
-            >
-              {daily.data && (
-                <SearchConsoleMetrics
-                  rows={daily.data.rows}
-                  previousRows={previous.data?.rows}
-                  startDate={startDate}
-                  previousStartDate={previousStartDate}
-                />
-              )}
-            </LoadingPanel>
-            <Panel>
-              <Row justifyContent="end" alignItems="center">
-                <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-              </Row>
+          <MetricsChartPanel
+            metrics={
               <LoadingPanel
                 data={daily.data}
-                isLoading={daily.isLoading}
+                isLoading={daily.isLoading || previous.isLoading}
                 error={daily.error}
-                minHeight="400px"
-                renderLoading={() => <BlockSkeleton height={400} />}
+                minHeight="120px"
+                renderLoading={() => <MetricsBarSkeleton count={4} />}
               >
                 {daily.data && (
-                  <SearchConsoleChart
+                  <SearchConsoleMetrics
                     rows={daily.data.rows}
-                    minDate={startDate}
-                    maxDate={endDate}
-                    unit={unit}
-                    chartType={chartType}
+                    previousRows={previous.data?.rows}
+                    startDate={startDate}
+                    previousStartDate={previousStartDate}
                   />
                 )}
               </LoadingPanel>
-            </Panel>
-          </>
+            }
+            controls={<ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />}
+          >
+            <LoadingPanel
+              data={daily.data}
+              isLoading={daily.isLoading}
+              error={daily.error}
+              minHeight="400px"
+              renderLoading={() => <BlockSkeleton height={400} />}
+            >
+              {daily.data && (
+                <SearchConsoleChart
+                  rows={daily.data.rows}
+                  minDate={startDate}
+                  maxDate={endDate}
+                  unit={unit}
+                  chartType={chartType}
+                />
+              )}
+            </LoadingPanel>
+          </MetricsChartPanel>
         )}
       </Column>
       {!placeholder && (

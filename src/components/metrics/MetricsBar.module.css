@@ -12,3 +12,9 @@
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
+
+/* Inside a MetricsChartPanel: round the top corners to sit inside the panel's border. */
+.embedded {
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+}

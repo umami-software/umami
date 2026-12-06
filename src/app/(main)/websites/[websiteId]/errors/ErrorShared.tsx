@@ -19,7 +19,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { ComboBox } from '@/components/common/ComboBox';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { Panel } from '@/components/common/Panel';
 import {
   useChartType,
   useDateRange,
@@ -41,6 +40,7 @@ import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteDateFilter } from '@/components/input/WebsiteDateFilter';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
 import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
@@ -424,33 +424,32 @@ export function ErrorStats({
     : (['occurrences', 'visits'] as const);
 
   return (
-    <Column gap>
-      <MetricsBar aria-busy={isLoading}>
-        {metricKeys.map(key => (
-          <MetricCard
-            key={key}
-            label={t(key)}
-            value={data?.[key] ?? 0}
-            formatValue={formatLongNumber}
-            loading={isLoading}
-          />
-        ))}
-      </MetricsBar>
-      <Panel>
-        <Row justifyContent="end" alignItems="center">
-          <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-        </Row>
-        <BarChart
-          chartData={chartData}
-          chartType={chartType}
-          loading={isLoading}
-          minDate={minDate}
-          maxDate={maxDate}
-          unit={chartUnit}
-          renderXLabel={renderXLabel}
-          height="400px"
-        />
-      </Panel>
-    </Column>
+    <MetricsChartPanel
+      metrics={
+        <MetricsBar aria-busy={isLoading}>
+          {metricKeys.map(key => (
+            <MetricCard
+              key={key}
+              label={t(key)}
+              value={data?.[key] ?? 0}
+              formatValue={formatLongNumber}
+              loading={isLoading}
+            />
+          ))}
+        </MetricsBar>
+      }
+      controls={<ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />}
+    >
+      <BarChart
+        chartData={chartData}
+        chartType={chartType}
+        loading={isLoading}
+        minDate={minDate}
+        maxDate={maxDate}
+        unit={chartUnit}
+        renderXLabel={renderXLabel}
+        height="400px"
+      />
+    </MetricsChartPanel>
   );
 }

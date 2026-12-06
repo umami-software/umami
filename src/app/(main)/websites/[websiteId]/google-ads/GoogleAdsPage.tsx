@@ -82,18 +82,20 @@ function GoogleAdsOverviewReport({ websiteId }: { websiteId: string }) {
         />
       }
     >
-      <GoogleAdsMetricCards
-        metrics={PERFORMANCE_METRICS}
-        rows={daily.data?.rows}
-        previousRows={previousRows}
-        currency={currency}
-        selected={metric}
-        onSelect={setMetric}
-        isLoading={daily.isLoading}
-        error={daily.error}
-        showComparison={dateRange.canCompare}
-      />
       <GoogleAdsChartPanel
+        metrics={
+          <GoogleAdsMetricCards
+            metrics={PERFORMANCE_METRICS}
+            rows={daily.data?.rows}
+            previousRows={previousRows}
+            currency={currency}
+            selected={metric}
+            onSelect={setMetric}
+            isLoading={daily.isLoading}
+            error={daily.error}
+            showComparison={dateRange.canCompare}
+          />
+        }
         data={daily.data}
         isLoading={daily.isLoading}
         error={daily.error}

@@ -8,7 +8,7 @@ import { LinkProvider } from '@/app/(main)/links/LinkProvider';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { PageBody } from '@/components/common/PageBody';
-import { Panel } from '@/components/common/Panel';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 
 export function LinkPage({
   linkId,
@@ -26,10 +26,9 @@ export function LinkPage({
             <Column gap={SECTION_GAP}>
               <Column gap>
                 <LinkControls linkId={linkId} />
-                <LinkMetricsBar linkId={linkId} showChange={true} />
-                <Panel>
+                <MetricsChartPanel metrics={<LinkMetricsBar linkId={linkId} showChange={true} />}>
                   <WebsiteChart websiteId={linkId} allowBarDrill={true} />
-                </Panel>
+                </MetricsChartPanel>
               </Column>
               <LinkPanels linkId={linkId} />
             </Column>

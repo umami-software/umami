@@ -16,7 +16,6 @@ import { Badge } from '@/components/common/Badge';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
-import { Panel } from '@/components/common/Panel';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
 import {
   useBarDrillDown,
@@ -34,6 +33,7 @@ import { UnitFilter } from '@/components/input/UnitFilter';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
 import { CHART_COLORS, WEB_VITALS_THRESHOLDS } from '@/lib/constants';
 import { generateTimeSeries } from '@/lib/date';
@@ -161,49 +161,58 @@ export function Performance({ websiteId, startDate, endDate, unit, controls }: P
             aria-label="Percentile"
           />
         </Field>
-        {stats.error && !isStatsPending ? (
-          <ErrorMessage />
-        ) : (
-          <MetricsBar aria-busy={isStatsPending}>
-            {METRICS.map(metric => {
-              const value = Number(stats.data?.[metric]?.[selectedPercentile] || 0);
-              const hasValue = sampleCount > 0 && value > 0;
-              const rating = getRating(metric, value);
+        <MetricsChartPanel
+          metrics={
+            stats.error && !isStatsPending ? (
+              <ErrorMessage />
+            ) : (
+              <MetricsBar aria-busy={isStatsPending}>
+                {METRICS.map(metric => {
+                  const value = Number(stats.data?.[metric]?.[selectedPercentile] || 0);
+                  const hasValue = sampleCount > 0 && value > 0;
+                  const rating = getRating(metric, value);
 
-              return (
-                <MetricCard
-                  key={metric}
-                  value={value}
-                  label={t(labels[metric]) || metric.toUpperCase()}
-                  formatValue={(n: number) => formatMetricValue(metric, n)}
-                  muted={!isStatsPending && !hasValue}
-                  loading={isStatsPending}
-                  footer={
-                    isStatsPending ? (
-                      <Skeleton style={{ width: '56px', height: '20px', borderRadius: '9999px' }} />
-                    ) : hasValue ? (
-                      <Badge variant={RATING_VARIANTS[rating]}>
-                        {t(labels[rating === 'needs-improvement' ? 'needsImprovement' : rating])}
-                      </Badge>
-                    ) : null
-                  }
-                  onClick={() => setSelectedMetric(metric)}
-                  selected={selectedMetric === metric}
-                />
-              );
-            })}
-          </MetricsBar>
-        )}
-        <Panel>
-          <Row justifyContent="space-between" alignItems="center" gap="2" wrap="wrap">
+                  return (
+                    <MetricCard
+                      key={metric}
+                      value={value}
+                      label={t(labels[metric]) || metric.toUpperCase()}
+                      formatValue={(n: number) => formatMetricValue(metric, n)}
+                      muted={!isStatsPending && !hasValue}
+                      loading={isStatsPending}
+                      footer={
+                        isStatsPending ? (
+                          <Skeleton
+                            style={{ width: '56px', height: '20px', borderRadius: '9999px' }}
+                          />
+                        ) : hasValue ? (
+                          <Badge variant={RATING_VARIANTS[rating]}>
+                            {t(
+                              labels[rating === 'needs-improvement' ? 'needsImprovement' : rating],
+                            )}
+                          </Badge>
+                        ) : null
+                      }
+                      onClick={() => setSelectedMetric(metric)}
+                      selected={selectedMetric === metric}
+                    />
+                  );
+                })}
+              </MetricsBar>
+            )
+          }
+          controls={
+            <>
+              <UnitFilter />
+              <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
+            </>
+          }
+          info={
             <Text size="sm" color="muted" className="tabular-nums">
               {t(labels.sampleSize)}: {formatLongNumber(sampleCount)}
             </Text>
-            <Row alignItems="center" gap="2">
-              <UnitFilter />
-              <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-            </Row>
-          </Row>
+          }
+        >
           {chart.error && !isChartPending ? (
             <ErrorMessage />
           ) : (
@@ -222,7 +231,7 @@ export function Performance({ websiteId, startDate, endDate, unit, controls }: P
               onBarClick={handleBarClick}
             />
           )}
-        </Panel>
+        </MetricsChartPanel>
       </Column>
       <GridRow layout="two">
         <Column>

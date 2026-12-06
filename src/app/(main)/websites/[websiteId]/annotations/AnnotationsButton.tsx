@@ -1,5 +1,5 @@
 import { useDateParameters, useMessages } from '@/components/hooks';
-import { MessageSquareText } from '@/components/icons';
+import { Plus } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
 import { AnnotationsModal } from './AnnotationsModal';
 
@@ -9,7 +9,7 @@ export function AnnotationsButton({ websiteId }: { websiteId: string }) {
 
   return (
     <DialogButton
-      icon={<MessageSquareText />}
+      icon={<Plus />}
       label={t(labels.notes)}
       title={null}
       variant="outline"

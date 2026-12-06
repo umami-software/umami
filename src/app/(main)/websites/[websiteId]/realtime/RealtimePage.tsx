@@ -1,5 +1,5 @@
 'use client';
-import { Column, Heading, Row } from '@umami/react-zen';
+import { Column, Heading } from '@umami/react-zen';
 import { useMemo } from 'react';
 import { firstBy } from 'thenby';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -7,6 +7,7 @@ import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { useChartType, useMessages, useRealtimeQuery } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { RealtimeChart } from '@/components/metrics/RealtimeChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
 import { percentFilter } from '@/lib/filters';
@@ -37,15 +38,13 @@ export function RealtimePage({ websiteId }: { websiteId: string }) {
 
   return (
     <Column gap={SECTION_GAP}>
-      <Column gap>
-        <RealtimeHeader data={data} loading={isLoading} />
-        <Panel minHeight="520px">
-          <Row justifyContent="end" alignItems="center">
-            <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-          </Row>
-          <RealtimeChart data={data} unit="minute" chartType={chartType} loading={isLoading} />
-        </Panel>
-      </Column>
+      <MetricsChartPanel
+        minHeight="520px"
+        metrics={<RealtimeHeader data={data} loading={isLoading} />}
+        controls={<ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />}
+      >
+        <RealtimeChart data={data} unit="minute" chartType={chartType} loading={isLoading} />
+      </MetricsChartPanel>
       <RealtimeLog data={data} loading={isLoading} />
       <GridRow layout="two">
         <Column gap="2">

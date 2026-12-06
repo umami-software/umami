@@ -51,18 +51,20 @@ function GoogleAdsConversionsReport({ websiteId }: { websiteId: string }) {
         </Column>
       }
     >
-      <GoogleAdsMetricCards
-        metrics={CONVERSION_METRICS}
-        rows={daily.data?.rows}
-        previousRows={previousRows}
-        currency={currency}
-        selected={metric}
-        onSelect={setMetric}
-        isLoading={daily.isLoading}
-        error={daily.error}
-        showComparison={dateRange.canCompare}
-      />
       <GoogleAdsChartPanel
+        metrics={
+          <GoogleAdsMetricCards
+            metrics={CONVERSION_METRICS}
+            rows={daily.data?.rows}
+            previousRows={previousRows}
+            currency={currency}
+            selected={metric}
+            onSelect={setMetric}
+            isLoading={daily.isLoading}
+            error={daily.error}
+            showComparison={dateRange.canCompare}
+          />
+        }
         data={daily.data}
         isLoading={daily.isLoading}
         error={daily.error}

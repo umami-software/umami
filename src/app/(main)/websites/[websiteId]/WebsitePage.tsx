@@ -1,12 +1,12 @@
 'use client';
-import { Column, Row } from '@umami/react-zen';
+import { Column } from '@umami/react-zen';
 import { useState } from 'react';
 import { SECTION_GAP } from '@/components/common/GridRow';
-import { Panel } from '@/components/common/Panel';
 import { useChartType } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { DialogButton } from '@/components/input/DialogButton';
 import { UnitFilter } from '@/components/input/UnitFilter';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import type { AnnotationRange } from '@/lib/annotations';
 import { AnnotationsButton } from './annotations/AnnotationsButton';
 import { AnnotationsModal } from './annotations/AnnotationsModal';
@@ -24,12 +24,16 @@ export function WebsitePage({ websiteId }: { websiteId: string }) {
     <Column gap={SECTION_GAP}>
       <Column gap>
         <WebsiteControls websiteId={websiteId} allowBounceFilter={true} />
-        <WebsiteMetricsBar websiteId={websiteId} showChange={true} />
-        <Panel minHeight="520px">
-          <Row justifyContent="end" alignItems="center" gap="2">
-            <UnitFilter />
-            <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-          </Row>
+        <MetricsChartPanel
+          minHeight="520px"
+          metrics={<WebsiteMetricsBar websiteId={websiteId} showChange={true} />}
+          controls={
+            <>
+              <UnitFilter />
+              <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
+            </>
+          }
+        >
           <WebsiteChart
             websiteId={websiteId}
             chartType={chartType}
@@ -38,7 +42,7 @@ export function WebsitePage({ websiteId }: { websiteId: string }) {
             onAnnotationMoreClick={setAnnotationRange}
             legendActions={<AnnotationsButton websiteId={websiteId} />}
           />
-        </Panel>
+        </MetricsChartPanel>
       </Column>
       <WebsitePanels websiteId={websiteId} />
       <DialogButton

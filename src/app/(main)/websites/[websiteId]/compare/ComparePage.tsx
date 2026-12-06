@@ -1,5 +1,5 @@
 'use client';
-import { Column, Row } from '@umami/react-zen';
+import { Column } from '@umami/react-zen';
 import { useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import {
@@ -7,9 +7,9 @@ import {
   WebsiteMetricsBar,
 } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
 import { SECTION_GAP } from '@/components/common/GridRow';
-import { Panel } from '@/components/common/Panel';
 import { useChartType } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { CompareChart } from './CompareChart';
 import { CompareTables } from './CompareTables';
 
@@ -22,19 +22,21 @@ export function ComparePage({ websiteId }: { websiteId: string }) {
     <Column gap={SECTION_GAP}>
       <Column gap>
         <WebsiteControls websiteId={websiteId} allowCompare={true} />
-        <WebsiteMetricsBar
-          websiteId={websiteId}
-          compareMode={true}
-          showChange={true}
-          selectedMetric={metric}
-          onMetricClick={setMetric}
-        />
-        <Panel minHeight="520px">
-          <Row justifyContent="end" alignItems="center">
-            <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-          </Row>
+        <MetricsChartPanel
+          minHeight="520px"
+          metrics={
+            <WebsiteMetricsBar
+              websiteId={websiteId}
+              compareMode={true}
+              showChange={true}
+              selectedMetric={metric}
+              onMetricClick={setMetric}
+            />
+          }
+          controls={<ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />}
+        >
           <CompareChart websiteId={websiteId} metric={metric} chartType={chartType} />
-        </Panel>
+        </MetricsChartPanel>
       </Column>
       <CompareTables websiteId={websiteId} />
     </Column>

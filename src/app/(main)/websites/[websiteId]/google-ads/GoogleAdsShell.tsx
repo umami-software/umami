@@ -1,6 +1,6 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Column, Loading, Row } from '@umami/react-zen';
+import { Button, Column, Loading } from '@umami/react-zen';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { Fragment, type ReactNode, useEffect, useMemo } from 'react';
@@ -29,6 +29,7 @@ import { Megaphone } from '@/components/icons';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { AdsConnectionSelect } from './AdsConnectionSelect';
 import {
   formatMetric,
@@ -296,7 +297,9 @@ export function GoogleAdsMetricCards({
   );
 }
 
+/** The metric cards (passed as `metrics`) and the chart of the selected metric, in one panel. */
 export function GoogleAdsChartPanel({
+  metrics,
   data,
   isLoading,
   error,
@@ -306,6 +309,7 @@ export function GoogleAdsChartPanel({
   maxDate,
   unit,
 }: {
+  metrics?: ReactNode;
   data?: GoogleAdsData;
   isLoading: boolean;
   error?: GoogleAdsQueryError | null;
@@ -318,10 +322,10 @@ export function GoogleAdsChartPanel({
   const [chartType, handleChartTypeChange] = useChartType();
 
   return (
-    <Panel>
-      <Row justifyContent="end" alignItems="center">
-        <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-      </Row>
+    <MetricsChartPanel
+      metrics={metrics}
+      controls={<ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />}
+    >
       <LoadingPanel
         data={data}
         isLoading={isLoading}
@@ -341,7 +345,7 @@ export function GoogleAdsChartPanel({
           />
         )}
       </LoadingPanel>
-    </Panel>
+    </MetricsChartPanel>
   );
 }
 

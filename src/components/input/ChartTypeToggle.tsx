@@ -1,5 +1,4 @@
 import { useMessages } from '@/components/hooks';
-import { ChartColumnBig, ChartLine } from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import type { ChartType } from '@/components/metrics/PageviewsChart';
 
@@ -13,12 +12,12 @@ export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
 
   return (
     <SegmentedControl
-      iconOnly
+      size="sm"
       value={value}
       onChange={onChange}
       items={[
-        { value: 'bar', label: t(labels.barChart), icon: <ChartColumnBig /> },
-        { value: 'line', label: t(labels.lineChart), icon: <ChartLine /> },
+        { value: 'bar', label: t(labels.bar) },
+        { value: 'line', label: t(labels.line) },
       ]}
     />
   );

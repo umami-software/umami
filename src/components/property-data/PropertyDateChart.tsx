@@ -27,6 +27,7 @@ import {
 } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
 import { MetricsBar, useMetricsBarJoined } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
 import { CHART_COLORS } from '@/lib/constants';
@@ -288,53 +289,56 @@ export function PropertyDateChart({
     <Column gap={SECTION_GAP}>
       <Column gap="4">
         <Heading size="base">{`${t(labels.property)}: ${propertyName}`}</Heading>
-        <LoadingPanel
-          isLoading={query.isLoading}
-          isFetching={query.isFetching}
-          error={query.error}
-          minHeight="100px"
-          renderLoading={() => <MetricsBarSkeleton count={4} />}
+        <MetricsChartPanel
+          metrics={
+            <LoadingPanel
+              isLoading={query.isLoading}
+              isFetching={query.isFetching}
+              error={query.error}
+              minHeight="100px"
+              renderLoading={() => <MetricsBarSkeleton count={4} />}
+            >
+              <MetricsBar>
+                <InsightCard
+                  label="Top weekday"
+                  value={topWeekday?.label ?? 'None'}
+                  hint={
+                    topWeekday
+                      ? `${topWeekday.count.toLocaleString(locale)} count - ${Math.round(topWeekday.percent)}%`
+                      : undefined
+                  }
+                />
+                <InsightCard
+                  label="Top date"
+                  value={topDateByDay ? formatDate(topDateByDay.date, 'PP', locale) : 'None'}
+                  hint={
+                    topDateByDay
+                      ? `${topDateByDay.count.toLocaleString(locale)} count - ${Math.round((topDateByDay.count / total) * 100)}%`
+                      : undefined
+                  }
+                />
+                <InsightCard
+                  label="Earliest date"
+                  value={minPropertyDate ? formatDate(minPropertyDate, 'PP', locale) : 'None'}
+                  hint={
+                    minPropertyDate
+                      ? formatDistance(minPropertyDate, zonedNow, { addSuffix: true })
+                      : undefined
+                  }
+                />
+                <InsightCard
+                  label="Latest date"
+                  value={maxPropertyDate ? formatDate(maxPropertyDate, 'PP', locale) : 'None'}
+                  hint={
+                    maxPropertyDate
+                      ? formatDistance(maxPropertyDate, zonedNow, { addSuffix: true })
+                      : undefined
+                  }
+                />
+              </MetricsBar>
+            </LoadingPanel>
+          }
         >
-          <MetricsBar>
-            <InsightCard
-              label="Top weekday"
-              value={topWeekday?.label ?? 'None'}
-              hint={
-                topWeekday
-                  ? `${topWeekday.count.toLocaleString(locale)} count - ${Math.round(topWeekday.percent)}%`
-                  : undefined
-              }
-            />
-            <InsightCard
-              label="Top date"
-              value={topDateByDay ? formatDate(topDateByDay.date, 'PP', locale) : 'None'}
-              hint={
-                topDateByDay
-                  ? `${topDateByDay.count.toLocaleString(locale)} count - ${Math.round((topDateByDay.count / total) * 100)}%`
-                  : undefined
-              }
-            />
-            <InsightCard
-              label="Earliest date"
-              value={minPropertyDate ? formatDate(minPropertyDate, 'PP', locale) : 'None'}
-              hint={
-                minPropertyDate
-                  ? formatDistance(minPropertyDate, zonedNow, { addSuffix: true })
-                  : undefined
-              }
-            />
-            <InsightCard
-              label="Latest date"
-              value={maxPropertyDate ? formatDate(maxPropertyDate, 'PP', locale) : 'None'}
-              hint={
-                maxPropertyDate
-                  ? formatDistance(maxPropertyDate, zonedNow, { addSuffix: true })
-                  : undefined
-              }
-            />
-          </MetricsBar>
-        </LoadingPanel>
-        <Panel>
           <LoadingPanel
             isLoading={query.isLoading}
             error={query.error}
@@ -353,7 +357,7 @@ export function PropertyDateChart({
               />
             )}
           </LoadingPanel>
-        </Panel>
+        </MetricsChartPanel>
       </Column>
       <LoadingPanel
         data={weekdayTableData}
