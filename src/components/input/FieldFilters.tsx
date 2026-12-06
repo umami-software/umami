@@ -98,7 +98,12 @@ export function FieldFilters({
             <Row alignItems="center" gap>
               <Field>
                 <FieldLabel>{t(labels.match)}</FieldLabel>
-                <SegmentedControl items={matchItems} value={match} onChange={onMatchChange} />
+                <SegmentedControl
+                  items={matchItems}
+                  value={match}
+                  onChange={onMatchChange}
+                  aria-label={t(labels.match)}
+                />
               </Field>
             </Row>
           )}

@@ -1,4 +1,5 @@
 import {
+  cn,
   ToggleGroup,
   ToggleGroupItem,
   Tooltip,
@@ -48,7 +49,9 @@ export function SegmentedControl<T extends string = string>({
       size={size}
       value={[value]}
       aria-label={ariaLabel}
-      className={className}
+      // Sized to its options, never stretched. Fields and form fields set their children to full
+      // width, which would spread the options across the row.
+      className={cn('w-fit!', className)}
       onValueChange={values => {
         const next = values[0] as T | undefined;
 

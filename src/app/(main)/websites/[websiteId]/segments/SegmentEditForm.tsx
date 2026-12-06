@@ -3,6 +3,7 @@ import {
   Column,
   DialogFooter,
   Form,
+  FormController,
   FormField,
   FormSubmitButton,
   Row,
@@ -13,24 +14,17 @@ import {
   TabsTrigger,
   TextField,
 } from '@umami/react-zen';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FieldFiltersSkeleton } from '@/components/common/LoadingSkeletons';
-import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useMessages, useUpdateQuery, useWebsiteSegmentQuery } from '@/components/hooks';
+import { ListFilter, User } from '@/components/icons';
 import { FieldFilters } from '@/components/input/FieldFilters';
+import { useFilterFormLayout } from '@/components/input/useFilterFormLayout';
 import { PropertyFilters } from '@/components/property-data/PropertyFilters';
 import type { SessionPropertyFilter } from '@/lib/types';
 
-// The tab content fills the remaining height and its scroll area takes all of it.
-const tabContentStyle: CSSProperties = {
-  display: 'grid',
-  gridTemplateRows: 'minmax(0, 1fr)',
-  minHeight: 0,
-  margin: -4,
-};
-
-// The padding keeps focus rings from being clipped by the scroll area.
-const scrollBodyStyle: CSSProperties = { padding: 4 };
+// Laid out like the filter dialog (FilterEditForm), which shares these tabs and panels.
+const tabsStyle = { flex: 1, minHeight: 0, gridTemplateRows: 'auto 1fr', overflow: 'hidden' };
 
 export function SegmentEditForm({
   segmentId,
@@ -51,6 +45,7 @@ export function SegmentEditForm({
 }) {
   const { data } = useWebsiteSegmentQuery(websiteId, segmentId);
   const { t, labels, messages, getErrorMessage } = useMessages();
+  const { formStyle, panelStyle } = useFilterFormLayout();
   const [currentMatch, setCurrentMatch] = useState<string>('all');
 
   useEffect(() => {
@@ -93,51 +88,48 @@ export function SegmentEditForm({
       onSubmit={handleSubmit}
       defaultValues={data || { name: '', parameters: { filters, sessionPropertyFilters } }}
       error={getErrorMessage(error)}
-      // Fills the dialog so only the fields scroll, keeping the footer in view.
-      style={{ flexGrow: 1, minHeight: 0 }}
+      style={formStyle}
     >
       <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
         <TextField autoFocus={!segmentId} />
       </FormField>
       {showFilters && (
-        // Only the open tab's content scrolls, so the tabs and footer stay in view.
-        <Tabs defaultValue="filters" style={{ flexGrow: 1, minHeight: 0 }}>
+        <Tabs defaultValue="filters" className="gap-6" style={tabsStyle}>
           <TabsList>
-            <TabsTrigger value="filters">{t(labels.filters)}</TabsTrigger>
-            <TabsTrigger value="sessionData">{t(labels.sessionData)}</TabsTrigger>
+            <TabsTrigger value="filters">
+              <ListFilter />
+              {t(labels.filters)}
+            </TabsTrigger>
+            <TabsTrigger value="sessionData">
+              <User />
+              {t(labels.sessionData)}
+            </TabsTrigger>
           </TabsList>
-          <TabsContent value="filters" style={tabContentStyle}>
-            <OverlayScrollArea>
-              <div style={scrollBodyStyle}>
-                <FormField name="parameters.filters">
-                  {({ field }) => (
-                    <FieldFilters
-                      websiteId={websiteId}
-                      value={field.value}
-                      onChange={field.onChange}
-                      match={currentMatch}
-                      onMatchChange={setCurrentMatch}
-                    />
-                  )}
-                </FormField>
-              </div>
-            </OverlayScrollArea>
+          {/* Bound without a wrapper, so the field list and the filters scroll on their own. */}
+          <TabsContent value="filters" style={panelStyle}>
+            <FormController name="parameters.filters">
+              {({ field }) => (
+                <FieldFilters
+                  websiteId={websiteId}
+                  value={field.value}
+                  onChange={field.onChange}
+                  match={currentMatch}
+                  onMatchChange={setCurrentMatch}
+                />
+              )}
+            </FormController>
           </TabsContent>
-          <TabsContent value="sessionData" style={tabContentStyle}>
-            <OverlayScrollArea>
-              <div style={scrollBodyStyle}>
-                <FormField name="parameters.sessionPropertyFilters">
-                  {({ field }) => (
-                    <PropertyFilters
-                      source="session"
-                      websiteId={websiteId}
-                      value={field.value ?? []}
-                      onChange={field.onChange}
-                    />
-                  )}
-                </FormField>
-              </div>
-            </OverlayScrollArea>
+          <TabsContent value="sessionData" style={panelStyle}>
+            <FormController name="parameters.sessionPropertyFilters">
+              {({ field }) => (
+                <PropertyFilters
+                  source="session"
+                  websiteId={websiteId}
+                  value={field.value ?? []}
+                  onChange={field.onChange}
+                />
+              )}
+            </FormController>
           </TabsContent>
         </Tabs>
       )}
@@ -154,27 +146,22 @@ export function SegmentEditForm({
 }
 
 function SegmentEditFormSkeleton({ showFilters }: { showFilters?: boolean }) {
-  const label = <Skeleton style={{ width: 72, height: 14 }} />;
+  const { formStyle, panelStyle } = useFilterFormLayout();
   const button = <Skeleton style={{ width: 80, height: 36 }} />;
 
+  // The same sizes as the form, so nothing moves when it loads.
   return (
-    <Column
-      aria-busy="true"
-      data-test="segment-edit-form-skeleton"
-      gap="6"
-      style={{ flexGrow: 1, minHeight: 0 }}
-    >
+    <Column aria-busy="true" data-test="segment-edit-form-skeleton" gap="6" style={formStyle}>
       <Column gap="2">
-        {label}
+        <Skeleton style={{ width: 72, height: 14 }} />
         <Skeleton style={{ width: '100%', height: 36 }} />
       </Column>
       {showFilters && (
-        <Column gap="4" style={{ flexGrow: 1, minHeight: 0 }}>
-          <Row gap="4">
-            <Skeleton style={{ width: 56, height: 20 }} />
-            <Skeleton style={{ width: 96, height: 20 }} />
-          </Row>
-          <FieldFiltersSkeleton />
+        <Column gap="6" style={{ flex: 1, minHeight: 0 }}>
+          <Skeleton style={{ width: 260, height: 36, borderRadius: 10 }} />
+          <div style={panelStyle}>
+            <FieldFiltersSkeleton />
+          </div>
         </Column>
       )}
       <Row justifyContent="flex-end" gap="2">

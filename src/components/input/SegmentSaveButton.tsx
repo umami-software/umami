@@ -29,7 +29,8 @@ export function SegmentSaveButton({ websiteId }: { websiteId: string }) {
       <DialogContent
         showCloseButton={false}
         style={{
-          width: isMobile ? '100%' : '800px',
+          // Sized to the form, which sets its own width, like the filter dialog.
+          width: isMobile ? '100%' : 'fit-content',
           height: isMobile ? '100%' : undefined,
           maxWidth: isMobile ? '100%' : 'calc(100% - 2rem)',
           maxHeight: isMobile ? '100%' : 'calc(100dvh - 40px)',

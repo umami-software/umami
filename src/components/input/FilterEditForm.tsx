@@ -13,6 +13,7 @@ import { useFilters, useMessages, useMobile, useNavigation } from '@/components/
 import { ChartPie, ListFilter, User, UserPlus } from '@/components/icons';
 import { FieldFilters } from '@/components/input/FieldFilters';
 import { SegmentFilters } from '@/components/input/SegmentFilters';
+import { useFilterFormLayout } from '@/components/input/useFilterFormLayout';
 import { PropertyFilters } from '@/components/property-data/PropertyFilters';
 import { Lightning } from '@/components/svg';
 import type { EventPropertyFilter, SessionPropertyFilter } from '@/lib/types';
@@ -100,16 +101,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     setCurrentCohort(type === 'cohort' ? id : undefined);
   };
 
-  // On desktop every tab panel gets the same fixed height, so switching tabs doesn't resize the
-  // dialog; longer content scrolls inside it. On mobile the dialog is full screen and the panel
-  // fills it. The grid body stretches the content (including the loading state) to fill the panel.
-  const panelStyle = {
-    display: 'grid',
-    gridTemplateRows: 'minmax(0, 1fr)',
-    minHeight: 0,
-    // TabsContent is `flex-1`, whose zero flex-basis would override the height.
-    ...(isMobile ? {} : { flex: 'none', height: 'min(480px, 50dvh)' }),
-  } as const;
+  const { formStyle, panelStyle } = useFilterFormLayout();
   const panelBodyStyle = { display: 'grid', minHeight: '100%' } as const;
   const mobileTabListStyle = isMobile
     ? ({
@@ -125,7 +117,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     : undefined;
 
   return (
-    <Column width={isMobile ? 'auto' : '800px'} gap="6" style={{ flex: 1, minHeight: 0 }}>
+    <Column gap="6" style={formStyle}>
       {/* The same gap as the dialog puts above the tabs (its header to this form). */}
       <Tabs
         className="gap-6"
