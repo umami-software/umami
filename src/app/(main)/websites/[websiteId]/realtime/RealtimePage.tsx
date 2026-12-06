@@ -47,7 +47,7 @@ export function RealtimePage({ websiteId }: { websiteId: string }) {
         </Panel>
       </Column>
       <RealtimeLog data={data} loading={isLoading} />
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column gap="2">
           <Heading size="base">{t(labels.pages)}</Heading>
           <RealtimePaths data={data} loading={isLoading} />
@@ -57,7 +57,7 @@ export function RealtimePage({ websiteId }: { websiteId: string }) {
           <RealtimeReferrers data={data} loading={isLoading} />
         </Column>
       </GridRow>
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column gap="2">
           <Heading size="base">{t(labels.countries)}</Heading>
           <RealtimeCountries data={countries} loading={isLoading} />

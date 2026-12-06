@@ -19,7 +19,7 @@ export function LinkPanels({ linkId }: { linkId: string }) {
 
   return (
     <Grid gap={SECTION_GAP}>
-      <GridRow layout="two" sections {...rowProps}>
+      <GridRow layout="two" {...rowProps}>
         <Column>
           <ToggleTabs
             title={t(labels.sources)}
@@ -62,7 +62,7 @@ export function LinkPanels({ linkId }: { linkId: string }) {
           />
         </Column>
       </GridRow>
-      <GridRow layout="two" sections {...rowProps}>
+      <GridRow layout="two" {...rowProps}>
         <Panel padding="0">
           <WorldMap websiteId={linkId} />
         </Panel>

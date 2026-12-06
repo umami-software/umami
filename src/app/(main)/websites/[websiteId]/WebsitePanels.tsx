@@ -20,7 +20,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
 
   return (
     <Grid gap={SECTION_GAP}>
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column>
           <ToggleTabs
             title={t(labels.pages)}
@@ -69,7 +69,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
         </Column>
       </GridRow>
 
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column>
           <ToggleTabs
             title={t(labels.environment)}
@@ -117,7 +117,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
         </Column>
       </GridRow>
 
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column gap="2">
           {/* As tall as the Traffic heading's toggle, so the map and the traffic card line up. */}
           <Row alignItems="center" style={{ minHeight: 32 }}>

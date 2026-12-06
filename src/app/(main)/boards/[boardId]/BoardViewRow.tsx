@@ -1,4 +1,5 @@
 import { Box, Row } from '@umami/react-zen';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import type { BoardColumn } from '@/lib/types';
 import { BoardViewColumn } from './BoardViewColumn';
@@ -13,7 +14,7 @@ export function BoardViewRow({
 }) {
   return (
     <OverlayScrollArea orientation="horizontal" style={{ width: '100%' }}>
-      <Row gap="3" width="100%">
+      <Row gap={SECTION_GAP} width="100%">
         {columns.map(column => (
           <Box
             key={column.id}

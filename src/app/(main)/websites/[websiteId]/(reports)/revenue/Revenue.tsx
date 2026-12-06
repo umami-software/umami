@@ -111,7 +111,7 @@ export function Revenue({ websiteId, startDate, endDate, unit, controls }: Reven
           )}
         </Panel>
       </Column>
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column>
           <ToggleTabs
             title={t(labels.sources)}

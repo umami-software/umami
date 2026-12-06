@@ -6,6 +6,7 @@ import {
   type WebsiteMetricId,
   WebsiteMetricsBar,
 } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { useChartType } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
@@ -18,21 +19,23 @@ export function ComparePage({ websiteId }: { websiteId: string }) {
   const [chartType, handleChartTypeChange] = useChartType();
 
   return (
-    <Column gap>
-      <WebsiteControls websiteId={websiteId} allowCompare={true} />
-      <WebsiteMetricsBar
-        websiteId={websiteId}
-        compareMode={true}
-        showChange={true}
-        selectedMetric={metric}
-        onMetricClick={setMetric}
-      />
-      <Panel minHeight="520px">
-        <Row justifyContent="end" alignItems="center">
-          <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-        </Row>
-        <CompareChart websiteId={websiteId} metric={metric} chartType={chartType} />
-      </Panel>
+    <Column gap={SECTION_GAP}>
+      <Column gap>
+        <WebsiteControls websiteId={websiteId} allowCompare={true} />
+        <WebsiteMetricsBar
+          websiteId={websiteId}
+          compareMode={true}
+          showChange={true}
+          selectedMetric={metric}
+          onMetricClick={setMetric}
+        />
+        <Panel minHeight="520px">
+          <Row justifyContent="end" alignItems="center">
+            <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
+          </Row>
+          <CompareChart websiteId={websiteId} metric={metric} chartType={chartType} />
+        </Panel>
+      </Column>
       <CompareTables websiteId={websiteId} />
     </Column>
   );

@@ -4,6 +4,7 @@ import { colord } from 'colord';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
@@ -161,28 +162,30 @@ export function PropertyChart({
   }, [aggregated, valueLabels, colorMap]);
 
   return (
-    <Column gap="4">
-      <Heading size="base">{`${t(labels.property)}: ${propertyName}`}</Heading>
-      <Panel>
-        <LoadingPanel
-          isLoading={isLoading}
-          error={error}
-          minHeight="400px"
-          renderLoading={() => <BlockSkeleton height={400} />}
-        >
-          {chartData && (
-            <BarChart
-              chartData={chartData}
-              minDate={startDate}
-              maxDate={endDate}
-              unit={unit}
-              stacked={true}
-              renderXLabel={renderXLabel}
-              height="400px"
-            />
-          )}
-        </LoadingPanel>
-      </Panel>
+    <Column gap={SECTION_GAP}>
+      <Column gap="4">
+        <Heading size="base">{`${t(labels.property)}: ${propertyName}`}</Heading>
+        <Panel>
+          <LoadingPanel
+            isLoading={isLoading}
+            error={error}
+            minHeight="400px"
+            renderLoading={() => <BlockSkeleton height={400} />}
+          >
+            {chartData && (
+              <BarChart
+                chartData={chartData}
+                minDate={startDate}
+                maxDate={endDate}
+                unit={unit}
+                stacked={true}
+                renderXLabel={renderXLabel}
+                height="400px"
+              />
+            )}
+          </LoadingPanel>
+        </Panel>
+      </Column>
       <LoadingPanel
         data={tableData}
         isLoading={isLoading}
@@ -190,7 +193,7 @@ export function PropertyChart({
         error={error}
         minHeight="300px"
         renderLoading={() => (
-          <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap="4" alignItems="start">
+          <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
             <PropertyValuesTable title={propertyName} loading />
             <Panel>
               <Row justifyContent="center">
@@ -200,7 +203,7 @@ export function PropertyChart({
           </Grid>
         )}
       >
-        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap="4" alignItems="start">
+        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
           <PropertyValuesTable title={propertyName} data={tableData} />
           {pieChartData && (
             <Panel>

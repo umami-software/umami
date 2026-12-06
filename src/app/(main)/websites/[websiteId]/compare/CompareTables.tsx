@@ -13,6 +13,7 @@ import {
 } from '@umami/react-zen';
 import { useMemo } from 'react';
 import { DateDisplay } from '@/components/common/DateDisplay';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { ScrollableSelectContent } from '@/components/common/ScrollableSelectContent';
 import {
   useDateRange,
@@ -219,7 +220,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
   };
 
   return (
-    <>
+    <Column gap>
       <Row width="300px">
         <Field>
           <FieldLabel>{t(labels.compare)}</FieldLabel>
@@ -243,7 +244,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
           </Select>
         </Field>
       </Row>
-      <Grid columns={{ base: '1fr', lg: '1fr 1fr' }} gap="3">
+      <Grid columns={{ base: '1fr', lg: '1fr 1fr' }} gap={SECTION_GAP}>
         <Column gap="2">
           <Row alignItems="center" justifyContent="space-between">
             <Heading size="base">{t(labels.current)}</Heading>
@@ -275,6 +276,6 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
           />
         </Column>
       </Grid>
-    </>
+    </Column>
   );
 }

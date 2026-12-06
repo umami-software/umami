@@ -224,7 +224,7 @@ export function Performance({ websiteId, startDate, endDate, unit, controls }: P
           )}
         </Panel>
       </Column>
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column>
           <ToggleTabs
             title={t(labels.pages)}

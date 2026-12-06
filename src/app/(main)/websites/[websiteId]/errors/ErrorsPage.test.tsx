@@ -244,26 +244,43 @@ test('renders active filter chips in FilterBar style on their own row and clears
   );
 });
 
-test('renders ErrorIssuePage without Issues card, allows status updates, and displays stack trace', async () => {
+test('renders ErrorIssuePage without inline details and opens occurrence details in a modal', async () => {
   const user = userEvent.setup();
 
-  render(<ErrorIssuePage websiteId="site-1" issueId="issue-1" />);
+  const { unmount } = render(<ErrorIssuePage websiteId="site-1" issueId="issue-1" />);
 
   expect(screen.getByRole('heading', { name: /TypeError/ })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Occurrences' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Occurrence details' })).toBeInTheDocument();
-  // Detail page omits the redundant "Issues: 1" card
+  // Detail page omits the redundant "Issues: 1" card and keeps details closed until clicked
   expect(screen.queryByText('Issues')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Occurrence details' })).not.toBeInTheDocument();
 
-  // Session & Replay links render as link buttons
-  expect(screen.getByRole('button', { name: 'View session' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'View replay' })).toBeInTheDocument();
-  expect(screen.getByText(/TypeError: boom/)).toBeInTheDocument();
+  // Occurrence timestamp links to ?occurrence=evt-1
+  expect(screen.getByRole('link', { name: /2026/ })).toHaveAttribute(
+    'href',
+    expect.stringContaining('occurrence=evt-1'),
+  );
 
   // Status mutation action
   await user.click(screen.getByRole('button', { name: 'Resolve' }));
   expect(apiMocks.patch).toHaveBeenCalledWith('/websites/site-1/errors/issue-1', {
     status: 'resolved',
+  });
+  unmount();
+
+  // Opening with ?occurrence=evt-1 renders Occurrence details in a modal
+  render(<ErrorIssuePage websiteId="site-1" issueId="issue-1" />, {
+    route: '/?occurrence=evt-1',
+  });
+
+  expect(screen.getByRole('heading', { name: 'Occurrence details' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'View session' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'View replay' })).toBeInTheDocument();
+  expect(screen.getByText(/TypeError: boom/)).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(getTestRouter().replace).toHaveBeenCalledWith(expect.not.stringContaining('occurrence='), {
+    scroll: false,
   });
 });
 

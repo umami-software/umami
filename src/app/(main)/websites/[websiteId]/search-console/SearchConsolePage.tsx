@@ -167,7 +167,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
         )}
       </Column>
       {!placeholder && (
-        <GridRow layout="two" sections>
+        <GridRow layout="two">
           <ToggleTabs
             title={t('searches')}
             items={[

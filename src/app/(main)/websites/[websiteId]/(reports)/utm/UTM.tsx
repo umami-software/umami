@@ -5,6 +5,7 @@ import { DataToolbar } from '@/components/common/DataToolbar';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { FilterLink } from '@/components/common/FilterLink';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
 import { Panel } from '@/components/common/Panel';
@@ -201,7 +202,7 @@ function UTMDimension({
       {error && !isPending ? (
         <ErrorMessage />
       ) : (
-        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap="4" alignItems="start">
+        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
           <Column gap="4" minWidth="0">
             <OverlayScrollArea orientation="horizontal">
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>

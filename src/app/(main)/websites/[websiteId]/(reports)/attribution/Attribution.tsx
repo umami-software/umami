@@ -99,7 +99,7 @@ export function Attribution({
           ))}
         </MetricsBar>
       </Column>
-      <GridRow layout="two" sections>
+      <GridRow layout="two">
         <Column>
           <ToggleTabs
             title={t(labels.sources)}
