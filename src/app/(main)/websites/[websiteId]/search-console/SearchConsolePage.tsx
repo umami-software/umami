@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
-import { GridRow } from '@/components/common/GridRow';
+import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
@@ -120,109 +120,113 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
     );
 
   return (
-    <Column gap>
-      <WebsiteControls websiteId={websiteId} allowFilter={false} />
-      {placeholder || (
-        <>
-          <LoadingPanel
-            data={daily.data}
-            isLoading={daily.isLoading || previous.isLoading}
-            error={daily.error}
-            minHeight="120px"
-            renderLoading={() => <MetricsBarSkeleton count={4} />}
-          >
-            {daily.data && (
-              <SearchConsoleMetrics
-                rows={daily.data.rows}
-                previousRows={previous.data?.rows}
-                startDate={startDate}
-                previousStartDate={previousStartDate}
-              />
-            )}
-          </LoadingPanel>
-          <Panel>
-            <Row justifyContent="end" alignItems="center">
-              <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-            </Row>
+    <Column gap={SECTION_GAP}>
+      <Column gap>
+        <WebsiteControls websiteId={websiteId} allowFilter={false} />
+        {placeholder || (
+          <>
             <LoadingPanel
               data={daily.data}
-              isLoading={daily.isLoading}
+              isLoading={daily.isLoading || previous.isLoading}
               error={daily.error}
-              minHeight="400px"
-              renderLoading={() => <BlockSkeleton height={400} />}
+              minHeight="120px"
+              renderLoading={() => <MetricsBarSkeleton count={4} />}
             >
               {daily.data && (
-                <SearchConsoleChart
+                <SearchConsoleMetrics
                   rows={daily.data.rows}
-                  minDate={startDate}
-                  maxDate={endDate}
-                  unit={unit}
-                  chartType={chartType}
+                  previousRows={previous.data?.rows}
+                  startDate={startDate}
+                  previousStartDate={previousStartDate}
                 />
               )}
             </LoadingPanel>
-          </Panel>
-          <GridRow layout="two">
-            <ToggleTabs
-              title={t('searches')}
-              items={[
-                {
-                  id: 'query',
-                  label: t('queries'),
-                  content: (
-                    <SearchConsoleTable
-                      websiteId={websiteId}
-                      startDate={startDate}
-                      endDate={endDate}
-                      dimension="query"
-                    />
-                  ),
-                },
-                {
-                  id: 'page',
-                  label: t('pages'),
-                  content: (
-                    <SearchConsoleTable
-                      websiteId={websiteId}
-                      startDate={startDate}
-                      endDate={endDate}
-                      dimension="page"
-                    />
-                  ),
-                },
-              ]}
-            />
-            <ToggleTabs
-              title={tm(labels.audience)}
-              items={[
-                {
-                  id: 'country',
-                  label: t('countries'),
-                  content: (
-                    <SearchConsoleTable
-                      websiteId={websiteId}
-                      startDate={startDate}
-                      endDate={endDate}
-                      dimension="country"
-                    />
-                  ),
-                },
-                {
-                  id: 'device',
-                  label: t('devices'),
-                  content: (
-                    <SearchConsoleTable
-                      websiteId={websiteId}
-                      startDate={startDate}
-                      endDate={endDate}
-                      dimension="device"
-                    />
-                  ),
-                },
-              ]}
-            />
-          </GridRow>
-        </>
+            <Panel>
+              <Row justifyContent="end" alignItems="center">
+                <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
+              </Row>
+              <LoadingPanel
+                data={daily.data}
+                isLoading={daily.isLoading}
+                error={daily.error}
+                minHeight="400px"
+                renderLoading={() => <BlockSkeleton height={400} />}
+              >
+                {daily.data && (
+                  <SearchConsoleChart
+                    rows={daily.data.rows}
+                    minDate={startDate}
+                    maxDate={endDate}
+                    unit={unit}
+                    chartType={chartType}
+                  />
+                )}
+              </LoadingPanel>
+            </Panel>
+          </>
+        )}
+      </Column>
+      {!placeholder && (
+        <GridRow layout="two" sections>
+          <ToggleTabs
+            title={t('searches')}
+            items={[
+              {
+                id: 'query',
+                label: t('queries'),
+                content: (
+                  <SearchConsoleTable
+                    websiteId={websiteId}
+                    startDate={startDate}
+                    endDate={endDate}
+                    dimension="query"
+                  />
+                ),
+              },
+              {
+                id: 'page',
+                label: t('pages'),
+                content: (
+                  <SearchConsoleTable
+                    websiteId={websiteId}
+                    startDate={startDate}
+                    endDate={endDate}
+                    dimension="page"
+                  />
+                ),
+              },
+            ]}
+          />
+          <ToggleTabs
+            title={tm(labels.audience)}
+            items={[
+              {
+                id: 'country',
+                label: t('countries'),
+                content: (
+                  <SearchConsoleTable
+                    websiteId={websiteId}
+                    startDate={startDate}
+                    endDate={endDate}
+                    dimension="country"
+                  />
+                ),
+              },
+              {
+                id: 'device',
+                label: t('devices'),
+                content: (
+                  <SearchConsoleTable
+                    websiteId={websiteId}
+                    startDate={startDate}
+                    endDate={endDate}
+                    dimension="device"
+                  />
+                ),
+              },
+            ]}
+          />
+        </GridRow>
       )}
     </Column>
   );

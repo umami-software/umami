@@ -1,6 +1,7 @@
 'use client';
 import { Column, Row } from '@umami/react-zen';
 import { useState } from 'react';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { useChartType } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
@@ -20,23 +21,25 @@ export function WebsitePage({ websiteId }: { websiteId: string }) {
   const [chartType, handleChartTypeChange] = useChartType();
 
   return (
-    <Column gap>
-      <WebsiteControls websiteId={websiteId} allowBounceFilter={true} />
-      <WebsiteMetricsBar websiteId={websiteId} showChange={true} />
-      <Panel minHeight="520px">
-        <Row justifyContent="end" alignItems="center" gap="2">
-          <UnitFilter />
-          <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
-        </Row>
-        <WebsiteChart
-          websiteId={websiteId}
-          chartType={chartType}
-          showAnnotations
-          allowBarDrill
-          onAnnotationMoreClick={setAnnotationRange}
-          legendActions={<AnnotationsButton websiteId={websiteId} />}
-        />
-      </Panel>
+    <Column gap={SECTION_GAP}>
+      <Column gap>
+        <WebsiteControls websiteId={websiteId} allowBounceFilter={true} />
+        <WebsiteMetricsBar websiteId={websiteId} showChange={true} />
+        <Panel minHeight="520px">
+          <Row justifyContent="end" alignItems="center" gap="2">
+            <UnitFilter />
+            <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
+          </Row>
+          <WebsiteChart
+            websiteId={websiteId}
+            chartType={chartType}
+            showAnnotations
+            allowBarDrill
+            onAnnotationMoreClick={setAnnotationRange}
+            legendActions={<AnnotationsButton websiteId={websiteId} />}
+          />
+        </Panel>
+      </Column>
       <WebsitePanels websiteId={websiteId} />
       <DialogButton
         open={!!annotationRange}

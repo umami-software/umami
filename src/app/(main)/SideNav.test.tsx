@@ -202,3 +202,43 @@ test.each([
 
   expect(screen.getByRole('link', { name: activeLabel })).toHaveAttribute('data-active');
 });
+
+test('expands Ads in the sidebar to reveal Overview, Campaigns and Conversions in Cloud mode', async () => {
+  vi.stubEnv('CLOUD_MODE', '1');
+  const websiteId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  const path = `/websites/${websiteId}`;
+
+  navigateTo(path, { websiteId });
+
+  const { user } = renderSideNav(path);
+
+  expect(screen.queryByRole('link', { name: /campaigns/i })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: /^ads$/i }));
+
+  expect(screen.getByRole('link', { name: /campaigns/i })).toHaveAttribute(
+    'href',
+    `/websites/${websiteId}/google-ads/campaigns`,
+  );
+  expect(screen.getByRole('link', { name: /conversions/i })).toHaveAttribute(
+    'href',
+    `/websites/${websiteId}/google-ads/conversions`,
+  );
+});
+
+test.each([
+  { suffix: '/google-ads', activeLabel: /^overview$/i },
+  { suffix: '/google-ads/campaigns', activeLabel: /^campaigns$/i },
+  { suffix: '/google-ads/conversions', activeLabel: /^conversions$/i },
+])('auto-expands Ads and marks $activeLabel active on $suffix', ({ suffix, activeLabel }) => {
+  vi.stubEnv('CLOUD_MODE', '1');
+  const websiteId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  const path = `/websites/${websiteId}${suffix}`;
+
+  navigateTo(path, { websiteId });
+
+  renderSideNav(path);
+
+  const matchingLinks = screen.getAllByRole('link', { name: activeLabel });
+  expect(matchingLinks.some(link => link.hasAttribute('data-active'))).toBe(true);
+});

@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/common/Badge';
 import { DataGrid } from '@/components/common/DataGrid';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TextLink } from '@/components/common/TextLink';
 import { useNavigation } from '@/components/hooks/useNavigation';
 import { WebsiteControls } from '../WebsiteControls';
 import {
@@ -43,7 +43,7 @@ export function ErrorsPage({ websiteId }: { websiteId: string }) {
             <DataTable data={data}>
               <DataColumn id="title" label={t('issue')} width="2fr">
                 {row => (
-                  <Link
+                  <TextLink
                     href={renderUrl(`/websites/${websiteId}/errors/${row.id}`, {
                       page: undefined,
                       occurrence: undefined,
@@ -53,7 +53,7 @@ export function ErrorsPage({ websiteId }: { websiteId: string }) {
                     <Text weight="bold" style={{ overflowWrap: 'anywhere' }}>
                       {row.title}
                     </Text>
-                  </Link>
+                  </TextLink>
                 )}
               </DataColumn>
               <DataColumn id="status" label={t('status')}>

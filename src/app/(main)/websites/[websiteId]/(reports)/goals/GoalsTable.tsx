@@ -7,10 +7,10 @@ import {
   Row,
   Text,
 } from '@umami/react-zen';
-import Link from '@/components/common/Link';
 import { ProgressSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
+import { TextLink } from '@/components/common/TextLink';
 import {
   type GoalOverviewItem,
   useDateRange,
@@ -79,11 +79,11 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
     >
       <DataColumn id="name" label={t(labels.name)} width="minmax(160px, 1.5fr)">
         {({ id, name }: any) => (
-          <Link href={getHref(id)} scroll={false} style={{ minWidth: 0 }}>
+          <TextLink href={getHref(id)} scroll={false} style={{ minWidth: 0 }}>
             <Text weight="medium" truncate title={name}>
               {name}
             </Text>
-          </Link>
+          </TextLink>
         )}
       </DataColumn>
       <DataColumn id="action" label={t(labels.action)} width="minmax(0, 2fr)">

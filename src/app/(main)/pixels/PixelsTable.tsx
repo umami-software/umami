@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 import { WebsiteSparkline } from '@/app/(main)/websites/WebsiteSparkline';
 import { DateDistance } from '@/components/common/DateDistance';
 import { ExternalLink } from '@/components/common/ExternalLink';
-import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages, useNavigation, usePixelListChartsQuery, useSlug } from '@/components/hooks';
 import { PixelDeleteButton } from './PixelDeleteButton';
 import { PixelEditButton } from './PixelEditButton';
@@ -30,10 +30,14 @@ export function PixelsTable({
     <DataTable {...props} data={data}>
       <DataColumn id="name" label={<SortableLabel label={t(labels.name)} sortKey="name" />}>
         {({ id, name }: any) => {
-          return <Link href={renderUrl(`/pixels/${id}`)}>{name}</Link>;
+          return <TextLink href={renderUrl(`/pixels/${id}`)}>{name}</TextLink>;
         }}
       </DataColumn>
-      <DataColumn id="url" label={<SortableLabel label="URL" sortKey="slug" />} style={{ minWidth: 0 }}>
+      <DataColumn
+        id="url"
+        label={<SortableLabel label="URL" sortKey="slug" />}
+        style={{ minWidth: 0 }}
+      >
         {({ slug }: any) => {
           const url = getSlugUrl(slug);
           return (

@@ -11,8 +11,8 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages } from '@/components/hooks';
 import { Edit, Trash } from '@/components/icons';
 import { MenuButton } from '@/components/input/MenuButton';
@@ -39,7 +39,7 @@ export function AdminTeamsTable({
           label={<SortableLabel label={t(labels.name)} sortKey="name" />}
           width="1fr"
         >
-          {(row: any) => <Link href={`/admin/teams/${row.id}`}>{row.name}</Link>}
+          {(row: any) => <TextLink href={`/admin/teams/${row.id}`}>{row.name}</TextLink>}
         </DataColumn>
         <DataColumn id="websites" label={t(labels.members)} width="140px">
           {(row: any) => row?._count?.members}
@@ -53,7 +53,7 @@ export function AdminTeamsTable({
 
             return (
               <Text title={owner?.username} truncate>
-                {owner && <Link href={`/admin/users/${owner.id}`}>{owner.username}</Link>}
+                {owner && <TextLink href={`/admin/users/${owner.id}`}>{owner.username}</TextLink>}
               </Text>
             );
           }}

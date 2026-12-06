@@ -12,8 +12,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { WebsiteDeleteForm } from '@/app/(main)/websites/[websiteId]/settings/WebsiteDeleteForm';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages } from '@/components/hooks';
 import { Edit, Trash, Users } from '@/components/icons';
 import { MenuButton } from '@/components/input/MenuButton';
@@ -30,7 +30,7 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
         <DataColumn id="name" label={<SortableLabel label={t(labels.name)} sortKey="name" />}>
           {(row: any) => (
             <Text truncate>
-              <Link href={`/admin/websites/${row.id}`}>{row.name}</Link>
+              <TextLink href={`/admin/websites/${row.id}`}>{row.name}</TextLink>
             </Text>
           )}
         </DataColumn>
@@ -46,14 +46,14 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
                     <Users />
                   </Icon>
                   <Text truncate>
-                    <Link href={`/admin/teams/${row?.team?.id}`}>{row?.team?.name}</Link>
+                    <TextLink href={`/admin/teams/${row?.team?.id}`}>{row?.team?.name}</TextLink>
                   </Text>
                 </Row>
               );
             }
             return (
               <Text truncate>
-                <Link href={`/admin/users/${row?.user?.id}`}>{row?.user?.username}</Link>
+                <TextLink href={`/admin/users/${row?.user?.id}`}>{row?.user?.username}</TextLink>
               </Text>
             );
           }}

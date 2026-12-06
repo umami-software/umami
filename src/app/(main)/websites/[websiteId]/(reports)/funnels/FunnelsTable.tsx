@@ -8,10 +8,10 @@ import {
   Row,
   Text,
 } from '@umami/react-zen';
-import Link from '@/components/common/Link';
 import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
+import { TextLink } from '@/components/common/TextLink';
 import { type FunnelOverviewItem, useMessages, useNavigation } from '@/components/hooks';
 import { ArrowRight, Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
@@ -71,11 +71,11 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
       <DataColumn id="name" label={t(labels.name)} width="minmax(160px, 1.5fr)">
         {({ id, name, parameters }: any) => (
           <Row alignItems="center" gap="2" minWidth="0">
-            <Link href={getHref(id)} scroll={false} style={{ minWidth: 0 }}>
+            <TextLink href={getHref(id)} scroll={false} style={{ minWidth: 0 }}>
               <Text weight="medium" truncate title={name}>
                 {name}
               </Text>
-            </Link>
+            </TextLink>
             {parameters?.strict && <Badge variant="outline">{t(labels.strictOrder)}</Badge>}
           </Row>
         )}

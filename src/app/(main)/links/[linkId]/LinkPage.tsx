@@ -6,6 +6,7 @@ import { LinkMetricsBar } from '@/app/(main)/links/[linkId]/LinkMetricsBar';
 import { LinkPanels } from '@/app/(main)/links/[linkId]/LinkPanels';
 import { LinkProvider } from '@/app/(main)/links/LinkProvider';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { PageBody } from '@/components/common/PageBody';
 import { Panel } from '@/components/common/Panel';
 
@@ -22,12 +23,16 @@ export function LinkPage({
         <Column margin="2">
           <PageBody gap>
             <LinkHeader showActions={showHeaderActions} />
-            <LinkControls linkId={linkId} />
-            <LinkMetricsBar linkId={linkId} showChange={true} />
-            <Panel>
-              <WebsiteChart websiteId={linkId} allowBarDrill={true} />
-            </Panel>
-            <LinkPanels linkId={linkId} />
+            <Column gap={SECTION_GAP}>
+              <Column gap>
+                <LinkControls linkId={linkId} />
+                <LinkMetricsBar linkId={linkId} showChange={true} />
+                <Panel>
+                  <WebsiteChart websiteId={linkId} allowBarDrill={true} />
+                </Panel>
+              </Column>
+              <LinkPanels linkId={linkId} />
+            </Column>
           </PageBody>
         </Column>
       </Grid>

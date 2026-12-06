@@ -3,16 +3,9 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { httpGet } from '@/lib/fetch';
 import { getTestRouter } from '@/test/navigation';
 import { render, screen, userEvent, waitFor } from '@/test/render';
+import { GoogleAdsCampaignsPage } from './campaigns/GoogleAdsCampaignsPage';
+import { GoogleAdsConversionsPage } from './conversions/GoogleAdsConversionsPage';
 import { GoogleAdsPage } from './GoogleAdsPage';
-
-/**
- * Picks which rows the ads table shows, from the select beside the Ads heading. Select is mocked
- * as a native select below, so pick the option within whichever select holds it.
- */
-async function showDimension(user: ReturnType<typeof userEvent.setup>, name: string) {
-  const option = await screen.findByRole('option', { name });
-  await user.selectOptions(option.closest('select') as HTMLSelectElement, option);
-}
 
 const ACCOUNT = { provider: 'google_ads', currencyCode: 'EUR', createdAt: '2026-01-01' };
 const ads = vi.hoisted(() => ({ connections: [] as unknown[] }));
@@ -71,9 +64,17 @@ vi.mock('@/app/(main)/websites/[websiteId]/WebsiteControls', () => ({
   WebsiteControls: () => <div data-test="controls" />,
 }));
 vi.mock('./GoogleAdsChart', () => ({
-  GoogleAdsChart: ({ rows, metric }: { rows: unknown[]; metric: string }) => (
+  GoogleAdsChart: ({
+    rows,
+    metric,
+    chartType,
+  }: {
+    rows: unknown[];
+    metric: string;
+    chartType?: string;
+  }) => (
     <div>
-      {metric} chart: {rows.length} days
+      {metric} {chartType ?? 'bar'} chart: {rows.length} days
     </div>
   ),
 }));
@@ -172,7 +173,7 @@ test('sends calendar dates to the Cloud endpoint', async () => {
   );
 });
 
-test('totals the daily rows in the account currency', async () => {
+test('totals the daily performance rows in the account currency', async () => {
   respondWith({
     date: [
       row({
@@ -180,27 +181,25 @@ test('totals the daily rows in the account currency', async () => {
         cost: 10,
         clicks: 4,
         impressions: 100,
-        conversions: 1.5,
       }),
       row({
         key: '2026-01-02',
         cost: 20,
         clicks: 6,
         impressions: 100,
-        conversions: 1,
       }),
     ],
   });
 
   render(<GoogleAdsPage websiteId="site-1" />);
 
-  expect(await screen.findByText('cost chart: 2 days')).toBeInTheDocument();
+  expect(await screen.findByText('cost bar chart: 2 days')).toBeInTheDocument();
   expect(screen.getByText('€30.00')).toBeInTheDocument(); // cost
   expect(screen.getByText('5.0%')).toBeInTheDocument(); // CTR: 10 / 200
-  expect(screen.getByText('2.5')).toBeInTheDocument(); // fractional conversions
+  expect(screen.getByText('€3.00')).toBeInTheDocument(); // Avg. CPC: 30 / 10
 });
 
-test('derives conversion ratios from the summed totals', async () => {
+test('derives conversion ratios from the summed totals on the conversions page', async () => {
   respondWith({
     date: [
       row({ key: '2026-01-01', cost: 10, clicks: 4, conversions: 1.5, conversionsValue: 40 }),
@@ -208,9 +207,10 @@ test('derives conversion ratios from the summed totals', async () => {
     ],
   });
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsConversionsPage websiteId="site-1" />);
 
-  expect(await screen.findByText('conversions chart: 2 days')).toBeInTheDocument();
+  expect(await screen.findByText('conversions bar chart: 2 days')).toBeInTheDocument();
+  expect(screen.getByText('2.5')).toBeInTheDocument(); // fractional conversions
   expect(screen.getByText('€96.00')).toBeInTheDocument(); // conversion value
   expect(screen.getByText('€12.00')).toBeInTheDocument(); // cost per conversion: 30 / 2.5
   expect(screen.getByText('25.0%')).toBeInTheDocument(); // conversion rate: 2.5 / 10
@@ -220,11 +220,18 @@ test('derives conversion ratios from the summed totals', async () => {
 test('shows no ratio where there is nothing to divide by', async () => {
   respondWith({ date: [row({ key: '2026-01-01', impressions: 50 })] });
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  const overview = render(<GoogleAdsPage websiteId="site-1" />);
 
-  expect(await screen.findByText('conversions chart: 1 days')).toBeInTheDocument();
-  // Avg. CPC, cost per conversion, conversion rate and ROAS.
-  expect(screen.getAllByText('–')).toHaveLength(4);
+  expect(await screen.findByText('cost bar chart: 1 days')).toBeInTheDocument();
+  // Avg. CPC has no clicks to divide by.
+  expect(screen.getAllByText('–')).toHaveLength(1);
+  overview.unmount();
+
+  render(<GoogleAdsConversionsPage websiteId="site-1" />);
+
+  expect(await screen.findByText('conversions bar chart: 1 days')).toBeInTheDocument();
+  // Cost per conversion, conversion rate and ROAS.
+  expect(screen.getAllByText('–')).toHaveLength(3);
 });
 
 test('lists conversion actions with their category and all conversions', async () => {
@@ -249,7 +256,7 @@ test('lists conversion actions with their category and all conversions', async (
     ],
   });
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsConversionsPage websiteId="site-1" />);
 
   expect(await screen.findByText('Website visit')).toBeInTheDocument();
   expect(screen.getByText('Page view')).toBeInTheDocument();
@@ -259,20 +266,27 @@ test('lists conversion actions with their category and all conversions', async (
   expect(screen.getByText('€9.00')).toBeInTheDocument();
 });
 
-test('charts the metric of the card that was clicked', async () => {
+test('charts the metric of the card that was clicked and switches chart type', async () => {
   respondWith({ date: [row({ key: '2026-01-01', cost: 10, clicks: 4, impressions: 100 })] });
   const user = userEvent.setup();
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  const overview = render(<GoogleAdsPage websiteId="site-1" />);
 
-  expect(await screen.findByText('cost chart: 1 days')).toBeInTheDocument();
+  expect(await screen.findByText('cost bar chart: 1 days')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: /CTR/ }));
-  expect(screen.getByText('ctr chart: 1 days')).toBeInTheDocument();
-  expect(screen.getByText('conversions chart: 1 days')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /CTR.*4\.0%/ }));
+  expect(screen.getByText('ctr bar chart: 1 days')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  expect(screen.getByText('ctr line chart: 1 days')).toBeInTheDocument();
+  overview.unmount();
+
+  render(<GoogleAdsConversionsPage websiteId="site-1" />);
+
+  expect(await screen.findByText('conversions line chart: 1 days')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: /ROAS/ }));
-  expect(screen.getByText('roas chart: 1 days')).toBeInTheDocument();
+  expect(screen.getByText('roas line chart: 1 days')).toBeInTheDocument();
 });
 
 test('shows the change from the comparison period', async () => {
@@ -297,7 +311,7 @@ test('does not compare when the range is all time', async () => {
 
   render(<GoogleAdsPage websiteId="site-1" />);
 
-  expect(await screen.findByText('cost chart: 1 days')).toBeInTheDocument();
+  expect(await screen.findByText(/cost .* chart: 1 days/)).toBeInTheDocument();
   expect(httpGet).not.toHaveBeenCalledWith(
     expect.any(String),
     expect.objectContaining({ startDate: '2025-12-25' }),
@@ -321,17 +335,17 @@ test('lists campaigns, then loads ad groups with their campaign and keywords wit
   });
   const user = userEvent.setup();
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsCampaignsPage websiteId="site-1" />);
 
   expect(await screen.findByText('Spring sale')).toBeInTheDocument();
   expect(screen.getByText('€12.50')).toBeInTheDocument();
   expect(screen.getByText('25.0%')).toBeInTheDocument();
 
-  await showDimension(user, 'Ad groups');
+  await user.click(screen.getByRole('button', { name: 'Ad groups' }));
   expect(await screen.findByText('Shoes')).toBeInTheDocument();
   expect(screen.getByText('Spring sale')).toBeInTheDocument();
 
-  await showDimension(user, 'Keywords');
+  await user.click(screen.getByRole('button', { name: 'Keywords' }));
   expect(await screen.findByText('red shoes')).toBeInTheDocument();
   expect(screen.getByText('Shoes · Exact match')).toBeInTheDocument();
 });
@@ -344,7 +358,7 @@ test("shows a campaign's type and any status other than enabled", async () => {
     ],
   });
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsCampaignsPage websiteId="site-1" />);
 
   expect(await screen.findByText('Spring sale')).toBeInTheDocument();
   expect(screen.getByText('Search')).toBeInTheDocument();
@@ -363,16 +377,12 @@ test('sorts by the clicked column and searches by name', async () => {
   const names = () =>
     screen.getAllByText(/^(Alpha|Bravo|Charlie)$/).map(element => element.textContent);
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsCampaignsPage websiteId="site-1" />);
 
   await screen.findByText('Alpha');
   expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']); // highest cost first
 
-  // The Clicks card has the same name, so pick the column header by its pressed state.
-  const clicksHeader = screen
-    .getAllByRole('button', { name: 'Clicks' })
-    .find(button => button.getAttribute('aria-pressed') === 'false');
-  await user.click(clicksHeader);
+  await user.click(screen.getByRole('button', { name: 'Clicks' }));
   expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
 
   await user.type(screen.getByPlaceholderText('Search'), 'char');
@@ -387,7 +397,7 @@ test('pages through more rows than fit one page', async () => {
   });
   const user = userEvent.setup();
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsCampaignsPage websiteId="site-1" />);
 
   expect(await screen.findByText('Campaign 20')).toBeInTheDocument();
   expect(screen.queryByText('Campaign 21')).not.toBeInTheDocument();
@@ -415,7 +425,7 @@ test("opens a campaign's ad groups, then an ad group's keywords, and clears the 
       .filter(params => params.dimension === dimension)
       .at(-1);
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsCampaignsPage websiteId="site-1" />);
 
   await user.click(await screen.findByRole('button', { name: 'Spring sale' }));
   expect(await screen.findByRole('button', { name: 'Shoes' })).toBeInTheDocument();
@@ -430,25 +440,30 @@ test("opens a campaign's ad groups, then an ad group's keywords, and clears the 
   await waitFor(() => expect(lastQuery('keyword')).not.toHaveProperty('adGroupId'));
 });
 
-test('lists search terms with their ad group and landing pages by URL', async () => {
+test('lists search terms with their ad group and narrows them to the opened campaign', async () => {
   respondWith({
+    campaign: [row({ key: '11', name: 'Spring sale' })],
     search_term: [row({ key: '22~buy red shoes', name: 'buy red shoes', parent: 'Shoes' })],
-    landing_page: [row({ key: 'https://example.com/shoes', name: 'https://example.com/shoes' })],
   });
   const user = userEvent.setup();
 
-  render(<GoogleAdsPage websiteId="site-1" />);
+  render(<GoogleAdsCampaignsPage websiteId="site-1" />);
 
-  await showDimension(user, 'Search terms');
+  await user.click(await screen.findByRole('button', { name: 'Spring sale' }));
+  await user.click(screen.getByRole('button', { name: 'Search terms' }));
+
   expect(await screen.findByText('buy red shoes')).toBeInTheDocument();
   expect(screen.getByText('Shoes')).toBeInTheDocument();
-
-  await showDimension(user, 'Landing pages');
-  expect(await screen.findByText('https://example.com/shoes')).toBeInTheDocument();
+  expect(httpGet).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({ dimension: 'search_term', campaignId: '11' }),
+  );
 });
 
-test('names devices and networks the way Google Ads does', async () => {
+test('lists landing pages, devices and networks on the overview breakdown', async () => {
   respondWith({
+    date: [row({ key: '2026-01-01', cost: 10 })],
+    landing_page: [row({ key: 'https://example.com/shoes', name: 'https://example.com/shoes' })],
     device: [row({ key: 'MOBILE', name: 'MOBILE' }), row({ key: 'OTHER', name: 'OTHER' })],
     network: [
       row({ key: 'CONTENT', name: 'CONTENT' }),
@@ -459,33 +474,16 @@ test('names devices and networks the way Google Ads does', async () => {
 
   render(<GoogleAdsPage websiteId="site-1" />);
 
-  await showDimension(user, 'Devices');
+  expect(await screen.findByText('https://example.com/shoes')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Devices' }));
   expect(await screen.findByText('Mobile phones')).toBeInTheDocument();
   expect(screen.getByText('Other')).toBeInTheDocument();
 
-  await showDimension(user, 'Networks');
+  await user.click(screen.getByRole('button', { name: 'Networks' }));
   expect(await screen.findByText('Display Network')).toBeInTheDocument();
   // A value without a name of its own is still made readable.
   expect(screen.getByText('Google tv')).toBeInTheDocument();
-});
-
-test('narrows search terms to the campaign that was opened', async () => {
-  respondWith({
-    campaign: [row({ key: '11', name: 'Spring sale' })],
-    search_term: [row({ key: '22~buy red shoes', name: 'buy red shoes', parent: 'Shoes' })],
-  });
-  const user = userEvent.setup();
-
-  render(<GoogleAdsPage websiteId="site-1" />);
-
-  await user.click(await screen.findByRole('button', { name: 'Spring sale' }));
-  await showDimension(user, 'Search terms');
-
-  expect(await screen.findByText('buy red shoes')).toBeInTheDocument();
-  expect(httpGet).toHaveBeenCalledWith(
-    expect.any(String),
-    expect.objectContaining({ dimension: 'search_term', campaignId: '11' }),
-  );
 });
 
 test.each([
@@ -500,6 +498,15 @@ test.each([
   render(<GoogleAdsPage websiteId="site-1" />);
 
   expect(await screen.findByText(title)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Manage integrations' })).toBeInTheDocument();
+});
+
+test('sends setup problems on the campaigns page to integration settings', async () => {
+  failWith('not_connected', 404);
+
+  render(<GoogleAdsCampaignsPage websiteId="site-1" />);
+
+  expect(await screen.findByText('Connect an ad account')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Manage integrations' })).toBeInTheDocument();
 });
 
@@ -547,7 +554,7 @@ test('hides the ad account choice when the website has one ad account', async ()
 
   render(<GoogleAdsPage websiteId="site-1" />);
 
-  expect(await screen.findByText('cost chart: 1 days')).toBeInTheDocument();
+  expect(await screen.findByText(/cost .* chart: 1 days/)).toBeInTheDocument();
   expect(screen.queryByRole('combobox', { name: 'Ad account' })).not.toBeInTheDocument();
 });
 

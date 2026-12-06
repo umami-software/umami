@@ -1,5 +1,5 @@
 import { Column, Grid } from '@umami/react-zen';
-import { GridRow } from '@/components/common/GridRow';
+import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
 import { useMessages } from '@/components/hooks';
@@ -18,8 +18,8 @@ export function LinkPanels({ linkId }: { linkId: string }) {
   const rowProps = { minHeight: 570 };
 
   return (
-    <Grid gap="3">
-      <GridRow layout="two" {...rowProps}>
+    <Grid gap={SECTION_GAP}>
+      <GridRow layout="two" sections {...rowProps}>
         <Column>
           <ToggleTabs
             title={t(labels.sources)}
@@ -62,7 +62,7 @@ export function LinkPanels({ linkId }: { linkId: string }) {
           />
         </Column>
       </GridRow>
-      <GridRow layout="two" {...rowProps}>
+      <GridRow layout="two" sections {...rowProps}>
         <Panel padding="0">
           <WorldMap websiteId={linkId} />
         </Panel>

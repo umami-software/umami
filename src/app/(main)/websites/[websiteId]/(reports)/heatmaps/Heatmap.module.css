@@ -3,12 +3,12 @@
   min-width: 0;
   max-width: 100%;
   color: inherit;
-  text-decoration: none;
 }
 
-.pageLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+/* The path is a flex row, which a link's underline doesn't reach; each part draws its own. */
+.pageLink .pagePath,
+.pageLink .pagePath > span {
+  text-decoration: inherit;
 }
 
 .pagePath {

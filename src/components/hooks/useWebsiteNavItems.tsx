@@ -196,6 +196,23 @@ export function useWebsiteNavItems(websiteId: string) {
                 label: t('ads.ads'),
                 icon: <Megaphone />,
                 path: renderPath('/google-ads'),
+                children: [
+                  {
+                    id: 'google-ads-overview',
+                    label: t(labels.overview),
+                    path: renderPath('/google-ads'),
+                  },
+                  {
+                    id: 'google-ads-campaigns',
+                    label: t('ads.campaigns'),
+                    path: renderPath('/google-ads/campaigns'),
+                  },
+                  {
+                    id: 'google-ads-conversions',
+                    label: t('ads.conversions'),
+                    path: renderPath('/google-ads/conversions'),
+                  },
+                ],
               },
             ]
           : []),

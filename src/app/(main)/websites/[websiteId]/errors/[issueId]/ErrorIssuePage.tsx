@@ -22,6 +22,7 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Panel } from '@/components/common/Panel';
+import { TextLink } from '@/components/common/TextLink';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useApi } from '@/components/hooks/useApi';
 import { useFormat } from '@/components/hooks/useFormat';
@@ -130,7 +131,7 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
             <DataTable data={data}>
               <DataColumn id="createdAt" label={t('time')}>
                 {row => (
-                  <Link
+                  <TextLink
                     href={updateParams({ occurrence: row.id })}
                     scroll={false}
                     aria-current={row.id === eventId ? 'true' : undefined}
@@ -138,7 +139,7 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
                     <Text weight={row.id === eventId ? 'bold' : undefined}>
                       {formatTimezoneDate(row.createdAt, 'PPpp')}
                     </Text>
-                  </Link>
+                  </TextLink>
                 )}
               </DataColumn>
               <DataColumn id="urlPath" label={t('urlPath')} width="2fr">

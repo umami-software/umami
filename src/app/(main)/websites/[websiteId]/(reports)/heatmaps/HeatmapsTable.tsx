@@ -3,8 +3,8 @@ import { DataColumn, DataTable, Row, Text } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import Link from '@/components/common/Link';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
+import { TextLink } from '@/components/common/TextLink';
 import { useLoadingRows, useMessages } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPage } from '@/queries/sql';
@@ -79,14 +79,14 @@ export function HeatmapsTable({
         <DataColumn id="urlPath" label={t(labels.pages)} width="minmax(240px, 2fr)" sortable>
           {(row: HeatmapPageRow) => (
             <Row overflow="hidden" minWidth="0">
-              <Link
+              <TextLink
                 href={getHref(row.urlPath)}
                 scroll={false}
                 title={row.urlPath}
                 className={styles.pageLink}
               >
                 <PagePath path={row.urlPath} />
-              </Link>
+              </TextLink>
             </Row>
           )}
         </DataColumn>

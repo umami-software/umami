@@ -6,6 +6,7 @@ import { PixelMetricsBar } from '@/app/(main)/pixels/[pixelId]/PixelMetricsBar';
 import { PixelPanels } from '@/app/(main)/pixels/[pixelId]/PixelPanels';
 import { PixelProvider } from '@/app/(main)/pixels/PixelProvider';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { PageBody } from '@/components/common/PageBody';
 import { Panel } from '@/components/common/Panel';
 
@@ -22,12 +23,16 @@ export function PixelPage({
         <Column margin="2">
           <PageBody gap>
             <PixelHeader showActions={showHeaderActions} />
-            <PixelControls pixelId={pixelId} />
-            <PixelMetricsBar pixelId={pixelId} showChange={true} />
-            <Panel>
-              <WebsiteChart websiteId={pixelId} allowBarDrill={true} />
-            </Panel>
-            <PixelPanels pixelId={pixelId} />
+            <Column gap={SECTION_GAP}>
+              <Column gap>
+                <PixelControls pixelId={pixelId} />
+                <PixelMetricsBar pixelId={pixelId} showChange={true} />
+                <Panel>
+                  <WebsiteChart websiteId={pixelId} allowBarDrill={true} />
+                </Panel>
+              </Column>
+              <PixelPanels pixelId={pixelId} />
+            </Column>
           </PageBody>
         </Column>
       </Grid>

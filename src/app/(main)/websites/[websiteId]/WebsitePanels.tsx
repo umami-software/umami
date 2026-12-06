@@ -1,6 +1,6 @@
 import { Column, Grid, Heading, Row } from '@umami/react-zen';
 import type { ReactNode } from 'react';
-import { GridRow } from '@/components/common/GridRow';
+import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
 import { useMessages } from '@/components/hooks';
@@ -19,8 +19,8 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
   };
 
   return (
-    <Grid gap="3">
-      <GridRow layout="two">
+    <Grid gap={SECTION_GAP}>
+      <GridRow layout="two" sections>
         <Column>
           <ToggleTabs
             title={t(labels.pages)}
@@ -69,7 +69,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
         </Column>
       </GridRow>
 
-      <GridRow layout="two">
+      <GridRow layout="two" sections>
         <Column>
           <ToggleTabs
             title={t(labels.environment)}
@@ -117,7 +117,7 @@ export function WebsitePanels({ websiteId }: { websiteId: string }) {
         </Column>
       </GridRow>
 
-      <GridRow layout="two">
+      <GridRow layout="two" sections>
         <Column gap="2">
           {/* As tall as the Traffic heading's toggle, so the map and the traffic card line up. */}
           <Row alignItems="center" style={{ minHeight: 32 }}>
