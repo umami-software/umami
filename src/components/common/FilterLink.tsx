@@ -31,25 +31,32 @@ export function FilterLink({
     <Row
       alignItems="center"
       gap
+      minWidth="0"
+      maxWidth="100%"
       color={active && !selected ? 'muted' : undefined}
       onMouseOver={() => setShowLink(true)}
       onMouseOut={() => setShowLink(false)}
     >
       {icon}
       {!value && (
-        <Text weight={active && selected ? 'bold' : undefined}>
+        <Text truncate weight={active && selected ? 'bold' : undefined} style={{ minWidth: 0 }}>
           {wrapEmptyLabel ? `(${label || t(labels.unknown)})` : label || t(labels.unknown)}
         </Text>
       )}
       {value && (
-        <Text title={label || value} truncate weight={active && selected ? 'bold' : undefined}>
+        <Text
+          title={label || value}
+          truncate
+          weight={active && selected ? 'bold' : undefined}
+          style={{ minWidth: 0 }}
+        >
           <Link href={updateParams({ [type]: `eq.${value}` })} replace>
             {label || value}
           </Link>
         </Text>
       )}
       {externalUrl && showLink && (
-        <a href={externalUrl} target="_blank" rel="noreferrer noopener">
+        <a href={externalUrl} target="_blank" rel="noreferrer noopener" style={{ flexShrink: 0 }}>
           <Icon color="muted">
             <ExternalLink />
           </Icon>
