@@ -22,6 +22,7 @@ import {
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
+import { getReplayMinDuration } from '@/components/input/FilterEditForm';
 import {
   isSearchOperator,
   serializeSessionPropertyFilters,
@@ -33,7 +34,9 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { isMobile } = useMobile();
   const { formatValue } = useFormat();
   const { router, pathname, updateParams, replaceParams, query } = useNavigation();
-  const { segment, cohort } = query;
+  const { segment, cohort, minDuration } = query;
+  const isReplaysPath = pathname.endsWith('/replays');
+  const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
   const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
   const { data, isLoading } = useWebsiteSegmentQuery(websiteId, segment || cohort);
   const [showSaveSegment, setShowSaveSegment] = useState(false);
@@ -49,8 +52,12 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     router.push(updateParams({ [param]: undefined }));
   };
 
+  const handleMinDurationRemove = () => {
+    router.push(updateParams({ minDuration: 0, page: 1 }));
+  };
+
   const handleResetFilter = () => {
-    router.push(replaceParams());
+    router.push(replaceParams(isReplaysPath ? { minDuration: 0 } : undefined));
   };
 
   const handleSessionPropertyFilterRemove = (index: number) => {
@@ -94,7 +101,8 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     !eventPropertyFilters.length &&
     !sessionPropertyFilters.length &&
     !segment &&
-    !cohort
+    !cohort &&
+    !replayMinDuration
   ) {
     return null;
   }
@@ -172,6 +180,16 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             onRemove={() => handleSessionPropertyFilterRemove(index)}
           />
         ))}
+        {replayMinDuration && (
+          <FilterItem
+            name="minDuration"
+            label={t(labels.minDurationSeconds)}
+            operator="≥"
+            value={[`${replayMinDuration}s`]}
+            removeLabel={t(labels.remove)}
+            onRemove={handleMinDurationRemove}
+          />
+        )}
       </Row>
       <Row alignItems="center">
         {canSaveSegment && (
@@ -254,7 +272,7 @@ function splitValues(value: unknown): string[] {
     .filter(Boolean);
 }
 
-interface FilterItemProps {
+export interface FilterItemProps {
   name: string;
   label?: string;
   operator?: string;
@@ -263,7 +281,14 @@ interface FilterItemProps {
   onRemove: (name: string) => void;
 }
 
-function FilterItem({ name, label, operator, value = [], removeLabel, onRemove }: FilterItemProps) {
+export function FilterItem({
+  name,
+  label,
+  operator,
+  value = [],
+  removeLabel,
+  onRemove,
+}: FilterItemProps) {
   const values = value.filter(v => v !== undefined && v !== '');
 
   return (

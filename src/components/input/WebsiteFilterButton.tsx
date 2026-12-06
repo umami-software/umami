@@ -26,6 +26,7 @@ export function WebsiteFilterButton({
   const { updateParams, pathname, router, query } = useNavigation();
   const { filters: currentFilters } = useFilters();
   const isEventsPath = isEventsPagePath(pathname);
+  const isReplaysPath = pathname.endsWith('/replays');
   const [excludeBounce, setExcludeBounce] = useState(!!query.excludeBounce);
   const isOverview =
     /^\/teams\/[^/]+\/websites\/[^/]+$/.test(pathname) || /^\/share\/[^/]+$/.test(pathname);
@@ -37,6 +38,7 @@ export function WebsiteFilterButton({
     segment,
     cohort,
     match,
+    minDuration,
   }: any) => {
     const params = filtersArrayToObject(filters);
     const cleared = Object.fromEntries(currentFilters.map(f => [f.name, undefined]));
@@ -65,6 +67,7 @@ export function WebsiteFilterButton({
       segment,
       cohort,
       match,
+      ...(isReplaysPath ? { minDuration, page: 1 } : {}),
       excludeBounce: excludeBounce ? 'true' : undefined,
     });
 

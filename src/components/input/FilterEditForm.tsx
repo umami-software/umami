@@ -2,15 +2,19 @@ import {
   Button,
   Column,
   DialogFooter,
+  Field,
+  FieldLabel,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
+  Text,
+  TextField,
 } from '@umami/react-zen';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useFilters, useMessages, useMobile, useNavigation } from '@/components/hooks';
-import { ChartPie, ListFilter, User, UserPlus } from '@/components/icons';
+import { ChartPie, ListFilter, User, UserPlus, Video } from '@/components/icons';
 import { FieldFilters } from '@/components/input/FieldFilters';
 import { SegmentFilters } from '@/components/input/SegmentFilters';
 import { useFilterFormLayout } from '@/components/input/useFilterFormLayout';
@@ -18,6 +22,20 @@ import { PropertyFilters } from '@/components/property-data/PropertyFilters';
 import { Lightning } from '@/components/svg';
 import type { EventPropertyFilter, SessionPropertyFilter } from '@/lib/types';
 import { isEventsPagePath } from '@/lib/url';
+
+export const DEFAULT_REPLAY_MIN_DURATION = '5';
+
+export function getReplayMinDuration(value: unknown): string {
+  if (value === '0') {
+    return '';
+  }
+
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+    return DEFAULT_REPLAY_MIN_DURATION;
+  }
+
+  return Number(value) > 0 ? value : DEFAULT_REPLAY_MIN_DURATION;
+}
 
 export interface FilterEditFormProps {
   websiteId?: string;
@@ -28,17 +46,19 @@ export interface FilterEditFormProps {
     segment?: string;
     cohort?: string;
     match?: string;
+    minDuration?: number;
   }) => void;
   onClose?: () => void;
 }
 
 export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormProps) {
+  const minDurationId = useId();
   const {
-    query: { segment, cohort, match },
+    query: { segment, cohort, match, minDuration },
     pathname,
   } = useNavigation();
   const { filters, eventPropertyFilters, sessionPropertyFilters } = useFilters();
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
   const [currentFilters, setCurrentFilters] = useState(filters);
   const [currentEventPropertyFilters, setCurrentEventPropertyFilters] =
     useState(eventPropertyFilters);
@@ -47,13 +67,15 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
   const [currentSegment, setCurrentSegment] = useState(segment);
   const [currentCohort, setCurrentCohort] = useState(cohort);
   const [currentMatch, setCurrentMatch] = useState<string>(match || 'all');
+  const [currentMinDuration, setCurrentMinDuration] = useState(() =>
+    getReplayMinDuration(minDuration),
+  );
   const { isMobile } = useMobile();
   const isPixelLink = !websiteId || pathname.includes('/pixels') || pathname.includes('/links');
   const isEventsPath = isEventsPagePath(pathname);
+  const isReplaysPath = pathname.endsWith('/replays');
   const excludeEvent =
-    !isEventsPagePath(pathname) &&
-    !pathname.endsWith('/replays') &&
-    !pathname.endsWith('/heatmaps');
+    !isEventsPagePath(pathname) && !isReplaysPath && !pathname.endsWith('/heatmaps');
   const isPerformance = pathname.includes('/performance');
 
   const excludedFields = isPixelLink
@@ -82,9 +104,17 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     setCurrentSegment(undefined);
     setCurrentCohort(undefined);
     setCurrentMatch('all');
+    setCurrentMinDuration(DEFAULT_REPLAY_MIN_DURATION);
   };
 
   const handleSave = () => {
+    const parsedMinDuration = currentMinDuration ? Number(currentMinDuration) : 0;
+    const nextMinDuration = isReplaysPath
+      ? parsedMinDuration === Number(DEFAULT_REPLAY_MIN_DURATION)
+        ? undefined
+        : parsedMinDuration
+      : undefined;
+
     onChange?.({
       filters: currentFilters.filter(f => f.value),
       eventPropertyFilters: currentEventPropertyFilters.filter(f => f.value),
@@ -92,6 +122,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
       segment: currentSegment,
       cohort: currentCohort,
       match: currentMatch !== 'all' ? currentMatch : undefined,
+      minDuration: nextMinDuration,
     });
     onClose?.();
   };
@@ -155,6 +186,12 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                   {t(labels.sessionData)}
                 </TabsTrigger>
               )}
+              {websiteId && isReplaysPath && (
+                <TabsTrigger value="replay" style={mobileTabStyle}>
+                  <Video />
+                  {t(labels.replay)}
+                </TabsTrigger>
+              )}
             </>
           )}
         </TabsList>
@@ -214,6 +251,33 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
               value={currentSessionPropertyFilters}
               onChange={setCurrentSessionPropertyFilters}
             />
+          </TabsContent>
+        )}
+        {!isPixelLink && websiteId && isReplaysPath && (
+          <TabsContent value="replay" style={panelStyle}>
+            <OverlayScrollArea>
+              <Column gap="2" style={{ maxWidth: 420 }}>
+                <Field>
+                  <FieldLabel htmlFor={minDurationId}>{t(labels.minDurationSeconds)}</FieldLabel>
+                  <TextField
+                    id={minDurationId}
+                    value={currentMinDuration}
+                    onValueChange={next => {
+                      if (/^\d*$/.test(next)) {
+                        setCurrentMinDuration(next);
+                      }
+                    }}
+                    autoComplete="off"
+                    inputMode="numeric"
+                    placeholder="10"
+                    className="w-28!"
+                  />
+                  <Text size="sm" color="muted">
+                    {t(messages.replayMinDurationDescription)}
+                  </Text>
+                </Field>
+              </Column>
+            </OverlayScrollArea>
           </TabsContent>
         )}
       </Tabs>

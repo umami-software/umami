@@ -49,6 +49,7 @@ export function useWebsiteNavItems(websiteId: string) {
       view: undefined,
       unit: undefined,
       excludeBounce: undefined,
+      minDuration: undefined,
     });
 
   const items: NavSection[] = [
