@@ -18,61 +18,12 @@ beforeEach(() => {
   mockValues = [{ value: 'Sign up' }, { value: 'Purchase' }];
 });
 
-vi.mock('@umami/react-zen', async importOriginal => {
-  const actual = await importOriginal<typeof import('@umami/react-zen')>();
-
-  return {
-    ...actual,
-    Column: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-    Grid: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-    Field: ({ children }: { children: ReactNode }) => <label>{children}</label>,
-    FieldLabel: ({ children }: { children: ReactNode }) => <>{children}</>,
-    Select: ({
-      value,
-      onValueChange,
-      children,
-    }: {
-      value?: string | number;
-      onValueChange?: (value: string) => void;
-      children: ReactNode;
-    }) => (
-      <select value={value ?? ''} onChange={event => onValueChange?.(event.currentTarget.value)}>
-        {children}
-      </select>
-    ),
-    SelectTrigger: () => null,
-    SelectValue: () => null,
-    SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
-    SelectItem: ({ value, children }: { value: string | number; children: ReactNode }) => (
-      <option value={value}>{children}</option>
-    ),
-  };
-});
-
-vi.mock('@/components/common/Empty', () => ({
-  Empty: () => <div>Empty</div>,
-}));
-
-vi.mock('@/components/hooks', () => ({
+vi.mock('@/components/hooks', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/components/hooks')>()),
   useDateRange: () => ({
     dateRange: mockDateRange,
   }),
   useTimezone: () => ({ timezone: 'UTC', toUtc: (date: Date) => date }),
-  useMessages: () => ({
-    t: (value: string) => value,
-    labels: {
-      model: 'Model',
-      type: 'Type',
-      conversionStep: 'Conversion Step',
-      firstClick: 'First Click',
-      lastClick: 'Last Click',
-      viewedPage: 'Viewed Page',
-      triggeredEvent: 'Triggered Event',
-    },
-    messages: {
-      noResultsFound: 'No results found',
-    },
-  }),
   useWebsiteValuesQuery: () => ({
     data: mockValues,
     isLoading: false,
@@ -115,18 +66,38 @@ vi.mock('@/app/(main)/websites/[websiteId]/WebsiteControls', () => ({
 }));
 
 vi.mock('./Attribution', () => ({
-  Attribution: ({ step, type }: { step: string; type: string }) => (
-    <div data-test="attribution-result">{`${type}:${step}`}</div>
+  Attribution: ({
+    model,
+    step,
+    type,
+    controls,
+  }: {
+    model: string;
+    step: string;
+    type: string;
+    controls?: ReactNode;
+  }) => (
+    <div>
+      {controls}
+      <div data-test="attribution-result">{`${model}:${type}:${step}`}</div>
+    </div>
   ),
 }));
+
+test('shows the attribution placeholder until a conversion step is selected', () => {
+  render(<AttributionPage websiteId="website-1" />);
+
+  expect(screen.getByText('Attribution')).toBeInTheDocument();
+  expect(screen.queryByTestId('attribution-result')).not.toBeInTheDocument();
+});
 
 test('keeps the selected conversion step when the date range refreshes the value list', async () => {
   const { rerender, user } = render(<AttributionPage websiteId="website-1" />);
 
-  await user.selectOptions(screen.getByLabelText('Conversion Step'), 'Purchase');
+  await user.selectOptions(screen.getByLabelText('Conversion step'), 'Purchase');
 
-  expect(screen.getByLabelText('Conversion Step')).toHaveValue('Purchase');
-  expect(screen.getByTestId('attribution-result')).toHaveTextContent('path:Purchase');
+  expect(screen.getByLabelText('Conversion step')).toHaveValue('Purchase');
+  expect(screen.getByTestId('attribution-result')).toHaveTextContent('first-click:path:Purchase');
 
   mockDateRange = {
     startDate: new Date('2026-08-01T00:00:00.000Z'),
@@ -136,19 +107,20 @@ test('keeps the selected conversion step when the date range refreshes the value
 
   rerender(<AttributionPage websiteId="website-1" />);
 
-  expect(screen.getByLabelText('Conversion Step')).toHaveValue('Purchase');
-  expect(screen.getByTestId('attribution-result')).toHaveTextContent('path:Purchase');
+  expect(screen.getByLabelText('Conversion step')).toHaveValue('Purchase');
+  expect(screen.getByTestId('attribution-result')).toHaveTextContent('first-click:path:Purchase');
 });
 
-test('clears the selected conversion step when the attribution type changes', async () => {
+test('switches attribution model via segmented control and clears step when type changes', async () => {
   const { user } = render(<AttributionPage websiteId="website-1" />);
 
-  await user.selectOptions(screen.getByLabelText('Conversion Step'), 'Purchase');
+  await user.selectOptions(screen.getByLabelText('Conversion step'), 'Purchase');
+  expect(screen.getByTestId('attribution-result')).toHaveTextContent('first-click:path:Purchase');
 
-  expect(screen.getByTestId('attribution-result')).toHaveTextContent('path:Purchase');
+  await user.click(screen.getByRole('button', { name: 'Last click' }));
+  expect(screen.getByTestId('attribution-result')).toHaveTextContent('last-click:path:Purchase');
 
-  await user.selectOptions(screen.getByLabelText('Type'), 'event');
-
-  expect(screen.getByLabelText('Conversion Step')).toHaveValue('');
+  await user.click(screen.getByRole('button', { name: 'Triggered event' }));
+  expect(screen.getByLabelText('Conversion step')).toHaveValue('');
   expect(screen.queryByTestId('attribution-result')).not.toBeInTheDocument();
 });

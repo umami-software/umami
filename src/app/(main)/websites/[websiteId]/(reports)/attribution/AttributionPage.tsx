@@ -1,21 +1,14 @@
 'use client';
-import {
-  Column,
-  Field,
-  FieldLabel,
-  Grid,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@umami/react-zen';
+import { Column, Field, FieldLabel, Grid } from '@umami/react-zen';
 import { useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
-import { Empty } from '@/components/common/Empty';
+import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
+import { Panel } from '@/components/common/Panel';
 import { useDateRange, useMessages, useTimezone } from '@/components/hooks';
+import { ActionToggle } from '@/components/input/ActionToggle';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteValueComboBox } from '@/components/input/WebsiteValueComboBox';
+import { Network } from '@/components/svg';
 import { Attribution } from './Attribution';
 
 export function AttributionPage({ websiteId }: { websiteId: string }) {
@@ -27,8 +20,9 @@ export function AttributionPage({ websiteId }: { websiteId: string }) {
   const {
     dateRange: { startDate, endDate },
   } = useDateRange({ timezone });
-  const handleTypeChange = (value: any) => {
-    setType(value as string);
+
+  const handleTypeChange = (value: string) => {
+    setType(value);
     setStep('');
   };
 
@@ -37,81 +31,61 @@ export function AttributionPage({ websiteId }: { websiteId: string }) {
     { value: 'last-click', label: t(labels.lastClick) },
   ];
 
-  const typeItems = [
-    { value: 'path', label: t(labels.viewedPage) },
-    { value: 'event', label: t(labels.triggeredEvent) },
-  ];
-
-  return (
-    <Column gap="6">
+  const controls = (
+    <>
       <WebsiteControls websiteId={websiteId} />
-      <Grid columns={{ base: '1fr', md: '1fr 1fr 1fr' }} gap>
-        <Column>
-          <Field>
-            <FieldLabel>{t(labels.model)}</FieldLabel>
-            <Select
-              items={modelItems}
-              value={model}
-              onValueChange={value => setModel(value as string)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                  {modelItems.map(item => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-        </Column>
-        <Column>
-          <Field>
-            <FieldLabel>{t(labels.type)}</FieldLabel>
-            <Select items={typeItems} value={type} onValueChange={handleTypeChange}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                  {typeItems.map(item => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-        </Column>
-        <Column>
-          <WebsiteValueComboBox
-            label={t(labels.conversionStep)}
-            websiteId={websiteId}
-            type={type}
-            startDate={startDate}
-            endDate={endDate}
-            value={step}
-            onChange={setStep}
+      <Grid columns={{ base: '1fr', lg: 'auto auto minmax(200px, 1fr)' }} gap alignItems="end">
+        <Field>
+          <FieldLabel>{t(labels.model)}</FieldLabel>
+          <SegmentedControl
+            value={model}
+            onChange={setModel}
+            items={modelItems}
+            aria-label={t(labels.model)}
           />
-        </Column>
-      </Grid>
-      {step ? (
-        <Attribution
+        </Field>
+        <Field>
+          <FieldLabel>{t(labels.type)}</FieldLabel>
+          <ActionToggle value={type} onValueChange={handleTypeChange} />
+        </Field>
+        <WebsiteValueComboBox
+          label={t(labels.conversionStep)}
           websiteId={websiteId}
+          type={type}
           startDate={startDate}
           endDate={endDate}
-          model={model}
-          type={type}
-          step={step}
+          value={step}
+          onChange={setStep}
+          showClear={!!step}
         />
-      ) : (
-        <Empty />
-      )}
-    </Column>
+      </Grid>
+    </>
+  );
+
+  if (!step) {
+    return (
+      <Column gap>
+        {controls}
+        <Panel>
+          <EmptyPlaceholder
+            icon={<Network />}
+            title={t(labels.attribution)}
+            description={t(labels.attributionDescription)}
+          />
+        </Panel>
+      </Column>
+    );
+  }
+
+  return (
+    <Attribution
+      websiteId={websiteId}
+      startDate={startDate}
+      endDate={endDate}
+      model={model}
+      type={type}
+      step={step}
+      controls={controls}
+    />
   );
 }
