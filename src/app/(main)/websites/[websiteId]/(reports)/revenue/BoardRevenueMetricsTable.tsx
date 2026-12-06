@@ -1,9 +1,7 @@
-import { Grid } from '@umami/react-zen';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { useDateRange, useMessages } from '@/components/hooks';
 import type { RevenueMetricType } from '@/components/hooks/queries/useRevenueMetricsQuery';
 import { useRevenueStatsQuery } from '@/components/hooks/queries/useRevenueStatsQuery';
-import { ListTable } from '@/components/metrics/ListTable';
 import { RevenueMetricsTable } from './RevenueMetricsTable';
 import { useBoardRevenueCurrency } from './useBoardRevenueCurrency';
 
@@ -42,32 +40,18 @@ export function BoardRevenueMetricsTable({
     compare,
   });
 
+  if (error && !(isLoading || isFetching)) {
+    return <ErrorMessage />;
+  }
+
   return (
-    <LoadingPanel
-      data={data}
-      isLoading={isLoading}
-      isFetching={isFetching}
-      error={error}
-      renderLoading={() => (
-        <Grid padding="2">
-          <ListTable
-            title={getRevenueTableTitle(type, labels, t)}
-            metric={t(labels.revenue)}
-            loading
-          />
-        </Grid>
-      )}
-    >
-      {data && (
-        <RevenueMetricsTable
-          websiteId={websiteId}
-          currency={currency}
-          type={type}
-          title={getRevenueTableTitle(type, labels, t)}
-          totalRevenue={Number(data.sum) || 0}
-          enabled={true}
-        />
-      )}
-    </LoadingPanel>
+    <RevenueMetricsTable
+      websiteId={websiteId}
+      currency={currency}
+      type={type}
+      title={getRevenueTableTitle(type, labels, t)}
+      totalRevenue={Number(data?.sum) || 0}
+      enabled={true}
+    />
   );
 }

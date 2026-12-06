@@ -1,5 +1,3 @@
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { useDateRange } from '@/components/hooks';
 import { useRevenueStatsQuery } from '@/components/hooks/queries/useRevenueStatsQuery';
 import { RevenueMetricsBar } from './RevenueMetricsBar';
@@ -21,14 +19,11 @@ export function BoardRevenueMetricsBar({
   });
 
   return (
-    <LoadingPanel
+    <RevenueMetricsBar
       data={data}
-      isLoading={isLoading}
-      isFetching={isFetching}
+      currency={currency}
+      loading={isLoading || isFetching}
       error={error}
-      renderLoading={() => <MetricsBarSkeleton count={4} />}
-    >
-      {data && <RevenueMetricsBar data={data} currency={currency} />}
-    </LoadingPanel>
+    />
   );
 }
