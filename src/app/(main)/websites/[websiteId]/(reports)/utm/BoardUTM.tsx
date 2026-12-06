@@ -1,12 +1,28 @@
-import { Column, Heading, Text } from '@umami/react-zen';
-import { useEffect, useRef, useState } from 'react';
+import { Column, DataColumn, DataTable, Heading, Row, Text } from '@umami/react-zen';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { useDateRange, useMessages, useTimezone, useUTMMetricsQuery } from '@/components/hooks';
-import { ListTable } from '@/components/metrics/ListTable';
-import { CHART_COLORS } from '@/lib/constants';
+import { Empty } from '@/components/common/Empty';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { PercentageProgress } from '@/components/common/PercentageBar';
+import {
+  useDateRange,
+  useLoadingRows,
+  useMessages,
+  useTimezone,
+  useUTMMetricsQuery,
+} from '@/components/hooks';
+import { formatLongNumber } from '@/lib/format';
+import { buildUtmChartData, getUtmDimension } from './UTM';
 
 const STACKED_LAYOUT_WIDTH = 900;
+const DEFAULT_LOADING_ROWS = 6;
+
+interface BoardUTMRow {
+  id: string;
+  label: string;
+  views: number;
+  percent: number;
+}
 
 export function BoardUTM({
   websiteId,
@@ -24,28 +40,40 @@ export function BoardUTM({
     dateRange: { startDate, endDate },
   } = useDateRange({ timezone });
   const { t, labels } = useMessages();
-  const { data, error, isLoading } = useUTMMetricsQuery({
+  const { data, error, isLoading, isFetching } = useUTMMetricsQuery({
     type: param,
     websiteId,
     startDate,
     endDate,
   });
 
+  const isPending = isLoading || isFetching;
   const itemLimit = Number(limit) || 10;
-  const items = (data ?? []).slice(0, itemLimit);
-  const total = items.reduce((sum, { views }) => {
-    return +sum + +views;
-  }, 0);
-  const chartData = {
-    labels: items.map(({ utm }) => utm),
-    datasets: [
-      {
-        data: items.map(({ views }) => views),
-        backgroundColor: CHART_COLORS,
-        borderWidth: 0,
-      },
-    ],
-  };
+  const items = useMemo(() => (data ?? []).slice(0, itemLimit), [data, itemLimit]);
+
+  const rows = useMemo<BoardUTMRow[]>(() => {
+    const total = items.reduce((sum, { views }) => sum + (Number(views) || 0), 0);
+
+    return items.map(({ utm, views }, index) => {
+      const count = Number(views) || 0;
+
+      return {
+        id: `${utm}-${index}`,
+        label: utm,
+        views: count,
+        percent: total > 0 ? (count / total) * 100 : 0,
+      };
+    });
+  }, [items]);
+
+  const chartData = useMemo(
+    () => buildUtmChartData(items, t(labels.other)),
+    [items, t, labels.other],
+  );
+  const loadingRows = useLoadingRows(rows.length, isPending, DEFAULT_LOADING_ROWS);
+
+  const dimension = getUtmDimension(param);
+  const dimensionLabel = dimension ? t(labels[dimension.labelKey]) : param.replace(/^utm_/, '');
 
   useEffect(() => {
     const updateLayout = () => {
@@ -74,22 +102,14 @@ export function BoardUTM({
     };
   }, []);
 
+  if (error && !isPending) {
+    return <ErrorMessage />;
+  }
+
   return (
-    <LoadingPanel
-      data={items}
-      isLoading={isLoading}
-      error={error}
-      minHeight="300px"
-      renderLoading={() => (
-        <Column>
-          <Heading>
-            <Text transform="capitalize">{param.replace(/^utm_/, '')}</Text>
-          </Heading>
-          <ListTable metric={t(labels.views)} loading loadingRows={6} />
-        </Column>
-      )}
-    >
-      <div ref={wrapperRef}>
+    <div ref={wrapperRef}>
+      <Column gap="2">
+        <Heading size="base">{dimensionLabel}</Heading>
         <div
           style={{
             display: 'grid',
@@ -98,28 +118,58 @@ export function BoardUTM({
             alignItems: 'start',
           }}
         >
-          <Column style={{ minWidth: 0 }}>
-            <Heading>
-              <Text transform="capitalize">{param.replace(/^utm_/, '')}</Text>
-            </Heading>
-            <ListTable
-              metric={t(labels.views)}
-              data={items.map(({ utm, views }) => ({
-                label: utm,
-                count: views,
-                percent: total ? (views / total) * 100 : 0,
-              }))}
-            />
+          <Column minWidth="0">
+            <DataTable
+              data={rows}
+              loading={isPending}
+              loadingRows={loadingRows}
+              emptyState={<Empty />}
+              aria-busy={isPending}
+            >
+              <DataColumn id="label" label={dimensionLabel} width="minmax(0, 1fr)">
+                {(row: BoardUTMRow) => (
+                  <Row overflow="hidden" minWidth="0">
+                    <Text truncate title={row.label}>
+                      {row.label}
+                    </Text>
+                  </Row>
+                )}
+              </DataColumn>
+              <DataColumn id="percent" align="end" width="minmax(0, 136px)">
+                {(row: BoardUTMRow) => <PercentageProgress value={row.percent} />}
+              </DataColumn>
+              <DataColumn id="views" label={t(labels.views)} align="end" width="88px">
+                {(row: BoardUTMRow) => (
+                  <Row
+                    alignItems="center"
+                    justifyContent="flex-end"
+                    border="left"
+                    borderColor="input"
+                    paddingLeft="3"
+                    width="100%"
+                  >
+                    <Text weight="bold" className="tabular-nums" title={String(row.views)}>
+                      {formatLongNumber(row.views)}
+                    </Text>
+                  </Row>
+                )}
+              </DataColumn>
+            </DataTable>
           </Column>
-          <Column style={{ minWidth: 0, overflow: 'hidden' }}>
-            <PieChart
-              type="doughnut"
-              chartData={chartData}
-              height={isStacked ? '240px' : '300px'}
-            />
+          <Column minWidth="0" overflow="hidden">
+            {!isPending && items.length === 0 ? (
+              <Empty />
+            ) : (
+              <PieChart
+                type="doughnut"
+                chartData={chartData}
+                loading={isPending}
+                height={isStacked ? '240px' : '300px'}
+              />
+            )}
           </Column>
         </div>
-      </div>
-    </LoadingPanel>
+      </Column>
+    </div>
   );
 }
