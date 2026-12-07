@@ -83,7 +83,7 @@ export function AnnotationsModal({
 
   if (view.mode !== 'list') {
     return (
-      <Column gap>
+      <Column gap flexGrow={1}>
         <Heading size="xl">{t(labels.notes)}</Heading>
         <AnnotationEditForm
           websiteId={websiteId}

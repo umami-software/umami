@@ -69,6 +69,7 @@ export function AnnotationEditForm({
       error={getErrorMessage(error)}
       onSubmit={handleSubmit}
       defaultValues={{ note: annotation?.note || '' }}
+      className="flex-1"
     >
       {({ watch }) => {
         const noteLength = (watch('note') || '').length;
@@ -110,7 +111,7 @@ export function AnnotationEditForm({
                 </Text>
               </Column>
             </Column>
-            <DialogFooter>
+            <DialogFooter style={{ marginTop: 'auto' }}>
               <Button variant="outline" disabled={isPending} onClick={onClose}>
                 {t(labels.cancel)}
               </Button>
