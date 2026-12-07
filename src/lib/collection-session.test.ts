@@ -17,6 +17,7 @@ const sessionId = (overrides: Partial<Parameters<typeof resolveCollectionSession
 
 afterEach(() => {
   delete process.env.ENABLE_CLIENT_SALT;
+  delete process.env.SESSION_FROM_DISTINCT_ID;
 });
 
 describe('client salt', () => {
@@ -48,6 +49,79 @@ describe('client salt', () => {
       expect(sessionId({ salt })).not.toBe(
         sessionId({ salt, createdAt: new Date('2026-11-15T12:00:00Z') }),
       );
+    });
+  });
+});
+
+describe('session from distinct ID', () => {
+  const moved = { ip: '198.51.100.9', userAgent: 'Desktop Browser 2' };
+
+  test('splits an identity across IP and user agent by default', () => {
+    expect(sessionId({ distinctId: 'user-1', ...moved })).not.toBe(
+      sessionId({ distinctId: 'user-1' }),
+    );
+  });
+
+  describe('with SESSION_FROM_DISTINCT_ID', () => {
+    test('keeps an identity in one session across IP and user agent', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(sessionId({ distinctId: 'user-1', ...moved })).toBe(
+        sessionId({ distinctId: 'user-1' }),
+      );
+    });
+
+    test('still separates different identities', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(sessionId({ distinctId: 'user-1' })).not.toBe(sessionId({ distinctId: 'user-2' }));
+    });
+
+    test('leaves requests without a distinct ID unchanged', () => {
+      const anonymous = sessionId();
+      const anonymousMoved = sessionId(moved);
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(sessionId()).toBe(anonymous);
+      expect(sessionId(moved)).toBe(anonymousMoved);
+    });
+
+    test('still rotates when the server salt period rolls over', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(sessionId({ distinctId: 'user-1' })).not.toBe(
+        sessionId({ distinctId: 'user-1', createdAt: new Date('2026-11-15T12:00:00Z') }),
+      );
+    });
+
+    test('is a deterministic version 5 UUID', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(sessionId({ distinctId: 'user-1' })).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+    });
+
+    test('never claims a cached anonymous session for the identity', async () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+      const anonymous = resolveCollectionSession(base);
+      const claimSession = vi.fn(async () => true);
+
+      const session = await resolveIdentifiedSession({
+        ...base,
+        websiteId: base.sourceId,
+        distinctId: 'user-1',
+        cache: {
+          websiteId: base.sourceId,
+          sessionId: anonymous.sessionId,
+          visitId: anonymous.visitId,
+          iat: Math.floor(Date.now() / 1000),
+        },
+        claimSession,
+      });
+
+      expect(session.sessionId).toBe(sessionId({ distinctId: 'user-1', ...moved }));
+      expect(claimSession).not.toHaveBeenCalled();
     });
   });
 });
