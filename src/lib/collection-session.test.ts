@@ -92,24 +92,11 @@ describe('session from distinct ID', () => {
       expect(visitId({ distinctId: 'user-1' })).toBe(visitId({ distinctId: 'user-1' }));
     });
 
-    test('keeps the cached visit when the client itself moves', () => {
+    test('gives an identified client the same visit as with the flag off', () => {
+      const unflagged = visitId({ distinctId: 'user-1', ...moved });
       process.env.SESSION_FROM_DISTINCT_ID = '1';
-      const first = resolveCollectionSession({ ...base, distinctId: 'user-1' });
-      const roamed = resolveCollectionSession({
-        ...base,
-        ...moved,
-        distinctId: 'user-1',
-        cache: {
-          websiteId: base.sourceId,
-          sessionId: first.sessionId,
-          visitId: first.visitId,
-          iat: Math.floor(Date.now() / 1000),
-        },
-      });
 
-      expect(roamed.sessionDrift).toBe(false);
-      expect(roamed.sessionId).toBe(first.sessionId);
-      expect(roamed.visitId).toBe(first.visitId);
+      expect(visitId({ distinctId: 'user-1', ...moved })).toBe(unflagged);
     });
 
     test('still separates different identities', () => {
@@ -156,6 +143,48 @@ describe('session from distinct ID', () => {
         visitId: first.visitId,
         sessionDrift: false,
       });
+    });
+
+    test('starts a moved client on its own visit when its cached visit expires', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+      const first = resolveCollectionSession({ ...base, distinctId: 'user-1' });
+
+      const next = resolveCollectionSession({
+        ...base,
+        ...moved,
+        distinctId: 'user-1',
+        cache: {
+          websiteId: base.sourceId,
+          sessionId: first.sessionId,
+          visitId: first.visitId,
+          iat: Math.floor(Date.now() / 1000) - 3600,
+        },
+      });
+
+      expect(next).toMatchObject({ sessionId: first.sessionId, sessionDrift: false });
+      expect(next.visitId).not.toBe(first.visitId);
+      expect(next.visitId).toBe(visitId({ distinctId: 'user-1', ...moved }));
+    });
+
+    test('starts an identifying client on its own visit when its session drifts', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+      const anonymous = resolveCollectionSession({ ...base, ...moved });
+
+      const identified = resolveCollectionSession({
+        ...base,
+        ...moved,
+        distinctId: 'user-1',
+        cache: {
+          websiteId: base.sourceId,
+          sessionId: anonymous.sessionId,
+          visitId: anonymous.visitId,
+          iat: Math.floor(Date.now() / 1000),
+        },
+      });
+
+      expect(identified.sessionDrift).toBe(true);
+      expect(identified.visitId).toBe(visitId({ distinctId: 'user-1', ...moved }));
+      expect(identified.visitId).not.toBe(visitId({ distinctId: 'user-1' }));
     });
 
     test('leaves requests without a distinct ID unchanged', () => {
