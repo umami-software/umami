@@ -22,7 +22,7 @@ import {
   useTimezone,
   useWebsiteAnnotationsQuery,
 } from '@/components/hooks';
-import { Calendar, Edit, MessageSquareText, Plus } from '@/components/icons';
+import { Edit } from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { AnnotationDeleteButton } from './AnnotationDeleteButton';
@@ -110,18 +110,15 @@ export function AnnotationsModal({
               {
                 value: RANGE_FILTER,
                 label: `${t(labels.current)} ${t(labels.dateRange)}`,
-                icon: <Calendar />,
               },
               {
                 value: ALL_FILTER,
                 label: `${t(labels.all)} ${t(labels.notes)}`,
-                icon: <MessageSquareText />,
               },
             ]}
           />
           {!share && (
             <Button onClick={() => setView({ mode: 'add' })}>
-              <Plus />
               {t(labels.addNote)}
             </Button>
           )}

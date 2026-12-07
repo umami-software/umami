@@ -50,6 +50,7 @@ export function WebsitePage({ websiteId }: { websiteId: string }) {
         onOpenChange={isOpen => !isOpen && setAnnotationRange(null)}
         title={null}
         width="800px"
+        height="600px"
       >
         {({ close }) =>
           annotationRange && (
