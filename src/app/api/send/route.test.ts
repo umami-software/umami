@@ -114,6 +114,7 @@ beforeEach(() => {
   delete process.env.REMOVE_TRAILING_SLASH;
   delete process.env.SALT_ROTATION;
   delete process.env.ENABLE_CLIENT_SALT;
+  delete process.env.SESSION_FROM_DISTINCT_ID;
 
   isbotMock.mockReturnValue(false);
   hasBlockedIpMock.mockResolvedValue(false);
@@ -1068,5 +1069,77 @@ describe('client salt', () => {
 
     expect(body.sessionId).toBe(anonBody.sessionId);
     expect(saveSessionLinkMock.mock.calls[0][0]).toMatchObject({ sessionId: anonBody.sessionId });
+  });
+});
+
+describe('session from distinct ID', () => {
+  const moved = { ...defaultClientInfo, ip: '198.51.100.20', userAgent: 'Mozilla/5.0 (Upgraded)' };
+
+  async function sessionIdsBeforeAndAfterMove() {
+    const before = await callPOST({
+      type: 'event',
+      payload: { website: WEBSITE_ID, url: '/', id: 'user-42' },
+    });
+    getClientInfoMock.mockResolvedValue({ ...moved } as any);
+    const after = await callPOST({
+      type: 'event',
+      payload: { website: WEBSITE_ID, url: '/', id: 'user-42' },
+    });
+
+    return [
+      ((await before.json()) as Record<string, any>).sessionId,
+      ((await after.json()) as Record<string, any>).sessionId,
+    ];
+  }
+
+  test('splits an identified visitor by IP and user agent by default', async () => {
+    const [before, after] = await sessionIdsBeforeAndAfterMove();
+
+    expect(after).not.toBe(before);
+  });
+
+  test('keeps an identified visitor in one session across IP and user agent when SESSION_FROM_DISTINCT_ID is set', async () => {
+    process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+    const [before, after] = await sessionIdsBeforeAndAfterMove();
+
+    expect(after).toBe(before);
+    expect(createSessionMock.mock.calls.map(([session]) => session.id)).toEqual([before, before]);
+    expect(createSessionMock.mock.calls[0][0]).toMatchObject({ distinctId: 'user-42' });
+  });
+
+  test('leaves anonymous visitors on IP and user agent when SESSION_FROM_DISTINCT_ID is set', async () => {
+    process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+    const response = await callPOST({ type: 'event', payload: { website: WEBSITE_ID, url: '/' } });
+    const body = (await response.json()) as Record<string, any>;
+
+    expect(body.sessionId).toBe(makeComputedSessionId(WEBSITE_ID));
+  });
+
+  test('gives an identity its own session on identify instead of claiming the anonymous one', async () => {
+    process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+    const anon = await callPOST({ type: 'event', payload: { website: WEBSITE_ID, url: '/' } });
+    const anonBody = (await anon.json()) as Record<string, any>;
+    const identify = await callPOST(
+      { type: 'identify', payload: { website: WEBSITE_ID, id: 'user-42' } },
+      { headers: { 'x-umami-cache': anonBody.cache } },
+    );
+    const identifyBody = (await identify.json()) as Record<string, any>;
+    getClientInfoMock.mockResolvedValue({ ...moved } as any);
+    const later = await callPOST({
+      type: 'event',
+      payload: { website: WEBSITE_ID, url: '/', id: 'user-42' },
+    });
+    const laterBody = (await later.json()) as Record<string, any>;
+
+    expect(identifyBody.sessionId).not.toBe(anonBody.sessionId);
+    expect(tryClaimAnonymousSessionMock).not.toHaveBeenCalled();
+    expect(saveSessionLinkMock.mock.calls[0][0]).toMatchObject({
+      sessionId: identifyBody.sessionId,
+      distinctId: 'user-42',
+    });
+    expect(laterBody.sessionId).toBe(identifyBody.sessionId);
   });
 });
