@@ -1075,7 +1075,7 @@ describe('client salt', () => {
 describe('session from distinct ID', () => {
   const moved = { ...defaultClientInfo, ip: '198.51.100.20', userAgent: 'Mozilla/5.0 (Upgraded)' };
 
-  async function sessionIdsBeforeAndAfterMove() {
+  async function bodiesBeforeAndAfterMove() {
     const before = await callPOST({
       type: 'event',
       payload: { website: WEBSITE_ID, url: '/', id: 'user-42' },
@@ -1087,25 +1087,60 @@ describe('session from distinct ID', () => {
     });
 
     return [
-      ((await before.json()) as Record<string, any>).sessionId,
-      ((await after.json()) as Record<string, any>).sessionId,
+      (await before.json()) as Record<string, any>,
+      (await after.json()) as Record<string, any>,
     ];
   }
 
   test('splits an identified visitor by IP and user agent by default', async () => {
-    const [before, after] = await sessionIdsBeforeAndAfterMove();
+    const [before, after] = await bodiesBeforeAndAfterMove();
 
-    expect(after).not.toBe(before);
+    expect(after.sessionId).not.toBe(before.sessionId);
   });
 
   test('keeps an identified visitor in one session across IP and user agent when SESSION_FROM_DISTINCT_ID is set', async () => {
     process.env.SESSION_FROM_DISTINCT_ID = '1';
 
-    const [before, after] = await sessionIdsBeforeAndAfterMove();
+    const [before, after] = await bodiesBeforeAndAfterMove();
 
-    expect(after).toBe(before);
-    expect(createSessionMock.mock.calls.map(([session]) => session.id)).toEqual([before, before]);
+    expect(after.sessionId).toBe(before.sessionId);
+    expect(createSessionMock.mock.calls.map(([session]) => session.id)).toEqual([
+      before.sessionId,
+      before.sessionId,
+    ]);
     expect(createSessionMock.mock.calls[0][0]).toMatchObject({ distinctId: 'user-42' });
+  });
+
+  test('keeps two uncached clients sharing a distinct ID on separate visits', async () => {
+    process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+    const [before, after] = await bodiesBeforeAndAfterMove();
+
+    expect(after.sessionId).toBe(before.sessionId);
+    expect(after.visitId).not.toBe(before.visitId);
+    expect(saveEventMock.mock.calls.map(([event]) => event.visitId)).toEqual([
+      before.visitId,
+      after.visitId,
+    ]);
+  });
+
+  test('keeps one visit when a client sends its cache token from a new address', async () => {
+    process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+    const first = await callPOST({
+      type: 'event',
+      payload: { website: WEBSITE_ID, url: '/', id: 'user-42' },
+    });
+    const firstBody = (await first.json()) as Record<string, any>;
+    getClientInfoMock.mockResolvedValue({ ...moved } as any);
+    const roamed = await callPOST(
+      { type: 'event', payload: { website: WEBSITE_ID, url: '/', id: 'user-42' } },
+      { headers: { 'x-umami-cache': firstBody.cache } },
+    );
+    const roamedBody = (await roamed.json()) as Record<string, any>;
+
+    expect(roamedBody.sessionId).toBe(firstBody.sessionId);
+    expect(roamedBody.visitId).toBe(firstBody.visitId);
   });
 
   test('leaves anonymous visitors on IP and user agent when SESSION_FROM_DISTINCT_ID is set', async () => {

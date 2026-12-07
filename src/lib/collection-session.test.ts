@@ -15,6 +15,9 @@ const base = {
 const sessionId = (overrides: Partial<Parameters<typeof resolveCollectionSession>[0]> = {}) =>
   resolveCollectionSession({ ...base, ...overrides }).sessionId;
 
+const visitId = (overrides: Partial<Parameters<typeof resolveCollectionSession>[0]> = {}) =>
+  resolveCollectionSession({ ...base, ...overrides }).visitId;
+
 afterEach(() => {
   delete process.env.ENABLE_CLIENT_SALT;
   delete process.env.SESSION_FROM_DISTINCT_ID;
@@ -62,6 +65,10 @@ describe('session from distinct ID', () => {
     );
   });
 
+  test('gives each client its own visit by default', () => {
+    expect(visitId({ distinctId: 'user-1', ...moved })).not.toBe(visitId({ distinctId: 'user-1' }));
+  });
+
   describe('with SESSION_FROM_DISTINCT_ID', () => {
     test('keeps an identity in one session across IP and user agent', () => {
       process.env.SESSION_FROM_DISTINCT_ID = '1';
@@ -69,6 +76,40 @@ describe('session from distinct ID', () => {
       expect(sessionId({ distinctId: 'user-1', ...moved })).toBe(
         sessionId({ distinctId: 'user-1' }),
       );
+    });
+
+    test('still gives each client its own visit', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(visitId({ distinctId: 'user-1', ...moved })).not.toBe(
+        visitId({ distinctId: 'user-1' }),
+      );
+    });
+
+    test('keeps one visit for repeat requests from the same client', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(visitId({ distinctId: 'user-1' })).toBe(visitId({ distinctId: 'user-1' }));
+    });
+
+    test('keeps the cached visit when the client itself moves', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+      const first = resolveCollectionSession({ ...base, distinctId: 'user-1' });
+      const roamed = resolveCollectionSession({
+        ...base,
+        ...moved,
+        distinctId: 'user-1',
+        cache: {
+          websiteId: base.sourceId,
+          sessionId: first.sessionId,
+          visitId: first.visitId,
+          iat: Math.floor(Date.now() / 1000),
+        },
+      });
+
+      expect(roamed.sessionDrift).toBe(false);
+      expect(roamed.sessionId).toBe(first.sessionId);
+      expect(roamed.visitId).toBe(first.visitId);
     });
 
     test('still separates different identities', () => {
@@ -80,10 +121,12 @@ describe('session from distinct ID', () => {
     test('leaves requests without a distinct ID unchanged', () => {
       const anonymous = sessionId();
       const anonymousMoved = sessionId(moved);
+      const anonymousVisit = visitId();
       process.env.SESSION_FROM_DISTINCT_ID = '1';
 
       expect(sessionId()).toBe(anonymous);
       expect(sessionId(moved)).toBe(anonymousMoved);
+      expect(visitId()).toBe(anonymousVisit);
     });
 
     test('still rotates when the server salt period rolls over', () => {

@@ -117,18 +117,22 @@ export function resolveCollectionSession({
   // it can only split sessions further. Ignored unless ENABLE_CLIENT_SALT is set.
   const sessionSalt = process.env.ENABLE_CLIENT_SALT && salt ? hash(baseSalt, salt) : baseSalt;
   const visitSalt = hash(startOfHour(createdAt).toUTCString());
+  // The client's own ID: what the session is keyed on with SESSION_FROM_DISTINCT_ID
+  // off. The visit is always keyed on it, so two clients that share one distinct ID
+  // stay two visits (and two replays) even when the flag makes them one visitor.
+  const clientSessionId = uuid(sourceId, ip, userAgent, sessionSalt, distinctId ?? '');
   // With SESSION_FROM_DISTINCT_ID, an identified request is keyed on its distinct ID
   // alone, so one identity stays one session when its IP or user agent changes.
   // Requests without a distinct ID are unaffected.
   const sessionId =
     process.env.SESSION_FROM_DISTINCT_ID && distinctId
       ? uuid(sourceId, sessionSalt, distinctId)
-      : uuid(sourceId, ip, userAgent, sessionSalt, distinctId ?? '');
+      : clientSessionId;
   const sessionDrift = !!cache?.sessionId && cache.sessionId !== sessionId;
-  let visitId = cache?.visitId || uuid(sessionId, visitSalt);
+  let visitId = cache?.visitId || uuid(clientSessionId, visitSalt);
   let iat = cache?.iat || now;
   if (sessionDrift || (!historical && now - iat > 1800)) {
-    visitId = uuid(sessionId, visitSalt);
+    visitId = uuid(clientSessionId, visitSalt);
     iat = now;
   }
   return { sessionId, visitId, iat, sessionDrift };
