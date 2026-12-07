@@ -118,6 +118,46 @@ describe('session from distinct ID', () => {
       expect(sessionId({ distinctId: 'user-1' })).not.toBe(sessionId({ distinctId: 'user-2' }));
     });
 
+    test('still separates the same identity on different websites', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+
+      expect(sessionId({ distinctId: 'user-1' })).not.toBe(
+        sessionId({ distinctId: 'user-1', sourceId: '7c1d5a4e-3b2f-4e6a-9d8c-0f1e2d3c4b5a' }),
+      );
+    });
+
+    test('still splits an identity by client salt when ENABLE_CLIENT_SALT is set', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+      process.env.ENABLE_CLIENT_SALT = '1';
+
+      expect(sessionId({ distinctId: 'user-1', salt: '2026-10-15' })).not.toBe(
+        sessionId({ distinctId: 'user-1', salt: '2026-10-16' }),
+      );
+    });
+
+    test('keeps the visit when an identified client moves mid-visit', () => {
+      process.env.SESSION_FROM_DISTINCT_ID = '1';
+      const first = resolveCollectionSession({ ...base, distinctId: 'user-1' });
+
+      const next = resolveCollectionSession({
+        ...base,
+        ...moved,
+        distinctId: 'user-1',
+        cache: {
+          websiteId: base.sourceId,
+          sessionId: first.sessionId,
+          visitId: first.visitId,
+          iat: first.iat,
+        },
+      });
+
+      expect(next).toMatchObject({
+        sessionId: first.sessionId,
+        visitId: first.visitId,
+        sessionDrift: false,
+      });
+    });
+
     test('leaves requests without a distinct ID unchanged', () => {
       const anonymous = sessionId();
       const anonymousMoved = sessionId(moved);
