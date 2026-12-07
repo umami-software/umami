@@ -15,6 +15,7 @@ import { toZonedTime } from 'date-fns-tz';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
@@ -359,32 +360,30 @@ export function PropertyDateChart({
           </LoadingPanel>
         </MetricsChartPanel>
       </Column>
-      <LoadingPanel
-        data={weekdayTableData}
-        isLoading={query.isLoading}
-        isFetching={query.isFetching}
-        error={query.error}
-        minHeight="300px"
-        renderLoading={() => (
-          <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
-            <PropertyValuesTable title={propertyName} loading />
+      {!(query.isLoading || query.isFetching) && query.error ? (
+        <ErrorMessage />
+      ) : (
+        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
+          <PropertyValuesTable
+            title={propertyName}
+            data={weekdayTableData}
+            loading={query.isLoading || query.isFetching}
+          />
+          {query.isLoading || query.isFetching ? (
             <Panel>
               <Row justifyContent="center">
                 <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
               </Row>
             </Panel>
-          </Grid>
-        )}
-      >
-        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
-          <PropertyValuesTable title={propertyName} data={weekdayTableData} />
-          {weekdayPieChartData && (
-            <Panel>
-              <PieChart type="doughnut" chartData={weekdayPieChartData} />
-            </Panel>
+          ) : (
+            weekdayPieChartData && (
+              <Panel>
+                <PieChart type="doughnut" chartData={weekdayPieChartData} />
+              </Panel>
+            )
           )}
         </Grid>
-      </LoadingPanel>
+      )}
     </Column>
   );
 }

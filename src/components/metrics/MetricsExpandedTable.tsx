@@ -4,12 +4,7 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
-import {
-  useFormat,
-  useLoadingRows,
-  useMessages,
-  useWebsiteExpandedMetricsQuery,
-} from '@/components/hooks';
+import { useFormat, useMessages, useWebsiteExpandedMetricsQuery } from '@/components/hooks';
 import { DownloadButton } from '@/components/input/DownloadButton';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { DEFAULT_PAGE_SIZE, SESSION_COLUMNS } from '@/lib/constants';
@@ -68,7 +63,6 @@ export function MetricsExpandedTable({
     );
   const pageItems = items?.slice((page - 1) * DEFAULT_PAGE_SIZE, page * DEFAULT_PAGE_SIZE);
   const isPending = isLoading || isFetching;
-  const loadingRows = useLoadingRows(pageItems?.length ?? 0, isPending);
 
   return (
     <Column gap>
@@ -92,12 +86,7 @@ export function MetricsExpandedTable({
         <OverlayScrollArea orientation="horizontal">
           <Column>
             {(pageItems || isPending) && (
-              <DataTable
-                data={pageItems ?? []}
-                loading={isPending}
-                // As many as the table last showed, so its height holds while it loads.
-                loadingRows={loadingRows}
-              >
+              <DataTable data={pageItems ?? []} loading={isPending}>
                 <DataColumn id="label" label={title} width="minmax(200px, 2fr)" align="start">
                   {row => (
                     <Row overflow="hidden">

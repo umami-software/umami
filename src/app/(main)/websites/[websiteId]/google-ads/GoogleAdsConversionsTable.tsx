@@ -3,13 +3,7 @@ import { useTranslations } from 'next-intl';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import {
-  type GoogleAdsRow,
-  useGoogleAdsQuery,
-  useLoadingRows,
-  useLocale,
-  useMobile,
-} from '@/components/hooks';
+import { type GoogleAdsRow, useGoogleAdsQuery, useLocale, useMobile } from '@/components/hooks';
 import { formatConversions, formatEnum, formatMoney } from './format';
 
 export interface GoogleAdsConversionsTableProps {
@@ -40,7 +34,6 @@ export function GoogleAdsConversionsTable({
   });
   const currency = data?.currencyCode ?? null;
   const rows = data?.rows ?? [];
-  const loadingRows = useLoadingRows(rows.length, isLoading, DEFAULT_LOADING_ROWS);
 
   if (error && !isLoading) {
     return <ErrorMessage />;
@@ -53,7 +46,7 @@ export function GoogleAdsConversionsTable({
           data={rows}
           displayMode={isPhone ? 'cards' : 'table'}
           loading={isLoading}
-          loadingRows={loadingRows}
+          loadingRows={DEFAULT_LOADING_ROWS}
           emptyState={<Empty />}
           aria-busy={isLoading}
         >

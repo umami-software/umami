@@ -5,7 +5,7 @@ import { Empty } from '@/components/common/Empty';
 import { Favicon } from '@/components/common/Favicon';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
-import { useLoadingRows, useMessages } from '@/components/hooks';
+import { useMessages } from '@/components/hooks';
 import { percentFilter } from '@/lib/filters';
 import { decodePunycodeDomain, formatLongNumber } from '@/lib/format';
 import type { RealtimeData } from '@/lib/types';
@@ -45,8 +45,6 @@ export function RealtimeReferrers({
     }));
   }, [data]);
 
-  const loadingRows = useLoadingRows(rows.length, loading, DEFAULT_LOADING_ROWS);
-
   return (
     <Column
       flexGrow="1"
@@ -55,7 +53,7 @@ export function RealtimeReferrers({
       <DataTable
         data={rows}
         loading={loading}
-        loadingRows={loadingRows}
+        loadingRows={DEFAULT_LOADING_ROWS}
         emptyState={<Empty />}
         aria-busy={loading}
         className="flex-1 content-start"

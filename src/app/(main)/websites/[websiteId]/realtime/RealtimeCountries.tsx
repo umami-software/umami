@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TypeIcon } from '@/components/common/TypeIcon';
-import { useCountryNames, useLoadingRows, useLocale, useMessages } from '@/components/hooks';
+import { useCountryNames, useLocale, useMessages } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 
 const DEFAULT_LOADING_ROWS = 6;
@@ -37,8 +37,6 @@ export function RealtimeCountries({
     [data],
   );
 
-  const loadingRows = useLoadingRows(rows.length, loading, DEFAULT_LOADING_ROWS);
-
   return (
     <Column
       flexGrow="1"
@@ -47,7 +45,7 @@ export function RealtimeCountries({
       <DataTable
         data={rows}
         loading={loading}
-        loadingRows={loadingRows}
+        loadingRows={DEFAULT_LOADING_ROWS}
         emptyState={<Empty />}
         aria-busy={loading}
         className="flex-1 content-start"

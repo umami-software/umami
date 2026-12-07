@@ -16,7 +16,7 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
-import { useLoadingRows, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { getItem, setItem } from '@/lib/storage';
 import type { PageResult } from '@/lib/types';
@@ -137,7 +137,6 @@ export function DataGrid({
   // While loading, render the table with an empty page so it can show its own placeholder rows.
   const pageData = data ?? { data: [], count: 0, page: 1, pageSize: 0 };
   const rowCount = Array.isArray(data?.data) ? data.data.length : 0;
-  const loadingRows = useLoadingRows(rowCount, isPending, DEFAULT_LOADING_ROWS);
   const child = typeof children === 'function' ? children(pageData) : children;
 
   const renderContent = () => {
@@ -165,8 +164,7 @@ export function DataGrid({
                   loading: isPending,
                   // An empty result keeps the table's headers, matching the loading state.
                   emptyState: renderEmpty ? renderEmpty() : t(messages.noDataAvailable),
-                  // As many as the table last showed, so its height holds while it loads.
-                  loadingRows,
+                  loadingRows: DEFAULT_LOADING_ROWS,
                 })
               : child}
           </Column>

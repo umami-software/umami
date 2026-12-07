@@ -1,11 +1,11 @@
 'use client';
-import { DataColumn, DataTable, Row, Text } from '@umami/react-zen';
+import { DataColumn, DataTable, type DataTableSorting, Row, Text } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { TextLink } from '@/components/common/TextLink';
-import { useLoadingRows, useMessages } from '@/components/hooks';
+import { useMessages } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPage } from '@/queries/sql';
 import { useReportModal } from '../ReportModal';
@@ -39,10 +39,15 @@ export function HeatmapsTable({
   const { t, labels } = useMessages();
   const { getHref } = useReportModal('heatmap');
   const [pageIndex, setPageIndex] = useState(0);
+  const [sorting, setSorting] = useState<DataTableSorting>([]);
 
   useEffect(() => {
     setPageIndex(0);
   }, [search, mode]);
+
+  useEffect(() => {
+    setSorting([]);
+  }, [mode]);
 
   const rows = useMemo<HeatmapPageRow[]>(
     () =>
@@ -55,7 +60,6 @@ export function HeatmapsTable({
       })),
     [pages],
   );
-  const loadingRows = useLoadingRows(rows.length, loading, 10);
 
   if (error && !loading) {
     return <ErrorMessage />;
@@ -64,15 +68,15 @@ export function HeatmapsTable({
   return (
     <OverlayScrollArea orientation="horizontal">
       <DataTable
-        key={mode}
         data={rows}
         getRowId={row => row.urlPath}
+        sorting={sorting}
+        onSortingChange={setSorting}
         pageSize={PAGE_SIZE}
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
         loading={loading}
-        // As many as the table last showed, so its height holds while it loads.
-        loadingRows={loadingRows}
+        loadingRows={10}
         aria-busy={loading}
         emptyState={<Empty message={search ? 'No matching pages' : undefined} />}
       >
