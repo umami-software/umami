@@ -39,7 +39,7 @@ export function PageHeader({
             </Icon>
           )}
           {title && titleHref ? (
-            <LinkButton href={titleHref} variant="quiet">
+            <LinkButton href={titleHref} variant="ghost">
               <Heading size={{ base: 'lg', md: '2xl', lg: '3xl' }}>{title}</Heading>
             </LinkButton>
           ) : (

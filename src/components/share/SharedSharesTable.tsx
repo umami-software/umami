@@ -1,11 +1,12 @@
 import { Button, Icon, Row, Text } from '@umami/react-zen';
 import type { CSSProperties, ReactNode } from 'react';
 import { CopyButton } from '@/components/common/CopyButton';
+import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
 import { useConfig, useMessages, useMobile } from '@/components/hooks';
 import { ExternalLink } from '@/components/icons';
 
 const desktopGridTemplateColumns = 'minmax(180px, 1fr) minmax(0, 2fr) auto';
-const rowBorder = '1px solid var(--zen-border)';
+const rowBorder = '1px solid var(--border)';
 const subgridRow: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'subgrid',
@@ -104,17 +105,17 @@ function ShareUrlCell({ url, value }: { url: string; value: string }) {
   return (
     <Row alignItems="center" minWidth="0" width="100%">
       <Text title={url} truncate style={{ minWidth: 0, flex: 1 }}>
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          className="underline decoration-edge underline-offset-4 hover:text-foreground-primary hover:decoration-primary"
-        >
+        <a href={url} target="_blank" rel="noreferrer" className={TEXT_LINK_CLASS}>
           {value}
         </a>
       </Text>
       <Row style={{ flexShrink: 0 }}>
-        <Button variant="quiet" href={url} target="_blank" rel="noreferrer" aria-label="Open URL">
+        <Button
+          variant="ghost"
+          nativeButton={false}
+          render={<a href={url} target="_blank" rel="noreferrer" />}
+          aria-label="Open URL"
+        >
           <Icon size="sm">
             <ExternalLink />
           </Icon>

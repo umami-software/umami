@@ -893,7 +893,7 @@ export const operationDescriptions: Record<string, OperationDescription> = {
   'GET /api/websites/{websiteId}/sessions/weekly': {
     summary: 'Get traffic by weekday and hour',
     description:
-      'Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.',
+      'Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.',
   },
   'GET /api/websites/{websiteId}/shares': {
     summary: 'List shares for a website',

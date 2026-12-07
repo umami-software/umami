@@ -6,6 +6,8 @@ export const DATE_RANGE_CONFIG = 'umami.date-range';
 export const TIME_FORMAT_CONFIG = 'umami.timeFormat';
 export const THEME_CONFIG = 'umami.theme';
 export const CURRENCY_CONFIG = 'umami.currency';
+export const CHART_TYPE_CONFIG = 'umami.chart-type';
+export const CONVERSION_CHART_TYPE_CONFIG = 'umami.conversion-chart-type';
 export const DASHBOARD_CONFIG = 'umami.dashboard';
 export const LAST_TEAM_CONFIG = 'umami.last-team';
 export const VERSION_CHECK = 'umami.version-check';
@@ -76,7 +78,53 @@ export const SESSION_COLUMNS = [
 ];
 
 // Session attributes funnels and goals can be broken down by; each session has exactly one value.
-export const BREAKDOWN_FIELDS = ['device', 'browser', 'os', 'country'] as const;
+// Attributes a goal or funnel can be broken down by. The first group lives on the session; the
+// rest are read from the session's first event, where its referrer and UTM tags are.
+export const BREAKDOWN_FIELDS = [
+  'device',
+  'browser',
+  'os',
+  'screen',
+  'language',
+  'country',
+  'region',
+  'city',
+  'referrer',
+  'hostname',
+  'utmSource',
+  'utmMedium',
+  'utmCampaign',
+] as const;
+
+export type BreakdownField = (typeof BREAKDOWN_FIELDS)[number];
+
+export const BREAKDOWN_COLUMNS: Record<BreakdownField, string> = {
+  device: 'device',
+  browser: 'browser',
+  os: 'os',
+  screen: 'screen',
+  language: 'language',
+  country: 'country',
+  region: 'region',
+  city: 'city',
+  referrer: 'referrer_domain',
+  hostname: 'hostname',
+  utmSource: 'utm_source',
+  utmMedium: 'utm_medium',
+  utmCampaign: 'utm_campaign',
+};
+
+/** Breakdown fields stored on the relational `session` table rather than on its events. */
+export const SESSION_BREAKDOWN_FIELDS: readonly BreakdownField[] = [
+  'device',
+  'browser',
+  'os',
+  'screen',
+  'language',
+  'country',
+  'region',
+  'city',
+];
 
 export const SEGMENT_TYPES = {
   segment: 'segment',

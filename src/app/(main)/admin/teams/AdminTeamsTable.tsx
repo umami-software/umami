@@ -1,10 +1,18 @@
-import { DataColumn, DataTable, Dialog, Icon, MenuItem, Modal, Row, Text } from '@umami/react-zen';
+import {
+  DataColumn,
+  DataTable,
+  Dialog,
+  DialogContent,
+  DropdownMenuItem,
+  Icon,
+  Row,
+  Text,
+} from '@umami/react-zen';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages } from '@/components/hooks';
 import { Edit, Trash } from '@/components/icons';
 import { MenuButton } from '@/components/input/MenuButton';
@@ -31,7 +39,7 @@ export function AdminTeamsTable({
           label={<SortableLabel label={t(labels.name)} sortKey="name" />}
           width="1fr"
         >
-          {(row: any) => <Link href={`/admin/teams/${row.id}`}>{row.name}</Link>}
+          {(row: any) => <TextLink href={`/admin/teams/${row.id}`}>{row.name}</TextLink>}
         </DataColumn>
         <DataColumn id="websites" label={t(labels.members)} width="140px">
           {(row: any) => row?._count?.members}
@@ -45,7 +53,7 @@ export function AdminTeamsTable({
 
             return (
               <Text title={owner?.username} truncate>
-                {owner && <Link href={`/admin/users/${owner.id}`}>{owner.username}</Link>}
+                {owner && <TextLink href={`/admin/users/${owner.id}`}>{owner.username}</TextLink>}
               </Text>
             );
           }}
@@ -66,8 +74,8 @@ export function AdminTeamsTable({
 
               return (
                 <MenuButton>
-                  <MenuItem
-                    onAction={() => router.push(`/admin/teams/${id}`)}
+                  <DropdownMenuItem
+                    onClick={() => router.push(`/admin/teams/${id}`)}
                     data-test="link-button-edit"
                   >
                     <Row alignItems="center" gap>
@@ -76,10 +84,9 @@ export function AdminTeamsTable({
                       </Icon>
                       <Text>{t(labels.edit)}</Text>
                     </Row>
-                  </MenuItem>
-                  <MenuItem
-                    id="delete"
-                    onAction={() => setDeleteTeam(id)}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setDeleteTeam(id)}
                     data-test="link-button-delete"
                   >
                     <Row alignItems="center" gap>
@@ -88,20 +95,18 @@ export function AdminTeamsTable({
                       </Icon>
                       <Text>{t(labels.delete)}</Text>
                     </Row>
-                  </MenuItem>
+                  </DropdownMenuItem>
                 </MenuButton>
               );
             }}
           </DataColumn>
         )}
       </DataTable>
-      <ControlledDialog>
-        <Modal isOpen={!!deleteTeam}>
-          <Dialog style={{ width: 400 }}>
-            <TeamDeleteForm teamId={deleteTeam} onClose={() => setDeleteTeam(null)} />
-          </Dialog>
-        </Modal>
-      </ControlledDialog>
+      <Dialog open={!!deleteTeam} onOpenChange={open => !open && setDeleteTeam(null)}>
+        <DialogContent showCloseButton={false} style={{ width: 400 }}>
+          <TeamDeleteForm teamId={deleteTeam} onClose={() => setDeleteTeam(null)} />
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

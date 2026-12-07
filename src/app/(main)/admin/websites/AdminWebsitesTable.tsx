@@ -1,11 +1,19 @@
-import { DataColumn, DataTable, Dialog, Icon, MenuItem, Modal, Row, Text } from '@umami/react-zen';
+import {
+  DataColumn,
+  DataTable,
+  Dialog,
+  DialogContent,
+  DropdownMenuItem,
+  Icon,
+  Row,
+  Text,
+} from '@umami/react-zen';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { WebsiteDeleteForm } from '@/app/(main)/websites/[websiteId]/settings/WebsiteDeleteForm';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages } from '@/components/hooks';
 import { Edit, Trash, Users } from '@/components/icons';
 import { MenuButton } from '@/components/input/MenuButton';
@@ -22,7 +30,7 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
         <DataColumn id="name" label={<SortableLabel label={t(labels.name)} sortKey="name" />}>
           {(row: any) => (
             <Text truncate>
-              <Link href={`/admin/websites/${row.id}`}>{row.name}</Link>
+              <TextLink href={`/admin/websites/${row.id}`}>{row.name}</TextLink>
             </Text>
           )}
         </DataColumn>
@@ -38,14 +46,14 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
                     <Users />
                   </Icon>
                   <Text truncate>
-                    <Link href={`/admin/teams/${row?.team?.id}`}>{row?.team?.name}</Link>
+                    <TextLink href={`/admin/teams/${row?.team?.id}`}>{row?.team?.name}</TextLink>
                   </Text>
                 </Row>
               );
             }
             return (
               <Text truncate>
-                <Link href={`/admin/users/${row?.user?.id}`}>{row?.user?.username}</Link>
+                <TextLink href={`/admin/users/${row?.user?.id}`}>{row?.user?.username}</TextLink>
               </Text>
             );
           }}
@@ -65,8 +73,8 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
 
             return (
               <MenuButton>
-                <MenuItem
-                  onAction={() => router.push(`/admin/websites/${id}`)}
+                <DropdownMenuItem
+                  onClick={() => router.push(`/admin/websites/${id}`)}
                   data-test="link-button-edit"
                 >
                   <Row alignItems="center" gap>
@@ -75,10 +83,9 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
                     </Icon>
                     <Text>{t(labels.edit)}</Text>
                   </Row>
-                </MenuItem>
-                <MenuItem
-                  id="delete"
-                  onAction={() => setDeleteWebsite(id)}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setDeleteWebsite(id)}
                   data-test="link-button-delete"
                 >
                   <Row alignItems="center" gap>
@@ -87,19 +94,17 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
                     </Icon>
                     <Text>{t(labels.delete)}</Text>
                   </Row>
-                </MenuItem>
+                </DropdownMenuItem>
               </MenuButton>
             );
           }}
         </DataColumn>
       </DataTable>
-      <ControlledDialog>
-        <Modal isOpen={!!deleteWebsite}>
-          <Dialog style={{ width: 400 }}>
-            <WebsiteDeleteForm websiteId={deleteWebsite} onClose={() => setDeleteWebsite(null)} />
-          </Dialog>
-        </Modal>
-      </ControlledDialog>
+      <Dialog open={!!deleteWebsite} onOpenChange={open => !open && setDeleteWebsite(null)}>
+        <DialogContent showCloseButton={false} style={{ width: 400 }}>
+          <WebsiteDeleteForm websiteId={deleteWebsite} onClose={() => setDeleteWebsite(null)} />
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
-import { Column, useTheme } from '@umami/react-zen';
+import { Column, Heading, useTheme } from '@umami/react-zen';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useDateRange,
   useLocale,
@@ -14,6 +15,7 @@ import {
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
 import { generateTimeSeries } from '@/lib/date';
@@ -132,54 +134,66 @@ export function PropertyNumericChart({
 
   return (
     <Column gap="4">
-      <LoadingPanel
-        data={stats}
-        isLoading={sumQuery.isLoading || avgQuery.isLoading || statsQuery.isLoading}
-        isFetching={sumQuery.isFetching || avgQuery.isFetching || statsQuery.isFetching}
-        error={sumQuery.error || avgQuery.error || statsQuery.error}
-        minHeight="100px"
+      <Heading size="base">{`${t(labels.property)}: ${propertyName}`}</Heading>
+      <MetricsChartPanel
+        metrics={
+          <LoadingPanel
+            data={stats}
+            isLoading={sumQuery.isLoading || avgQuery.isLoading || statsQuery.isLoading}
+            isFetching={sumQuery.isFetching || avgQuery.isFetching || statsQuery.isFetching}
+            error={sumQuery.error || avgQuery.error || statsQuery.error}
+            minHeight="100px"
+            renderLoading={() => <MetricsBarSkeleton count={5} />}
+          >
+            <MetricsBar>
+              <MetricCard
+                label={t(labels.total)}
+                value={stats?.total ?? 0}
+                formatValue={formatLongNumber}
+              />
+              <MetricCard
+                label={t(labels.average)}
+                value={stats?.average ?? 0}
+                formatValue={formatLongNumber}
+              />
+              <MetricCard
+                label="Median"
+                value={stats?.median ?? 0}
+                formatValue={formatLongNumber}
+              />
+              <MetricCard
+                label={t(labels.max)}
+                value={stats?.max ?? 0}
+                formatValue={formatLongNumber}
+              />
+              <MetricCard
+                label={t(labels.min)}
+                value={stats?.min ?? 0}
+                formatValue={formatLongNumber}
+              />
+            </MetricsBar>
+          </LoadingPanel>
+        }
       >
-        <MetricsBar>
-          <MetricCard
-            label={t(labels.total)}
-            value={stats?.total ?? 0}
-            formatValue={formatLongNumber}
-          />
-          <MetricCard
-            label={t(labels.average)}
-            value={stats?.average ?? 0}
-            formatValue={formatLongNumber}
-          />
-          <MetricCard label="Median" value={stats?.median ?? 0} formatValue={formatLongNumber} />
-          <MetricCard
-            label={t(labels.max)}
-            value={stats?.max ?? 0}
-            formatValue={formatLongNumber}
-          />
-          <MetricCard
-            label={t(labels.min)}
-            value={stats?.min ?? 0}
-            formatValue={formatLongNumber}
-          />
-        </MetricsBar>
-      </LoadingPanel>
-      <LoadingPanel
-        isLoading={sumQuery.isLoading || avgQuery.isLoading || statsQuery.isLoading}
-        error={sumQuery.error || avgQuery.error || statsQuery.error}
-        minHeight="400px"
-      >
-        {chartData && (
-          <BarChart
-            chartData={chartData}
-            minDate={startDate}
-            maxDate={endDate}
-            unit={unit}
-            stacked={false}
-            renderXLabel={renderXLabel}
-            height="400px"
-          />
-        )}
-      </LoadingPanel>
+        <LoadingPanel
+          isLoading={sumQuery.isLoading || avgQuery.isLoading || statsQuery.isLoading}
+          error={sumQuery.error || avgQuery.error || statsQuery.error}
+          minHeight="400px"
+          renderLoading={() => <BlockSkeleton height={400} />}
+        >
+          {chartData && (
+            <BarChart
+              chartData={chartData}
+              minDate={startDate}
+              maxDate={endDate}
+              unit={unit}
+              stacked={false}
+              renderXLabel={renderXLabel}
+              height="400px"
+            />
+          )}
+        </LoadingPanel>
+      </MetricsChartPanel>
     </Column>
   );
 }

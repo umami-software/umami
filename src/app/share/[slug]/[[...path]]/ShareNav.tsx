@@ -6,11 +6,22 @@ import {
   Text,
   ThemeButton,
   Tooltip,
+  TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
+import { SectionNavGroup } from '@/app/(main)/websites/[websiteId]/WebsiteNav';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
-import { useMessages, useNavigation, useShare } from '@/components/hooks';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
+import {
+  isMetricsPath,
+  type NavItem,
+  type NavSection,
+  useMessages,
+  useMetricsNavItems,
+  useNavigation,
+  useShare,
+} from '@/components/hooks';
 import { AlignEndHorizontal, Clock, Eye, PanelLeft, Sheet, Tag, User } from '@/components/icons';
 import { LanguageButton } from '@/components/input/LanguageButton';
 import { PreferencesButton } from '@/components/input/PreferencesButton';
@@ -31,6 +42,8 @@ export function ShareNav({
   const share = useShare();
   const { t, labels } = useMessages();
   const { pathname, query } = useNavigation();
+  const isMetrics = isMetricsPath(pathname);
+  const metrics = useMetricsNavItems();
   const { slug, parameters } = share;
   const allowFilter = allowShareFilter(parameters);
   const shareTheme = getShareTheme(parameters);
@@ -50,18 +63,48 @@ export function ShareNav({
       excludeBounce: undefined,
     });
 
-  const allItems = [
+  const allItems: (NavSection & { section: string })[] = [
     {
       section: 'traffic',
       label: t(labels.traffic),
       items: [
         { id: 'overview', label: t(labels.overview), icon: <Eye />, path: renderPath('') },
-        { id: 'events', label: t(labels.events), icon: <Lightning />, path: renderPath('/events') },
+        {
+          id: 'events',
+          label: t(labels.events),
+          icon: <Lightning />,
+          path: renderPath('/events'),
+          children: [
+            { id: 'events-chart', label: t(labels.overview), path: renderPath('/events') },
+            {
+              id: 'events-activity',
+              label: t(labels.activity),
+              path: renderPath('/events/activity'),
+            },
+            {
+              id: 'events-properties',
+              label: t(labels.properties),
+              path: renderPath('/events/properties'),
+            },
+          ],
+        },
         {
           id: 'sessions',
           label: t(labels.sessions),
           icon: <User />,
           path: renderPath('/sessions'),
+          children: [
+            {
+              id: 'sessions-activity',
+              label: t(labels.activity),
+              path: renderPath('/sessions'),
+            },
+            {
+              id: 'sessions-properties',
+              label: t(labels.properties),
+              path: renderPath('/sessions/properties'),
+            },
+          ],
         },
         {
           id: 'compare',
@@ -131,17 +174,23 @@ export function ShareNav({
     },
   ];
 
-  // Filter items based on parameters
-  const items = allItems
-    .map(section => ({
-      label: section.label,
-      items: section.items.filter(item => parameters[item.id] === true),
-    }))
-    .filter(section => section.items.length > 0);
+  // On the metrics page, the metrics replace the share's pages, under a way back to the overview.
+  const items = isMetrics
+    ? [{ label: '', items: [metrics.backItem] }, ...metrics.items]
+    : allItems
+        .map(section => ({
+          label: section.label,
+          items: section.items.filter(item => parameters[item.id] === true),
+        }))
+        .filter(section => section.items.length > 0);
 
-  const selectedKey = items
-    .flatMap(e => e.items)
-    .find(({ path }) => path && pathname.endsWith(path.split('?')[0]))?.id;
+  // Sub-items come before their parent so they win when they share its path.
+  const selectedKey = isMetrics
+    ? metrics.selectedKey
+    : items
+        .flatMap(e => e.items)
+        .flatMap((item: NavItem) => [...(item.children ?? []), item])
+        .find(({ path }) => path && pathname.endsWith(path.split('?')[0]))?.id;
 
   const isMobile = !!onItemClick;
 
@@ -163,62 +212,88 @@ export function ShareNav({
       >
         {!collapsed && <ShareBranding size="md" />}
         {!onItemClick && (
-          <Button variant="quiet" onPress={() => onCollapse?.(!collapsed)}>
+          <Button variant="ghost" onClick={() => onCollapse?.(!collapsed)}>
             <Icon color="muted">
               <PanelLeft />
             </Icon>
           </Button>
         )}
       </Row>
-      <Column flexGrow={1} marginTop="2" overflowY="auto" gap="2">
-        {items.map(({ label: sectionLabel, items: sectionItems }, index) => (
-          <Column key={`${sectionLabel}${index}`} gap="1" marginBottom="1">
-            {!collapsed && (
-              <Row paddingX="3" marginTop="2">
-                <Text weight="bold">{sectionLabel}</Text>
-              </Row>
-            )}
-            {sectionItems.map(({ id, path, label, icon }) => {
-              const isSelected = selectedKey === id;
-              return (
-                <Link key={id} href={path} role="button" onClick={onItemClick}>
-                  {collapsed ? (
-                    <TooltipTrigger delay={0}>
+      <OverlayScrollArea style={{ flexGrow: 1, minHeight: 0 }}>
+        <Column marginTop="2" gap="2">
+          {items.map(({ label: sectionLabel, items: sectionItems }, index) => (
+            <Column key={`${sectionLabel}${index}`} gap="1" marginBottom="1">
+              {!collapsed && sectionLabel && (
+                <Row paddingX="3" marginTop="2">
+                  <Text weight="bold">{sectionLabel}</Text>
+                </Row>
+              )}
+              {sectionItems.map(({ id, path, label, icon, children }) => {
+                // When collapsed the sub-items are hidden, so the parent shows their selection.
+                const isSelected =
+                  selectedKey === id ||
+                  (collapsed && !!children?.some(child => child.id === selectedKey));
+                if (!collapsed && children?.length > 0) {
+                  return (
+                    <SectionNavGroup
+                      key={id}
+                      item={{ id, path, label, icon, children }}
+                      selectedKey={selectedKey}
+                      onItemClick={onItemClick}
+                      minHeight="40px"
+                    />
+                  );
+                }
+
+                return (
+                  <Link key={id} href={path} role="button" onClick={onItemClick}>
+                    {collapsed ? (
+                      <Tooltip>
+                        <TooltipTrigger
+                          delay={0}
+                          render={
+                            <Row
+                              tabIndex={0}
+                              alignItems="center"
+                              justifyContent="center"
+                              hover={{ backgroundColor: 'muted' }}
+                              backgroundColor={isSelected ? 'muted' : undefined}
+                              borderRadius
+                              minHeight="40px"
+                            />
+                          }
+                        >
+                          <IconLabel
+                            icon={icon}
+                            label=""
+                            weight={isSelected ? 'bold' : undefined}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="right">{label}</TooltipContent>
+                      </Tooltip>
+                    ) : (
                       <Row
-                        tabIndex={0}
                         alignItems="center"
-                        justifyContent="center"
-                        hover={{ backgroundColor: 'surface-sunken' }}
-                        backgroundColor={isSelected ? 'surface-sunken' : undefined}
+                        hover={{ backgroundColor: 'muted' }}
+                        backgroundColor={isSelected ? 'muted' : undefined}
                         borderRadius
                         minHeight="40px"
                       >
-                        <IconLabel icon={icon} label="" weight={isSelected ? 'bold' : undefined} />
+                        <IconLabel
+                          icon={icon}
+                          label={label}
+                          weight={isSelected ? 'bold' : undefined}
+                          padding
+                        />
                       </Row>
-                      <Tooltip placement="right">{label}</Tooltip>
-                    </TooltipTrigger>
-                  ) : (
-                    <Row
-                      alignItems="center"
-                      hover={{ backgroundColor: 'surface-sunken' }}
-                      backgroundColor={isSelected ? 'surface-sunken' : undefined}
-                      borderRadius
-                      minHeight="40px"
-                    >
-                      <IconLabel
-                        icon={icon}
-                        label={label}
-                        weight={isSelected ? 'bold' : undefined}
-                        padding
-                      />
-                    </Row>
-                  )}
-                </Link>
-              );
-            })}
-          </Column>
-        ))}
-      </Column>
+                    )}
+                  </Link>
+                );
+              })}
+            </Column>
+          ))}
+        </Column>
+      </OverlayScrollArea>
       <Column
         flexGrow={collapsed ? 1 : undefined}
         justifyContent="flex-end"

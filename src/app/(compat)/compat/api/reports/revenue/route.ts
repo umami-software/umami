@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     parameters.startDate,
     parameters.endDate,
     new Date(),
+    (parameters as RevenuParameters).timezone,
   );
   const comparisonParameters = { ...(parameters as RevenuParameters), startDate, endDate };
 

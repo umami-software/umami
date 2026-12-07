@@ -1,5 +1,7 @@
 import { Column, DataColumn, DataTable, Text } from '@umami/react-zen';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { Empty } from '@/components/common/Empty';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useBreakdownQuery, useFields, useFormat, useMessages } from '@/components/hooks';
 import { formatShortTime } from '@/lib/format';
 
@@ -24,10 +26,18 @@ export function Breakdown({ websiteId, selectedFields = [], startDate, endDate }
     { enabled: !!selectedFields.length },
   );
 
+  if (error && !isLoading) {
+    return <ErrorMessage />;
+  }
+
+  if (!isLoading && Array.isArray(data) && data.length === 0) {
+    return <Empty />;
+  }
+
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
-      <Column overflow="auto" minHeight="0" height="100%">
-        <DataTable data={data} style={{ tableLayout: 'fixed' }}>
+    <OverlayScrollArea orientation="horizontal">
+      <Column>
+        <DataTable data={data ?? []} loading={isLoading} style={{ tableLayout: 'fixed' }}>
           {selectedFields.map(field => {
             return (
               <DataColumn
@@ -70,6 +80,6 @@ export function Breakdown({ websiteId, selectedFields = [], startDate, endDate }
           </DataColumn>
         </DataTable>
       </Column>
-    </LoadingPanel>
+    </OverlayScrollArea>
   );
 }

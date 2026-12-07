@@ -20,13 +20,15 @@ export function DateRangeSetting() {
   };
 
   return (
-    <Row gap="3">
+    <Row gap wrap="wrap">
       <DateFilter
         value={date}
         onChange={handleChange}
         buttonProps={{ style: { minWidth: '250px' } }}
       />
-      <Button onPress={handleReset}>{t(labels.reset)}</Button>
+      <Button variant="outline" onClick={handleReset}>
+        {t(labels.reset)}
+      </Button>
     </Row>
   );
 }

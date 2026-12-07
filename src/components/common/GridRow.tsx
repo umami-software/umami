@@ -1,5 +1,11 @@
 import { Grid } from '@umami/react-zen';
 
+/**
+ * The standard space between panels and between sections, in both directions, so a heading or
+ * its tabs never run into the section beside or below it.
+ */
+export const SECTION_GAP = '6';
+
 const LAYOUTS = {
   one: { columns: '1fr' },
   two: {
@@ -25,7 +31,7 @@ export function GridRow(props: {
 }) {
   const { layout = 'two', children, ...otherProps } = props;
   return (
-    <Grid gap="3" {...LAYOUTS[layout]} {...otherProps}>
+    <Grid gap={SECTION_GAP} {...LAYOUTS[layout]} {...otherProps}>
       {children}
     </Grid>
   );

@@ -1,9 +1,10 @@
 import clickhouse from '@/lib/clickhouse';
-import { BREAKDOWN_FIELDS, EVENT_TYPE, FILTER_COLUMNS } from '@/lib/constants';
+import { type BreakdownField, EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import { getWildcardMatch } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
+import { getBreakdownColumn, getClickhouseBreakdownDims, getRelationalBreakdownDims } from '../breakdown';
 
 export interface FunnelStepFilter {
   property: string;
@@ -226,11 +227,8 @@ export async function getFunnelBreakdown(
   const [websiteId, parameters, filters] = args;
   const levelCount = parameters.steps.length;
 
-  if (!(BREAKDOWN_FIELDS as readonly string[]).includes(parameters.field)) {
-    throw new Error(`Unsupported funnel breakdown field: ${parameters.field}`);
-  }
-
-  const column = FILTER_COLUMNS[parameters.field];
+  getBreakdownColumn(parameters.field, 'funnel');
+  const field = parameters.field as BreakdownField;
 
   const breakdownQuery =
     (dimsQuery: string): FinalQuery =>
@@ -255,23 +253,10 @@ export async function getFunnelBreakdown(
         websiteId,
         parameters,
         filters,
-        breakdownQuery(`
-      select starts.session_id, coalesce(session.${column}, '') as name
-      from (select distinct session_id from level1) starts
-      join session on session.session_id = starts.session_id
-        and session.website_id = {{websiteId::uuid}}`),
+        breakdownQuery(getRelationalBreakdownDims(field, 'level1')),
       ),
-    // Attributes can differ between a session's events, so take the value when entering the funnel.
     [CLICKHOUSE]: () =>
-      clickhouseQuery(
-        websiteId,
-        parameters,
-        filters,
-        breakdownQuery(`
-      select session_id, argMin(${column}, created_at) as name
-      from level1
-      group by session_id`),
-      ),
+      clickhouseQuery(websiteId, parameters, filters, breakdownQuery(getClickhouseBreakdownDims(field, 'level1'))),
   }).then((rows: any[]) => {
     const byName = new Map<string, number[]>();
 
@@ -633,8 +618,7 @@ async function clickhouseQuery(
   return rawQuery(
     `
     WITH level0 AS (
-      select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at,
-        ${BREAKDOWN_FIELDS.map(field => FILTER_COLUMNS[field]).join(', ')}
+      select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at
       from website_event
       ${cohortQuery}
       where (${stepFilterQuery})

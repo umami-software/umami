@@ -1,8 +1,15 @@
 import { Column, DataColumn, DataTable, Text } from '@umami/react-zen';
 import { useTranslations } from 'next-intl';
 import { Empty } from '@/components/common/Empty';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { type GoogleAdsRow, useGoogleAdsQuery, useLocale, useMobile } from '@/components/hooks';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
+import {
+  type GoogleAdsRow,
+  useGoogleAdsQuery,
+  useLoadingRows,
+  useLocale,
+  useMobile,
+} from '@/components/hooks';
 import { formatConversions, formatEnum, formatMoney } from './format';
 
 export interface GoogleAdsConversionsTableProps {
@@ -11,6 +18,8 @@ export interface GoogleAdsConversionsTableProps {
   endDate: Date;
   limit?: number;
 }
+
+const DEFAULT_LOADING_ROWS = 6;
 
 /** Conversions per conversion action, as on Google's "All conversions" page. */
 export function GoogleAdsConversionsTable({
@@ -30,25 +39,45 @@ export function GoogleAdsConversionsTable({
     limit,
   });
   const currency = data?.currencyCode ?? null;
+  const rows = data?.rows ?? [];
+  const loadingRows = useLoadingRows(rows.length, isLoading, DEFAULT_LOADING_ROWS);
+
+  if (error && !isLoading) {
+    return <ErrorMessage />;
+  }
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error} minHeight="200px">
-      {data?.rows?.length === 0 && <Empty />}
-      {data?.rows?.length > 0 && (
-        <DataTable data={data.rows} displayMode={isPhone ? 'cards' : 'table'}>
+    <OverlayScrollArea orientation="horizontal">
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
+        <DataTable
+          data={rows}
+          displayMode={isPhone ? 'cards' : 'table'}
+          loading={isLoading}
+          loadingRows={loadingRows}
+          emptyState={<Empty />}
+          aria-busy={isLoading}
+        >
           {/* The header and each row are separate grids, so every column needs a size that does not
               depend on its contents, or the columns drift out of line. */}
           <DataColumn id="name" label={t('conversionAction')} width="minmax(160px, 1fr)">
             {(row: GoogleAdsRow) => <ActionName row={row} />}
           </DataColumn>
           <DataColumn id="conversions" label={t('conversions')} align="end" width="120px">
-            {(row: GoogleAdsRow) => formatConversions(row.conversions)}
+            {(row: GoogleAdsRow) => (
+              <span className="tabular-nums">{formatConversions(row.conversions)}</span>
+            )}
           </DataColumn>
           <DataColumn id="conversionsValue" label={t('conversionValue')} align="end" width="150px">
-            {(row: GoogleAdsRow) => formatMoney(row.conversionsValue, currency, locale)}
+            {(row: GoogleAdsRow) => (
+              <span className="tabular-nums">
+                {formatMoney(row.conversionsValue, currency, locale)}
+              </span>
+            )}
           </DataColumn>
           <DataColumn id="allConversions" label={t('allConversions')} align="end" width="120px">
-            {(row: GoogleAdsRow) => formatConversions(row.allConversions)}
+            {(row: GoogleAdsRow) => (
+              <span className="tabular-nums">{formatConversions(row.allConversions)}</span>
+            )}
           </DataColumn>
           <DataColumn
             id="allConversionsValue"
@@ -56,11 +85,15 @@ export function GoogleAdsConversionsTable({
             align="end"
             width="150px"
           >
-            {(row: GoogleAdsRow) => formatMoney(row.allConversionsValue, currency, locale)}
+            {(row: GoogleAdsRow) => (
+              <span className="tabular-nums">
+                {formatMoney(row.allConversionsValue, currency, locale)}
+              </span>
+            )}
           </DataColumn>
         </DataTable>
-      )}
-    </LoadingPanel>
+      </div>
+    </OverlayScrollArea>
   );
 }
 

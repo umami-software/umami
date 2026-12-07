@@ -404,6 +404,18 @@ describe('getCompareDate', () => {
   describe('when limited to the elapsed part of the current range', () => {
     const now = new Date('2026-07-24T19:07:00');
     const HOUR = 60 * 60 * 1000;
+    // Wall-clock time, so a range crossing a daylight saving change still compares the same
+    // number of hours on the clock (a real hour longer or shorter).
+    const wall = (date: Date) =>
+      Date.UTC(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        date.getHours(),
+        date.getMinutes(),
+        date.getSeconds(),
+        date.getMilliseconds(),
+      );
 
     // Whole hours, so hourly rollups and raw events cover exactly the same window.
     test.each(['24hour', '0day', '7day', '30day', '0week', '0month', '6month', '0year'])(
@@ -420,8 +432,8 @@ describe('getCompareDate', () => {
         const elapsed = getCompareDate('prev', start, end, now);
 
         expect(elapsed.startDate).toEqual(full.startDate);
-        expect(+elapsed.endDate - +elapsed.startDate + 1).toBe(
-          Math.floor((+now - +start) / HOUR) * HOUR,
+        expect(wall(elapsed.endDate) - wall(elapsed.startDate) + 1).toBe(
+          Math.floor((wall(now) - wall(start)) / HOUR) * HOUR,
         );
       },
     );
@@ -457,6 +469,124 @@ describe('getCompareDate', () => {
       );
 
       expect(+result.endDate).toBeLessThan(+result.startDate);
+    });
+  });
+
+  // US clocks fall back an hour on Nov 1, 2026 and spring forward on Mar 8, 2026. A range that
+  // contains the change is an hour longer or shorter than its days, which used to push the previous
+  // period an hour off midnight, so every previous bucket landed on the wrong day.
+  describe('across a daylight saving change', () => {
+    const timezone = 'America/Los_Angeles';
+
+    test('the previous period of whole days still starts and ends at midnight', () => {
+      expect(
+        getCompareDate(
+          'prev',
+          new Date('2026-11-01T07:00:00.000Z'), // Nov 1, 00:00 PDT
+          new Date('2026-12-02T07:59:59.999Z'), // Dec 1, 23:59 PST
+          undefined,
+          timezone,
+        ),
+      ).toEqual({
+        compare: 'prev',
+        startDate: new Date('2026-10-01T07:00:00.000Z'), // Oct 1, 00:00 PDT
+        endDate: new Date('2026-11-01T06:59:59.999Z'), // Oct 31, 23:59 PDT
+      });
+    });
+
+    test('a range that springs forward compares the same number of days', () => {
+      expect(
+        getCompareDate(
+          'prev',
+          new Date('2026-03-01T08:00:00.000Z'), // Mar 1, 00:00 PST
+          new Date('2026-04-01T06:59:59.999Z'), // Mar 31, 23:59 PDT
+          undefined,
+          timezone,
+        ),
+      ).toEqual({
+        compare: 'prev',
+        startDate: new Date('2026-01-29T08:00:00.000Z'), // Jan 29, 00:00 PST
+        endDate: new Date('2026-03-01T07:59:59.999Z'), // Feb 28, 23:59 PST
+      });
+    });
+
+    test('a 25 hour day is compared with the whole day before it', () => {
+      expect(
+        getCompareDate(
+          'prev',
+          new Date('2026-11-01T07:00:00.000Z'), // Nov 1, 00:00 PDT
+          new Date('2026-11-02T07:59:59.999Z'), // Nov 1, 23:59 PST
+          undefined,
+          timezone,
+        ),
+      ).toEqual({
+        compare: 'prev',
+        startDate: new Date('2026-10-31T07:00:00.000Z'), // Oct 31, 00:00 PDT
+        endDate: new Date('2026-11-01T06:59:59.999Z'), // Oct 31, 23:59 PDT
+      });
+    });
+
+    test('the elapsed part stops at the same time of day', () => {
+      const { endDate } = getCompareDate(
+        'prev',
+        new Date('2026-11-01T07:00:00.000Z'), // Nov 1, 00:00 PDT
+        new Date('2026-12-02T07:59:59.999Z'), // Dec 1, 23:59 PST
+        new Date('2026-12-01T20:30:00.000Z'), // Dec 1, 12:30 PST
+        timezone,
+      );
+
+      expect(endDate).toEqual(new Date('2026-10-31T18:59:59.999Z')); // Oct 31, 11:59 PDT
+    });
+
+    test('year over year lands on the same dates a year earlier', () => {
+      expect(
+        getCompareDate(
+          'yoy',
+          new Date('2026-11-01T07:00:00.000Z'), // Nov 1, 2026 00:00 PDT
+          new Date('2026-12-02T07:59:59.999Z'), // Dec 1, 2026 23:59 PST
+          undefined,
+          timezone,
+        ),
+      ).toEqual({
+        compare: 'yoy',
+        startDate: new Date('2025-11-01T07:00:00.000Z'), // Nov 1, 2025 00:00 PDT
+        endDate: new Date('2025-12-02T07:59:59.999Z'), // Dec 1, 2025 23:59 PST
+      });
+    });
+
+    test('a range that does not start at midnight keeps its exact length', () => {
+      const startDate = new Date('2026-11-01T06:30:00.000Z'); // Oct 31, 23:30 PDT
+      const endDate = new Date(+startDate + 24 * 60 * 60 * 1000 - 1);
+
+      expect(getCompareDate('prev', startDate, endDate, undefined, timezone)).toEqual({
+        compare: 'prev',
+        startDate: new Date(+startDate - 24 * 60 * 60 * 1000),
+        endDate: new Date(+startDate - 1),
+      });
+    });
+
+    // The browser passes the zone's wall-clock time in its own zone (see useDateRange), so the
+    // dates' local fields are what count, whatever zone the runtime is in.
+    test('without a timezone, local wall-clock dates are shifted by whole days', () => {
+      expect(
+        getCompareDate('prev', new Date(2026, 10, 1), new Date(2026, 11, 1, 23, 59, 59, 999)),
+      ).toEqual({
+        compare: 'prev',
+        startDate: new Date(2026, 9, 1),
+        endDate: new Date(2026, 9, 31, 23, 59, 59, 999),
+      });
+    });
+
+    test('an unknown timezone falls back to the runtime zone', () => {
+      expect(
+        getCompareDate(
+          'prev',
+          new Date(2026, 10, 1),
+          new Date(2026, 11, 1, 23, 59, 59, 999),
+          undefined,
+          'Not/AZone',
+        ).startDate,
+      ).toEqual(new Date(2026, 9, 1));
     });
   });
 

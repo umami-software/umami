@@ -1,9 +1,18 @@
 .root {
-  --overlay-scrollbar-track: var(--zen-palette-50);
-  --overlay-scrollbar-thumb: var(--zen-palette-300);
-  --overlay-scrollbar-thumb-hover: var(--zen-palette-400);
+  --overlay-scrollbar-track: var(--muted);
+  --overlay-scrollbar-thumb: color-mix(in oklch, var(--foreground) 15%, var(--background));
+  --overlay-scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 35%, var(--background));
   --overlay-scrollbar-viewport-padding-right: 0px;
   --overlay-scrollbar-vertical-margin-right: 2px;
+  /* Flex column so the viewport also shrinks to a max-height, not only a fixed height. */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.root.gutter {
+  --overlay-scrollbar-viewport-padding-right: 16px;
 }
 
 .collapsed > [data-orientation] {
@@ -11,10 +20,15 @@
 }
 
 .root > :first-child {
+  flex: 1 1 auto;
+  min-height: 0;
   padding-right: var(--overlay-scrollbar-viewport-padding-right);
 }
 
 .root > [data-orientation="vertical"] {
+  /* Zen sizes the bar with height: 100%, which the margin would push past the bottom edge.
+     It is pinned top and bottom, so auto height insets it by the margin instead. */
+  height: auto;
   width: 4px;
   margin: 16px var(--overlay-scrollbar-vertical-margin-right);
   background-color: var(--overlay-scrollbar-track);
@@ -48,14 +62,13 @@
   content: "";
 }
 
-[data-theme="dark"] .root {
-  --overlay-scrollbar-track: var(--zen-palette-800);
-  --overlay-scrollbar-thumb: var(--zen-palette-600);
-  --overlay-scrollbar-thumb-hover: var(--zen-palette-500);
+:global(.dark) .root {
+  --overlay-scrollbar-thumb: color-mix(in oklch, var(--foreground) 35%, var(--background));
+  --overlay-scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 50%, var(--background));
 }
 
 .container {
-  --overlay-scroll-indicator-background: var(--zen-surface);
+  --overlay-scroll-indicator-background: var(--card);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -65,6 +78,11 @@
 .container > .root {
   flex: 1;
   min-height: 0;
+}
+
+/* The chevrons stand in for the vertical scrollbar. */
+.container > .root > [data-orientation="vertical"] {
+  display: none;
 }
 
 .indicator {
@@ -104,26 +122,32 @@
   background: linear-gradient(to top, var(--overlay-scroll-indicator-background) 35%, transparent);
 }
 
+/* A small bordered circle, inset from the edge so its shadow isn't clipped. */
 .indicatorButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  margin: 4px 0;
   padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--zen-fg-muted);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background-color: var(--overlay-scroll-indicator-background);
+  box-shadow:
+    0 1px 3px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px -1px rgb(0 0 0 / 0.1);
+  color: var(--muted-foreground);
   cursor: pointer;
   pointer-events: auto;
 }
 
 .indicatorButton:hover {
-  color: var(--zen-fg);
+  background-color: var(--muted);
+  color: var(--foreground);
 }
 
 .indicatorButton:focus-visible {
-  outline: 2px solid var(--zen-focus-ring);
+  outline: 2px solid var(--ring);
   outline-offset: 1px;
 }

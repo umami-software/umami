@@ -1,8 +1,8 @@
 'use client';
 
-import { Button, Column, Label, Row, Text, TextField } from '@umami/react-zen';
+import { Button, Column, DialogFooter, Label, Text, TextField } from '@umami/react-zen';
 import { useState } from 'react';
-import { useMessages, useNavigation } from '@/components/hooks';
+import { useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { ListFilter } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
 
@@ -20,16 +20,11 @@ function getMinDurationValue(value: unknown) {
   return Number(value) > 0 ? value : DEFAULT_MIN_DURATION;
 }
 
-function ReplayFilterForm({
-  minDuration,
-  onClose,
-}: {
-  minDuration: string;
-  onClose?: () => void;
-}) {
+function ReplayFilterForm({ minDuration, onClose }: { minDuration: string; onClose?: () => void }) {
   const { t, labels, messages } = useMessages();
   const { router, updateParams } = useNavigation();
   const [value, setValue] = useState(minDuration);
+  const { isMobile } = useMobile();
 
   const handleChange = (nextValue: string) => {
     if (/^\d*$/.test(nextValue)) {
@@ -61,22 +56,26 @@ function ReplayFilterForm({
         <Text color="muted">{t(messages.replayMinDurationDescription)}</Text>
         <TextField
           value={value}
-          onChange={handleChange}
+          onValueChange={handleChange}
           autoFocus
           autoComplete="off"
           inputMode="numeric"
           placeholder="10"
         />
       </Column>
-      <Row alignItems="center" justifyContent="space-between" gap>
-        <Button onPress={handleReset}>{t(labels.reset)}</Button>
-        <Row alignItems="center" justifyContent="flex-end" gap>
-          <Button onPress={onClose}>{t(labels.cancel)}</Button>
-          <Button variant="primary" onPress={handleApply}>
-            {t(labels.apply)}
-          </Button>
-        </Row>
-      </Row>
+      <DialogFooter>
+        <Button
+          variant="outline"
+          onClick={handleReset}
+          style={isMobile ? undefined : { marginRight: 'auto' }}
+        >
+          {t(labels.reset)}
+        </Button>
+        <Button variant="outline" onClick={onClose}>
+          {t(labels.cancel)}
+        </Button>
+        <Button onClick={handleApply}>{t(labels.apply)}</Button>
+      </DialogFooter>
     </Column>
   );
 }
