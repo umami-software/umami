@@ -1,6 +1,7 @@
 import {
   Button,
   Column,
+  DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
@@ -99,11 +100,14 @@ export function PixelEditForm({
                 <TextField
                   value={`${hostUrl}/${slug}`}
                   autoComplete="off"
-                  isReadOnly
+                  readOnly
                   allowCopy
                   style={{ width: '100%' }}
                 />
-                <Button onPress={() => setValue('slug', handleSlug(), { shouldDirty: true })}>
+                <Button
+                  variant="outline"
+                  onClick={() => setValue('slug', handleSlug(), { shouldDirty: true })}
+                >
                   <Icon>
                     <RefreshCw />
                   </Icon>
@@ -111,14 +115,19 @@ export function PixelEditForm({
               </Row>
             </Column>
 
-            <Row justifyContent="flex-end" paddingTop="3" gap="3">
-              {onClose && (
-                <Button isDisabled={isPending} onPress={onClose}>
+            {/* In a dialog (onClose), the buttons go in its footer; on the edit page, a plain row. */}
+            {onClose ? (
+              <DialogFooter>
+                <Button variant="outline" disabled={isPending} onClick={onClose}>
                   {t(labels.cancel)}
                 </Button>
-              )}
-              <FormSubmitButton isDisabled={false}>{t(labels.save)}</FormSubmitButton>
-            </Row>
+                <FormSubmitButton disabled={false}>{t(labels.save)}</FormSubmitButton>
+              </DialogFooter>
+            ) : (
+              <Row justifyContent="flex-end" paddingTop="3">
+                <FormSubmitButton disabled={false}>{t(labels.save)}</FormSubmitButton>
+              </Row>
+            )}
           </>
         );
       }}

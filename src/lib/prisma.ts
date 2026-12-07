@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { readReplicas } from '@prisma/extension-read-replicas';
 import debug from 'debug';
-import { PrismaClient } from '@/generated/prisma/client';
+import { type Prisma, PrismaClient } from '@/generated/prisma/client';
 import {
   DATA_TYPE,
   DEFAULT_PAGE_SIZE,
@@ -776,18 +776,18 @@ async function pagedQuery<T>(model: string, criteria: T, filters?: QueryFilters)
   // Independent queries; run concurrently (mirrors pagedRawQuery).
   const [data, count] = await Promise.all([
     client[model].findMany({
-    ...criteria,
-    ...{
-      ...(size > 0 && { take: +size, skip: +size * (+page - 1) }),
-      ...(orderBy && {
-        orderBy: [
-          {
-            [orderBy]: sortDescending ? 'desc' : 'asc',
-          },
-        ],
-      }),
-    },
-  }),
+      ...criteria,
+      ...{
+        ...(size > 0 && { take: +size, skip: +size * (+page - 1) }),
+        ...(orderBy && {
+          orderBy: [
+            {
+              [orderBy]: sortDescending ? 'desc' : 'asc',
+            },
+          ],
+        }),
+      },
+    }),
     client[model].count({ where: (criteria as any).where }),
   ]);
 
@@ -861,6 +861,15 @@ function getSearchParameters(query: string, filters: Record<string, any>[]) {
   };
 }
 
+function transaction<T>(
+  input: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: {
+    maxWait?: number;
+    timeout?: number;
+    isolationLevel?: Prisma.TransactionIsolationLevel;
+  },
+): Promise<T>;
+function transaction(input: any, options?: any): Promise<any>;
 function transaction(input: any, options?: any) {
   return client.$transaction(input, options);
 }

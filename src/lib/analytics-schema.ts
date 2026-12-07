@@ -69,6 +69,7 @@ export const goalParametersSchema = goalReportSchema.shape.parameters.omit({
 });
 export const funnelQuerySchema = analyticsSchema({
   ...funnelParametersSchema.shape,
+  strict: z.stringbool().optional(),
   steps: jsonQuery(funnelParametersSchema.shape.steps),
 });
 export const goalQuerySchema = analyticsSchema(goalParametersSchema.shape);
@@ -77,6 +78,16 @@ export const savedBreakdownQuerySchema = analyticsSchema({
   field: z.enum(BREAKDOWN_FIELDS),
 });
 export const definitionListSchema = z.object({ ...pagingParams, search: z.string().optional() });
+// The goal list with each goal's stats for the date range and filters.
+export const goalsOverviewQuerySchema = analyticsSchema({
+  ...pagingParams,
+  search: z.string().optional(),
+});
+// The funnel list with each funnel's stats and step times for the date range and filters.
+export const funnelsOverviewQuerySchema = analyticsSchema({
+  ...pagingParams,
+  search: z.string().optional(),
+});
 export const funnelDefinitionSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(500).optional(),

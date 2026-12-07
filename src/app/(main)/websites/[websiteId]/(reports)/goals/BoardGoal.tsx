@@ -1,6 +1,7 @@
-import { Text } from '@umami/react-zen';
+import { Column, Text } from '@umami/react-zen';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ProgressSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { useDateRange, useTimezone } from '@/components/hooks';
 import { useGoalDefinitionQuery } from '@/components/hooks/queries/useSavedDefinitionsQuery';
 import { Link2Off } from '@/components/icons';
@@ -48,7 +49,18 @@ export function BoardGoal({
   }
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      error={error}
+      renderLoading={() => (
+        <Column gap="6">
+          <TextSkeleton title lines={1} />
+          <ProgressSkeleton />
+        </Column>
+      )}
+    >
       {data ? (
         <Goal
           id={data.id}
@@ -59,7 +71,6 @@ export function BoardGoal({
           startDate={startDate}
           endDate={endDate}
           allowEdit={false}
-          allowMaximize={false}
         />
       ) : (
         <Text color="muted">Goal unavailable</Text>

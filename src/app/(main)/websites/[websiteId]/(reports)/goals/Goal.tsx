@@ -1,13 +1,14 @@
-import { Column, Grid, Icon, ProgressBar, Row, Text } from '@umami/react-zen';
+import { Column, Grid, Icon, Row, Text } from '@umami/react-zen';
+import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
 import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
-import { File, User } from '@/components/icons';
-import { SavedDefinitionEditButton } from '@/components/input/SavedDefinitionEditButton';
-import { Lightning } from '@/components/svg';
+import { ChevronRight, Eye } from '@/components/icons';
+import { Lightning, Target } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
+import { FunnelStepBar } from '../funnels/FunnelSteps';
 import { formatPercent } from '../funnels/format';
-import { GoalEditForm } from './GoalEditForm';
-import { GoalMaximizeButton } from './GoalExpandedView';
+import { GoalEditButton } from './GoalEditButton';
 
 export interface GoalProps {
   id: string;
@@ -22,7 +23,10 @@ export interface GoalProps {
   startDate: Date;
   endDate: Date;
   allowEdit?: boolean;
-  allowMaximize?: boolean;
+  /** Stats already loaded by the caller. Without them, the goal fetches its own. */
+  stats?: GoalData;
+  /** Where the goal's name links to. Without it, the name is plain text. */
+  href?: string;
 }
 
 export type GoalData = { num: number; total: number };
@@ -30,94 +34,109 @@ export type GoalData = { num: number; total: number };
 export function Goal({
   id,
   name,
-  type,
   parameters,
   websiteId,
   startDate,
   endDate,
   allowEdit = true,
-  allowMaximize = true,
+  stats,
+  href,
 }: GoalProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
-  // The expanded view is a desktop analysis layout, so small screens keep the compact goal.
   const { isMobile } = useMobile();
-  const { data, error, isLoading, isFetching } = useGoalQuery({
-    websiteId,
-    id,
-    startDate,
-    endDate,
-    ...parameters,
-  });
+  const query = useGoalQuery(
+    {
+      websiteId,
+      id,
+      startDate,
+      endDate,
+      ...parameters,
+    },
+    { enabled: !!websiteId && !stats },
+  );
+  const { data, error, isLoading, isFetching } = stats
+    ? { data: stats, error: null, isLoading: false, isFetching: false }
+    : query;
   const isPage = parameters?.type === 'path';
+  const num = Number(data?.num) || 0;
+  const total = Number(data?.total) || 0;
+  const ratio = total ? num / total : 0;
 
   return (
     <Grid gap>
-      <Grid columns="1fr auto" gap>
+      {/* Centred, so the title lines up with the 36px edit button beside it. */}
+      <Grid columns="1fr auto" alignItems="center" gap>
         <Column gap>
-          <Row>
-            <Text size="lg" weight="bold">
-              {name}
-            </Text>
+          <Row alignItems="center" gap minWidth="0">
+            <Icon>
+              <Target />
+            </Icon>
+            {href ? (
+              <Link
+                href={href}
+                scroll={false}
+                className="flex min-w-0 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
+              >
+                <Text size="base" weight="bold" truncate title={name} className="min-w-0">
+                  {name}
+                </Text>
+                <Icon
+                  size="sm"
+                  color="muted"
+                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+                >
+                  <ChevronRight />
+                </Icon>
+              </Link>
+            ) : (
+              <Text size="base" weight="bold">
+                {name}
+              </Text>
+            )}
           </Row>
         </Column>
-        <Row alignItems="center" gap="1">
-          {allowMaximize && !isMobile && data && (
-            <GoalMaximizeButton
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              type={parameters.type}
-              value={parameters.value}
-              data={data}
-            />
-          )}
+        <Row alignItems="center" gap="1" className="relative z-10">
           {allowEdit && !isSharePage && (
-            <SavedDefinitionEditButton
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              type={type}
-              title={t(labels.goal)}
-              minWidth="400px"
-              minHeight="300px"
-            >
-              {({ close }) => <GoalEditForm id={id} websiteId={websiteId} onClose={close} />}
-            </SavedDefinitionEditButton>
+            <GoalEditButton websiteId={websiteId} id={id} name={name} />
           )}
         </Row>
       </Grid>
-      <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
-        <Row alignItems="center" justifyContent="space-between" gap>
-          <Text color="muted">{t(isPage ? labels.viewedPage : labels.triggeredEvent)}</Text>
-          <Text color="muted">{t(labels.conversionRate)}</Text>
-        </Row>
-        <Row alignItems="center" justifyContent="space-between" gap>
-          <Row alignItems="center" gap>
-            <Icon>{parameters.type === 'path' ? <File /> : <Lightning />}</Icon>
-            <Text>{parameters.value}</Text>
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        error={error}
+        renderLoading={() => <ProgressSkeleton />}
+      >
+        {/* Laid out like a funnel step, so goal and funnel cards read the same. */}
+        <Column gap="3">
+          <Row justifyContent="space-between" alignItems="flex-start" gap="4">
+            <Column gap="1" minWidth="0">
+              <Text size="xs" color="muted">
+                {t(isPage ? labels.viewedPage : labels.triggeredEvent)}
+              </Text>
+              <Row alignItems="center" gap="2" minWidth="0">
+                <Icon size="sm" color="muted">
+                  {isPage ? <Eye /> : <Lightning />}
+                </Icon>
+                <Text size="sm" weight="semibold" truncate title={parameters.value}>
+                  {parameters.value}
+                </Text>
+              </Row>
+            </Column>
+            <Column alignItems="end" flexShrink="0">
+              <Text weight="bold" size={isMobile ? 'xl' : '2xl'}>
+                {formatPercent(ratio)}
+              </Text>
+              <Text color="muted" title={`${num} / ${total}`} transform="lowercase">
+                {`${formatLongNumber(num)} / ${formatLongNumber(total)} ${t(labels.visitors)}`}
+              </Text>
+            </Column>
           </Row>
-          <Row alignItems="center" gap>
-            <Icon>
-              <User />
-            </Icon>
-            <Text title={`${data?.num} / ${data?.total}`}>{`${formatLongNumber(
-              data?.num,
-            )} / ${formatLongNumber(data?.total)}`}</Text>
-          </Row>
-        </Row>
-        <Row alignItems="center" gap="6">
-          <ProgressBar
-            value={data?.num || 0}
-            min={0}
-            max={data?.total || 1}
-            style={{ width: '100%' }}
-          />
-          <Text weight="bold" size="4xl">
-            {formatPercent(data?.total ? +data.num / +data.total : 0)}
-          </Text>
-        </Row>
+          <FunnelStepBar width={ratio} previousWidth={0} hasVisitors={num > 0} />
+        </Column>
       </LoadingPanel>
     </Grid>
   );

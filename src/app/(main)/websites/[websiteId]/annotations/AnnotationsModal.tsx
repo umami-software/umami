@@ -3,8 +3,8 @@ import {
   Column,
   DataColumn,
   DataTable,
+  DialogFooter,
   Heading,
-  Loading,
   Row,
   Text,
 } from '@umami/react-zen';
@@ -22,13 +22,16 @@ import {
   useTimezone,
   useWebsiteAnnotationsQuery,
 } from '@/components/hooks';
-import { Edit, Plus } from '@/components/icons';
-import { FilterButtons } from '@/components/input/FilterButtons';
+import { Edit } from '@/components/icons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { AnnotationDeleteButton } from './AnnotationDeleteButton';
 import { type Annotation, AnnotationEditForm } from './AnnotationEditForm';
 
 const PAGE_SIZE = 20;
+// Height of the loading table: a 40px header and five 36px placeholder rows, each with a 1px
+// border, inside the table's 1px frame. An empty list keeps this height so the modal doesn't shrink.
+const TABLE_MIN_HEIGHT = 41 + 5 * 37 + 2;
 
 const RANGE_FILTER = 'range';
 const ALL_FILTER = 'all';
@@ -80,7 +83,7 @@ export function AnnotationsModal({
 
   if (view.mode !== 'list') {
     return (
-      <Column gap>
+      <Column gap flexGrow={1}>
         <Heading size="xl">{t(labels.notes)}</Heading>
         <AnnotationEditForm
           websiteId={websiteId}
@@ -92,72 +95,81 @@ export function AnnotationsModal({
     );
   }
 
-  if (isLoading && !data) {
-    return <Loading placement="absolute" />;
-  }
-
+  const isPending = isLoading && !data;
   const rows: Annotation[] = data?.data || [];
 
   return (
     <Column gap flexGrow={1}>
-      <Row alignItems="center" justifyContent="space-between">
+      <Row alignItems="center" justifyContent="space-between" gap wrap="wrap">
         <Heading size="xl">{t(labels.notes)}</Heading>
-        {!share && (
-          <Button variant="primary" onPress={() => setView({ mode: 'add' })}>
-            <Plus />
-            {t(labels.addNote)}
-          </Button>
-        )}
-      </Row>
-      <FilterButtons
-        value={filter}
-        onChange={handleFilterChange}
-        items={[
-          { id: RANGE_FILTER, label: `${t(labels.current)} ${t(labels.dateRange)}` },
-          { id: ALL_FILTER, label: `${t(labels.all)} ${t(labels.notes)}` },
-        ]}
-      />
-      {rows.length === 0 ? (
-        <Empty />
-      ) : (
-        <DataTable data={rows} displayMode={isMobile ? 'cards' : 'table'}>
-          <DataColumn id="date" label={t(labels.date)} width="200px">
-            {(row: Annotation) => (
-              <Button onPress={() => handleSelect(row)}>
-                {formatAnnotationDate(
-                  { id: row.id, date: toLocalDate(row), label: row.note, allDay: row.allDay },
-                  locale,
-                )}
-              </Button>
-            )}
-          </DataColumn>
-          <DataColumn id="note" label={t(labels.note)}>
-            {(row: Annotation) => <Text style={{ whiteSpace: 'pre-wrap' }}>{row.note}</Text>}
-          </DataColumn>
+        <Row alignItems="center" gap wrap="wrap">
+          <SegmentedControl
+            value={filter}
+            onChange={handleFilterChange}
+            items={[
+              {
+                value: RANGE_FILTER,
+                label: `${t(labels.current)} ${t(labels.dateRange)}`,
+              },
+              {
+                value: ALL_FILTER,
+                label: `${t(labels.all)} ${t(labels.notes)}`,
+              },
+            ]}
+          />
           {!share && (
-            <DataColumn id="action" align="end" width="100px">
+            <Button onClick={() => setView({ mode: 'add' })}>
+              {t(labels.addNote)}
+            </Button>
+          )}
+        </Row>
+      </Row>
+      <Column minHeight={`${TABLE_MIN_HEIGHT}px`}>
+        {!isPending && rows.length === 0 ? (
+          <Empty />
+        ) : (
+          // While loading, the table shows placeholder rows under its headers.
+          <DataTable data={rows} loading={isPending} displayMode={isMobile ? 'cards' : 'table'}>
+            <DataColumn id="date" label={t(labels.date)} width="200px">
               {(row: Annotation) => (
-                <Row>
-                  <Button
-                    variant="quiet"
-                    onPress={() => setView({ mode: 'edit', annotation: row })}
-                  >
-                    <IconLabel icon={<Edit />} />
-                  </Button>
-                  <AnnotationDeleteButton annotationId={row.id} websiteId={websiteId} />
-                </Row>
+                <Button variant="outline" onClick={() => handleSelect(row)}>
+                  {formatAnnotationDate(
+                    { id: row.id, date: toLocalDate(row), label: row.note, allDay: row.allDay },
+                    locale,
+                  )}
+                </Button>
               )}
             </DataColumn>
-          )}
-        </DataTable>
-      )}
+            <DataColumn id="note" label={t(labels.note)}>
+              {(row: Annotation) => <Text style={{ whiteSpace: 'pre-wrap' }}>{row.note}</Text>}
+            </DataColumn>
+            {!share && (
+              <DataColumn id="action" align="end" width="100px">
+                {(row: Annotation) => (
+                  <Row>
+                    <Button
+                      variant="ghost"
+                      onClick={() => setView({ mode: 'edit', annotation: row })}
+                    >
+                      <IconLabel icon={<Edit />} />
+                    </Button>
+                    <AnnotationDeleteButton annotationId={row.id} websiteId={websiteId} />
+                  </Row>
+                )}
+              </DataColumn>
+            )}
+          </DataTable>
+        )}
+      </Column>
       {data?.count > PAGE_SIZE && (
         <Pager page={page} pageSize={PAGE_SIZE} count={data.count} onPageChange={setPage} />
       )}
       {onClose && (
-        <Row justifyContent="flex-end" style={{ marginTop: 'auto' }}>
-          <Button onPress={onClose}>{t(labels.close)}</Button>
-        </Row>
+        <DialogFooter style={{ marginTop: 'auto' }}>
+          <Button variant="outline" onClick={onClose}>
+            {t(labels.close)}
+          </Button>
+        </DialogFooter>
       )}
     </Column>
   );

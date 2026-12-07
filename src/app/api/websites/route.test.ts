@@ -10,8 +10,7 @@ vi.mock('@/lib/entity', () => ({
 }));
 
 vi.mock('@/lib/load', () => ({
-  fetchAccount: vi.fn(),
-  fetchTeam: vi.fn(),
+  isWebsiteLimitReached: vi.fn(),
 }));
 
 vi.mock('@/lib/request', () => ({
@@ -27,8 +26,6 @@ vi.mock('@/permissions', () => ({
 vi.mock('@/queries/prisma', () => ({
   createShare: vi.fn(),
   createWebsite: vi.fn(),
-  getTeamWebsiteCount: vi.fn(),
-  getWebsiteCount: vi.fn(),
 }));
 
 vi.mock('@/queries/prisma/website', () => ({

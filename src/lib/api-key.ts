@@ -75,8 +75,22 @@ function getRewrittenPath(pathname: string) {
   return path;
 }
 
+// Next matches BASE_PATH and the /teams/:teamId rewrite against the path as sent, so the team
+// segment ends at the first literal slash even when it holds an encoded separator (%2F, %5C).
+// Strip both before decoding, or the decoded separator splits the team segment in two.
+function stripRawPrefixes(pathname: string) {
+  const basePath = toPrefix(process.env.basePath || '');
+  let path = pathname;
+
+  if (basePath !== '/' && path.toLowerCase().startsWith(`${basePath}/`)) {
+    path = path.slice(basePath.length);
+  }
+
+  return path.replace(/^\/teams\/[^/]+(?=\/)/i, '');
+}
+
 export function isApiKeyBlockedPath(pathname: string) {
-  const normalized = normalizePath(pathname);
+  const normalized = normalizePath(stripRawPrefixes(pathname));
 
   if (normalized === null) {
     return true;

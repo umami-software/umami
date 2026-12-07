@@ -1,116 +1,49 @@
-.layoutGrid {
-  height: 100%;
-  min-height: 0;
-  overflow: visible;
-}
-
-.pageList {
+.pageLink {
+  display: inline-flex;
   min-width: 0;
-  padding-right: 6px;
-}
-
-.railDivider {
-  width: 1px;
-  height: 100%;
-  background: var(--zen-palette-300, #d1d5db);
-  justify-self: center;
-}
-
-.contentColumn {
-  min-width: 0;
-  min-height: 0;
-  padding-left: 20px;
-}
-
-.pageListItems {
-  overflow-y: auto;
-  padding-top: 8px;
-  padding-right: 8px;
-  max-height: 850px;
-  scrollbar-gutter: stable;
-}
-
-.pageButton {
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  border-radius: 6px;
-  padding: 8px 10px 8px 6px;
-  cursor: pointer;
-  font: inherit;
+  max-width: 100%;
   color: inherit;
 }
 
-.pageMetric {
-  flex: 0 0 88px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+/* The path is a flex row, which a link's underline doesn't reach; each part draws its own. */
+.pageLink .pagePath,
+.pageLink .pagePath > span {
+  text-decoration: inherit;
 }
 
-.pageButton:hover {
-  background: var(--zen-surface-sunken);
-}
-
-.pageButtonSelected,
-.pageButtonSelected:hover {
-  background: var(--zen-surface-sunken);
-  font-weight: 600;
-}
-
-.mobilePageHeader {
+.pagePath {
+  display: inline-flex;
   min-width: 0;
-}
-
-.mobilePageSection {
-  padding: 4px 0 2px;
-}
-
-.mobileSectionLabel {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.mobileSelectedPageButton {
-  width: 100%;
-  text-align: left;
-  border: 1px solid var(--zen-border);
-  background: var(--zen-surface-raised);
-  border-radius: 8px;
-  padding: 10px 12px;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-}
-
-.mobileSelectedPageButton:hover {
-  background: var(--zen-surface-sunken);
-}
-
-.summaryHeader {
-  min-width: 0;
-}
-
-.summaryPath {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 100%;
   white-space: nowrap;
 }
 
-.summaryStats {
-  flex-wrap: wrap;
+.pagePathPrefix {
+  min-width: 1ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+}
+
+.pagePathLeaf {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.pagePathLeaf:only-child {
+  max-width: 100%;
 }
 
 .summaryStat {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--zen-surface-raised);
-  border: 1px solid var(--zen-border);
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.modalToolbar {
+  flex-wrap: wrap;
 }
 
 .screenWidthControl {
@@ -125,10 +58,6 @@
 
 .screenWidthValue {
   min-width: 0;
-}
-
-.mobileSummaryControls {
-  width: 100%;
 }
 
 .screenWidthCount {
@@ -166,18 +95,14 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  max-height: 75vh;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .canvas {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--zen-border);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--zen-surface-sunken);
+  background: var(--muted);
   flex: 0 0 auto;
   margin-inline: auto;
 }
@@ -231,7 +156,7 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: var(--zen-surface);
+  background: var(--background);
   overflow: hidden;
   pointer-events: none;
 }
@@ -259,7 +184,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: var(--zen-surface-sunken);
+  background: var(--muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -279,21 +204,6 @@
 }
 
 @media (max-width: 640px) {
-  .summaryStats,
-  .summaryHeader {
-    width: 100%;
-    align-items: stretch;
-  }
-
-  .summaryStats {
-    gap: 8px;
-  }
-
-  .summaryStat {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
   .screenWidthControl {
     width: 100%;
     margin-left: 0;
@@ -302,10 +212,6 @@
 
   .screenWidthLabel {
     font-size: 12px;
-  }
-
-  .canvasWrapper {
-    max-height: 70vh;
   }
 
   .scrollBandLabel {

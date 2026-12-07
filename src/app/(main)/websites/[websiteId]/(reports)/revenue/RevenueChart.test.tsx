@@ -23,8 +23,8 @@ test('includes today’s revenue and leaves tomorrow empty in the report timezon
   render(
     <RevenueChart
       data={[
-        { x: 'purchase', t: '2026-11-29', y: 10, count: 1 },
-        { x: 'purchase', t: '2026-11-30', y: 42, count: 1 },
+        { x: 'purchase', t: '2026-11-29T00:00:00Z', y: 10, count: 1 },
+        { x: 'purchase', t: '2026-11-30T00:00:00Z', y: 42, count: 1 },
       ]}
       mode="cumulative"
       unit="day"

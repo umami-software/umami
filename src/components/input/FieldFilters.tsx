@@ -1,25 +1,12 @@
-import {
-  Button,
-  Column,
-  Grid,
-  Icon,
-  List,
-  ListItem,
-  ListSection,
-  Menu,
-  MenuItem,
-  MenuSection,
-  MenuTrigger,
-  Popover,
-  Row,
-  Select,
-} from '@umami/react-zen';
+import { Column, Field, FieldLabel, Grid, Row } from '@umami/react-zen';
 import { endOfDay, subMonths } from 'date-fns';
 import type { Key } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { FilterRecord } from '@/components/common/FilterRecord';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { type FieldGroup, useFields, useMessages, useMobile } from '@/components/hooks';
-import { Plus } from '@/components/icons';
+import { FilterFieldNav } from '@/components/input/FilterFieldNav';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 export interface FieldFiltersProps {
   websiteId?: string;
@@ -44,7 +31,11 @@ export function FieldFilters({
   const { fields, groupLabels } = useFields();
   const startDate = subMonths(endOfDay(new Date()), 6);
   const endDate = endOfDay(new Date());
-  const { isMobile } = useMobile();
+  const { isMobile, isPhone } = useMobile();
+  const matchItems = [
+    { value: 'all', label: t(labels.matchAll) },
+    { value: 'any', label: t(labels.matchAny) },
+  ];
 
   const groupedFields = fields
     .filter(({ name }) => !exclude.includes(name))
@@ -59,6 +50,12 @@ export function FieldFilters({
       },
       {} as Record<FieldGroup, typeof fields>,
     );
+
+  const navGroups = groupLabels.map(({ key, label }) => ({
+    id: key,
+    label,
+    items: (groupedFields[key] ?? []).map(field => ({ id: field.name, label: field.filterLabel })),
+  }));
 
   const updateFilter = (index: number, props: Record<string, any>) => {
     onChange(value.map((filter, i) => (i === index ? { ...filter, ...props } : filter)));
@@ -81,108 +78,66 @@ export function FieldFilters({
   };
 
   return (
-    <Grid columns={{ base: '1fr', md: '180px 1fr' }} overflow="hidden" gapY="6">
-      <Row display={{ base: 'flex', md: 'none' }} alignItems="flex-start">
-        <MenuTrigger>
-          <Button size="sm">
-            <Icon>
-              <Plus />
-            </Icon>
-          </Button>
-          <Popover side={isMobile ? 'left' : 'bottom'} align={isMobile ? undefined : 'start'}>
-            <Menu style={{ maxHeight: 'calc(100vh - 2rem)', overflowY: 'auto' }}>
-              {groupLabels.map(({ key: groupKey, label }) => {
-                const groupFields = groupedFields[groupKey];
-                if (!groupFields || groupFields.length === 0) return null;
-                return (
-                  <MenuSection key={groupKey} title={label}>
-                    {groupFields.map(field => {
-                      return (
-                        <MenuItem key={field.name} id={field.name} onAction={handleAdd}>
-                          {field.filterLabel}
-                        </MenuItem>
-                      );
-                    })}
-                  </MenuSection>
-                );
-              })}
-            </Menu>
-          </Popover>
-        </MenuTrigger>
-      </Row>
-      <Column
-        display={{ base: 'none', md: 'flex' }}
-        border="right"
-        paddingRight="3"
-        marginRight="6"
-      >
-        <List>
-          {groupLabels.map(({ key: groupKey, label }) => {
-            const groupFields = groupedFields[groupKey];
-            if (!groupFields || groupFields.length === 0) return null;
-
+    <Grid
+      columns={{ base: '1fr', md: '180px 1fr' }}
+      overflow="hidden"
+      gapY="6"
+      // In a container with a bounded height, the nav and the filters each scroll on their own.
+      style={{ minHeight: 0, gridTemplateRows: isPhone ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)' }}
+    >
+      <FilterFieldNav
+        groups={navGroups}
+        onSelect={handleAdd}
+        // Opens beside its button, as the menu is only offered on narrow screens.
+        menuSide="left"
+        menuAlign="center"
+      />
+      <OverlayScrollArea scrollbarGutter style={{ contain: 'layout' }}>
+        <Column gapY="4">
+          {onMatchChange && (
+            <Row alignItems="center" gap>
+              <Field>
+                <FieldLabel>{t(labels.match)}</FieldLabel>
+                <SegmentedControl
+                  items={matchItems}
+                  value={match}
+                  onChange={onMatchChange}
+                  aria-label={t(labels.match)}
+                />
+              </Field>
+            </Row>
+          )}
+          {value.map((filter, index) => {
             return (
-              <ListSection key={groupKey} title={label}>
-                {groupFields.map(field => {
-                  return (
-                    <ListItem
-                      key={field.name}
-                      id={field.name}
-                      onClick={() => handleAdd(field.name)}
-                    >
-                      {field.filterLabel}
-                    </ListItem>
-                  );
-                })}
-              </ListSection>
+              <FilterRecord
+                key={`${filter.name}-${index}`}
+                websiteId={websiteId}
+                type={filter.name}
+                startDate={startDate}
+                endDate={endDate}
+                {...filter}
+                onSelect={(_name, operator) => handleSelect(index, operator)}
+                onRemove={() => handleRemove(index)}
+                onChange={(_name, val) => handleChange(index, val)}
+              />
             );
           })}
-        </List>
-      </Column>
-      <Column overflow="auto" gapY="4" style={{ contain: 'layout' }}>
-        {onMatchChange && (
-          <Row alignItems="center" gap>
-            <Select
-              label={t(labels.match)}
-              value={match}
-              onChange={value => onMatchChange(value as string)}
-              buttonProps={{ style: { width: 150 } }}
-            >
-              <ListItem id="all">{t(labels.matchAll)}</ListItem>
-              <ListItem id="any">{t(labels.matchAny)}</ListItem>
-            </Select>
-          </Row>
-        )}
-        {value.map((filter, index) => {
-          return (
-            <FilterRecord
-              key={`${filter.name}-${index}`}
-              websiteId={websiteId}
-              type={filter.name}
-              startDate={startDate}
-              endDate={endDate}
-              {...filter}
-              onSelect={(_name, operator) => handleSelect(index, operator)}
-              onRemove={() => handleRemove(index)}
-              onChange={(_name, val) => handleChange(index, val)}
-            />
-          );
-        })}
-        {!value.length &&
-          (isMobile ? (
-            <Row
-              color="muted"
-              justifyContent="center"
-              width="100%"
-              minHeight="70px"
-              style={{ paddingTop: '24px' }}
-            >
-              {t(messages.nothingSelected)}
-            </Row>
-          ) : (
-            <Empty message={t(messages.nothingSelected)} />
-          ))}
-      </Column>
+          {!value.length &&
+            (isMobile ? (
+              <Row
+                color="muted"
+                justifyContent="center"
+                width="100%"
+                minHeight="70px"
+                style={{ paddingTop: '24px' }}
+              >
+                {t(messages.nothingSelected)}
+              </Row>
+            ) : (
+              <Empty message={t(messages.nothingSelected)} />
+            ))}
+        </Column>
+      </OverlayScrollArea>
     </Grid>
   );
 }

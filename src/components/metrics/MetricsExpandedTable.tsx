@@ -1,14 +1,19 @@
-import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { Column, DataColumn, DataTable, Row, SearchField } from '@umami/react-zen';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Empty } from '@/components/common/Empty';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
-import { useMessages, useWebsiteExpandedMetricsQuery } from '@/components/hooks';
-import { X } from '@/components/icons';
+import {
+  useFormat,
+  useLoadingRows,
+  useMessages,
+  useWebsiteExpandedMetricsQuery,
+} from '@/components/hooks';
 import { DownloadButton } from '@/components/input/DownloadButton';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { DEFAULT_PAGE_SIZE, SESSION_COLUMNS } from '@/lib/constants';
 import { formatShortTime } from '@/lib/format';
-import { Button, Column, DataColumn, DataTable, Icon, Row, SearchField } from '@umami/react-zen';
-import { type ReactNode, useEffect, useState } from 'react';
 
 export interface MetricsExpandedTableProps {
   websiteId: string;
@@ -20,7 +25,6 @@ export interface MetricsExpandedTableProps {
   allowSearch?: boolean;
   allowDownload?: boolean;
   renderLabel?: (row: any, index: number) => ReactNode;
-  onClose?: () => void;
   children?: ReactNode;
 }
 
@@ -31,12 +35,12 @@ export function MetricsExpandedTable({
   params,
   allowSearch = true,
   allowDownload = true,
-  onClose,
   children,
 }: MetricsExpandedTableProps) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const { t, labels } = useMessages();
+  const { formatValue } = useFormat();
   const isType = ['browser', 'country', 'device', 'os'].includes(type);
   const showBounceDuration = SESSION_COLUMNS.includes(type);
 
@@ -50,52 +54,50 @@ export function MetricsExpandedTable({
     setPage(1);
   }, [type, search]);
 
-  const items = data?.map(({ name, ...props }) => ({ label: name, ...props }));
+  // These types are stored as codes (US, ios) but shown as names (United States, iOS), so the
+  // server cannot search them. Filter the loaded rows by the shown name or the code instead.
+  const query = isType ? search.trim().toLowerCase() : '';
+  const items = data
+    ?.map(({ name, ...props }) => ({ label: name, ...props }))
+    .filter(
+      ({ label }) =>
+        !query ||
+        [label, formatValue(label, type)].some(value =>
+          value?.toString().toLowerCase().includes(query),
+        ),
+    );
   const pageItems = items?.slice((page - 1) * DEFAULT_PAGE_SIZE, page * DEFAULT_PAGE_SIZE);
+  const isPending = isLoading || isFetching;
+  const loadingRows = useLoadingRows(pageItems?.length ?? 0, isPending);
 
   return (
-    <>
-      <Row alignItems="center" paddingBottom="3">
+    <Column gap>
+      <Row alignItems="center">
         {allowSearch && (
-          <SearchField
-            value={search}
-            onSearch={setSearch}
-            delay={300}
-            className="w-full max-w-md"
-          />
+          <Row width="280px">
+            {/* Uncontrolled: `search` only updates after the delay, so binding it to the box would undo each keystroke. */}
+            <SearchField onSearch={setSearch} delay={300} className="w-full" />
+          </Row>
         )}
         <Row justifyContent="flex-end" flexGrow={1} gap>
           {children}
           {allowDownload && <DownloadButton filename={type} data={data} />}
-          {onClose && (
-            <Button onPress={onClose} variant="quiet">
-              <Icon>
-                <X />
-              </Icon>
-            </Button>
-          )}
         </Row>
       </Row>
-      <LoadingPanel
-        data={data}
-        isFetching={isFetching}
-        isLoading={isLoading}
-        error={error}
-        height="100%"
-        loadingIcon="spinner"
-      >
-        <OverlayScrollArea
-          orientation="both"
-          style={{
-            height: '100%',
-            minHeight: 0,
-            ['--overlay-scrollbar-viewport-padding-right' as string]: '14px',
-            ['--overlay-scrollbar-vertical-margin-right' as string]: '6px',
-          }}
-        >
-          <Column paddingRight="3">
-            {pageItems && (
-              <DataTable data={pageItems}>
+      {error && !isPending ? (
+        <ErrorMessage />
+      ) : !isPending && items?.length === 0 ? (
+        <Empty />
+      ) : (
+        <OverlayScrollArea orientation="horizontal">
+          <Column>
+            {(pageItems || isPending) && (
+              <DataTable
+                data={pageItems ?? []}
+                loading={isPending}
+                // As many as the table last showed, so its height holds while it loads.
+                loadingRows={loadingRows}
+              >
                 <DataColumn id="label" label={title} width="minmax(200px, 2fr)" align="start">
                   {row => (
                     <Row overflow="hidden">
@@ -110,7 +112,7 @@ export function MetricsExpandedTable({
                   {row => row?.visits?.toLocaleString()}
                 </DataColumn>
                 <DataColumn id="pageviews" label={t(labels.views)} align="end" width="120px">
-                  {row => row?.pageviews?.toLocaleString()}
+                  {row => Number(row?.pageviews).toLocaleString()}
                 </DataColumn>
                 {showBounceDuration && [
                   <DataColumn
@@ -143,9 +145,9 @@ export function MetricsExpandedTable({
             )}
           </Column>
         </OverlayScrollArea>
-      </LoadingPanel>
+      )}
       {items && items.length > 0 && (
-        <Row paddingTop="3">
+        <Row>
           <Pager
             page={page}
             pageSize={DEFAULT_PAGE_SIZE}
@@ -154,6 +156,6 @@ export function MetricsExpandedTable({
           />
         </Row>
       )}
-    </>
+    </Column>
   );
 }

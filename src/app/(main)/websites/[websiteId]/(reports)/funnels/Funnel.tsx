@@ -1,21 +1,18 @@
-import { Box, Column, Grid, Icon, ProgressBar, Row, Text } from '@umami/react-zen';
+import { Badge, Column, Grid, Icon, Row, Text } from '@umami/react-zen';
+import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { FunnelStepsSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useFunnelQuery,
+  useFunnelTimesQuery,
   useMessages,
-  useMobile,
   useNavigation,
-  useOperatorLabels,
 } from '@/components/hooks';
-import { File, User } from '@/components/icons';
-import { SavedDefinitionEditButton } from '@/components/input/SavedDefinitionEditButton';
-import { ChangeLabel } from '@/components/metrics/ChangeLabel';
-import { Lightning } from '@/components/svg';
-import { formatLongNumber } from '@/lib/format';
-import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
-import { FunnelEditForm } from './FunnelEditForm';
-import { FunnelMaximizeButton } from './FunnelExpandedView';
-import { formatPercent } from './format';
+import { ChevronRight } from '@/components/icons';
+import { Funnel as FunnelIcon } from '@/components/svg';
+import type { FunnelResult, FunnelTimesData } from '@/queries/sql/funnels/getFunnel';
+import { FunnelEditButton } from './FunnelEditButton';
+import { FunnelSteps } from './FunnelSteps';
 
 interface FunnelProps {
   id: string;
@@ -24,148 +21,89 @@ interface FunnelProps {
   parameters: Record<string, any>;
   websiteId: string;
   allowEdit?: boolean;
-  allowMaximize?: boolean;
+  /** Where the funnel's name links to. Without it, the name is plain text. */
+  href?: string;
+  /** Stats already loaded by the caller. Without them, the funnel fetches its own. */
+  stats?: FunnelResult[];
+  /** Step times already loaded by the caller. Without them, the funnel fetches its own. */
+  times?: FunnelTimesData;
 }
 
 export function Funnel({
   id,
   name,
-  type,
   parameters,
   websiteId,
   allowEdit = true,
-  allowMaximize = true,
+  href,
+  stats,
+  times: preloadedTimes,
 }: FunnelProps) {
   const { t, labels } = useMessages();
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
-  // The expanded view is a desktop analysis layout, so small screens keep the compact funnel.
-  const { isMobile } = useMobile();
-  const { data, error, isLoading } = useFunnelQuery({
-    websiteId,
-    id,
-    ...parameters,
-  });
-
-  const operatorLabels = useOperatorLabels();
+  const query = useFunnelQuery(
+    {
+      websiteId,
+      id,
+      ...parameters,
+    },
+    { enabled: !!websiteId && !stats },
+  );
+  const { data: fetchedTimes } = useFunnelTimesQuery(
+    { websiteId, id },
+    { enabled: !!websiteId && !preloadedTimes },
+  );
+  const { data, error, isLoading } = stats ? { data: stats, error: null, isLoading: false } : query;
+  const times = preloadedTimes ?? fetchedTimes;
 
   return (
     <Grid gap>
-      <Grid columns="1fr auto" gap>
+      {/* Centred, so the title lines up with the 36px edit button beside it. */}
+      <Grid columns="1fr auto" alignItems="center" gap>
         <Column gap>
-          <Row>
-            <Text size="lg" weight="bold">
-              {name}
-            </Text>
+          <Row alignItems="center" gap minWidth="0">
+            <Icon>
+              <FunnelIcon />
+            </Icon>
+            {href ? (
+              <Link
+                href={href}
+                scroll={false}
+                className="flex min-w-0 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
+              >
+                <Text size="base" weight="bold" truncate title={name} className="min-w-0">
+                  {name}
+                </Text>
+                <Icon
+                  size="sm"
+                  color="muted"
+                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+                >
+                  <ChevronRight />
+                </Icon>
+              </Link>
+            ) : (
+              <Text size="base" weight="bold">
+                {name}
+              </Text>
+            )}
+            {parameters?.strict && <Badge variant="outline">{t(labels.strictOrder)}</Badge>}
           </Row>
         </Column>
-        <Row alignItems="center" gap="1">
-          {allowMaximize && !isMobile && !!data?.length && (
-            <FunnelMaximizeButton websiteId={websiteId} id={id} name={name} data={data} />
-          )}
+        <Row alignItems="center" gap="1" className="relative z-10">
           {allowEdit && !isSharePage && (
-            <SavedDefinitionEditButton
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              type={type}
-              title={t(labels.funnel)}
-              width="700px"
-              height="600px"
-            >
-              {({ close }) => <FunnelEditForm id={id} websiteId={websiteId} onClose={close} />}
-            </SavedDefinitionEditButton>
+            <FunnelEditButton websiteId={websiteId} id={id} name={name} />
           )}
         </Row>
       </Grid>
-      <LoadingPanel data={data} isLoading={isLoading} error={error}>
-        {data?.map(
-          (
-            { type, value, filters, visitors, previous, dropped, dropoff, remaining }: FunnelResult,
-            index: number,
-          ) => {
-            const isPage = type === 'path';
-            return (
-              <Grid key={index} columns="auto 1fr" gap="6">
-                <Column alignItems="center" position="relative">
-                  <Row
-                    borderRadius="full"
-                    backgroundColor="surface-sunken"
-                    width="40px"
-                    height="40px"
-                    justifyContent="center"
-                    alignItems="center"
-                    style={{ zIndex: 1 }}
-                  >
-                    <Text weight="bold" size="base">
-                      {index + 1}
-                    </Text>
-                  </Row>
-                  {index > 0 && (
-                    <Box
-                      position="absolute"
-                      backgroundColor="surface-sunken"
-                      width="2px"
-                      height="120px"
-                      top="-100%"
-                    />
-                  )}
-                </Column>
-                <Column gap>
-                  <Row alignItems="center" justifyContent="space-between" gap>
-                    <Text color="muted">
-                      {t(isPage ? labels.viewedPage : labels.triggeredEvent)}
-                    </Text>
-                    <Text color="muted">{t(labels.conversionRate)}</Text>
-                  </Row>
-                  <Row alignItems="center" justifyContent="space-between" gap>
-                    <Column gap="1">
-                      <Row alignItems="center" gap>
-                        <Icon>{type === 'path' ? <File /> : <Lightning />}</Icon>
-                        <Text>{value}</Text>
-                      </Row>
-                      {filters?.map((f, i) => (
-                        <Row key={i} gap="1" style={{ paddingLeft: 28 }}>
-                          <Text color="muted">{f.property}</Text>
-                          <Text color="muted" transform="lowercase">
-                            {operatorLabels[f.operator] ?? f.operator}
-                          </Text>
-                          <Text color="muted">{f.value}</Text>
-                        </Row>
-                      ))}
-                    </Column>
-                    <Row alignItems="center" gap>
-                      {index > 0 && (
-                        <ChangeLabel value={-dropped} title={`-${formatPercent(dropoff)}`}>
-                          {formatLongNumber(dropped)}
-                        </ChangeLabel>
-                      )}
-                      <Icon>
-                        <User />
-                      </Icon>
-                      <Text title={visitors.toString()} transform="lowercase">
-                        {`${formatLongNumber(visitors)} ${t(labels.visitors)}`}
-                      </Text>
-                    </Row>
-                  </Row>
-                  <Row alignItems="center" gap="6">
-                    <ProgressBar
-                      value={visitors || 0}
-                      min={0}
-                      max={previous || 1}
-                      style={{ width: '100%' }}
-                    />
-                    <Row minWidth="90px" justifyContent="end">
-                      <Text weight="bold" size="4xl">
-                        {formatPercent(remaining)}
-                      </Text>
-                    </Row>
-                  </Row>
-                </Column>
-              </Grid>
-            );
-          },
-        )}
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        error={error}
+        renderLoading={() => <FunnelStepsSkeleton steps={parameters?.steps?.length || 4} />}
+      >
+        {data && <FunnelSteps data={data} stepTimes={times?.steps} />}
       </LoadingPanel>
     </Grid>
   );

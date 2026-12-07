@@ -26,32 +26,27 @@ vi.mock('@umami/react-zen', async importOriginal => {
     Column: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     Grid: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     Row: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-    ListItem: ({ id, children }: { id: string | number; children: ReactNode }) => (
-      <option value={id}>{children}</option>
-    ),
+    Field: ({ children }: { children: ReactNode }) => <label>{children}</label>,
+    FieldLabel: ({ children }: { children: ReactNode }) => <>{children}</>,
     Select: ({
-      label,
       value,
-      defaultValue,
-      onChange,
+      onValueChange,
       children,
     }: {
-      label: string;
       value?: string | number;
-      defaultValue?: string | number;
-      onChange?: (value: string) => void;
+      onValueChange?: (value: string) => void;
       children: ReactNode;
     }) => (
-      <label>
-        {label}
-        <select
-          aria-label={label}
-          value={value ?? defaultValue ?? ''}
-          onChange={event => onChange?.(event.currentTarget.value)}
-        >
-          {children}
-        </select>
-      </label>
+      <select value={value ?? ''} onChange={event => onValueChange?.(event.currentTarget.value)}>
+        {children}
+      </select>
+    ),
+    SelectTrigger: () => null,
+    SelectValue: () => null,
+    SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
+    SelectGroup: ({ children }: { children: ReactNode }) => <>{children}</>,
+    SelectItem: ({ value, children }: { value: string | number; children: ReactNode }) => (
+      <option value={value}>{children}</option>
     ),
   };
 });
@@ -79,26 +74,31 @@ vi.mock('@/app/(main)/websites/[websiteId]/WebsiteControls', () => ({
 }));
 
 vi.mock('@/components/common/Panel', () => ({
-  Panel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Panel: ({ toolbar, children }: { toolbar?: ReactNode; children: ReactNode }) => (
+    <div>
+      {toolbar}
+      {children}
+    </div>
+  ),
 }));
 
-vi.mock('@/components/input/FilterButtons', () => ({
-  FilterButtons: ({
+vi.mock('@/components/input/SegmentedControl', () => ({
+  SegmentedControl: ({
     items,
     value,
     onChange,
   }: {
-    items: { id: string; label: string }[];
+    items: { value: string; label: string }[];
     value: string;
     onChange: (value: string) => void;
   }) => (
     <div>
       {items.map(item => (
         <button
-          key={item.id}
+          key={item.value}
           type="button"
-          aria-pressed={value === item.id}
-          onClick={() => onChange(item.id)}
+          aria-pressed={value === item.value}
+          onClick={() => onChange(item.value)}
         >
           {item.label}
         </button>

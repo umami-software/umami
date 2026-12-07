@@ -28,6 +28,7 @@ export * from './getValues';
 export * from './getWebsiteDateRange';
 export * from './getWebsiteListCharts';
 export * from './getWebsiteStats';
+export * from './getWebsiteStatsSeries';
 export * from './getWeeklyTraffic';
 export * from './heatmap/extractHeatmapEvents';
 export * from './heatmap/getHeatmap';

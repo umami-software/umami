@@ -1,5 +1,6 @@
 import {
   Button,
+  DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
@@ -113,8 +114,8 @@ export function LinkEditForm({
                   <TextField autoComplete="off" />
                 </FormField>
                 <Button
-                  variant="quiet"
-                  onPress={() => setValue('slug', generateId(), { shouldDirty: true })}
+                  variant="ghost"
+                  onClick={() => setValue('slug', generateId(), { shouldDirty: true })}
                 >
                   <Icon>
                     <RefreshCw />
@@ -127,18 +128,23 @@ export function LinkEditForm({
               label={t(labels.link)}
               value={`${hostUrl}/${slug}`}
               autoComplete="off"
-              isReadOnly
+              readOnly
               allowCopy
             />
 
-            <Row justifyContent="flex-end" paddingTop="3" gap="3">
-              {onClose && (
-                <Button isDisabled={isPending} onPress={onClose}>
+            {/* In a dialog (onClose), the buttons go in its footer; on the edit page, a plain row. */}
+            {onClose ? (
+              <DialogFooter>
+                <Button variant="outline" disabled={isPending} onClick={onClose}>
                   {t(labels.cancel)}
                 </Button>
-              )}
-              <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
-            </Row>
+                <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
+              </DialogFooter>
+            ) : (
+              <Row justifyContent="flex-end" paddingTop="3">
+                <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
+              </Row>
+            )}
           </>
         );
       }}

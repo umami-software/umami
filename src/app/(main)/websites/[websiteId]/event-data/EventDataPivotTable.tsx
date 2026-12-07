@@ -6,6 +6,8 @@ import { DateDistance } from '@/components/common/DateDistance';
 import { Empty } from '@/components/common/Empty';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
 import {
   useEventDataPivotQuery,
@@ -97,6 +99,7 @@ export function EventDataPivotTable({
         isFetching={pivotQuery.isFetching}
         error={pivotQuery.error}
         renderEmpty={() => <Empty />}
+        renderLoading={() => <TableSkeleton columns={5} rows={10} />}
       >
         <Column gap="4" minWidth="0" width="100%" maxWidth="100%">
           {isMobile ? (
@@ -121,10 +124,8 @@ export function EventDataPivotTable({
               </DataColumn>
             </DataTable>
           ) : (
-            <div
-              style={{ width: '100%', maxWidth: '100%', overflowX: 'auto', overflowY: 'hidden' }}
-            >
-              <div style={{ width: tableMinWidth, minWidth: tableMinWidth }}>
+            <OverlayScrollArea orientation="horizontal" style={{ width: '100%', maxWidth: '100%' }}>
+              <div style={{ width: '100%', minWidth: tableMinWidth }}>
                 <DataTable data={tableQuery?.data} style={{ width: '100%' }} displayMode="table">
                   <DataColumn id="session" label={t(labels.session)} width="72px">
                     {(row: any) => (
@@ -133,23 +134,23 @@ export function EventDataPivotTable({
                       </Link>
                     )}
                   </DataColumn>
-                  <DataColumn id="urlPath" label={t(labels.path)} width="220px">
+                  <DataColumn id="urlPath" label={t(labels.path)} width="minmax(220px, 2fr)">
                     {(row: any) => renderTruncatedText(row.urlPath ?? '')}
                   </DataColumn>
                   {propertyKeys.map(key => (
-                    <DataColumn key={key} id={key} label={key} width="160px">
+                    <DataColumn key={key} id={key} label={key} width="minmax(160px, 1fr)">
                       {(row: any) => renderTruncatedText(row[key] ?? '')}
                     </DataColumn>
                   ))}
-                  <DataColumn id="createdAt" label={t(labels.created)} width="180px">
+                  <DataColumn id="createdAt" label={t(labels.created)} width="minmax(180px, 1fr)">
                     {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
                   </DataColumn>
                 </DataTable>
               </div>
-            </div>
+            </OverlayScrollArea>
           )}
           {showPager && tableQuery && (
-            <Row marginTop="6">
+            <Row>
               <Pager
                 page={tableQuery.page}
                 pageSize={tableQuery.pageSize}

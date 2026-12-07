@@ -61,7 +61,7 @@ export function SessionReplaysDataTable({
           isMobile={isMobile}
         />
       )}
-      <DataGrid query={queryResult} allowPaging>
+      <DataGrid query={queryResult} allowPaging allowCardView={false}>
         {({ data }) => (
           <SessionReplaysTable data={data} onPlay={handlePlay as any} selectedId={selectedId} />
         )}

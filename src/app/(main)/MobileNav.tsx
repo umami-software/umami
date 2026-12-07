@@ -1,9 +1,16 @@
-import { Column, Grid, Row, Text } from '@umami/react-zen';
-import { WebsiteNav } from '@/app/(main)/websites/[websiteId]/WebsiteNav';
+import { Column, Grid, Row, SidebarMenuButton, Text } from '@umami/react-zen';
+import { MetricsNav, WebsiteNav } from '@/app/(main)/websites/[websiteId]/WebsiteNav';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
-import { useMessages, useNavigation } from '@/components/hooks';
-import { Globe, Grid2x2, LayoutDashboard, LinkIcon, PanelsLeftBottom } from '@/components/icons';
+import { isMetricsPath, useConfig, useMessages, useNavigation } from '@/components/hooks';
+import {
+  Globe,
+  Grid2x2,
+  LayoutDashboard,
+  LinkIcon,
+  PanelsLeftBottom,
+  Settings,
+} from '@/components/icons';
 import { MobileMenuButton } from '@/components/input/MobileMenuButton';
 import { UserButton } from '@/components/input/UserButton';
 import { Logo } from '@/components/svg';
@@ -13,9 +20,12 @@ import { SettingsNav } from './settings/SettingsNav';
 export function MobileNav() {
   const { t, labels } = useMessages();
   const { pathname, websiteId, teamId, renderUrl } = useNavigation();
+  const { settingsEnabled } = useConfig();
+  const settingsUrl = settingsEnabled ? '/settings' : `${process.env.cloudUrl}/settings`;
   const isAdmin = pathname.includes('/admin');
   const isSettings = pathname.includes('/settings');
-  const isMain = !websiteId && !isAdmin && !isSettings;
+  const isMetrics = isMetricsPath(pathname);
+  const isMain = !websiteId && !isMetrics && !isAdmin && !isSettings;
 
   const links = [
     ...(!teamId
@@ -55,7 +65,7 @@ export function MobileNav() {
   ];
 
   return (
-    <Grid columns="auto 1fr" flexGrow={1} backgroundColor="surface-sunken" borderRadius>
+    <Grid columns="auto 1fr" flexGrow={1} backgroundColor="muted" borderRadius>
       <MobileMenuButton>
         {({ close }) => {
           return (
@@ -70,12 +80,22 @@ export function MobileNav() {
                     </Row>
                   );
                 })}
-              {websiteId && <WebsiteNav websiteId={websiteId} onItemClick={close} />}
+              {isMetrics ? (
+                <MetricsNav onItemClick={close} />
+              ) : (
+                websiteId && <WebsiteNav websiteId={websiteId} onItemClick={close} />
+              )}
               {isAdmin && <AdminNav onItemClick={close} />}
               {isSettings && <SettingsNav onItemClick={close} />}
-              <Row style={{ marginTop: 'auto' }}>
+              <Column style={{ marginTop: 'auto' }}>
+                {!isSettings && (
+                  <SidebarMenuButton render={<Link href={settingsUrl} onClick={close} />}>
+                    <Settings />
+                    <span>{t(labels.settings)}</span>
+                  </SidebarMenuButton>
+                )}
                 <UserButton onClose={close} />
-              </Row>
+              </Column>
             </Column>
           );
         }}

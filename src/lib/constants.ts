@@ -6,6 +6,8 @@ export const DATE_RANGE_CONFIG = 'umami.date-range';
 export const TIME_FORMAT_CONFIG = 'umami.timeFormat';
 export const THEME_CONFIG = 'umami.theme';
 export const CURRENCY_CONFIG = 'umami.currency';
+export const CHART_TYPE_CONFIG = 'umami.chart-type';
+export const CONVERSION_CHART_TYPE_CONFIG = 'umami.conversion-chart-type';
 export const DASHBOARD_CONFIG = 'umami.dashboard';
 export const LAST_TEAM_CONFIG = 'umami.last-team';
 export const VERSION_CHECK = 'umami.version-check';
@@ -76,7 +78,53 @@ export const SESSION_COLUMNS = [
 ];
 
 // Session attributes funnels and goals can be broken down by; each session has exactly one value.
-export const BREAKDOWN_FIELDS = ['device', 'browser', 'os', 'country'] as const;
+// Attributes a goal or funnel can be broken down by. The first group lives on the session; the
+// rest are read from the session's first event, where its referrer and UTM tags are.
+export const BREAKDOWN_FIELDS = [
+  'device',
+  'browser',
+  'os',
+  'screen',
+  'language',
+  'country',
+  'region',
+  'city',
+  'referrer',
+  'hostname',
+  'utmSource',
+  'utmMedium',
+  'utmCampaign',
+] as const;
+
+export type BreakdownField = (typeof BREAKDOWN_FIELDS)[number];
+
+export const BREAKDOWN_COLUMNS: Record<BreakdownField, string> = {
+  device: 'device',
+  browser: 'browser',
+  os: 'os',
+  screen: 'screen',
+  language: 'language',
+  country: 'country',
+  region: 'region',
+  city: 'city',
+  referrer: 'referrer_domain',
+  hostname: 'hostname',
+  utmSource: 'utm_source',
+  utmMedium: 'utm_medium',
+  utmCampaign: 'utm_campaign',
+};
+
+/** Breakdown fields stored on the relational `session` table rather than on its events. */
+export const SESSION_BREAKDOWN_FIELDS: readonly BreakdownField[] = [
+  'device',
+  'browser',
+  'os',
+  'screen',
+  'language',
+  'country',
+  'region',
+  'city',
+];
 
 export const SEGMENT_TYPES = {
   segment: 'segment',
@@ -273,7 +321,7 @@ export const CHART_COLORS = [
 ];
 
 export const DOMAIN_REGEX =
-  /^(localhost(:[1-9]\d{0,4})?|((?=[a-z0-9-_]{1,63}\.)(xn--)?[a-z0-9-_]+(-[a-z0-9-_]+)*\.)+(xn--)?[a-z0-9-_]{2,63})$/;
+  /^(localhost(:[1-9]\d{0,4})?|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|((?=[a-z0-9-_]{1,63}\.)(xn--)?[a-z0-9-_]+(-[a-z0-9-_]+)*\.)+(xn--)?[a-z0-9-_]{2,63})$/;
 export const SHARE_ID_REGEX = /^[a-zA-Z0-9]{8,50}$/;
 export const DATETIME_REGEX =
   /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?(Z|\+[0-9]{2}:[0-9]{2})?$/;
@@ -752,6 +800,14 @@ export const CURRENCIES = [
 ];
 
 export const TIMEZONE_LEGACY: Record<string, string> = {
+  'Africa/Asmera': 'Africa/Asmara',
+  'America/Godthab': 'America/Nuuk',
+  'America/Indianapolis': 'America/Indiana/Indianapolis',
+  'America/Louisville': 'America/Kentucky/Louisville',
+  'Atlantic/Faeroe': 'Atlantic/Faroe',
+  'Pacific/Enderbury': 'Pacific/Kanton',
+  'Pacific/Ponape': 'Pacific/Pohnpei',
+  'Pacific/Truk': 'Pacific/Chuuk',
   'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
   'America/Catamarca': 'America/Argentina/Catamarca',
   'America/Cordoba': 'America/Argentina/Cordoba',

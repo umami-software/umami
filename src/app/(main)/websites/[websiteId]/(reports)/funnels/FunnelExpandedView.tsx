@@ -1,142 +1,161 @@
+import { Badge, Column, Row, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import { LoadingPanel } from '@/components/common/LoadingPanel';
 import {
-  Box,
-  Button,
-  Column,
-  Dialog,
-  Grid,
-  Heading,
-  Icon,
-  Modal,
-  Row,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-  Text,
-  Tooltip,
-  TooltipTrigger,
-} from '@umami/react-zen';
-import { useState } from 'react';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
-import { useFunnelTimesQuery, useMessages } from '@/components/hooks';
-import { Clock, File, Maximize, X } from '@/components/icons';
-import { FilterButtons } from '@/components/input/FilterButtons';
-import { ChangeLabel } from '@/components/metrics/ChangeLabel';
+  FunnelStepsSkeleton,
+  MetricsBarSkeleton,
+  TextSkeleton,
+} from '@/components/common/LoadingSkeletons';
+import {
+  useFunnelDefinitionQuery,
+  useFunnelQuery,
+  useFunnelTimesQuery,
+  useMessages,
+  useNavigation,
+} from '@/components/hooks';
+import { ChartLine, ListOrdered, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
-import { Lightning } from '@/components/svg';
+import { Funnel } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
+import { ReportModal, ReportUnavailable, useReportModal } from '../ReportModal';
 import { FunnelBreakdown } from './FunnelBreakdown';
-import { FunnelChart } from './FunnelChart';
-import { FunnelStepLabel } from './FunnelStepLabel';
+import { FunnelChart, useChartDateRange } from './FunnelChart';
+import { FunnelEditButton } from './FunnelEditButton';
+import { FunnelSteps } from './FunnelSteps';
 import { formatDuration, formatPercent } from './format';
 
-type PercentMode = 'first' | 'previous';
-
-// The bottleneck is the largest drop-off as a share of the previous step, not in visitors.
-export function getBottleneckIndex(data: FunnelResult[]) {
-  return data.reduce(
-    (worst, step, index) =>
-      index > 0 &&
-      step.previous > 0 &&
-      step.dropped > 0 &&
-      (worst < 0 || step.dropoff > data[worst].dropoff)
-        ? index
-        : worst,
-    -1,
-  );
-}
-
-export function FunnelMaximizeButton({
-  websiteId,
-  id,
-  name,
-  data,
-}: {
-  websiteId: string;
+interface FunnelDefinition {
   id: string;
   name: string;
-  data: FunnelResult[];
-}) {
+  type: string;
+  websiteId: string;
+  parameters: { steps?: unknown[]; strict?: boolean };
+}
+
+/** A saved funnel's steps for the page's date range. The list and the detail share its cache. */
+export function useFunnelStats(websiteId: string, id: string) {
+  return useFunnelQuery({ websiteId, id });
+}
+
+/** The funnel named by the `funnel` URL parameter, opened over the funnels list. */
+export function FunnelModal({ websiteId }: { websiteId: string }) {
   const { t, labels } = useMessages();
-  const [isOpen, setIsOpen] = useState(false);
+  const { id, close } = useReportModal('funnel');
+  const { pathname } = useNavigation();
+  const isSharePage = pathname.includes('/share/');
+  const { data, isLoading } = useFunnelDefinitionQuery(websiteId, id || '');
+  // A link to a deleted funnel, or to another website's, shows as unavailable.
+  const definition =
+    data?.type === 'funnel' && data.websiteId === websiteId
+      ? (data as FunnelDefinition)
+      : undefined;
+
+  const renderContent = () => {
+    if (isLoading) {
+      return <FunnelViewSkeleton />;
+    }
+
+    if (!definition) {
+      return (
+        <ReportUnavailable
+          title="Funnel unavailable"
+          description="This saved funnel is no longer available for this website."
+        />
+      );
+    }
+
+    return (
+      <FunnelView
+        websiteId={websiteId}
+        id={definition.id}
+        stepCount={definition.parameters?.steps?.length}
+      />
+    );
+  };
 
   return (
-    <>
-      <TooltipTrigger delay={0}>
-        <Button size="icon" variant="quiet" onPress={() => setIsOpen(true)}>
-          <Icon>
-            <Maximize />
-          </Icon>
-        </Button>
-        <Tooltip>{t(labels.maximize)}</Tooltip>
-      </TooltipTrigger>
-      <ControlledDialog>
-        <Modal isOpen={isOpen} onOpenChange={setIsOpen} placement="fullscreen">
-          <Dialog
-            aria-label={name}
-            style={{ width: '100%', height: '100%', padding: '32px', overflowY: 'auto' }}
-          >
-            <FunnelExpandedView
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              data={data}
-              onClose={() => setIsOpen(false)}
-            />
-          </Dialog>
-        </Modal>
-      </ControlledDialog>
-    </>
+    <ReportModal
+      open={!!id}
+      label={definition?.name}
+      icon={<Funnel />}
+      title={isLoading ? <TextSkeleton title lines={0} /> : definition?.name}
+      subtitle={
+        definition?.parameters?.strict && (
+          <Row>
+            <Badge variant="outline">{t(labels.strictOrder)}</Badge>
+          </Row>
+        )
+      }
+      actions={
+        definition &&
+        !isSharePage && (
+          <FunnelEditButton
+            websiteId={websiteId}
+            id={definition.id}
+            name={definition.name}
+            onDelete={close}
+          />
+        )
+      }
+      onClose={close}
+    >
+      {id && renderContent()}
+    </ReportModal>
   );
 }
 
-function FunnelExpandedView({
+function FunnelViewSkeleton({ steps }: { steps?: number }) {
+  return (
+    <Column gap="6">
+      <MetricsBarSkeleton count={3} />
+      <FunnelStepsSkeleton steps={steps} />
+    </Column>
+  );
+}
+
+function FunnelView({
   websiteId,
   id,
-  name,
-  data,
-  onClose,
+  stepCount,
 }: {
   websiteId: string;
   id: string;
-  name: string;
+  stepCount?: number;
+}) {
+  const { data, isLoading, error } = useFunnelStats(websiteId, id);
+
+  return (
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <FunnelViewSkeleton steps={stepCount} />}
+    >
+      {data && <FunnelStats websiteId={websiteId} id={id} data={data} />}
+    </LoadingPanel>
+  );
+}
+
+function FunnelStats({
+  websiteId,
+  id,
+  data,
+}: {
+  websiteId: string;
+  id: string;
   data: FunnelResult[];
-  onClose: () => void;
 }) {
   const { t, labels } = useMessages();
-  const [mode, setMode] = useState<PercentMode>('first');
+  // Held here rather than in its tab, so switching tabs keeps the chosen range.
+  const chartRange = useChartDateRange();
   const { data: times } = useFunnelTimesQuery({ websiteId, id });
   const first = data[0]?.visitors || 0;
   const last = data[data.length - 1]?.visitors || 0;
-  // Two steps make both percent modes equal and the bottleneck trivial, so both are hidden.
-  const hasMiddleSteps = data.length > 2;
-  const bottleneck = hasMiddleSteps ? getBottleneckIndex(data) : -1;
-  const cardCount = 2 + Number(bottleneck > 0) + Number(times?.total != null);
+  const cardCount = 2 + Number(times?.total != null);
 
   return (
     <Column gap="6">
-      <Row justifyContent="space-between" alignItems="center" gap>
-        <Heading size="2xl">{name}</Heading>
-        <Row alignItems="center" gap>
-          {hasMiddleSteps && (
-            <FilterButtons
-              items={[
-                { id: 'first', label: t(labels.fromFirstStep) },
-                { id: 'previous', label: t(labels.fromPreviousStep) },
-              ]}
-              value={mode}
-              onChange={value => setMode(value as PercentMode)}
-            />
-          )}
-          <Button size="sm" variant="quiet" onPress={onClose} aria-label={t(labels.close)}>
-            <Icon>
-              <X />
-            </Icon>
-          </Button>
-        </Row>
-      </Row>
       {/* Two per row until there is room for every card's large value on one row. */}
       <MetricsBar columns={{ base: 'repeat(2, 1fr)', xl: `repeat(${cardCount}, 1fr)` }}>
         <MetricCard
@@ -149,27 +168,6 @@ function FunnelExpandedView({
           value={last}
           formatValue={n => `${formatLongNumber(first)} → ${formatLongNumber(n)}`}
         />
-        {bottleneck > 0 && (
-          // Not a MetricCard, so the step fits on the value line and the card keeps its height.
-          <Column justifyContent="center" paddingX="6" paddingY="4" gap="2" minWidth="0">
-            <Text weight="bold" wrap="nowrap">
-              {t(labels.biggestDropoff)}
-            </Text>
-            <Row alignItems="baseline" gap="3" minWidth="0">
-              <Text size="4xl" weight="bold" wrap="nowrap">
-                {`-${formatPercent(data[bottleneck].dropoff)}`}
-              </Text>
-              <Row alignItems="center" gap="2" minWidth="0">
-                <Icon size="sm" color="muted">
-                  {data[bottleneck].type === 'path' ? <File /> : <Lightning />}
-                </Icon>
-                <Text color="muted" truncate title={data[bottleneck].value}>
-                  {data[bottleneck].value}
-                </Text>
-              </Row>
-            </Row>
-          </Column>
-        )}
         {times?.total != null && (
           <MetricCard
             label={t(labels.medianTimeToConvert)}
@@ -178,72 +176,31 @@ function FunnelExpandedView({
           />
         )}
       </MetricsBar>
-      <Column gap="2">
-        {data.map((step, index) => {
-          const { type, value, visitors, previous, dropped, dropoff, remaining } = step;
-          const percent = mode === 'first' || index === 0 ? remaining : 1 - dropoff;
-
-          return (
-            // The drop label shares the step's columns so it centers on the funnel bars.
-            <Grid
-              key={index}
-              columns="minmax(180px, 1fr) minmax(0, 3fr) minmax(120px, auto)"
-              alignItems="center"
-              gapX="6"
-              gapY="2"
-            >
-              {index > 0 && previous > 0 && <Box />}
-              {index > 0 && previous > 0 && (
-                <Row justifyContent="center" alignItems="center" gap>
-                  <ChangeLabel value={-dropped}>
-                    {`${formatLongNumber(dropped)} (${formatPercent(dropoff)})`}
-                  </ChangeLabel>
-                  {times?.steps[index] != null && (
-                    <Row alignItems="center" gap="1" title={t(labels.medianTimeToConvert)}>
-                      <Icon size="sm" color="muted">
-                        <Clock />
-                      </Icon>
-                      <Text color="muted">{formatDuration(times.steps[index])}</Text>
-                    </Row>
-                  )}
-                </Row>
-              )}
-              {index > 0 && previous > 0 && <Box />}
-              <FunnelStepLabel index={index} type={type} value={value} />
-              <Row justifyContent="center">
-                <Box
-                  height="48px"
-                  borderRadius
-                  style={{
-                    width: `${(remaining || 0) * 100}%`,
-                    minWidth: visitors > 0 ? '2px' : 0,
-                    background: 'var(--zen-primary)',
-                  }}
-                />
-              </Row>
-              <Column alignItems="end">
-                <Text weight="bold" size="3xl">
-                  {formatPercent(percent || 0)}
-                </Text>
-                <Text color="muted" title={visitors.toString()} transform="lowercase">
-                  {`${formatLongNumber(visitors)} ${t(labels.visitors)}`}
-                </Text>
-              </Column>
-            </Grid>
-          );
-        })}
-      </Column>
-      <Tabs defaultSelectedKey="breakdown">
-        <TabList>
-          <Tab id="breakdown">{t(labels.breakdown)}</Tab>
-          <Tab id="chart">{t(labels.conversionOverTime)}</Tab>
-        </TabList>
-        <TabPanel id="breakdown">
-          <FunnelBreakdown websiteId={websiteId} id={id} steps={data} mode={mode} />
-        </TabPanel>
-        <TabPanel id="chart">
-          <FunnelChart websiteId={websiteId} id={id} />
-        </TabPanel>
+      {/* The gap below the tabs matches the gap between the modal's other sections. */}
+      <Tabs defaultValue="steps" className="gap-6">
+        <TabsList>
+          <TabsTrigger value="steps">
+            <ListOrdered />
+            {t(labels.steps)}
+          </TabsTrigger>
+          <TabsTrigger value="chart">
+            <ChartLine />
+            {t(labels.conversions)}
+          </TabsTrigger>
+          <TabsTrigger value="breakdown">
+            <Sheet />
+            {t(labels.breakdown)}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="steps">
+          <FunnelSteps data={data} stepTimes={times?.steps} />
+        </TabsContent>
+        <TabsContent value="chart">
+          <FunnelChart websiteId={websiteId} id={id} range={chartRange} />
+        </TabsContent>
+        <TabsContent value="breakdown">
+          <FunnelBreakdown websiteId={websiteId} id={id} steps={data} />
+        </TabsContent>
       </Tabs>
     </Column>
   );

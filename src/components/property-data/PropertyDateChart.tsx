@@ -1,5 +1,5 @@
 'use client';
-import { Column, Grid, Text, useTheme } from '@umami/react-zen';
+import { Column, Grid, Heading, Row, Skeleton, Text, useTheme } from '@umami/react-zen';
 import {
   differenceInCalendarDays,
   format,
@@ -15,7 +15,10 @@ import { toZonedTime } from 'date-fns-tz';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
+import { Panel } from '@/components/common/Panel';
 import {
   useLocale,
   useMessages,
@@ -23,13 +26,14 @@ import {
   useTimezone,
 } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
-import { ListTable } from '@/components/metrics/ListTable';
 import { MetricsBar, useMetricsBarJoined } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
 import { CHART_COLORS } from '@/lib/constants';
 import { formatDate, generateTimeSeries } from '@/lib/date';
 import type { EventDataDateSeriesPoint, PropertyFilter } from '@/lib/types';
+import { PropertyValuesTable } from './PropertyValuesTable';
 
 type DateChartUnit = 'day' | 'week' | 'month' | 'year';
 type ParsedDateRow = EventDataDateSeriesPoint & { date: Date };
@@ -57,7 +61,7 @@ function InsightCard({ label, value, hint }: { label: string; value: string; hin
       paddingX="6"
       paddingY="4"
       borderRadius={joined ? undefined : true}
-      backgroundColor={joined ? undefined : 'surface'}
+      backgroundColor={joined ? undefined : 'background'}
       border={joined ? undefined : true}
       gap="2"
       height="100%"
@@ -282,75 +286,103 @@ export function PropertyDateChart({
   }, [weekdayColorMap, weekdayLabels, weekdayTableData]);
 
   return (
-    <Column gap="4">
-      <LoadingPanel
-        isLoading={query.isLoading}
-        isFetching={query.isFetching}
-        error={query.error}
-        minHeight="100px"
-      >
-        <MetricsBar>
-          <InsightCard
-            label="Top weekday"
-            value={topWeekday?.label ?? 'None'}
-            hint={
-              topWeekday
-                ? `${topWeekday.count.toLocaleString(locale)} count - ${Math.round(topWeekday.percent)}%`
-                : undefined
-            }
-          />
-          <InsightCard
-            label="Top date"
-            value={topDateByDay ? formatDate(topDateByDay.date, 'PP', locale) : 'None'}
-            hint={
-              topDateByDay
-                ? `${topDateByDay.count.toLocaleString(locale)} count - ${Math.round((topDateByDay.count / total) * 100)}%`
-                : undefined
-            }
-          />
-          <InsightCard
-            label="Earliest date"
-            value={minPropertyDate ? formatDate(minPropertyDate, 'PP', locale) : 'None'}
-            hint={
-              minPropertyDate
-                ? formatDistance(minPropertyDate, zonedNow, { addSuffix: true })
-                : undefined
-            }
-          />
-          <InsightCard
-            label="Latest date"
-            value={maxPropertyDate ? formatDate(maxPropertyDate, 'PP', locale) : 'None'}
-            hint={
-              maxPropertyDate
-                ? formatDistance(maxPropertyDate, zonedNow, { addSuffix: true })
-                : undefined
-            }
-          />
-        </MetricsBar>
-      </LoadingPanel>
-      <LoadingPanel isLoading={query.isLoading} error={query.error} minHeight="400px">
-        {chartData && (
-          <BarChart
-            chartData={chartData}
-            minDate={minPropertyDate ?? new Date()}
-            maxDate={maxPropertyDate ?? new Date()}
-            unit={chartUnit}
-            stacked={false}
-            renderXLabel={renderXLabel}
-            height="400px"
-          />
-        )}
-      </LoadingPanel>
+    <Column gap={SECTION_GAP}>
+      <Column gap="4">
+        <Heading size="base">{`${t(labels.property)}: ${propertyName}`}</Heading>
+        <MetricsChartPanel
+          metrics={
+            <LoadingPanel
+              isLoading={query.isLoading}
+              isFetching={query.isFetching}
+              error={query.error}
+              minHeight="100px"
+              renderLoading={() => <MetricsBarSkeleton count={4} />}
+            >
+              <MetricsBar>
+                <InsightCard
+                  label="Top weekday"
+                  value={topWeekday?.label ?? 'None'}
+                  hint={
+                    topWeekday
+                      ? `${topWeekday.count.toLocaleString(locale)} count - ${Math.round(topWeekday.percent)}%`
+                      : undefined
+                  }
+                />
+                <InsightCard
+                  label="Top date"
+                  value={topDateByDay ? formatDate(topDateByDay.date, 'PP', locale) : 'None'}
+                  hint={
+                    topDateByDay
+                      ? `${topDateByDay.count.toLocaleString(locale)} count - ${Math.round((topDateByDay.count / total) * 100)}%`
+                      : undefined
+                  }
+                />
+                <InsightCard
+                  label="Earliest date"
+                  value={minPropertyDate ? formatDate(minPropertyDate, 'PP', locale) : 'None'}
+                  hint={
+                    minPropertyDate
+                      ? formatDistance(minPropertyDate, zonedNow, { addSuffix: true })
+                      : undefined
+                  }
+                />
+                <InsightCard
+                  label="Latest date"
+                  value={maxPropertyDate ? formatDate(maxPropertyDate, 'PP', locale) : 'None'}
+                  hint={
+                    maxPropertyDate
+                      ? formatDistance(maxPropertyDate, zonedNow, { addSuffix: true })
+                      : undefined
+                  }
+                />
+              </MetricsBar>
+            </LoadingPanel>
+          }
+        >
+          <LoadingPanel
+            isLoading={query.isLoading}
+            error={query.error}
+            minHeight="400px"
+            renderLoading={() => <BlockSkeleton height={400} />}
+          >
+            {chartData && (
+              <BarChart
+                chartData={chartData}
+                minDate={minPropertyDate ?? new Date()}
+                maxDate={maxPropertyDate ?? new Date()}
+                unit={chartUnit}
+                stacked={false}
+                renderXLabel={renderXLabel}
+                height="400px"
+              />
+            )}
+          </LoadingPanel>
+        </MetricsChartPanel>
+      </Column>
       <LoadingPanel
         data={weekdayTableData}
         isLoading={query.isLoading}
         isFetching={query.isFetching}
         error={query.error}
         minHeight="300px"
+        renderLoading={() => (
+          <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
+            <PropertyValuesTable title={propertyName} loading />
+            <Panel>
+              <Row justifyContent="center">
+                <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
+              </Row>
+            </Panel>
+          </Grid>
+        )}
       >
-        <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap padding="2" alignItems="start">
-          <ListTable title={propertyName} metric={t(labels.count)} data={weekdayTableData} />
-          {weekdayPieChartData && <PieChart type="doughnut" chartData={weekdayPieChartData} />}
+        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
+          <PropertyValuesTable title={propertyName} data={weekdayTableData} />
+          {weekdayPieChartData && (
+            <Panel>
+              <PieChart type="doughnut" chartData={weekdayPieChartData} />
+            </Panel>
+          )}
         </Grid>
       </LoadingPanel>
     </Column>

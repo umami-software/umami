@@ -1,14 +1,55 @@
 :root {
-  --zen-font-family: var(--font-inter), sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Preserve the brand accent when Zen applies its light or dark theme tokens. */
+/* Preserve the brand accent when Zen applies its light, dark or palette theme tokens. */
 :root,
-[data-theme="light"],
-[data-theme="dark"],
-.dark {
-  --zen-primary: oklch(62.3% 0.214 259.815);
-  --zen-primary-fg: oklch(98.5% 0 0);
+.dark,
+[data-palette],
+[data-palette].dark,
+[data-palette] .dark {
+  --primary: oklch(62.3% 0.214 259.815);
+  --primary-foreground: oklch(98.5% 0 0);
+}
+
+/* Page surface: Zen's --page (white/black) tinted slightly toward the foreground, so the page is
+   never pure white/black and cards (--card) stand out from it. Zen derives the body and sidebar
+   backgrounds from it. Matches Zen's selectors and loads after them, so it wins in every palette;
+   redeclared on .dark so a nested .dark resolves it from the dark tokens. */
+:root,
+.dark,
+[data-palette],
+[data-palette].dark,
+[data-palette] .dark {
+  --page: color-mix(in oklch, var(--background) 97%, var(--foreground));
+}
+
+/* Tab lists and toggle groups: Zen fills them with --muted, which in light mode is almost exactly
+   the tinted page above, so they vanish into it when sitting on the page. Derive the fill from the
+   page instead, one step darker in light mode and one step lighter in dark mode. */
+[data-slot="tabs-list"][data-variant="default"],
+[data-slot="toggle-group"] {
+  background-color: color-mix(in oklch, var(--page) 96%, var(--foreground));
+}
+
+.dark [data-slot="tabs-list"][data-variant="default"],
+.dark [data-slot="toggle-group"] {
+  background-color: color-mix(in oklch, var(--page) 90%, var(--foreground));
+}
+
+/* Skeletons: Zen fills them with --muted too, so placeholders drawn straight on the page vanish
+   and only their surroundings (table row lines) show. --border reads on the page and on cards
+   alike. `.bg-muted` limits this to skeletons using the default fill; one given its own bg-*
+   class keeps it. */
+[data-slot="skeleton"].bg-muted {
+  background-color: var(--border);
+}
+
+/* Only one modal shows at a time. A dialog opened from inside another (edit or delete from a report
+   modal) hides the one beneath it until it closes. The parent stays mounted, so its tab and scroll
+   position are kept, and its backdrop stays as the only one (Base UI skips a nested backdrop). */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-nested-dialog-open] {
+  visibility: hidden;
 }
 
 /* Zen's rem-based typography and spacing assume the browser's default root size. */
@@ -18,9 +59,7 @@ html {
 
 html,
 body {
-  font-family: var(--zen-font-family), sans-serif;
-  color: var(--zen-fg);
-  background-color: var(--zen-surface-raised);
+  font-family: var(--font-sans);
   width: 100%;
   min-height: 100vh;
 }
@@ -44,14 +83,29 @@ textarea:is(:-webkit-autofill, :autofill):focus,
 select:is(:-webkit-autofill, :autofill),
 select:is(:-webkit-autofill, :autofill):hover,
 select:is(:-webkit-autofill, :autofill):focus {
-  color: var(--zen-fg) !important;
-  caret-color: var(--zen-fg);
-  box-shadow: 0 0 0 1000px var(--zen-surface) inset !important;
-  -webkit-box-shadow: 0 0 0 1000px var(--zen-surface) inset !important;
-  -webkit-text-fill-color: var(--zen-fg) !important;
+  color: var(--foreground) !important;
+  caret-color: var(--foreground);
+  box-shadow: 0 0 0 1000px var(--background) inset !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--background) inset !important;
+  -webkit-text-fill-color: var(--foreground) !important;
   transition:
     background-color 5000s ease-in-out 0s,
     color 5000s ease-in-out 0s;
+}
+
+/* Tooltips that draw their own surface don't get the default tooltip arrow. */
+[data-slot="tooltip-content"].tooltip-bare > [aria-hidden="true"] {
+  display: none;
+}
+
+/* Success tint for Badge, matching the destructive variant (zen has no success variant). */
+.badge-success {
+  color: var(--success);
+  background-color: color-mix(in oklch, var(--success) 10%, transparent);
+}
+
+.dark .badge-success {
+  background-color: color-mix(in oklch, var(--success) 20%, transparent);
 }
 
 /* Code snippet textareas */
@@ -65,11 +119,11 @@ select:is(:-webkit-autofill, :autofill):focus {
   gap: 8px;
 }
 
-[data-theme="dark"] .rr-controller__btns button {
+.dark .rr-controller__btns button {
   color: black;
 }
 
-[data-theme="dark"] .rr-controller__btns .label {
+.dark .rr-controller__btns .label {
   color: black;
 }
 

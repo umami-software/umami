@@ -118,6 +118,21 @@ describe('isApiKeyBlockedPath', () => {
     expect(isApiKeyBlockedPath('/api/%6De/websites')).toBe(false);
   });
 
+  // The team rewrite matches the raw path, so an encoded separator stays inside the team
+  // segment and the request still reaches the route after it.
+  test('blocks routes after a team segment holding an encoded separator', () => {
+    vi.stubEnv('basePath', '/umami');
+
+    expect(isApiKeyBlockedPath('/teams/x%2Fy/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%2fy/api/users/abc')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%5Cy/api/me/api-keys')).toBe(true);
+    expect(isApiKeyBlockedPath('/TEAMS/x%2Fy/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%2F..%2F/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/%2E%2E/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/umami/teams/x%2Fy/api/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%2Fy/api/websites/abc/stats')).toBe(false);
+  });
+
   test('blocks malformed percent-encoding', () => {
     expect(isApiKeyBlockedPath('/api/%zz')).toBe(true);
   });

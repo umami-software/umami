@@ -4,7 +4,7 @@
 import type { RequestOptions } from '../types';
 import type { components, operations as OperationTypes } from './types';
 
-export const API_VERSION = '3.5.0';
+export const API_VERSION = '3.5.1';
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -1969,6 +1969,48 @@ export const operations = {
     queryParams: ['page', 'pageSize', 'maxResults', 'search'],
     hasBody: false,
   },
+  getWebsiteFunnelsOverview: {
+    operationId: 'getWebsiteFunnelsOverview',
+    method: 'get',
+    path: '/api/websites/{websiteId}/funnels/overview',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'page',
+      'pageSize',
+      'maxResults',
+      'search',
+    ],
+    hasBody: false,
+  },
   getWebsiteFunnelStats: {
     operationId: 'getWebsiteFunnelStats',
     method: 'get',
@@ -2005,6 +2047,7 @@ export const operations = {
       'timezone',
       'unit',
       'window',
+      'strict',
       'steps',
     ],
     hasBody: false,
@@ -2023,6 +2066,48 @@ export const operations = {
     path: '/api/websites/{websiteId}/goals',
     pathParams: ['websiteId'],
     queryParams: ['page', 'pageSize', 'maxResults', 'search'],
+    hasBody: false,
+  },
+  getWebsiteGoalsOverview: {
+    operationId: 'getWebsiteGoalsOverview',
+    method: 'get',
+    path: '/api/websites/{websiteId}/goals/overview',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'page',
+      'pageSize',
+      'maxResults',
+      'search',
+    ],
     hasBody: false,
   },
   getWebsiteGoalStats: {
@@ -3107,6 +3192,7 @@ export const operations = {
       'startAt',
       'endAt',
       'timezone',
+      'type',
       'path',
       'referrer',
       'title',
@@ -4859,6 +4945,17 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get website funnels with stats
+   * `GET /api/websites/{websiteId}/funnels/overview`
+   */
+  getWebsiteFunnelsOverview(
+    input: OperationInput<'getWebsiteFunnelsOverview'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteFunnelsOverview'>> {
+    return this.execute('getWebsiteFunnelsOverview', input, options);
+  }
+
+  /**
    * Get website funnel stats
    * Returns visitor counts and drop-off for each step of an ad-hoc funnel, given its steps and conversion window, over the date range.
    * `GET /api/websites/{websiteId}/funnels/stats`
@@ -4892,6 +4989,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getWebsiteGoals'>> {
     return this.execute('getWebsiteGoals', input, options);
+  }
+
+  /**
+   * Get website goals with stats
+   * `GET /api/websites/{websiteId}/goals/overview`
+   */
+  getWebsiteGoalsOverview(
+    input: OperationInput<'getWebsiteGoalsOverview'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteGoalsOverview'>> {
+    return this.execute('getWebsiteGoalsOverview', input, options);
   }
 
   /**
@@ -5316,7 +5424,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Get traffic by weekday and hour
-   * Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.
+   * Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.
    * `GET /api/websites/{websiteId}/sessions/weekly`
    */
   getWebsiteSessionsWeekly(
