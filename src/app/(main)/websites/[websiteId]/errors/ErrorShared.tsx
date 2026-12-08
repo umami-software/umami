@@ -35,7 +35,7 @@ import { useNavigation } from '@/components/hooks/useNavigation';
 import { ListFilter, X } from '@/components/icons';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { DialogButton } from '@/components/input/DialogButton';
-import { FilterItem } from '@/components/input/FilterBar';
+import { FilterBarContainer, FilterItem } from '@/components/input/FilterBar';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteDateFilter } from '@/components/input/WebsiteDateFilter';
 import { MetricCard } from '@/components/metrics/MetricCard';
@@ -172,7 +172,7 @@ export function ErrorFilterBar() {
   };
 
   return (
-    <Row gap alignItems="center" justifyContent="space-between" wrap="wrap">
+    <FilterBarContainer>
       <Row
         alignItems="center"
         gap="2"
@@ -204,6 +204,7 @@ export function ErrorFilterBar() {
             render={
               <Button
                 variant="ghost"
+                size="sm"
                 className="hover:bg-transparent"
                 aria-label={tm(labels.clearAll)}
                 onClick={clearAll}
@@ -219,7 +220,7 @@ export function ErrorFilterBar() {
           </TooltipContent>
         </Tooltip>
       </Row>
-    </Row>
+    </FilterBarContainer>
   );
 }
 

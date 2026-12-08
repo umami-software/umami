@@ -8,6 +8,7 @@ import {
   Select,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@umami/react-zen';
@@ -67,128 +68,155 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
     return updateParams({ view });
   };
 
-  const items = [
+  const groups: {
+    key: string;
+    label: string;
+    items: { id: string; label: string; optionLabel?: string; title: string }[];
+  }[] = [
     {
-      id: 'path',
-      label: t(labels.path),
-      title: t(labels.path),
-      path: renderPath('path'),
+      key: 'url',
+      label: t(labels.url),
+      items: [
+        {
+          id: 'path',
+          label: t(labels.path),
+          title: t(labels.path),
+        },
+      ],
     },
     {
-      id: 'channel',
-      label: t(labels.channels),
-      title: t(labels.channel),
-      path: renderPath('channel'),
+      key: 'sources',
+      label: t(labels.sources),
+      items: [
+        {
+          id: 'referrer',
+          label: t(labels.referrers),
+          title: t(labels.referrer),
+        },
+        {
+          id: 'channel',
+          label: t(labels.channels),
+          title: t(labels.channel),
+        },
+      ],
     },
     {
-      id: 'referrer',
-      label: t(labels.referrers),
-      title: t(labels.referrer),
-      path: renderPath('referrer'),
+      key: 'location',
+      label: t(labels.location),
+      items: [
+        {
+          id: 'country',
+          label: t(labels.countries),
+          title: t(labels.country),
+        },
+        {
+          id: 'region',
+          label: t(labels.regions),
+          title: t(labels.region),
+        },
+        {
+          id: 'city',
+          label: t(labels.cities),
+          title: t(labels.city),
+        },
+      ],
     },
     {
-      id: 'browser',
-      label: t(labels.browsers),
-      title: t(labels.browser),
-      path: renderPath('browser'),
+      key: 'environment',
+      label: t(labels.environment),
+      items: [
+        {
+          id: 'browser',
+          label: t(labels.browsers),
+          title: t(labels.browser),
+        },
+        {
+          id: 'os',
+          label: t(labels.os),
+          title: t(labels.os),
+        },
+        {
+          id: 'device',
+          label: t(labels.devices),
+          title: t(labels.device),
+        },
+        {
+          id: 'language',
+          label: t(labels.languages),
+          title: t(labels.language),
+        },
+        {
+          id: 'screen',
+          label: t(labels.screens),
+          title: t(labels.screen),
+        },
+      ],
     },
     {
-      id: 'os',
-      label: t(labels.os),
-      title: t(labels.os),
-      path: renderPath('os'),
+      key: 'utm',
+      label: t(labels.utm),
+      items: [
+        {
+          id: 'utmSource',
+          label: t(labels.utmSource),
+          optionLabel: t(labels.source),
+          title: t(labels.utmSource),
+        },
+        {
+          id: 'utmMedium',
+          label: t(labels.utmMedium),
+          optionLabel: t(labels.medium),
+          title: t(labels.utmMedium),
+        },
+        {
+          id: 'utmCampaign',
+          label: t(labels.utmCampaign),
+          optionLabel: t(labels.campaign),
+          title: t(labels.utmCampaign),
+        },
+        {
+          id: 'utmContent',
+          label: t(labels.utmContent),
+          optionLabel: t(labels.content),
+          title: t(labels.utmContent),
+        },
+        {
+          id: 'utmTerm',
+          label: t(labels.utmTerm),
+          optionLabel: t(labels.term),
+          title: t(labels.utmTerm),
+        },
+      ],
     },
     {
-      id: 'device',
-      label: t(labels.devices),
-      title: t(labels.device),
-      path: renderPath('device'),
-    },
-    {
-      id: 'country',
-      label: t(labels.countries),
-      title: t(labels.country),
-      path: renderPath('country'),
-    },
-    {
-      id: 'region',
-      label: t(labels.regions),
-      title: t(labels.region),
-      path: renderPath('region'),
-    },
-    {
-      id: 'city',
-      label: t(labels.cities),
-      title: t(labels.city),
-      path: renderPath('city'),
-    },
-    {
-      id: 'language',
-      label: t(labels.languages),
-      title: t(labels.language),
-      path: renderPath('language'),
-    },
-    {
-      id: 'screen',
-      label: t(labels.screens),
-      title: t(labels.screen),
-      path: renderPath('screen'),
-    },
-    {
-      id: 'event',
-      label: t(labels.events),
-      title: t(labels.event),
-      path: renderPath('event'),
-    },
-    {
-      id: 'utmSource',
-      label: t(labels.utmSource),
-      title: t(labels.utmSource),
-      path: renderPath('utmSource'),
-    },
-    {
-      id: 'utmMedium',
-      label: t(labels.utmMedium),
-      title: t(labels.utmMedium),
-      path: renderPath('utmMedium'),
-    },
-    {
-      id: 'utmCampaign',
-      label: t(labels.utmCampaign),
-      title: t(labels.utmCampaign),
-      path: renderPath('utmCampaign'),
-    },
-    {
-      id: 'utmContent',
-      label: t(labels.utmContent),
-      title: t(labels.utmContent),
-      path: renderPath('utmContent'),
-    },
-    {
-      id: 'utmTerm',
-      label: t(labels.utmTerm),
-      title: t(labels.utmTerm),
-      path: renderPath('utmTerm'),
-    },
-    {
-      id: 'hostname',
-      label: t(labels.hostname),
-      title: t(labels.hostname),
-      path: renderPath('hostname'),
-    },
-    {
-      id: 'distinctId',
-      label: t(labels.distinctId),
-      title: t(labels.distinctId),
-      path: renderPath('distinctId'),
-    },
-    {
-      id: 'tag',
-      label: t(labels.tags),
-      title: t(labels.tag),
-      path: renderPath('tag'),
+      key: 'other',
+      label: t(labels.other),
+      items: [
+        {
+          id: 'hostname',
+          label: t(labels.hostname),
+          title: t(labels.hostname),
+        },
+        {
+          id: 'distinctId',
+          label: t(labels.distinctId),
+          title: t(labels.distinctId),
+        },
+        {
+          id: 'tag',
+          label: t(labels.tags),
+          title: t(labels.tag),
+        },
+        {
+          id: 'event',
+          label: t(labels.events),
+          title: t(labels.event),
+        },
+      ],
     },
   ];
+
+  const items = groups.flatMap(group => group.items);
 
   const { title } = items.find(({ id }) => id === view) ?? items[0];
   // Events are counted per occurrence; every other view counts unique visitors.
@@ -233,13 +261,16 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
               <SelectValue />
             </SelectTrigger>
             <ScrollableSelectContent alignItemWithTrigger={false} style={{ maxHeight: 400 }}>
-              <SelectGroup>
-                {items.map(({ id, label }) => (
-                  <SelectItem key={id} value={id}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
+              {groups.map(({ key, label, items: groupItems }) => (
+                <SelectGroup key={key}>
+                  <SelectLabel>{label}</SelectLabel>
+                  {groupItems.map(({ id, label: itemLabel, optionLabel }) => (
+                    <SelectItem key={id} value={id}>
+                      {optionLabel ?? itemLabel}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
             </ScrollableSelectContent>
           </Select>
         </Field>

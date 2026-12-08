@@ -11,7 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { SegmentEditForm } from '@/app/(main)/websites/[websiteId]/segments/SegmentEditForm';
 import {
   useFilters,
@@ -108,7 +108,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   }
 
   return (
-    <Row gap alignItems="center" justifyContent="space-between" wrap="wrap">
+    <FilterBarContainer>
       <Row
         alignItems="center"
         gap="2"
@@ -199,6 +199,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
               render={
                 <Button
                   variant="ghost"
+                  size="sm"
                   className="hover:bg-transparent"
                   aria-label={t(labels.saveSegment)}
                   onClick={() => setShowSaveSegment(true)}
@@ -247,6 +248,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             render={
               <Button
                 variant="ghost"
+                size="sm"
                 className="hover:bg-transparent"
                 onClick={handleResetFilter}
               />
@@ -261,6 +263,22 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
           </TooltipContent>
         </Tooltip>
       </Row>
+    </FilterBarContainer>
+  );
+}
+
+export function FilterBarContainer({ children }: { children: ReactNode }) {
+  return (
+    <Row
+      data-slot="filter-bar"
+      gap
+      padding="1.5"
+      borderRadius
+      alignItems="center"
+      justifyContent="space-between"
+      wrap="wrap"
+    >
+      {children}
     </Row>
   );
 }
