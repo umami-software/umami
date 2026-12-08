@@ -67,6 +67,7 @@
     "test:api:down": "tsx scripts/test-api.ts --down",
     "test:api:coverage": "tsx scripts/test-api.ts --coverage-report",
     "db:seed": "tsx scripts/seed-data.ts",
+    "db:seed:docs": "tsx scripts/seed-data.ts --clear --fixtures --seed 1 --days 90 --end-date 2026-11-30",
     "lint": "biome lint .",
     "lint:i18n": "eloqnt lint",
     "format": "biome format --write .",
