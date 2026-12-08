@@ -990,6 +990,30 @@ describe('performance collection', () => {
       ttfb: 300,
     });
   });
+
+  test('saves the hostname and tag of a performance event like a page view', async () => {
+    const payload = { website: WEBSITE_ID, hostname: 'app.example.com', url: '/', tag: 'beta' };
+
+    await callPOST({ type: 'event', payload });
+    await callPOST({ type: 'performance', payload: { ...payload, lcp: 1200 } });
+
+    const [[pageView], [performance]] = saveEventMock.mock.calls as any[][];
+    expect(performance).toMatchObject({ hostname: 'app.example.com', tag: 'beta' });
+    expect(performance.hostname).toBe(pageView.hostname);
+    expect(performance.tag).toBe(pageView.tag);
+  });
+
+  test('takes the hostname of a performance event from its url when the payload has none', async () => {
+    await callPOST({
+      type: 'performance',
+      payload: { website: WEBSITE_ID, url: 'https://www.example.com/pricing', lcp: 1200 },
+    });
+
+    expect(saveEventMock.mock.calls[0][0]).toMatchObject({
+      hostname: 'example.com',
+      urlPath: '/pricing',
+    });
+  });
 });
 
 describe('error handling', () => {
