@@ -24,19 +24,27 @@
   --page: color-mix(in oklch, var(--background) 97%, var(--foreground));
 }
 
-/* Tab lists, toggle groups, and filter bars: Zen fills them with --muted, which in light mode is
-   almost exactly the tinted page above, so they vanish into it when sitting on the page. Derive
-   the fill from the page instead, one step darker in light mode and one step lighter in dark mode. */
+/* Tab lists and toggle groups: Zen fills them with --muted, which in light mode is almost exactly
+   the tinted page above, so they vanish into it when sitting on the page. Derive the fill from the
+   page instead, one step darker in light mode and one step lighter in dark mode. */
 [data-slot="tabs-list"][data-variant="default"],
-[data-slot="toggle-group"],
-[data-slot="filter-bar"] {
+[data-slot="toggle-group"] {
   background-color: color-mix(in oklch, var(--page) 96%, var(--foreground));
 }
 
 .dark [data-slot="tabs-list"][data-variant="default"],
-.dark [data-slot="toggle-group"],
-.dark [data-slot="filter-bar"] {
+.dark [data-slot="toggle-group"] {
   background-color: color-mix(in oklch, var(--page) 90%, var(--foreground));
+}
+
+/* Filter bar: lighter surface than tab lists/toggle groups, framed by a border so card chips
+   stand out cleanly inside. */
+[data-slot="filter-bar"] {
+  background-color: color-mix(in oklch, var(--page) 98.5%, var(--foreground));
+}
+
+.dark [data-slot="filter-bar"] {
+  background-color: color-mix(in oklch, var(--page) 95%, var(--foreground));
 }
 
 /* Skeletons: Zen fills them with --muted too, so placeholders drawn straight on the page vanish

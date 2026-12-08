@@ -273,6 +273,7 @@ export function FilterBarContainer({ children }: { children: ReactNode }) {
       data-slot="filter-bar"
       gap
       padding="1.5"
+      border
       borderRadius
       alignItems="center"
       justifyContent="space-between"
