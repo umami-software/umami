@@ -331,12 +331,11 @@ async function clickhouseQuery(
     FUNCTION_NAME,
   );
 
-  const pages: HeatmapPage[] = pageRows
-    .map(p => ({
-      urlPath: p.urlPath,
-      count: Number(p.count),
-      sessions: Number(p.sessions),
-    }));
+  const pages: HeatmapPage[] = pageRows.map(p => ({
+    urlPath: p.urlPath,
+    count: Number(p.count),
+    sessions: Number(p.sessions),
+  }));
 
   if (!urlPath) {
     return { mode, pages, points: [], snapshot: null, scroll: emptyScroll() };
@@ -608,7 +607,7 @@ function getWebsiteOrigin(domain?: string | null) {
   return new URL(`${protocol}://${host}`);
 }
 
-function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string) {
+export function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string) {
   try {
     const origin = getWebsiteOrigin(domain);
 
@@ -616,7 +615,19 @@ function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string)
       return null;
     }
 
-    return new URL(urlPath || '/', origin).toString();
+    const trimmed = urlPath.trim();
+
+    if (trimmed.startsWith('//')) {
+      return null;
+    }
+
+    const resolved = new URL(trimmed || '/', origin);
+
+    if (resolved.origin !== origin.origin) {
+      return null;
+    }
+
+    return resolved.toString();
   } catch {
     return null;
   }
