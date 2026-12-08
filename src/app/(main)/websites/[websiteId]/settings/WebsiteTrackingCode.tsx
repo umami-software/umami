@@ -38,7 +38,7 @@ export function WebsiteTrackingCode({
       <Text color="muted">{t(messages.trackingCode)}</Text>
       <TextField
         value={code}
-        isReadOnly
+        readOnly
         allowCopy
         asTextArea
         resize="none"

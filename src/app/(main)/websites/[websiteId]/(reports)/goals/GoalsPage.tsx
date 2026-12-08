@@ -1,48 +1,33 @@
 'use client';
-import { Column, Grid } from '@umami/react-zen';
+import { Column } from '@umami/react-zen';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
-import { Empty } from '@/components/common/Empty';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { Panel } from '@/components/common/Panel';
-import { SectionHeader } from '@/components/common/SectionHeader';
-import { useDateRange, useGoalsQuery, useNavigation, useTimezone } from '@/components/hooks';
-import { Goal } from './Goal';
+import { DataGrid } from '@/components/common/DataGrid';
+import { useGoalsOverviewQuery, useNavigation } from '@/components/hooks';
 import { GoalAddButton } from './GoalAddButton';
+import { GoalModal } from './GoalExpandedView';
+import { GoalsTable } from './GoalsTable';
 
 export function GoalsPage({ websiteId }: { websiteId: string }) {
-  const { data, isLoading, error } = useGoalsQuery({ websiteId });
-  const { timezone } = useTimezone();
-  const {
-    dateRange: { startDate, endDate },
-  } = useDateRange({ timezone });
+  // One request for the goals and all of their stats.
+  const query = useGoalsOverviewQuery({ websiteId });
   const { pathname } = useNavigation();
   const isSharePage = pathname.includes('/share/');
 
   return (
     <Column gap>
       <WebsiteControls websiteId={websiteId} />
-      {!isSharePage && (
-        <SectionHeader>
-          <GoalAddButton websiteId={websiteId} />
-        </SectionHeader>
-      )}
-      <LoadingPanel
-        data={data}
-        isLoading={isLoading}
-        error={error}
-        isEmpty={!data?.data?.length}
-        renderEmpty={() => <Empty />}
+      <DataGrid
+        query={query}
+        allowSearch
+        allowPaging
+        autoFocus={false}
+        // Two cards per row: half the row less half the card gap, one per row on narrow screens.
+        cardMinWidth="max(360px, calc(50% - var(--spacing) * 3))"
+        renderActions={isSharePage ? undefined : () => <GoalAddButton websiteId={websiteId} />}
       >
-        {data && (
-          <Grid columns={{ base: '1fr', md: '1fr 1fr' }} gap>
-            {data.data.map((report: any) => (
-              <Panel key={report.id}>
-                <Goal {...report} startDate={startDate} endDate={endDate} />
-              </Panel>
-            ))}
-          </Grid>
-        )}
-      </LoadingPanel>
+        {({ data }) => <GoalsTable websiteId={websiteId} data={data} />}
+      </DataGrid>
+      <GoalModal websiteId={websiteId} />
     </Column>
   );
 }

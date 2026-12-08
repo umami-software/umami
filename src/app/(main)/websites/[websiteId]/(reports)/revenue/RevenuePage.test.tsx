@@ -1,0 +1,185 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { getTestRouter } from '@/test/navigation';
+import { render, screen, userEvent } from '@/test/render';
+import { BoardRevenueMetricsBar } from './BoardRevenueMetricsBar';
+import { RevenuePage } from './RevenuePage';
+
+const mocks = vi.hoisted(() => ({
+  stats: {
+    data: undefined as any,
+    isLoading: false,
+    isFetching: false,
+    error: null as Error | null,
+  },
+  chart: {
+    data: undefined as any,
+    isLoading: false,
+    isFetching: false,
+    error: null as Error | null,
+  },
+  metrics: {} as Record<string, { name: string; value: number; country?: string }[]>,
+  sessions: {
+    data: { data: [], count: 0, page: 1, pageSize: 20 },
+    isLoading: false,
+    isFetching: false,
+    error: null as Error | null,
+  },
+}));
+
+vi.mock('@/components/hooks', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/components/hooks')>()),
+  useTimezone: () => ({ timezone: 'UTC' }),
+  useDateRange: () => ({
+    dateRange: {
+      startDate: new Date('2026-01-01T00:00:00'),
+      endDate: new Date('2026-01-07T23:59:59'),
+      unit: 'day',
+    },
+    compare: 'prev',
+    hasComparison: true,
+    isAllTime: false,
+  }),
+  useRevenueStatsQuery: () => mocks.stats,
+  useRevenueChartQuery: () => mocks.chart,
+  useRevenueMetricsQuery: (_websiteId: string, { type }: { type: string }) => ({
+    data: mocks.metrics[type] ?? [],
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  }),
+  useRevenueSessionsQuery: () => mocks.sessions,
+}));
+
+vi.mock('@/components/hooks/queries/useRevenueStatsQuery', () => ({
+  useRevenueStatsQuery: () => mocks.stats,
+}));
+
+vi.mock('@/components/hooks/queries/useRevenueMetricsQuery', () => ({
+  useRevenueMetricsQuery: (_websiteId: string, { type }: { type: string }) => ({
+    data: mocks.metrics[type] ?? [],
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  }),
+}));
+
+vi.mock('@/app/(main)/websites/[websiteId]/WebsiteControls', () => ({
+  WebsiteControls: () => <div data-test="controls" />,
+}));
+
+vi.mock('@/components/input/CurrencySelect', () => ({
+  CurrencySelect: ({ value }: { value: string }) => <div data-test="currency">{value}</div>,
+}));
+
+vi.mock('../../sessions/SessionModal', () => ({
+  SessionModal: () => null,
+}));
+
+vi.mock('./RevenueChart', () => ({
+  RevenueChart: ({
+    mode,
+    chartType,
+    loading,
+  }: {
+    mode?: string;
+    chartType?: string;
+    loading?: boolean;
+  }) => (
+    <div data-test="revenue-chart">
+      {mode} {chartType} {loading ? 'loading' : 'ready'}
+    </div>
+  ),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.stats = {
+    data: {
+      sum: 1200,
+      count: 10,
+      average: 120,
+      unique_count: 8,
+      arpu: 15,
+      comparison: { sum: 1000, count: 8, average: 100, unique_count: 8, arpu: 12 },
+    },
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  };
+  mocks.chart = {
+    data: { chart: [{ x: 'checkout', t: '2026-01-01', y: 1200, count: 10 }] },
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  };
+  mocks.metrics = {
+    referrer: [{ name: 'google.com', value: 900 }],
+    channel: [{ name: 'organicSearch', value: 600 }],
+    country: [{ name: 'US', value: 850 }],
+    region: [{ name: 'US-CA', country: 'US', value: 600 }],
+  };
+  mocks.sessions = {
+    data: { data: [], count: 0, page: 1, pageSize: 20 },
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  };
+});
+
+test('renders all 5 revenue metric cards, chart controls, breakdown tabs, and customers heading', async () => {
+  const user = userEvent.setup();
+
+  render(<RevenuePage websiteId="site-1" />);
+
+  expect(screen.getByTestId('controls')).toBeInTheDocument();
+  expect(screen.getByText('Total')).toBeInTheDocument();
+  expect(screen.getByText('AOV')).toBeInTheDocument();
+  expect(screen.getByText('ARPU')).toBeInTheDocument();
+  expect(screen.getByText('Orders')).toBeInTheDocument();
+  expect(screen.getByText('Unique Customers')).toBeInTheDocument();
+  expect(screen.getByText('$1.20k')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Customers' })).toBeInTheDocument();
+
+  // Switch chart type in period mode
+  expect(screen.getByTestId('revenue-chart')).toHaveTextContent('period bar ready');
+  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  expect(screen.getByTestId('revenue-chart')).toHaveTextContent('period line ready');
+
+  // Switch chart mode via SegmentedControl
+  await user.click(screen.getByRole('button', { name: 'Cumulative' }));
+  expect(getTestRouter().push).toHaveBeenCalledWith(
+    expect.stringContaining('revenueChart=cumulative'),
+  );
+
+  // Switch Sources tab from Referrers to Channels
+  expect(screen.getByText('google.com')).toBeInTheDocument();
+  expect(screen.getByText('$900.00')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Channels' }));
+  expect(await screen.findByText('$600.00')).toBeInTheDocument();
+});
+
+test('hides ChartTypeToggle when cumulative mode is active', () => {
+  render(<RevenuePage websiteId="site-1" />, { route: '/?revenueChart=cumulative' });
+
+  expect(screen.getByTestId('revenue-chart')).toHaveTextContent('cumulative');
+  expect(screen.queryByRole('button', { name: 'Line chart' })).not.toBeInTheDocument();
+});
+
+test('shows inline loading skeletons on the 5 metric cards without blocking downstream sections', () => {
+  mocks.stats = { data: undefined, isLoading: true, isFetching: true, error: null };
+
+  render(<RevenuePage websiteId="site-1" />);
+
+  expect(screen.getAllByTestId('metric-skeleton')).toHaveLength(5);
+  expect(screen.getByText('google.com')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Customers' })).toBeInTheDocument();
+});
+
+test('BoardRevenueMetricsBar renders all 5 metric cards with inline loading skeletons', () => {
+  mocks.stats = { data: undefined, isLoading: true, isFetching: true, error: null };
+
+  render(<BoardRevenueMetricsBar websiteId="site-1" currency="USD" />);
+
+  expect(screen.getAllByTestId('metric-skeleton')).toHaveLength(5);
+  expect(screen.getByText('Unique Customers')).toBeInTheDocument();
+});

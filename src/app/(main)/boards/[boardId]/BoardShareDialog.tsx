@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { IconLabel } from '@/components/common/IconLabel';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { useBoardSharesQuery, useMessages } from '@/components/hooks';
 import { Plus } from '@/components/icons';
 import { BoardShareCreateForm } from './BoardShareCreateForm';
@@ -14,7 +15,12 @@ export function BoardShareDialog({ boardId }: { boardId: string }) {
   const hasShares = shares.length > 0;
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <TableSkeleton title rows={4} />}
+    >
       <BoardShareDialogContent boardId={boardId} hasShares={hasShares} shares={shares} />
     </LoadingPanel>
   );
@@ -38,7 +44,7 @@ function BoardShareDialogContent({
       <Row justifyContent="space-between" alignItems="center">
         <Heading>{t(labels.share)}</Heading>
         {!isCreating && (
-          <Button variant="primary" onPress={() => setIsCreating(true)}>
+          <Button onClick={() => setIsCreating(true)}>
             <IconLabel icon={<Plus size={16} />} label={t(labels.add)} />
           </Button>
         )}
@@ -51,12 +57,7 @@ function BoardShareDialogContent({
         />
       )}
       {hasShares && <Text>{t(messages.shareUrl)}</Text>}
-      {!showCreateForm &&
-        (hasShares ? (
-          <BoardSharesTable data={shares} />
-        ) : (
-          <Empty />
-        ))}
+      {!showCreateForm && (hasShares ? <BoardSharesTable data={shares} /> : <Empty />)}
     </Column>
   );
 }

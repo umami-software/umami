@@ -1,25 +1,37 @@
-import { Box, Column, Heading, Row, SearchField, StatusLight, Text } from '@umami/react-zen';
-import { useMemo, useState } from 'react';
+import {
+  Box,
+  Column,
+  cn,
+  Heading,
+  Row,
+  SearchField,
+  Skeleton,
+  StatusLight,
+  Text,
+} from '@umami/react-zen';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
 import { Avatar } from '@/components/common/Avatar';
+import { DataToolbar } from '@/components/common/DataToolbar';
 import { Empty } from '@/components/common/Empty';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
+import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
 import {
   useCountryNames,
   useLocale,
   useMessages,
-  useMobile,
   useNavigation,
   useTimezone,
   useWebsite,
 } from '@/components/hooks';
 import { useFormat } from '@/components/hooks/useFormat';
 import { Eye, User } from '@/components/icons';
-import { FilterButtons } from '@/components/input/FilterButtons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { Lightning } from '@/components/svg';
 import { OS_NAMES } from '@/lib/constants';
+import type { RealtimeData } from '@/lib/types';
 
 const TYPE_ALL = 'all';
 const TYPE_PAGEVIEW = 'pageview';
@@ -27,15 +39,99 @@ const TYPE_SESSION = 'session';
 const TYPE_EVENT = 'event';
 const MAX_LIST_HEIGHT = 500;
 const ROW_HEIGHT = 50;
+const SKELETON_ROWS = 6;
 const ACTIVE_THRESHOLD_MINUTES = 5;
 
-const icons = {
+const icons: Record<string, ReactNode> = {
   [TYPE_PAGEVIEW]: <Eye />,
   [TYPE_SESSION]: <User />,
   [TYPE_EVENT]: <Lightning />,
 };
 
-export function RealtimeLog({ data }: { data: any }) {
+function getPageHref(host?: string | null, urlPath = '') {
+  if (!host) {
+    return urlPath || '#';
+  }
+  if (/^https?:\/\//i.test(host)) {
+    return `${host.replace(/\/+$/, '')}${urlPath}`;
+  }
+  return `//${host}${urlPath}`;
+}
+
+interface RealtimeRowProps {
+  logs: any[];
+  activeSessions: Set<string>;
+  onlineLabel: string;
+  sessionLabel: string;
+  getSessionHref: (sessionId: string) => string;
+  getTime: (row: any) => string;
+  getFullTime: (row: any) => string;
+  getDetail: (row: any) => ReactNode;
+}
+
+function RealtimeLogRow({
+  index,
+  style,
+  logs,
+  activeSessions,
+  onlineLabel,
+  sessionLabel,
+  getSessionHref,
+  getTime,
+  getFullTime,
+  getDetail,
+}: RowComponentProps<RealtimeRowProps>) {
+  const row = logs[index];
+  const isActive = activeSessions?.has(row.sessionId);
+
+  return (
+    <Row
+      alignItems="center"
+      style={{ ...style, minWidth: 0 }}
+      gap
+      className="border-b border-border px-4 transition-colors last:border-b-0 hover:bg-muted/50"
+    >
+      <Row minWidth="32px">
+        <Link href={getSessionHref(row.sessionId)} scroll={false} aria-label={sessionLabel}>
+          <Row position="relative">
+            <Avatar key={row.sessionId} seed={row.sessionId} size={32} />
+            {isActive && (
+              <Box
+                position="absolute"
+                right="-2px"
+                bottom="-2px"
+                borderRadius="full"
+                backgroundColor="card"
+                role="img"
+                title={onlineLabel}
+                aria-label={onlineLabel}
+                data-testid="realtime-active-indicator"
+              >
+                <StatusLight variant="success" />
+              </Box>
+            )}
+          </Row>
+        </Link>
+      </Row>
+      <Row minWidth="92px">
+        <Text
+          size="sm"
+          color="muted"
+          wrap="nowrap"
+          className="tabular-nums"
+          title={getFullTime(row)}
+        >
+          {getTime(row)}
+        </Text>
+      </Row>
+      <IconLabel icon={icons[row.__type]} style={{ minWidth: 0, flex: 1 }}>
+        <Text truncate>{getDetail(row)}</Text>
+      </IconLabel>
+    </Row>
+  );
+}
+
+export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; loading?: boolean }) {
   const website = useWebsite();
   const [search, setSearch] = useState('');
   const { t, labels, messages } = useMessages();
@@ -45,7 +141,6 @@ export function RealtimeLog({ data }: { data: any }) {
   const { countryNames } = useCountryNames(locale);
   const [filter, setFilter] = useState(TYPE_ALL);
   const { updateParams } = useNavigation();
-  const { isPhone } = useMobile();
 
   const activeSessions = useMemo(() => {
     const active = new Set<string>();
@@ -85,201 +180,214 @@ export function RealtimeLog({ data }: { data: any }) {
     return active;
   }, [data]);
 
-  const buttons = [
+  const filterItems = [
     {
       label: t(labels.all),
-      id: TYPE_ALL,
+      value: TYPE_ALL,
     },
     {
       label: t(labels.views),
-      id: TYPE_PAGEVIEW,
+      value: TYPE_PAGEVIEW,
     },
     {
       label: t(labels.visitors),
-      id: TYPE_SESSION,
+      value: TYPE_SESSION,
     },
     {
       label: t(labels.events),
-      id: TYPE_EVENT,
+      value: TYPE_EVENT,
     },
   ];
 
-  const getTime = ({ createdAt, firstAt }) => formatTimezoneDate(firstAt || createdAt, 'pp');
+  const getTime = useCallback(
+    ({ createdAt, firstAt }: any) => formatTimezoneDate(firstAt || createdAt, 'pp'),
+    [formatTimezoneDate],
+  );
 
-  const getIcon = ({ __type }) => icons[__type];
+  const getFullTime = useCallback(
+    ({ createdAt, firstAt }: any) => formatTimezoneDate(firstAt || createdAt, 'PPPpp'),
+    [formatTimezoneDate],
+  );
 
-  const getDetail = (log: {
-    __type: string;
-    eventName: string;
-    urlPath: string;
-    browser: string;
-    os: string;
-    country: string;
-    device: string;
-    hostname: string;
-  }) => {
-    const { __type, eventName, urlPath, browser, os, country, device, hostname } = log;
+  const getSessionHref = useCallback(
+    (sessionId: string) => updateParams({ session: sessionId }),
+    [updateParams],
+  );
 
-    if (__type === TYPE_EVENT) {
-      return t.rich(messages.eventLog, {
-        event: eventName || t(labels.unknown),
-        url: urlPath,
-        b: chunks => <b>{chunks}</b>,
-        a: chunks => (
+  const getDetail = useCallback(
+    (log: {
+      __type: string;
+      eventName: string;
+      urlPath: string;
+      browser: string;
+      os: string;
+      country: string;
+      device: string;
+      hostname: string;
+    }) => {
+      const { __type, eventName, urlPath, browser, os, country, device, hostname } = log;
+      const href = getPageHref(hostname || website?.domain, urlPath);
+
+      if (__type === TYPE_EVENT) {
+        return t.rich(messages.eventLog, {
+          event: eventName || t(labels.unknown),
+          url: urlPath,
+          b: chunks => <strong className="font-semibold">{chunks}</strong>,
+          a: chunks => (
+            <a
+              href={href}
+              className={cn('font-medium', TEXT_LINK_CLASS)}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {chunks}
+            </a>
+          ),
+        });
+      }
+
+      if (__type === TYPE_PAGEVIEW) {
+        return (
           <a
-            href={`//${hostname}${urlPath}`}
-            style={{ fontWeight: 'bold' }}
+            href={href}
+            className={cn('font-medium', TEXT_LINK_CLASS)}
             target="_blank"
             rel="noreferrer noopener"
           >
-            {chunks}
+            {urlPath}
           </a>
-        ),
-      });
-    }
+        );
+      }
 
-    if (__type === TYPE_PAGEVIEW) {
-      return (
-        <a
-          href={`//${hostname}${urlPath}`}
-          style={{ fontWeight: 'bold' }}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          {urlPath}
-        </a>
-      );
-    }
+      if (__type === TYPE_SESSION) {
+        return t.rich(messages.visitorLog, {
+          country: countryNames[country] || t(labels.unknown),
+          browser: formatValue(browser, 'browser'),
+          os: OS_NAMES[os] || os,
+          device: formatValue(device, 'device'),
+          b: chunks => <strong className="font-semibold">{chunks}</strong>,
+        });
+      }
 
-    if (__type === TYPE_SESSION) {
-      return t.rich(messages.visitorLog, {
-        country: countryNames[country] || t(labels.unknown),
-        browser: formatValue(browser, 'browser'),
-        os: OS_NAMES[os] || os,
-        device: formatValue(device, 'device'),
-        b: chunks => <b>{chunks}</b>,
-      });
-    }
-  };
-
-  const TableRow = ({
-    index,
-    style,
-    logs,
-    activeSessions,
-  }: RowComponentProps<{ logs: any[]; activeSessions: Set<string> }>) => {
-    const row = logs[index];
-    const isActive = activeSessions?.has(row.sessionId);
-    return (
-      <Row alignItems="center" style={{ ...style, minWidth: 0 }} gap>
-        <Row minWidth="30px">
-          <Link href={updateParams({ session: row.sessionId })}>
-            <Row position="relative">
-              <Avatar seed={row.sessionId} size={32} />
-              {isActive && (
-                <Box
-                  position="absolute"
-                  right="-2px"
-                  bottom="-2px"
-                  borderRadius="full"
-                  backgroundColor="surface"
-                  role="img"
-                  title={t(labels.online)}
-                  aria-label={t(labels.online)}
-                  data-testid="realtime-active-indicator"
-                >
-                  <StatusLight variant="success" />
-                </Box>
-              )}
-            </Row>
-          </Link>
-        </Row>
-        <Row minWidth="100px">
-          <Text wrap="nowrap">{getTime(row)}</Text>
-        </Row>
-        <IconLabel icon={getIcon(row)} style={{ minWidth: 0, flex: 1 }}>
-          <Text truncate>{getDetail(row)}</Text>
-        </IconLabel>
-      </Row>
-    );
-  };
+      return null;
+    },
+    [
+      countryNames,
+      formatValue,
+      labels.unknown,
+      messages.eventLog,
+      messages.visitorLog,
+      t,
+      website?.domain,
+    ],
+  );
 
   const logs = useMemo(() => {
-    if (!data) {
+    if (!data?.events) {
       return [];
     }
 
-    let logs = data.events;
+    let items = data.events;
 
     if (search) {
-      logs = logs.filter(({ eventName, urlPath, browser, os, country, device }) => {
+      const term = search.toLowerCase();
+      items = items.filter(({ eventName, urlPath, hostname, browser, os, country, device }) => {
         return [
           eventName,
           urlPath,
+          hostname,
           os,
+          OS_NAMES[os],
+          formatValue(os, 'os'),
           formatValue(browser, 'browser'),
+          countryNames[country],
           formatValue(country, 'country'),
           formatValue(device, 'device'),
         ]
-          .filter(n => n)
-          .map(n => n.toLowerCase())
-          .join('')
-          .includes(search.toLowerCase());
+          .filter(Boolean)
+          .map(value => String(value).toLowerCase())
+          .join(' ')
+          .includes(term);
       });
     }
 
     if (filter !== TYPE_ALL) {
-      return logs.filter(({ __type }) => __type === filter);
+      return items.filter(({ __type }) => __type === filter);
     }
 
-    return logs;
-  }, [data, filter, formatValue, search]);
+    return items;
+  }, [countryNames, data, filter, formatValue, search]);
 
+  const isFiltered = Boolean(search) || filter !== TYPE_ALL;
   const listHeight = Math.min(logs.length * ROW_HEIGHT, MAX_LIST_HEIGHT);
 
   return (
-    <Column gap="3">
+    <Column gap="2">
       <Heading size="base">{t(labels.activity)}</Heading>
-      {isPhone ? (
-        <>
-          <Row marginBottom="1">
-            <SearchField
-              value={search}
-              onSearch={setSearch}
-              placeholder={t(labels.search)}
-              className="w-full max-w-md"
-            />
-          </Row>
-          <Row>
-            <FilterButtons items={buttons} value={filter} onChange={setFilter} />
-          </Row>
-        </>
-      ) : (
-        <Row alignItems="center" justifyContent="space-between" gap="4">
-          <SearchField
-            value={search}
-            onSearch={setSearch}
-            placeholder={t(labels.search)}
-            className="w-full max-w-md"
+      <Column gap="4">
+        <DataToolbar
+          search={
+            <div style={{ width: '100%', maxWidth: 280 }}>
+              <SearchField
+                value={search}
+                onSearch={setSearch}
+                placeholder={t(labels.search)}
+                className="w-full"
+              />
+            </div>
+          }
+        >
+          <SegmentedControl
+            items={filterItems}
+            value={filter}
+            onChange={setFilter}
+            aria-label={t(labels.activity)}
           />
-          <FilterButtons items={buttons} value={filter} onChange={setFilter} />
-        </Row>
-      )}
+        </DataToolbar>
 
-      <Column gap="3">
-        {logs?.length === 0 && <Empty />}
-        {logs.length > 0 && (
-          <List
-            rowComponent={TableRow}
-            rowCount={logs.length}
-            rowHeight={ROW_HEIGHT}
-            rowProps={{ logs, activeSessions }}
-            defaultHeight={listHeight}
-            style={{ width: '100%', height: listHeight }}
-          />
-        )}
+        <Column
+          className="overflow-hidden rounded-lg border border-border bg-card"
+          aria-busy={loading}
+        >
+          {loading ? (
+            Array.from({ length: SKELETON_ROWS }, (_, index) => (
+              <Row
+                key={index}
+                alignItems="center"
+                gap
+                style={{ height: ROW_HEIGHT }}
+                className="border-b border-border px-4 last:border-b-0"
+                data-skeleton=""
+              >
+                <Skeleton style={{ width: 32, height: 32, borderRadius: 9999, flexShrink: 0 }} />
+                <Skeleton style={{ width: 76, height: 14, flexShrink: 0 }} />
+                <Skeleton style={{ width: `${55 - (index % 3) * 10}%`, height: 14 }} />
+              </Row>
+            ))
+          ) : logs.length === 0 ? (
+            <Empty message={isFiltered ? t(messages.noResultsFound) : undefined} />
+          ) : (
+            <List
+              rowComponent={RealtimeLogRow}
+              rowCount={logs.length}
+              rowHeight={ROW_HEIGHT}
+              rowProps={{
+                logs,
+                activeSessions,
+                onlineLabel: t(labels.online),
+                sessionLabel: t(labels.session),
+                getSessionHref,
+                getTime,
+                getFullTime,
+                getDetail,
+              }}
+              defaultHeight={listHeight}
+              style={{ width: '100%', height: listHeight }}
+            />
+          )}
+        </Column>
       </Column>
-      <SessionModal websiteId={website.id} />
+      {website?.id && <SessionModal websiteId={website.id} />}
     </Column>
   );
 }

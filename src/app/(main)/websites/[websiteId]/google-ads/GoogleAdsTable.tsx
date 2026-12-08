@@ -1,6 +1,7 @@
 import {
   Button,
   Column,
+  cn,
   DataColumn,
   DataTable,
   Icon,
@@ -9,15 +10,21 @@ import {
   Text,
 } from '@umami/react-zen';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
+import { DataToolbar } from '@/components/common/DataToolbar';
 import { Empty } from '@/components/common/Empty';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
 import {
+  type GoogleAdsData,
   type GoogleAdsDimension,
+  type GoogleAdsQueryError,
   type GoogleAdsRow,
   useGoogleAdsQuery,
+  useLoadingRows,
   useLocale,
   useMessages,
   useMobile,
@@ -40,21 +47,36 @@ export interface GoogleAdsTableFilter {
   name: string;
 }
 
+export type GoogleAdsTableDimension = Exclude<GoogleAdsDimension, 'date' | 'conversion_action'>;
+
+export interface GoogleAdsTableQueryResult {
+  data?: GoogleAdsData;
+  isLoading: boolean;
+  error: GoogleAdsQueryError | null;
+}
+
 export interface GoogleAdsTableProps {
   websiteId: string;
   startDate: Date;
   endDate: Date;
-  dimension: Exclude<GoogleAdsDimension, 'date' | 'conversion_action'>;
+  dimension: GoogleAdsTableDimension;
   filter?: GoogleAdsTableFilter | null;
   onClearFilter?: () => void;
   /** Makes each row's name a button that opens the level below it. */
   onDrill?: (row: GoogleAdsRow) => void;
+  /** Show the search field in the toolbar. Turn off for short enum lists such as devices. */
+  allowSearch?: boolean;
+  /** Controls rendered on the right of the toolbar, after any active filter chip. */
+  renderControls?: () => ReactNode;
+  /** Optional pre-fetched query state so a parent shell can handle setup/account errors. */
+  query?: GoogleAdsTableQueryResult;
 }
 
 // Google returns the rows with the highest cost, up to its limit; sorting, search and paging
 // then work on those rows without asking Google again.
-const ROW_LIMIT = 1000;
+export const GOOGLE_ADS_ROW_LIMIT = 1000;
 const PAGE_SIZE = 20;
+const DEFAULT_LOADING_ROWS = 6;
 
 const DIMENSION_LABELS = {
   campaign: 'campaign',
@@ -66,16 +88,27 @@ const DIMENSION_LABELS = {
   network: 'network',
 } as const;
 
-const DRILL_LABELS: Partial<
-  Record<GoogleAdsTableProps['dimension'], 'viewAdGroups' | 'viewKeywords'>
-> = {
+const DRILL_LABELS: Partial<Record<GoogleAdsTableDimension, 'viewAdGroups' | 'viewKeywords'>> = {
   campaign: 'viewAdGroups',
   ad_group: 'viewKeywords',
 };
 
 // Dimensions that sit below a campaign or an ad group, and so can be narrowed to one.
-const BELOW_CAMPAIGN = new Set<string>(['ad_group', 'keyword', 'search_term']);
-const BELOW_AD_GROUP = new Set<string>(['keyword', 'search_term']);
+export const BELOW_CAMPAIGN = new Set<string>(['ad_group', 'keyword', 'search_term']);
+export const BELOW_AD_GROUP = new Set<string>(['keyword', 'search_term']);
+
+/** Resolves the API filter params that apply to a given dimension. */
+export function getDimensionFilterParams(
+  dimension: GoogleAdsTableDimension,
+  filter?: GoogleAdsTableFilter | null,
+) {
+  const campaignId =
+    BELOW_CAMPAIGN.has(dimension) && filter?.type === 'campaign' ? filter.id : undefined;
+  const adGroupId =
+    BELOW_AD_GROUP.has(dimension) && filter?.type === 'adGroup' ? filter.id : undefined;
+
+  return { campaignId, adGroupId, activeFilter: campaignId || adGroupId ? filter : null };
+}
 
 /** Google's enum values for devices and networks, under the names its own reports use. */
 const VALUE_LABELS = {
@@ -156,6 +189,9 @@ export function GoogleAdsTable({
   filter,
   onClearFilter,
   onDrill,
+  allowSearch = true,
+  renderControls,
+  query,
 }: GoogleAdsTableProps) {
   const t = useTranslations('ads');
   const { t: tm, labels } = useMessages();
@@ -168,23 +204,21 @@ export function GoogleAdsTable({
   });
   const [page, setPage] = useState(1);
 
-  // A filter only reaches the levels below it: a campaign narrows ad groups and keywords, an
-  // ad group narrows keywords.
-  const campaignId =
-    BELOW_CAMPAIGN.has(dimension) && filter?.type === 'campaign' ? filter.id : undefined;
-  const adGroupId =
-    BELOW_AD_GROUP.has(dimension) && filter?.type === 'adGroup' ? filter.id : undefined;
-  const activeFilter = campaignId || adGroupId ? filter : null;
+  const { campaignId, adGroupId, activeFilter } = getDimensionFilterParams(dimension, filter);
 
-  const { data, isLoading, error } = useGoogleAdsQuery({
-    websiteId,
-    startDate,
-    endDate,
-    dimension,
-    limit: ROW_LIMIT,
-    campaignId,
-    adGroupId,
-  });
+  const ownQuery = useGoogleAdsQuery(
+    {
+      websiteId,
+      startDate,
+      endDate,
+      dimension,
+      limit: GOOGLE_ADS_ROW_LIMIT,
+      campaignId,
+      adGroupId,
+    },
+    { enabled: !query },
+  );
+  const { data, isLoading, error } = query ?? ownQuery;
   const currency = data?.currencyCode ?? null;
 
   const rows = useMemo(() => {
@@ -213,6 +247,7 @@ export function GoogleAdsTable({
   // Searching or narrowing can leave fewer pages than the one being viewed.
   const currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
   const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const loadingRows = useLoadingRows(pageRows.length, isLoading, DEFAULT_LOADING_ROWS);
 
   const sortable = (key: SortKey, label: string) => (
     <SortableLabel
@@ -228,104 +263,151 @@ export function GoogleAdsTable({
     />
   );
 
+  const controls = renderControls?.();
+  const hasToolbarControls = Boolean(activeFilter || controls);
+
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error} minHeight="300px">
-      <Column gap>
-        {(data?.rows?.length > 0 || activeFilter) && (
-          <Row alignItems="center" gap="3" wrap="wrap">
-            <SearchField
-              value={search}
-              onSearch={value => {
-                setSearch(value);
-                setPage(1);
-              }}
-              placeholder={tm(labels.search)}
-              className="w-full max-w-md"
-            />
+    <Column gap="4">
+      <DataToolbar
+        search={
+          allowSearch && (
+            <div style={{ width: '100%', maxWidth: 280 }}>
+              <SearchField
+                value={search}
+                onSearch={value => {
+                  setSearch(value);
+                  setPage(1);
+                }}
+                placeholder={tm(labels.search)}
+                className="w-full"
+              />
+            </div>
+          )
+        }
+      >
+        {hasToolbarControls && (
+          <>
             {activeFilter && (
-              <Button variant="outline" onPress={onClearFilter} title={t('clearFilter')}>
+              <Button variant="outline" onClick={onClearFilter} title={t('clearFilter')}>
                 <Text>{activeFilter.name}</Text>
                 <Icon size="sm">
                   <X />
                 </Icon>
               </Button>
             )}
-          </Row>
+            {controls}
+          </>
         )}
-        {rows.length === 0 && <Empty />}
-        {rows.length > 0 && (
-          // The page clips rather than scrolls sideways, so a phone gets cards and a narrow
-          // window drops the two columns the others already imply. They are left out rather
-          // than marked hidden: a hidden column still takes its width in the grid.
-          <DataTable data={pageRows} displayMode={isPhone ? 'cards' : 'table'}>
-            {/* The header and each row are separate grids, so every column needs a size that does
-                not depend on its contents, or the columns drift out of line. */}
-            <DataColumn
-              id="name"
-              label={sortable('name', t(DIMENSION_LABELS[dimension]))}
-              width="minmax(160px, 1fr)"
+      </DataToolbar>
+      {error && !isLoading ? (
+        <ErrorMessage />
+      ) : (
+        <OverlayScrollArea orientation="horizontal">
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
+            <DataTable
+              data={pageRows}
+              displayMode={isPhone ? 'cards' : 'table'}
+              loading={isLoading}
+              loadingRows={loadingRows}
+              emptyState={<Empty />}
+              aria-busy={isLoading}
             >
-              {(row: GoogleAdsRow) => <RowName row={row} dimension={dimension} onDrill={onDrill} />}
-            </DataColumn>
-            <DataColumn id="cost" label={sortable('cost', t('cost'))} align="end" width="90px">
-              {(row: GoogleAdsRow) => formatMoney(row.cost, currency, locale)}
-            </DataColumn>
-            <DataColumn
-              id="clicks"
-              label={sortable('clicks', t('clicks'))}
-              align="end"
-              width="80px"
-            >
-              {(row: GoogleAdsRow) => formatLongNumber(row.clicks)}
-            </DataColumn>
-            {!isMobile && (
+              {/* The header and each row are separate grids, so every column needs a size that does
+                  not depend on its contents, or the columns drift out of line. */}
               <DataColumn
-                id="impressions"
-                label={sortable('impressions', t('impressions'))}
+                id="name"
+                label={sortable('name', t(DIMENSION_LABELS[dimension]))}
+                width="minmax(160px, 1fr)"
+              >
+                {(row: GoogleAdsRow) => (
+                  <RowName row={row} dimension={dimension} onDrill={onDrill} />
+                )}
+              </DataColumn>
+              <DataColumn id="cost" label={sortable('cost', t('cost'))} align="end" width="90px">
+                {(row: GoogleAdsRow) => (
+                  <span className="tabular-nums">{formatMoney(row.cost, currency, locale)}</span>
+                )}
+              </DataColumn>
+              <DataColumn
+                id="clicks"
+                label={sortable('clicks', t('clicks'))}
+                align="end"
+                width="80px"
+              >
+                {(row: GoogleAdsRow) => (
+                  <span className="tabular-nums">{formatLongNumber(row.clicks)}</span>
+                )}
+              </DataColumn>
+              {!isMobile && (
+                <DataColumn
+                  id="impressions"
+                  label={sortable('impressions', t('impressions'))}
+                  align="end"
+                  width="110px"
+                >
+                  {(row: GoogleAdsRow) => (
+                    <span className="tabular-nums">{formatLongNumber(row.impressions)}</span>
+                  )}
+                </DataColumn>
+              )}
+              <DataColumn id="ctr" label={sortable('ctr', t('ctr'))} align="end" width="70px">
+                {(row: GoogleAdsRow) => (
+                  <span className="tabular-nums">{formatPercent(getCtr(row))}</span>
+                )}
+              </DataColumn>
+              <DataColumn
+                id="conversions"
+                label={sortable('conversions', t('conversions'))}
                 align="end"
                 width="110px"
               >
-                {(row: GoogleAdsRow) => formatLongNumber(row.impressions)}
+                {(row: GoogleAdsRow) => (
+                  <span className="tabular-nums">{formatConversions(row.conversions)}</span>
+                )}
               </DataColumn>
-            )}
-            <DataColumn id="ctr" label={sortable('ctr', t('ctr'))} align="end" width="70px">
-              {(row: GoogleAdsRow) => formatPercent(getCtr(row))}
-            </DataColumn>
-            <DataColumn
-              id="conversions"
-              label={sortable('conversions', t('conversions'))}
-              align="end"
-              width="110px"
-            >
-              {(row: GoogleAdsRow) => formatConversions(row.conversions)}
-            </DataColumn>
-            <DataColumn
-              id="costPerConversion"
-              label={sortable('costPerConversion', t('costPerConversion'))}
-              align="end"
-              width="110px"
-            >
-              {(row: GoogleAdsRow) =>
-                row.conversions
-                  ? formatMoney(row.cost / row.conversions, currency, locale)
-                  : NO_VALUE
-              }
-            </DataColumn>
-            {!isMobile && (
               <DataColumn
-                id="conversionsValue"
-                label={sortable('conversionsValue', t('conversionValue'))}
+                id="costPerConversion"
+                label={sortable('costPerConversion', t('costPerConversion'))}
                 align="end"
-                width="140px"
+                width="110px"
               >
-                {(row: GoogleAdsRow) => formatMoney(row.conversionsValue, currency, locale)}
+                {(row: GoogleAdsRow) => (
+                  <span className="tabular-nums">
+                    {row.conversions
+                      ? formatMoney(row.cost / row.conversions, currency, locale)
+                      : NO_VALUE}
+                  </span>
+                )}
               </DataColumn>
-            )}
-          </DataTable>
-        )}
-        <Pager page={currentPage} pageSize={PAGE_SIZE} count={rows.length} onPageChange={setPage} />
-      </Column>
-    </LoadingPanel>
+              {!isMobile && (
+                <DataColumn
+                  id="conversionsValue"
+                  label={sortable('conversionsValue', t('conversionValue'))}
+                  align="end"
+                  width="140px"
+                >
+                  {(row: GoogleAdsRow) => (
+                    <span className="tabular-nums">
+                      {formatMoney(row.conversionsValue, currency, locale)}
+                    </span>
+                  )}
+                </DataColumn>
+              )}
+            </DataTable>
+          </div>
+        </OverlayScrollArea>
+      )}
+      {rows.length > PAGE_SIZE && (
+        <Row>
+          <Pager
+            page={currentPage}
+            pageSize={PAGE_SIZE}
+            count={rows.length}
+            onPageChange={setPage}
+          />
+        </Row>
+      )}
+    </Column>
   );
 }
 
@@ -335,7 +417,7 @@ function RowName({
   onDrill,
 }: {
   row: GoogleAdsRow;
-  dimension: GoogleAdsTableProps['dimension'];
+  dimension: GoogleAdsTableDimension;
   onDrill?: (row: GoogleAdsRow) => void;
 }) {
   const t = useTranslations('ads');
@@ -359,11 +441,7 @@ function RowName({
     .filter(Boolean)
     .join(' · ');
   const drillLabel = DRILL_LABELS[dimension];
-  const name = (
-    <Text truncate={!isPhone} title={row.name}>
-      {row.name}
-    </Text>
-  );
+  const isExternalUrl = dimension === 'landing_page' && /^https?:\/\//i.test(row.name);
 
   return (
     <Column overflow="hidden" minWidth="0" width="100%">
@@ -372,12 +450,30 @@ function RowName({
           type="button"
           onClick={() => onDrill(row)}
           title={t(drillLabel)}
-          className="inline-flex min-w-0 max-w-full appearance-none border-0 bg-transparent p-0 text-left text-inherit hover:underline"
+          className={cn(
+            'inline-flex min-w-0 max-w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-inherit',
+            TEXT_LINK_CLASS,
+          )}
         >
-          {name}
+          <Text weight="medium" truncate={!isPhone} title={row.name}>
+            {row.name}
+          </Text>
         </button>
+      ) : isExternalUrl ? (
+        <a
+          href={row.name}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn('inline-flex min-w-0 max-w-full', TEXT_LINK_CLASS)}
+        >
+          <Text truncate={!isPhone} title={row.name}>
+            {row.name}
+          </Text>
+        </a>
       ) : (
-        name
+        <Text truncate={!isPhone} title={row.name}>
+          {row.name}
+        </Text>
       )}
       {details && (
         <Text truncate={!isPhone} size="sm" color="muted" title={details}>

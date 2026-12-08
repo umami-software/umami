@@ -15,6 +15,7 @@ export interface SessionData {
   region: string;
   city: string;
   createdAt: Date;
+  distinctId?: string;
 }
 
 export function createSession(websiteId: string, day: Date): SessionData {

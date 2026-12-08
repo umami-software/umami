@@ -1,4 +1,5 @@
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { useDateRange, useMessages, useTimezone } from '@/components/hooks';
 import { useWebsiteStatsQuery } from '@/components/hooks/queries/useWebsiteStatsQuery';
 import { MetricCard } from '@/components/metrics/MetricCard';
@@ -49,6 +50,7 @@ export function LinkMetricsBar({
       isFetching={isFetching}
       error={error}
       minHeight="136px"
+      renderLoading={() => <MetricsBarSkeleton count={3} showChange />}
     >
       <MetricsBar>
         {metrics?.map(({ label, value, prev, change, formatValue, reverseColors }: any) => {

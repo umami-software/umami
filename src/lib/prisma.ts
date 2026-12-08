@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { readReplicas } from '@prisma/extension-read-replicas';
 import debug from 'debug';
-import { PrismaClient } from '@/generated/prisma/client';
+import { type Prisma, PrismaClient } from '@/generated/prisma/client';
 import {
   DATA_TYPE,
   DEFAULT_PAGE_SIZE,
@@ -889,6 +889,15 @@ function getSearchParameters(query: string, filters: Record<string, any>[]) {
   };
 }
 
+function transaction<T>(
+  input: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: {
+    maxWait?: number;
+    timeout?: number;
+    isolationLevel?: Prisma.TransactionIsolationLevel;
+  },
+): Promise<T>;
+function transaction(input: any, options?: any): Promise<any>;
 function transaction(input: any, options?: any) {
   return client.$transaction(input, options);
 }

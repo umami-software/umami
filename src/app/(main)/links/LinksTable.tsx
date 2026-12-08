@@ -5,6 +5,7 @@ import { DateDistance } from '@/components/common/DateDistance';
 import { ExternalLink } from '@/components/common/ExternalLink';
 import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useLinkListChartsQuery, useMessages, useNavigation, useSlug } from '@/components/hooks';
 import { LinkDeleteButton } from './LinkDeleteButton';
 import { LinkEditButton } from './LinkEditButton';
@@ -13,7 +14,11 @@ export interface LinksTableProps extends DataTableProps {
   showActions?: boolean;
 }
 
-export function LinksTable({ showActions, data = [], ...props }: LinksTableProps & { data?: any[] }) {
+export function LinksTable({
+  showActions,
+  data = [],
+  ...props
+}: LinksTableProps & { data?: any[] }) {
   const { t, labels } = useMessages();
   const { websiteId, renderUrl } = useNavigation();
   const { getSlugUrl } = useSlug('link');
@@ -26,7 +31,7 @@ export function LinksTable({ showActions, data = [], ...props }: LinksTableProps
     <DataTable {...props} data={data}>
       <DataColumn id="name" label={<SortableLabel label={t(labels.name)} sortKey="name" />}>
         {({ id, name }: any) => {
-          return <Link href={renderUrl(`/links/${id}`)}>{name}</Link>;
+          return <TextLink href={renderUrl(`/links/${id}`)}>{name}</TextLink>;
         }}
       </DataColumn>
       <DataColumn

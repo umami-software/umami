@@ -1,12 +1,13 @@
 'use client';
-import { Button, Column, Loading, Tab, TabList, TabPanel, Tabs } from '@umami/react-zen';
-import { type Key, useState } from 'react';
+import { Button, Column, Loading } from '@umami/react-zen';
+import { useState } from 'react';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { Panel } from '@/components/common/Panel';
 import { useMessages, useSubscription, useWebsite } from '@/components/hooks';
 import { Video } from '@/components/icons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { getItem, setItem } from '@/lib/storage';
 import type { ReplaySource } from '@/store/replays';
 import { ReplayModal } from './ReplayModal';
@@ -16,16 +17,28 @@ import { SavedReplaysDataTable } from './SavedReplaysDataTable';
 const KEY_NAME = 'umami.replays.tab';
 
 export function ReplaysPage({ websiteId }: { websiteId: string }) {
-  const [tab, setTab] = useState<ReplaySource>(() => (getItem(KEY_NAME) === 'saved' ? 'saved' : 'replays'));
+  const [tab, setTab] = useState<ReplaySource>(() =>
+    getItem(KEY_NAME) === 'saved' ? 'saved' : 'replays',
+  );
   const website = useWebsite();
   const { t, labels, messages } = useMessages();
   const { hasFeature, cloudMode, isLoading } = useSubscription(website?.teamId);
 
-  const handleSelect = (value: Key) => {
-    const source: ReplaySource = value === 'saved' ? 'saved' : 'replays';
+  const handleSelect = (source: ReplaySource) => {
     setItem(KEY_NAME, source);
     setTab(source);
   };
+
+  const renderSourceFilter = () => (
+    <SegmentedControl<ReplaySource>
+      value={tab}
+      onChange={handleSelect}
+      items={[
+        { value: 'replays', label: t(labels.replays) },
+        { value: 'saved', label: t(labels.saved) },
+      ]}
+    />
+  );
 
   if (isLoading) {
     return <Loading placement="absolute" />;
@@ -41,8 +54,7 @@ export function ReplaysPage({ websiteId }: { websiteId: string }) {
             description="Watch real user sessions to see exactly how visitors interact with your site."
           >
             <Button
-              variant="primary"
-              onPress={() => window.open(`${process.env.cloudUrl}/settings/billing`, '_blank')}
+              onClick={() => window.open(`${process.env.cloudUrl}/settings/billing`, '_blank')}
             >
               {t(labels.upgrade)}
             </Button>
@@ -55,20 +67,11 @@ export function ReplaysPage({ websiteId }: { websiteId: string }) {
   return (
     <Column gap="3">
       <WebsiteControls websiteId={websiteId} />
-      <Panel>
-        <Tabs selectedKey={tab} onSelectionChange={handleSelect}>
-          <TabList>
-            <Tab id="replays">{t(labels.replays)}</Tab>
-            <Tab id="saved">{t(labels.saved)}</Tab>
-          </TabList>
-          <TabPanel id="replays">
-            <ReplaysDataTable websiteId={websiteId} />
-          </TabPanel>
-          <TabPanel id="saved">
-            <SavedReplaysDataTable websiteId={websiteId} />
-          </TabPanel>
-        </Tabs>
-      </Panel>
+      {tab === 'saved' ? (
+        <SavedReplaysDataTable websiteId={websiteId} renderFilters={renderSourceFilter} />
+      ) : (
+        <ReplaysDataTable websiteId={websiteId} renderFilters={renderSourceFilter} />
+      )}
       <SessionModal websiteId={websiteId} />
       <ReplayModal websiteId={websiteId} replaySource={tab} />
     </Column>

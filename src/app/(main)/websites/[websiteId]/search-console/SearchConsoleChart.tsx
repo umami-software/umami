@@ -5,9 +5,10 @@ import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import type { SearchConsoleRow } from '@/components/hooks';
 import { useLocale } from '@/components/hooks';
+import type { ChartType } from '@/components/metrics/PageviewsChart';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
-import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
+import { DATE_FORMATS, DATE_FUNCTIONS, formatDate, generateTimeSeries } from '@/lib/date';
 
 type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions'>;
 
@@ -17,6 +18,7 @@ export interface SearchConsoleChartProps {
   minDate: Date;
   maxDate: Date;
   unit: string;
+  chartType?: ChartType;
 }
 
 /** Sums daily rows into the chart's unit. Google has no data finer than a day. */
@@ -33,61 +35,82 @@ function bucket(rows: DailyRow[], unit: string, metric: 'clicks' | 'impressions'
   return [...totals].map(([x, y]) => ({ x, y }));
 }
 
-export function SearchConsoleChart({ rows, minDate, maxDate, unit }: SearchConsoleChartProps) {
+export function SearchConsoleChart({
+  rows,
+  minDate,
+  maxDate,
+  unit,
+  chartType = 'bar',
+}: SearchConsoleChartProps) {
   const t = useTranslations('searchConsole');
   const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
   const { colors } = useMemo(() => getThemeColors(theme), [theme]);
   const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
 
-  const chartData: any = useMemo(
-    () => ({
+  const chartData: any = useMemo(() => {
+    const isLine = chartType === 'line';
+    const fmt = DATE_FORMATS[chartUnit];
+
+    // Google reports a few days behind, so the line stops at the last day it has data for
+    // rather than dropping to zero for days it has not published yet.
+    const lastDay = rows
+      .map(row => row.key)
+      .sort()
+      .at(-1);
+    const cutoff = lastDay
+      ? formatDate(
+          DATE_FUNCTIONS[chartUnit].start(new Date(`${lastDay}T00:00:00`)),
+          fmt,
+          dateLocale,
+        )
+      : null;
+
+    const toSeries = (metric: 'clicks' | 'impressions') => {
+      const points = generateTimeSeries(
+        bucket(rows, chartUnit, metric),
+        minDate,
+        maxDate,
+        chartUnit,
+        dateLocale,
+      );
+
+      if (!isLine) {
+        return points;
+      }
+
+      return points.map(point => ({
+        ...point,
+        y: point.y ?? (cutoff && point.x <= cutoff ? 0 : null),
+      }));
+    };
+
+    return {
       __id: Date.now(),
       datasets: [
         {
-          type: 'bar',
           label: t('clicks'),
-          data: generateTimeSeries(
-            bucket(rows, chartUnit, 'clicks'),
-            minDate,
-            maxDate,
-            chartUnit,
-            dateLocale,
-          ),
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
+          data: toSeries('clicks'),
           ...colors.chart.visitors,
           order: 1,
         },
         {
-          type: 'bar',
           label: t('impressions'),
-          data: generateTimeSeries(
-            bucket(rows, chartUnit, 'impressions'),
-            minDate,
-            maxDate,
-            chartUnit,
-            dateLocale,
-          ),
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
+          data: toSeries('impressions'),
           ...colors.chart.views,
           order: 2,
         },
       ],
-    }),
-    [rows, chartUnit, minDate, maxDate, dateLocale, colors, t],
-  );
+    };
+  }, [rows, chartUnit, chartType, minDate, maxDate, dateLocale, colors, t]);
 
   const renderXLabel = useCallback(renderDateLabels(chartUnit, locale), [chartUnit, locale]);
 
   return (
     <BarChart
       chartData={chartData}
+      chartType={chartType}
       unit={chartUnit}
-      fitSinglePeriod
       minDate={minDate}
       maxDate={maxDate}
       renderXLabel={renderXLabel}

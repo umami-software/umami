@@ -85,6 +85,8 @@ export async function POST(request: Request) {
         isNoBilling: account.isNoBilling || false,
         hasSubscription: account.hasSubscription || false,
         unlimitedWebsites: account.unlimitedWebsites || false,
+        websiteLimit: account.websiteLimit,
+        teamMemberLimit: account.teamMemberLimit,
         billingStatus: account.billingStatus || null,
       },
       60 * 60 * 24 * 90,

@@ -1,4 +1,3 @@
-import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { useDateRange } from '@/components/hooks';
 import { useRevenueStatsQuery } from '@/components/hooks/queries/useRevenueStatsQuery';
 import { RevenueMetricsBar } from './RevenueMetricsBar';
@@ -20,8 +19,11 @@ export function BoardRevenueMetricsBar({
   });
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
-      {data && <RevenueMetricsBar data={data} currency={currency} />}
-    </LoadingPanel>
+    <RevenueMetricsBar
+      data={data}
+      currency={currency}
+      loading={isLoading || isFetching}
+      error={error}
+    />
   );
 }

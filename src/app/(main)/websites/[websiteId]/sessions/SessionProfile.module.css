@@ -1,0 +1,138 @@
+.profile {
+  position: relative;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sidebar {
+  height: 100%;
+  background-color: var(--muted);
+  border-right: 1px solid var(--border);
+}
+
+.main {
+  height: 100%;
+}
+
+.sidebarContent,
+.mainContent {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebarContent {
+  gap: 32px;
+  padding: 32px 28px;
+}
+
+.mainContent {
+  /* Shared with the tabs, so the space above and below the tab row is the same. */
+  --section-gap: 28px;
+  gap: var(--section-gap);
+  padding: 32px;
+}
+
+.sidebarContent > *,
+.mainContent > * {
+  flex-shrink: 0;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.identityText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sessionIdPrimary {
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  word-break: break-all;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.4;
+}
+
+.summary {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: -16px -16px -16px 0;
+}
+
+.tabs {
+  gap: var(--section-gap);
+}
+
+.tabBadge {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .sidebar,
+  .main {
+    height: auto;
+  }
+
+  /* Anchor the absolutely positioned actions to the profile, not the main column. */
+  .main {
+    position: static;
+  }
+
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebarContent {
+    padding: 24px 20px;
+  }
+
+  .mainContent {
+    padding: 20px;
+  }
+
+  .actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+  }
+}

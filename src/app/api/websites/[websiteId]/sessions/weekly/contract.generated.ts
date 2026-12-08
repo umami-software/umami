@@ -12,7 +12,7 @@ const operation1 = defineOperation({
     operationId: 'getWebsiteSessionsWeekly',
     summary: 'Get traffic by weekday and hour',
     description:
-      'Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.',
+      'Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.',
     tags: ['Websites'],
     parameters: [
       {
@@ -51,6 +51,16 @@ const operation1 = defineOperation({
         },
         description:
           'IANA time zone used to interpret dates and group results, for example America/New_York.',
+      },
+      {
+        name: 'type',
+        in: 'query',
+        required: false,
+        schema: {
+          type: 'string',
+          enum: ['visitors', 'views'],
+        },
+        description: 'Type of resource or analytics dimension to return.',
       },
       {
         name: 'path',

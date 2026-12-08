@@ -1,15 +1,19 @@
 'use client';
-import { Button, Column, Heading, Loading, Tab, TabList, TabPanel, Tabs } from '@umami/react-zen';
-import { format } from 'date-fns';
+import { Button, Column, Loading } from '@umami/react-zen';
+import { addDays, differenceInCalendarDays, format, subDays } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
-import { GridRow } from '@/components/common/GridRow';
+import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
+import { ToggleTabs } from '@/components/common/ToggleTabs';
 import {
   type SearchConsoleError,
+  type SearchConsoleRow,
+  useChartType,
   useDateRange,
   useMessages,
   useSearchConsoleQuery,
@@ -18,8 +22,10 @@ import {
   useWebsite,
 } from '@/components/hooks';
 import { Search } from '@/components/icons';
+import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { formatLongNumber } from '@/lib/format';
 import { SearchConsoleChart } from './SearchConsoleChart';
 import { SearchConsoleTable } from './SearchConsoleTable';
@@ -53,10 +59,7 @@ function UpgradePlaceholder() {
         title={tm(messages.upgradeRequired, { plan: 'Pro' })}
         description={t('description')}
       >
-        <Button
-          variant="primary"
-          onPress={() => window.open(`${process.env.cloudUrl}/settings/billing`, '_blank')}
-        >
+        <Button onClick={() => window.open(`${process.env.cloudUrl}/settings/billing`, '_blank')}>
           {tm(labels.upgrade)}
         </Button>
       </EmptyPlaceholder>
@@ -81,6 +84,9 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
   const startDate = useMemo(() => new Date(`${startDay}T00:00:00`), [startDay]);
   const endDate = useMemo(() => new Date(`${endDay}T23:59:59.999`), [endDay]);
 
+  // Shared with every chart's bars/lines toggle.
+  const [chartType, handleChartTypeChange] = useChartType();
+
   // One row per day drives both the totals and the chart.
   const daily = useSearchConsoleQuery({
     websiteId,
@@ -89,6 +95,21 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
     dimension: 'date',
     limit: 1000,
   });
+
+  // The same number of days immediately before, for the change on each card.
+  const periodDays = differenceInCalendarDays(endDate, startDate) + 1;
+  const previousStartDate = useMemo(() => subDays(startDate, periodDays), [startDate, periodDays]);
+  const previousEndDate = useMemo(() => subDays(endDate, periodDays), [endDate, periodDays]);
+  const previous = useSearchConsoleQuery(
+    {
+      websiteId,
+      startDate: previousStartDate,
+      endDate: previousEndDate,
+      dimension: 'date',
+      limit: 1000,
+    },
+    { enabled: !!daily.data },
+  );
 
   const setupProblem = getSetupProblem(daily.error);
   // Cloud enforces the plan too; it wins if the dashboard's view of the plan is stale.
@@ -100,24 +121,37 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
     );
 
   return (
-    <Column gap>
-      <WebsiteControls websiteId={websiteId} allowFilter={false} />
-      {placeholder || (
-        <>
-          <LoadingPanel
-            data={daily.data}
-            isLoading={daily.isLoading}
-            error={daily.error}
-            minHeight="120px"
+    <Column gap={SECTION_GAP}>
+      <Column gap>
+        <WebsiteControls websiteId={websiteId} allowFilter={false} />
+        {placeholder || (
+          <MetricsChartPanel
+            metrics={
+              <LoadingPanel
+                data={daily.data}
+                isLoading={daily.isLoading || previous.isLoading}
+                error={daily.error}
+                minHeight="120px"
+                renderLoading={() => <MetricsBarSkeleton count={4} />}
+              >
+                {daily.data && (
+                  <SearchConsoleMetrics
+                    rows={daily.data.rows}
+                    previousRows={previous.data?.rows}
+                    startDate={startDate}
+                    previousStartDate={previousStartDate}
+                  />
+                )}
+              </LoadingPanel>
+            }
+            controls={<ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />}
           >
-            {daily.data && <SearchConsoleMetrics rows={daily.data.rows} />}
-          </LoadingPanel>
-          <Panel>
             <LoadingPanel
               data={daily.data}
               isLoading={daily.isLoading}
               error={daily.error}
               minHeight="400px"
+              renderLoading={() => <BlockSkeleton height={400} />}
             >
               {daily.data && (
                 <SearchConsoleChart
@@ -125,74 +159,82 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
                   minDate={startDate}
                   maxDate={endDate}
                   unit={unit}
+                  chartType={chartType}
                 />
               )}
             </LoadingPanel>
-          </Panel>
-          <GridRow layout="two">
-            <Panel>
-              <Tabs>
-                <Heading size="2xl">{t('searches')}</Heading>
-                <TabList>
-                  <Tab id="query">{t('queries')}</Tab>
-                  <Tab id="page">{t('pages')}</Tab>
-                </TabList>
-                <TabPanel id="query">
+          </MetricsChartPanel>
+        )}
+      </Column>
+      {!placeholder && (
+        <GridRow layout="two">
+          <ToggleTabs
+            title={t('searches')}
+            items={[
+              {
+                id: 'query',
+                label: t('queries'),
+                content: (
                   <SearchConsoleTable
                     websiteId={websiteId}
                     startDate={startDate}
                     endDate={endDate}
                     dimension="query"
                   />
-                </TabPanel>
-                <TabPanel id="page">
+                ),
+              },
+              {
+                id: 'page',
+                label: t('pages'),
+                content: (
                   <SearchConsoleTable
                     websiteId={websiteId}
                     startDate={startDate}
                     endDate={endDate}
                     dimension="page"
                   />
-                </TabPanel>
-              </Tabs>
-            </Panel>
-            <Panel>
-              <Tabs>
-                <Heading size="2xl">{tm(labels.audience)}</Heading>
-                <TabList>
-                  <Tab id="country">{t('countries')}</Tab>
-                  <Tab id="device">{t('devices')}</Tab>
-                </TabList>
-                <TabPanel id="country">
+                ),
+              },
+            ]}
+          />
+          <ToggleTabs
+            title={tm(labels.audience)}
+            items={[
+              {
+                id: 'country',
+                label: t('countries'),
+                content: (
                   <SearchConsoleTable
                     websiteId={websiteId}
                     startDate={startDate}
                     endDate={endDate}
                     dimension="country"
                   />
-                </TabPanel>
-                <TabPanel id="device">
+                ),
+              },
+              {
+                id: 'device',
+                label: t('devices'),
+                content: (
                   <SearchConsoleTable
                     websiteId={websiteId}
                     startDate={startDate}
                     endDate={endDate}
                     dimension="device"
                   />
-                </TabPanel>
-              </Tabs>
-            </Panel>
-          </GridRow>
-        </>
+                ),
+              },
+            ]}
+          />
+        </GridRow>
       )}
     </Column>
   );
 }
 
-function SearchConsoleMetrics({
-  rows,
-}: {
-  rows: { clicks: number; impressions: number; position: number }[];
-}) {
-  const t = useTranslations('searchConsole');
+type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions' | 'position'>;
+
+function getTotals(rows: DailyRow[]) {
   const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
   const impressions = rows.reduce((sum, row) => sum + row.impressions, 0);
   // Google's average position is weighted by impressions.
@@ -201,17 +243,75 @@ function SearchConsoleMetrics({
     : 0;
   const ctr = impressions ? clicks / impressions : 0;
 
+  return { clicks, impressions, ctr, position };
+}
+
+function SearchConsoleMetrics({
+  rows,
+  previousRows,
+  startDate,
+  previousStartDate,
+}: {
+  rows: DailyRow[];
+  previousRows?: DailyRow[];
+  startDate: Date;
+  previousStartDate: Date;
+}) {
+  const t = useTranslations('searchConsole');
+  const current = getTotals(rows);
+
+  // Google publishes data a few days late, so the current period is usually missing its last
+  // days. Compare against the same number of days from the start of the previous period, or a
+  // recent range would always look like a drop.
+  const lastDay = rows
+    .map(row => row.key)
+    .sort()
+    .at(-1);
+  const previousCutoff = lastDay
+    ? format(
+        addDays(
+          previousStartDate,
+          differenceInCalendarDays(new Date(`${lastDay}T00:00:00`), startDate),
+        ),
+        'yyyy-MM-dd',
+      )
+    : null;
+  const previous = getTotals(
+    previousCutoff ? (previousRows ?? []).filter(row => row.key <= previousCutoff) : [],
+  );
+
+  // Without data on both sides there is nothing to compare.
+  const showChange = current.impressions > 0 && previous.impressions > 0;
+
   return (
     <MetricsBar>
-      <MetricCard value={clicks} label={t('clicks')} formatValue={formatLongNumber} />
-      <MetricCard value={impressions} label={t('impressions')} formatValue={formatLongNumber} />
       <MetricCard
-        value={ctr}
+        value={current.clicks}
+        change={current.clicks - previous.clicks}
+        showChange={showChange}
+        label={t('clicks')}
+        formatValue={formatLongNumber}
+      />
+      <MetricCard
+        value={current.impressions}
+        change={current.impressions - previous.impressions}
+        showChange={showChange}
+        label={t('impressions')}
+        formatValue={formatLongNumber}
+      />
+      <MetricCard
+        value={current.ctr}
+        change={current.ctr - previous.ctr}
+        showChange={showChange}
         label={t('ctr')}
         formatValue={(n: number) => `${(n * 100).toFixed(1)}%`}
       />
       <MetricCard
-        value={position}
+        value={current.position}
+        change={current.position - previous.position}
+        showChange={showChange}
+        // A lower position is better.
+        reverseColors
         label={t('averagePosition')}
         formatValue={(n: number) => (n ? n.toFixed(1) : '-')}
       />
@@ -248,7 +348,7 @@ function SearchConsolePlaceholder({ problem }: { problem: SetupProblem }) {
         title={t(problem)}
         description={t(`${problem}Description`)}
       >
-        <Button variant="primary" onPress={() => window.open(INTEGRATIONS_URL, '_blank')}>
+        <Button onClick={() => window.open(INTEGRATIONS_URL, '_blank')}>
           {t('manageIntegrations')}
         </Button>
       </EmptyPlaceholder>

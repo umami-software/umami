@@ -45,8 +45,8 @@ export function TopNav() {
       paddingX="3"
       paddingRight="5"
       width="100%"
-      zIndex={100}
-      backgroundColor="surface-raised"
+      zIndex={30}
+      style={{ backgroundColor: 'var(--page)' }}
     >
       <Row alignItems="center">
         <TeamsButton />
@@ -62,6 +62,7 @@ export function TopNav() {
                 includeTeams={!teamId}
                 onChange={handleWebsiteChange}
                 buttonProps={{
+                  className: 'hover:bg-input dark:hover:bg-input',
                   style: { minWidth: 200, maxWidth: 200 },
                 }}
               />
@@ -73,7 +74,7 @@ export function TopNav() {
                 onChange={handleLinkChange}
                 buttonProps={{
                   className:
-                    'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-interactive active:bg-interactive-hover',
+                    'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-muted active:bg-accent',
                   style: { minHeight: 40, minWidth: 200, maxWidth: 200 },
                 }}
               />
@@ -85,7 +86,7 @@ export function TopNav() {
                 onChange={handlePixelChange}
                 buttonProps={{
                   className:
-                    'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-interactive active:bg-interactive-hover',
+                    'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-muted active:bg-accent',
                   style: { minHeight: 40, minWidth: 200, maxWidth: 200 },
                 }}
               />
@@ -97,7 +98,7 @@ export function TopNav() {
                 onChange={handleBoardChange}
                 buttonProps={{
                   className:
-                    'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-interactive active:bg-interactive-hover',
+                    'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-muted active:bg-accent',
                   style: { minHeight: 40, minWidth: 200, maxWidth: 200 },
                 }}
               />
@@ -112,7 +113,7 @@ export function TopNav() {
           left: 0,
           right: 0,
           height: 16,
-          background: 'linear-gradient(to bottom, var(--zen-surface-raised), transparent)',
+          background: 'linear-gradient(to bottom, var(--page), transparent)',
           pointerEvents: 'none',
         }}
       />

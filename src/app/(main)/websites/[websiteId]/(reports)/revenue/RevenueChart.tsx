@@ -1,14 +1,17 @@
 import { colord } from 'colord';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
+import type { ChartType } from '@/components/charts/Chart';
 import { useBarDrillDown, useLocale, useMessages } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { CHART_COLORS } from '@/lib/constants';
 import { DATE_FORMATS, DATE_FUNCTIONS, formatDate, generateTimeSeries } from '@/lib/date';
 
 export interface RevenueChartProps {
-  data: { x: string; t: string; y: number; count: number }[];
+  data?: { x: string; t: string; y: number; count: number }[];
   mode?: 'period' | 'cumulative';
+  chartType?: ChartType;
+  loading?: boolean;
   unit: string;
   minDate: Date;
   maxDate: Date;
@@ -19,6 +22,8 @@ export interface RevenueChartProps {
 export function RevenueChart({
   data,
   mode = 'period',
+  chartType = 'bar',
+  loading = false,
   unit,
   minDate,
   maxDate,
@@ -80,20 +85,7 @@ export function RevenueChart({
             type: 'line',
             label: t(labels.revenue),
             data: timeseries,
-            backgroundColor: (context: any) => {
-              const { chart } = context;
-              const { ctx, chartArea } = chart;
-
-              if (!chartArea) {
-                return color.alpha(0.18).toRgbString();
-              }
-
-              const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-              gradient.addColorStop(0, color.alpha(0.22).toRgbString());
-              gradient.addColorStop(1, color.alpha(0.02).toRgbString());
-
-              return gradient;
-            },
+            backgroundColor: color.alpha(0.18).toRgbString(),
             borderColor: color.alpha(0.95).toRgbString(),
             borderWidth: 2,
             pointRadius: 2,
@@ -113,25 +105,32 @@ export function RevenueChart({
       {} as Record<string, { x: string; y: number }[]>,
     );
 
+    const isLine = chartType === 'line';
+
     return {
       datasets: Object.keys(map).map((key, index) => {
         const color = colord(CHART_COLORS[index % CHART_COLORS.length]);
+        const points = generateTimeSeries(map[key], minDate, maxDate, unit, dateLocale);
+
         return {
           label: key,
-          data: generateTimeSeries(map[key], minDate, maxDate, unit, dateLocale),
+          data: isLine ? points.map(point => ({ ...point, y: point.y ?? 0 })) : points,
           backgroundColor: color.alpha(0.6).toRgbString(),
-          borderColor: color.alpha(0.7).toRgbString(),
-          borderWidth: 1,
+          borderColor: color.alpha(isLine ? 0.9 : 0.7).toRgbString(),
+          swatchColor: color.alpha(0.8).toRgbString(),
+          ...(isLine ? {} : { borderWidth: 1 }),
         };
       }),
     };
-  }, [data, minDate, maxDate, unit, dateLocale, isCumulative, t, labels.revenue]);
+  }, [data, minDate, maxDate, unit, dateLocale, isCumulative, chartType, t, labels.revenue]);
 
   const renderXLabel = useCallback(renderDateLabels(unit, locale), [unit, locale]);
 
   return (
     <BarChart
       chartData={chartData}
+      chartType={isCumulative ? undefined : chartType}
+      loading={loading}
       unit={unit}
       minDate={minDate}
       maxDate={maxDate}

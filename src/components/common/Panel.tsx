@@ -7,6 +7,7 @@ import {
   Row,
   Text,
   Tooltip,
+  TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
 import { type ReactNode, useState } from 'react';
@@ -27,8 +28,14 @@ const fullscreenStyles = {
   top: 0,
   left: 0,
   border: 'none',
-  zIndex: 9999,
+  zIndex: 45,
 } as any;
+
+// Fullscreen always gets the default padding, even when a caller turns padding off.
+const fullscreenProps: Partial<ColumnProps> = {
+  paddingY: '6',
+  paddingX: { base: '3', md: '6' },
+};
 
 export function Panel({
   title,
@@ -54,10 +61,11 @@ export function Panel({
       paddingX={{ base: '3', md: '6' }}
       border
       borderRadius
-      backgroundColor="surface"
+      backgroundColor="card"
       position="relative"
       gap
       {...props}
+      {...(isFullscreen && fullscreenProps)}
       style={{ ...style, ...(isFullscreen ? fullscreenStyles : { height, width }) }}
     >
       {title && <Heading>{title}</Heading>}
@@ -67,20 +75,23 @@ export function Panel({
           {toolbar}
           {allowFullscreen &&
             (isFullscreen ? (
-              <Button size="sm" variant="quiet" onPress={handleFullscreen}>
+              <Button size="sm" variant="ghost" onClick={handleFullscreen}>
                 <Icon>
                   <X />
                 </Icon>
               </Button>
             ) : (
-              <TooltipTrigger delay={0}>
-                <Button size="sm" variant="quiet" onPress={handleFullscreen}>
+              <Tooltip>
+                <TooltipTrigger
+                  delay={0}
+                  render={<Button size="sm" variant="ghost" onClick={handleFullscreen} />}
+                >
                   <Icon>
                     <Maximize />
                   </Icon>
-                </Button>
-                <Tooltip>{t(labels.maximize)}</Tooltip>
-              </TooltipTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t(labels.maximize)}</TooltipContent>
+              </Tooltip>
             ))}
         </Row>
       )}
