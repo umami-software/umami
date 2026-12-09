@@ -79,6 +79,9 @@ export function describeError(error: unknown, context: ErrorContext = {}): Descr
 
   if (isUmamiApiError(error)) {
     const label = resourceLabel(context);
+    const [listTool, listed] = context.linkId
+      ? ['list_links', 'links']
+      : ['list_websites', 'websites'];
     const apiError = (error.body as { error?: Record<string, unknown> } | undefined)?.error;
 
     switch (error.status) {
@@ -98,7 +101,7 @@ export function describeError(error: unknown, context: ErrorContext = {}): Descr
           status: 401,
           message:
             context.websiteId || context.sessionId || context.linkId
-              ? `You do not have access to ${label}, or your Umami authorization has expired. Use list_websites to see the websites you can access, and re-authorize if the problem persists.`
+              ? `You do not have access to ${label}, or your Umami authorization has expired. Use ${listTool} to see the ${listed} you can access, and re-authorize if the problem persists.`
               : 'Umami authentication failed or has expired. Re-authorize the connection and try again.',
         };
       case 403:

@@ -53,6 +53,7 @@ interface StatsRow {
 interface MetricRow {
   x: string | null;
   y: number;
+  country?: string | null;
 }
 
 function formatLink(link: LinkRow) {
@@ -212,6 +213,13 @@ export const getLinkMetrics = defineTool({
       timezone: input.timezone,
       ...toFilterParams(input.filters),
     })) as MetricRow[];
+    const offset = input.offset ?? 0;
+    let data = Array.isArray(rows) ? rows : [];
+
+    // The channel breakdown ignores limit and offset, so page it here.
+    if (input.type === 'channel') {
+      data = data.slice(offset, offset + limit);
+    }
 
     return {
       linkId: input.linkId,
@@ -222,10 +230,11 @@ export const getLinkMetrics = defineTool({
         endAt: new Date(range.endAt).toISOString(),
       },
       limit,
-      offset: input.offset ?? 0,
-      data: (Array.isArray(rows) ? rows : []).map(row => ({
+      offset,
+      data: data.map(row => ({
         name: row.x ?? '(none)',
         value: Number(row.y ?? 0),
+        ...(row.country !== undefined && { country: row.country }),
       })),
     };
   },

@@ -449,6 +449,27 @@ describe('createUmamiMcpServer', () => {
     }
 
     if (path === `/api/websites/${LINK_ID}/metrics`) {
+      const type = url.searchParams.get('type');
+
+      if (type === 'channel') {
+        return {
+          body: [
+            { x: 'direct', y: 30 },
+            { x: 'social', y: 20 },
+            { x: 'email', y: 10 },
+          ],
+        };
+      }
+
+      if (type === 'city') {
+        return {
+          body: [
+            { x: 'Paris', y: 12, country: 'FR' },
+            { x: 'Paris', y: 3, country: 'US' },
+          ],
+        };
+      }
+
       return {
         body: [
           { x: 'news.ycombinator.com', y: 40 },
@@ -1188,6 +1209,34 @@ describe('createUmamiMcpServer', () => {
     expect(harness.calls[0].url.searchParams.get('limit')).toBe('10');
   });
 
+  test('get_link_metrics pages channels itself', async () => {
+    const result = await harness.client.callTool({
+      name: 'get_link_metrics',
+      arguments: { linkId: LINK_ID, startAt: '2024-01-01', type: 'channel', limit: 1, offset: 1 },
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      limit: 1,
+      offset: 1,
+      data: [{ name: 'social', value: 20 }],
+    });
+    expect((result.structuredContent as { data: unknown[] }).data).toHaveLength(1);
+  });
+
+  test('get_link_metrics keeps the country of each city', async () => {
+    const result = await harness.client.callTool({
+      name: 'get_link_metrics',
+      arguments: { linkId: LINK_ID, startAt: '2024-01-01', type: 'city' },
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      data: [
+        { name: 'Paris', value: 12, country: 'FR' },
+        { name: 'Paris', value: 3, country: 'US' },
+      ],
+    });
+  });
+
   test('maps unauthorized link access to an error that names the link', async () => {
     const otherLink = '99999999-8888-4777-8666-555555555555';
     const result = await harness.client.callTool({
@@ -1200,6 +1249,7 @@ describe('createUmamiMcpServer', () => {
       error: { code: 'access_denied', status: 401 },
     });
     expect((result.content[0] as { text: string }).text).toContain(`link ${otherLink}`);
+    expect((result.content[0] as { text: string }).text).toContain('list_links');
   });
 
   test('logs tool calls without leaking tokens', async () => {
