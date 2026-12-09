@@ -20,6 +20,12 @@ export function useFields() {
       group: 'url',
     },
     {
+      name: 'entry',
+      filterLabel: t(labels.entry),
+      label: t(labels.entry),
+      group: 'url',
+    },
+    {
       name: 'query',
       filterLabel: t(labels.query),
       label: t(labels.query),

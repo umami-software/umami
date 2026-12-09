@@ -153,6 +153,7 @@ export interface DateParams {
 
 export interface FilterParams {
   path?: string;
+  entry?: string;
   referrer?: string;
   title?: string;
   query?: string;

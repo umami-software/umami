@@ -259,3 +259,57 @@ describe('paged query concurrency', () => {
     }
   });
 });
+
+describe('entry filter query', () => {
+  test.each([
+    ['equals', 'eq./pricing', 'entry_page.url_path = ANY({{entry}})'],
+    ['not equals', 'neq./pricing', "coalesce(entry_page.url_path, '') != ALL({{entry}})"],
+    ['contains', 'c./blog', 'entry_page.url_path ilike {{entry}}'],
+    ['does not contain', 'dnc./blog', "coalesce(entry_page.url_path, '') not ilike {{entry}}"],
+    ['matches regex', 're.^/pricing', 'entry_page.url_path ~* {{entry}}'],
+    ['does not match regex', 'nre.^/pricing', "coalesce(entry_page.url_path, '') !~* {{entry}}"],
+  ])('matches the first non-event pageview of a visit for %s', (_label, value, condition) => {
+    const sql = prisma.getFilterQuery({ entry: value });
+
+    expect(sql).toContain('website_event.visit_id in (');
+    expect(sql).toContain('select distinct on (visit_id)');
+    expect(sql).toContain('and event_type NOT IN (2, 5)');
+    expect(sql).toContain('order by visit_id, created_at asc');
+    expect(sql).toContain(condition);
+    expect(sql).not.toContain('website_event.url_path = ANY({{entry}})');
+  });
+
+  test('includes date bounds when startDate and endDate are provided', () => {
+    const startDate = new Date('2026-01-01T00:00:00Z');
+    const endDate = new Date('2026-01-02T00:00:00Z');
+    const { filterQuery, queryParams } = prisma.parseFilters({
+      websiteId: 'website-1',
+      startDate,
+      endDate,
+      entry: 'eq./pricing',
+    });
+
+    expect(filterQuery).toContain('and created_at between {{startDate}} and {{endDate}}');
+    expect((queryParams as Record<string, any>).entry).toEqual(['/pricing']);
+
+    const containsResult = prisma.parseFilters({
+      websiteId: 'website-1',
+      entry: 'c./blog',
+    });
+    expect(containsResult.filterQuery).not.toContain('created_at between');
+    expect((containsResult.queryParams as Record<string, any>).entry).toBe('%/blog%');
+  });
+
+  test('supports match any grouping and multiple entry filters', () => {
+    const sql = prisma.getFilterQuery({
+      match: 'any',
+      entry: 'eq./pricing',
+      entry1: 'c./blog',
+      browser: 'eq.chrome',
+    });
+
+    expect(sql).toContain('and (\n  website_event.visit_id in (');
+    expect(sql).toContain('entry_page.url_path ilike {{entry1}}');
+    expect(sql).toContain('or session.browser = ANY({{browser}})');
+  });
+});
