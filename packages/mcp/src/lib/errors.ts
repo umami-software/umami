@@ -32,6 +32,7 @@ export interface DescribedError {
 interface ErrorContext {
   websiteId?: string;
   sessionId?: string;
+  linkId?: string;
   resource?: string;
 }
 
@@ -42,6 +43,10 @@ function resourceLabel(context: ErrorContext) {
 
   if (context.websiteId) {
     return `website ${context.websiteId}`;
+  }
+
+  if (context.linkId) {
+    return `link ${context.linkId}`;
   }
 
   return context.resource ?? 'this resource';
@@ -86,10 +91,13 @@ export function describeError(error: unknown, context: ErrorContext = {}): Descr
         };
       case 401:
         return {
-          code: context.websiteId || context.sessionId ? 'access_denied' : 'auth_expired',
+          code:
+            context.websiteId || context.sessionId || context.linkId
+              ? 'access_denied'
+              : 'auth_expired',
           status: 401,
           message:
-            context.websiteId || context.sessionId
+            context.websiteId || context.sessionId || context.linkId
               ? `You do not have access to ${label}, or your Umami authorization has expired. Use list_websites to see the websites you can access, and re-authorize if the problem persists.`
               : 'Umami authentication failed or has expired. Re-authorize the connection and try again.',
         };

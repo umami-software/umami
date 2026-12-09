@@ -9,6 +9,8 @@ const WEBSITE_ID = '6f2a7e0e-2b0f-4b3f-9f0a-1234567890ab';
 const SESSION_ID = '0b3b6c2e-1f4a-4d0c-9a5e-abcdefabcdef';
 const FUNNEL_ID = '1a2b3c4d-0000-4000-8000-000000000001';
 const GOAL_ID = '1a2b3c4d-0000-4000-8000-000000000002';
+const LINK_ID = '7c1d2e3f-4a5b-4c6d-8e7f-901234567890';
+const TEAM_ID = '2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091';
 
 type Handler = (url: URL, init?: RequestInit) => { status?: number; body: unknown };
 
@@ -400,6 +402,61 @@ describe('createUmamiMcpServer', () => {
       return { body: [{ name: '/slow', p50: 3000, p75: 4500, p95: 8000, count: 40 }] };
     }
 
+    if (path === '/api/links' || path === `/api/teams/${TEAM_ID}/links`) {
+      return {
+        body: {
+          data: [
+            {
+              id: LINK_ID,
+              name: 'Launch',
+              url: 'https://umami.is/blog/launch',
+              slug: 'launch',
+              teamId: path === '/api/links' ? null : TEAM_ID,
+              createdAt: '2024-01-01T00:00:00.000Z',
+            },
+          ],
+          count: 1,
+          page: 1,
+          pageSize: 20,
+        },
+      };
+    }
+
+    if (path === `/api/links/${LINK_ID}`) {
+      return {
+        body: {
+          id: LINK_ID,
+          name: 'Launch',
+          url: 'https://umami.is/blog/launch',
+          slug: 'launch',
+          teamId: null,
+          createdAt: '2024-01-01T00:00:00.000Z',
+        },
+      };
+    }
+
+    if (path === `/api/websites/${LINK_ID}/stats`) {
+      return {
+        body: {
+          pageviews: 120,
+          visitors: 90,
+          visits: 95,
+          bounces: 0,
+          totaltime: 0,
+          comparison: { pageviews: 60, visitors: 50, visits: 52, bounces: 0, totaltime: 0 },
+        },
+      };
+    }
+
+    if (path === `/api/websites/${LINK_ID}/metrics`) {
+      return {
+        body: [
+          { x: 'news.ycombinator.com', y: 40 },
+          { x: null, y: 25 },
+        ],
+      };
+    }
+
     if (path.startsWith('/api/websites/')) {
       return {
         status: 401,
@@ -452,6 +509,10 @@ describe('createUmamiMcpServer', () => {
         'run_retention',
         'run_attribution',
         'get_revenue',
+        'list_links',
+        'get_link',
+        'get_link_stats',
+        'get_link_metrics',
       ].sort(),
     );
 
@@ -1030,6 +1091,115 @@ describe('createUmamiMcpServer', () => {
     });
     expect((result.content[0] as { text: string }).text).toContain(otherWebsite);
     expect((result.content[0] as { text: string }).text).not.toContain('secret-token');
+  });
+
+  test('list_links lists your links, or the links of a team with a teamId', async () => {
+    const own = await harness.client.callTool({ name: 'list_links', arguments: {} });
+
+    expect(own.isError).toBeFalsy();
+    expect(own.structuredContent).toMatchObject({
+      links: [{ id: LINK_ID, name: 'Launch', slug: 'launch', teamId: null }],
+      page: 1,
+      count: 1,
+      hasMore: false,
+    });
+    expect(harness.calls[0].url.pathname).toBe('/api/links');
+
+    const team = await harness.client.callTool({
+      name: 'list_links',
+      arguments: { teamId: TEAM_ID, search: 'launch', pageSize: 100 },
+    });
+
+    expect(team.structuredContent).toMatchObject({ links: [{ id: LINK_ID, teamId: TEAM_ID }] });
+
+    const url = harness.calls[1].url;
+
+    expect(url.pathname).toBe(`/api/teams/${TEAM_ID}/links`);
+    expect(url.searchParams.get('search')).toBe('launch');
+    expect(url.searchParams.get('pageSize')).toBe('100');
+  });
+
+  test('get_link returns one link', async () => {
+    const result = await harness.client.callTool({
+      name: 'get_link',
+      arguments: { linkId: LINK_ID },
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      link: {
+        id: LINK_ID,
+        url: 'https://umami.is/blog/launch',
+        createdAt: '2024-01-01T00:00:00.000Z',
+      },
+    });
+  });
+
+  test("get_link_stats reads clicks from the link's stats and passes link filters", async () => {
+    const result = await harness.client.callTool({
+      name: 'get_link_stats',
+      arguments: {
+        linkId: LINK_ID,
+        startAt: '2024-01-01T00:00:00Z',
+        endAt: '2024-01-08T00:00:00Z',
+        filters: { country: 'DE' },
+      },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({
+      linkId: LINK_ID,
+      current: { clicks: 120, visitors: 90, visits: 95 },
+      previous: { clicks: 60, visitors: 50, visits: 52 },
+    });
+
+    const url = harness.calls[0].url;
+
+    expect(url.pathname).toBe(`/api/websites/${LINK_ID}/stats`);
+    expect(url.searchParams.get('country')).toBe('DE');
+    expect(url.searchParams.get('startAt')).toBe(String(Date.parse('2024-01-01T00:00:00Z')));
+  });
+
+  test('link tools reject filters a link click cannot match', async () => {
+    const result = await harness.client.callTool({
+      name: 'get_link_stats',
+      arguments: { linkId: LINK_ID, startAt: '2024-01-01', filters: { path: '/pricing' } },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(harness.calls).toHaveLength(0);
+  });
+
+  test('get_link_metrics ranks clicks by one dimension', async () => {
+    const result = await harness.client.callTool({
+      name: 'get_link_metrics',
+      arguments: { linkId: LINK_ID, startAt: '2024-01-01', type: 'referrer', limit: 10 },
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      linkId: LINK_ID,
+      type: 'referrer',
+      measure: 'visitors',
+      data: [
+        { name: 'news.ycombinator.com', value: 40 },
+        { name: '(none)', value: 25 },
+      ],
+    });
+    expect(harness.calls[0].url.searchParams.get('type')).toBe('referrer');
+    expect(harness.calls[0].url.searchParams.get('limit')).toBe('10');
+  });
+
+  test('maps unauthorized link access to an error that names the link', async () => {
+    const otherLink = '99999999-8888-4777-8666-555555555555';
+    const result = await harness.client.callTool({
+      name: 'get_link_stats',
+      arguments: { linkId: otherLink, startAt: '2024-01-01' },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      error: { code: 'access_denied', status: 401 },
+    });
+    expect((result.content[0] as { text: string }).text).toContain(`link ${otherLink}`);
   });
 
   test('logs tool calls without leaking tokens', async () => {

@@ -6,6 +6,7 @@ import { getEventSeries, getEventStats } from './event-stats';
 import { getEvents } from './events';
 import { listFunnels } from './funnels';
 import { getGoals } from './goals';
+import { getLink, getLinkMetrics, getLinkStats, listLinks } from './links';
 import { getWebsiteMetrics } from './metrics';
 import { getPerformance } from './performance';
 import { getRealtime } from './realtime';
@@ -37,6 +38,9 @@ export const coreTools: AnyToolDefinition[] = [
   listSegments,
 ];
 
+/** Read-only tools for tracked short links. */
+export const linkTools: AnyToolDefinition[] = [listLinks, getLink, getLinkStats, getLinkMetrics];
+
 /** Higher-level report tools. */
 export const reportTools: AnyToolDefinition[] = [
   listFunnels,
@@ -49,7 +53,7 @@ export const reportTools: AnyToolDefinition[] = [
   getPerformance,
 ];
 
-export const allTools: AnyToolDefinition[] = [...coreTools, ...reportTools];
+export const allTools: AnyToolDefinition[] = [...coreTools, ...linkTools, ...reportTools];
 
 export {
   getAnnotations,
@@ -58,6 +62,9 @@ export {
   getEventStats,
   getEvents,
   getGoals,
+  getLink,
+  getLinkMetrics,
+  getLinkStats,
   getPerformance,
   getRealtime,
   getRevenue,
@@ -69,6 +76,7 @@ export {
   getWebsiteStats,
   getWebsiteTraffic,
   listFunnels,
+  listLinks,
   listSegments,
   listWebsites,
   runAttribution,
