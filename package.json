@@ -11,7 +11,7 @@
   },
   "type": "module",
   "engines": {
-    "pnpm": "12.3.4"
+    "pnpm": "12.15.0"
   },
   "scripts": {
     "dev": "dotenv run -q -- next dev --turbo",

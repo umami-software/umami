@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npx --yes pnpm@12.3.4 install --frozen-lockfile"
+  "installCommand": "npx --yes pnpm@12.15.0 install --frozen-lockfile"
 }
