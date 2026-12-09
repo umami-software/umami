@@ -1,7 +1,7 @@
 import { DataColumn, DataTable, type DataTableProps, Row } from '@umami/react-zen';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { BoardDeleteButton } from './BoardDeleteButton';
 import { BoardDesignButton } from './BoardDesignButton';
@@ -15,7 +15,7 @@ export function BoardsTable(props: DataTableProps) {
     <DataTable {...props}>
       <DataColumn id="name" label={<SortableLabel label={t(labels.name)} sortKey="name" />}>
         {({ id, name }: any) => {
-          return <Link href={renderUrl(`/boards/${id}`)}>{name}</Link>;
+          return <TextLink href={renderUrl(`/boards/${id}`)}>{name}</TextLink>;
         }}
       </DataColumn>
       <DataColumn

@@ -1,23 +1,25 @@
-import { Icon, ListItem, Row, Select, type SelectProps, Text } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
+import { type Button, Icon, Row, SearchSelect, Text } from '@umami/react-zen';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { useBoardQuery, useBoardsQuery, useMessages } from '@/components/hooks';
 import { LayoutDashboard } from '@/components/icons';
 
-export function BoardSelect({
-  boardId,
-  teamId,
-  onChange,
-  isCollapsed,
-  buttonProps,
-  listProps,
-  ...props
-}: {
+export interface BoardSelectProps {
   boardId?: string;
   teamId?: string;
   isCollapsed?: boolean;
-} & SelectProps) {
-  const { t, messages } = useMessages();
+  buttonProps?: Omit<ComponentProps<typeof Button>, 'children'>;
+  onChange?: (boardId: string) => void;
+}
+
+export function BoardSelect({
+  boardId,
+  teamId,
+  isCollapsed,
+  buttonProps,
+  onChange,
+}: BoardSelectProps) {
+  const { t, labels, messages } = useMessages();
   const { data: board } = useBoardQuery(boardId);
   const [name, setName] = useState<string>(board?.name);
   const [search, setSearch] = useState('');
@@ -27,10 +29,6 @@ export function BoardSelect({
   useEffect(() => {
     setName(board?.name);
   }, [board?.name]);
-
-  const handleOpenChange = () => {
-    setSearch('');
-  };
 
   const handleChange = (id: string) => {
     setName(listItems.find(item => item.id === id)?.name);
@@ -53,41 +51,26 @@ export function BoardSelect({
   };
 
   return (
-    <Select
-      {...props}
-      value={boardId}
+    <SearchSelect
+      value={boardId ?? null}
+      items={listItems}
+      filter={null}
       isLoading={isLoading}
-      allowSearch={true}
-      searchValue={search}
       onSearch={setSearch}
-      onChange={value => handleChange(value as string)}
-      onOpenChange={handleOpenChange}
-      renderValue={renderValue}
-      buttonProps={{
+      onValueChange={handleChange}
+      renderValue={renderValue()}
+      searchPlaceholder={t(labels.search)}
+      emptyMessage={<Empty message={t(messages.noResultsFound)} />}
+      contentProps={{ style: { width: 280 } }}
+      maxHeight={480}
+      triggerProps={{
         ...buttonProps,
         style: {
           minHeight: 40,
-          gap: 0,
-          justifyContent: isCollapsed ? 'start' : undefined,
+          justifyContent: isCollapsed ? 'start' : 'space-between',
           ...buttonProps?.style,
         },
       }}
-      maxHeight={480}
-      listProps={{
-        ...listProps,
-        renderEmptyState:
-          listProps?.renderEmptyState || (() => <Empty message={t(messages.noResultsFound)} />),
-        style: {
-          width: 280,
-          ...listProps?.style,
-        },
-      }}
-    >
-      {listItems.map(({ id, name }) => (
-        <ListItem key={id} id={id}>
-          {name}
-        </ListItem>
-      ))}
-    </Select>
+    />
   );
 }

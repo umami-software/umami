@@ -1,37 +1,69 @@
-import { Grid, Row } from '@umami/react-zen';
-import { useEffect, useMemo } from 'react';
-import { IconLabel } from '@/components/common/IconLabel';
+import { Column, cn, DataColumn, DataTable, Icon, Row, Text } from '@umami/react-zen';
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { Empty } from '@/components/common/Empty';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { LinkButton } from '@/components/common/LinkButton';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { useMessages, useNavigation, useWebsiteMetricsQuery } from '@/components/hooks';
-import { Maximize } from '@/components/icons';
+import { PercentageProgress, PercentageText } from '@/components/common/PercentageBar';
+import {
+  useLoadingRows,
+  useMessages,
+  useNavigation,
+  useShare,
+  useWebsiteMetricsQuery,
+} from '@/components/hooks';
+import { ArrowRight } from '@/components/icons';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
-import { ListTable, type ListTableProps } from './ListTable';
+import { formatLongNumber } from '@/lib/format';
+import { buildPath } from '@/lib/url';
 
-export interface MetricsTableProps extends ListTableProps {
+interface MetricsRow {
+  label: string;
+  count: number;
+  percent: number;
+  [key: string]: any;
+}
+
+export interface MetricsTableProps {
   websiteId: string;
   type: string;
+  title?: string;
+  metric?: string;
   dataFilter?: (data: any) => any;
   limit?: number;
   showMore?: boolean;
+  showPercentage?: boolean;
+  /**
+   * Shows each row's share as a progress bar with its percentage, before the count (default: true).
+   * When false, the percentage is shown as text after the count. Needs `showPercentage`.
+   */
+  showProgress?: boolean;
   filterLink?: boolean;
   params?: Record<string, any>;
+  /** Renders each row's change from a comparison period, in its own first column. */
+  renderChange?: (row: MetricsRow, index: number) => ReactNode;
+  formatCount?: (n: number) => string;
   onDataLoad?: (data: any) => void;
 }
 
 export function MetricsTable({
   websiteId,
   type,
+  title,
+  metric,
   dataFilter,
   limit,
   showMore = false,
+  showPercentage = true,
+  showProgress = true,
   filterLink = true,
   params,
+  renderChange,
+  formatCount = formatLongNumber,
   onDataLoad,
-  ...props
 }: MetricsTableProps) {
-  const { updateParams } = useNavigation();
+  const { query, renderUrl, linkId, pixelId } = useNavigation();
+  const share = useShare();
   const { t, labels } = useMessages();
   const { data, isLoading, isFetching, error } = useWebsiteMetricsQuery(websiteId, {
     type,
@@ -39,7 +71,7 @@ export function MetricsTable({
     ...params,
   });
 
-  const filteredData = useMemo(() => {
+  const filteredData = useMemo<MetricsRow[]>(() => {
     if (data) {
       let items = data as any[];
 
@@ -66,28 +98,132 @@ export function MetricsTable({
     }
   }, [data]);
 
-  const renderLabel = (row: any) => {
-    return filterLink ? <MetricLabel type={type} data={row} /> : row.label;
+  // The full list for this metric, on the metrics page of the website, link or pixel.
+  const getMoreUrl = () => {
+    if (share) {
+      return buildPath(`/share/${share.slug}/metrics`, { ...query, view: type });
+    }
+
+    const path = linkId
+      ? `/links/${linkId}`
+      : pixelId
+        ? `/pixels/${pixelId}`
+        : `/websites/${websiteId}`;
+
+    return renderUrl(`${path}/metrics`, { view: type });
   };
 
+  const isPending = isLoading || isFetching;
+  const loadingRows = useLoadingRows(filteredData.length, isPending, limit);
+  const withProgress = showPercentage && showProgress;
+  const hasFooter = showMore && !!limit;
+
+  if (error && !isPending) {
+    return <ErrorMessage />;
+  }
+
+  if (!data && !isPending) {
+    return null;
+  }
+
   return (
-    <LoadingPanel
-      data={data}
-      isFetching={isFetching}
-      isLoading={isLoading}
-      error={error}
-      minHeight="400px"
+    // Grows to fill its container, with the table frame taking the extra height and the footer
+    // staying at the bottom, so tables side by side in a row line up. DataTable wraps its table in
+    // a container, which has to grow too.
+    <Column
+      flexGrow="1"
+      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
     >
-      <Grid padding="2">
-        {data && <ListTable {...props} data={filteredData} renderLabel={renderLabel} />}
-        {showMore && limit && (
-          <Row justifyContent="center" alignItems="flex-end" paddingTop="4">
-            <LinkButton href={updateParams({ view: type })} variant="quiet">
-              <IconLabel icon={<Maximize />}>{t(labels.more)}</IconLabel>
-            </LinkButton>
-          </Row>
+      <DataTable
+        data={filteredData}
+        getRowId={(row: MetricsRow, index) => `${row.label}${index}`}
+        loading={isPending}
+        // As many as the table last showed, so its height holds while it loads.
+        loadingRows={loadingRows}
+        emptyState={<Empty />}
+        // Rows keep their height when the frame grows; the extra space sits below them.
+        className={cn('flex-1 content-start', hasFooter && 'rounded-b-none')}
+      >
+        {renderChange && (
+          // Each row is its own grid, so an auto width would differ per row and misalign the labels.
+          <DataColumn id="change" label={t(labels.change)} align="end" width="96px">
+            {(row: MetricsRow, index: number) => renderChange(row, index)}
+          </DataColumn>
         )}
-      </Grid>
-    </LoadingPanel>
+        <DataColumn id="label" label={title} width="minmax(0, 1fr)">
+          {(row: MetricsRow) => (
+            <Row alignItems="center" minWidth="0">
+              <Text truncate>
+                {filterLink ? (
+                  <MetricLabel type={type} data={row} />
+                ) : (
+                  (row.label ?? t(labels.unknown))
+                )}
+              </Text>
+            </Row>
+          )}
+        </DataColumn>
+        {withProgress && (
+          <DataColumn id="percent" align="end" width="minmax(0, 136px)">
+            {(row: MetricsRow) => <PercentageProgress value={row.percent ?? 0} />}
+          </DataColumn>
+        )}
+        <DataColumn
+          id="count"
+          label={metric}
+          align="end"
+          // A fixed width keeps the separator lined up, since each row is its own grid.
+          width={withProgress ? '88px' : 'auto'}
+        >
+          {(row: MetricsRow) => {
+            const count = (
+              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+                {formatCount(row.count ?? 0)}
+              </Text>
+            );
+
+            return withProgress ? (
+              // A separator between the percentage and the count, as the text percentage has.
+              <Row
+                alignItems="center"
+                justifyContent="flex-end"
+                border="left"
+                borderColor="input"
+                paddingLeft="3"
+                width="100%"
+              >
+                {count}
+              </Row>
+            ) : (
+              count
+            );
+          }}
+        </DataColumn>
+        {showPercentage && !showProgress && (
+          <DataColumn id="percent" width="64px">
+            {(row: MetricsRow) => <PercentageText value={row.percent ?? 0} />}
+          </DataColumn>
+        )}
+      </DataTable>
+      {hasFooter && (
+        // DataTable has no footer slot, so the footer row continues the table's border below it.
+        <Row
+          data-slot="data-table-footer"
+          justifyContent="flex-end"
+          paddingX="2"
+          paddingY="1"
+          className="rounded-b-lg border border-t-0 border-border bg-card"
+        >
+          <LinkButton href={getMoreUrl()} variant="ghost" size="sm">
+            <Row alignItems="center" gap="2">
+              <Text>{t(labels.more)}</Text>
+              <Icon>
+                <ArrowRight />
+              </Icon>
+            </Row>
+          </LinkButton>
+        </Row>
+      )}
+    </Column>
   );
 }

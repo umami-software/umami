@@ -1,9 +1,14 @@
 import clickhouse from '@/lib/clickhouse';
-import { BREAKDOWN_FIELDS, EVENT_TYPE, FILTER_COLUMNS } from '@/lib/constants';
+import { type BreakdownField, EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import { getWildcardMatch } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
+import {
+  getBreakdownColumn,
+  getClickhouseBreakdownDims,
+  getRelationalBreakdownDims,
+} from '../breakdown';
 
 export interface GoalParameters {
   startDate: Date;
@@ -154,11 +159,8 @@ export async function getGoalBreakdown(
 ): Promise<GoalBreakdownData[]> {
   const [websiteId, parameters, filters] = args;
 
-  if (!(BREAKDOWN_FIELDS as readonly string[]).includes(parameters.field)) {
-    throw new Error(`Unsupported goal breakdown field: ${parameters.field}`);
-  }
-
-  const column = FILTER_COLUMNS[parameters.field];
+  getBreakdownColumn(parameters.field, 'goal');
+  const field = parameters.field as BreakdownField;
 
   const breakdownQuery = (dimsQuery: string, countIf: (condition: string) => string) => `
     , dims AS (${dimsQuery}
@@ -180,25 +182,17 @@ export async function getGoalBreakdown(
         parameters,
         filters,
         breakdownQuery(
-          `
-      select starts.session_id, coalesce(session.${column}, '') as name
-      from (select distinct session_id from visits) starts
-      join session on session.session_id = starts.session_id
-        and session.website_id = {{websiteId::uuid}}`,
+          getRelationalBreakdownDims(field, 'visits'),
           condition => `sum(case when ${condition} then 1 else 0 end)`,
         ),
       ),
-    // Attributes can differ between a session's events, so take the first filtered event's value.
     [CLICKHOUSE]: () =>
       clickhouseQuery(
         websiteId,
         parameters,
         filters,
         breakdownQuery(
-          `
-      select session_id, argMin(${column}, created_at) as name
-      from visits
-      group by session_id`,
+          getClickhouseBreakdownDims(field, 'visits'),
           condition => `countIf(${condition})`,
         ),
       ),
@@ -300,8 +294,7 @@ async function clickhouseQuery(
   return rawQuery(
     `
     WITH visits AS (
-      select website_event.session_id as session_id, website_event.created_at as created_at,
-        ${BREAKDOWN_FIELDS.map(field => `website_event.${FILTER_COLUMNS[field]} as ${FILTER_COLUMNS[field]}`).join(', ')}
+      select website_event.session_id as session_id, website_event.created_at as created_at
       from website_event
       ${cohortQuery}
       where website_id = {websiteId:UUID}
@@ -320,5 +313,150 @@ async function clickhouseQuery(
     ${finalQuery}
     `,
     queryParams,
+  );
+}
+
+export interface GoalDefinition {
+  id: string;
+  type: string;
+  value: string;
+}
+
+/**
+ * Stats for many goals in one pass over the date range, for the goal list. The visitor total is
+ * shared, since every goal is measured against the same visits; each goal's `num` is the sessions
+ * with a matching event, matched exactly as getGoal's goal_events does. Keyed by goal id.
+ */
+export async function getGoalsStats(
+  websiteId: string,
+  goals: GoalDefinition[],
+  parameters: { startDate: Date; endDate: Date },
+  filters: QueryFilters,
+): Promise<Record<string, GoalResult>> {
+  if (!goals.length) {
+    return {};
+  }
+
+  const matches = goals.map(({ type, value }, index) => {
+    const { operator, value: paramValue } = getWildcardMatch(value);
+
+    return {
+      param: `goal${index}`,
+      value: paramValue,
+      // A constant from EVENT_TYPE, never user input, so it is inlined.
+      eventType: type === 'path' ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent,
+      column: type === 'path' ? 'url_path' : 'event_name',
+      operator,
+    };
+  });
+
+  const rows = await runQuery({
+    [PRISMA]: () => relationalGoalsStatsQuery(websiteId, matches, parameters, filters),
+    [CLICKHOUSE]: () => clickhouseGoalsStatsQuery(websiteId, matches, parameters, filters),
+  });
+  const row = rows?.[0] ?? {};
+  const total = Number(row.total) || 0;
+
+  return Object.fromEntries(
+    goals.map(({ id }, index) => [id, { num: Number(row[`goal${index}`]) || 0, total }]),
+  );
+}
+
+interface GoalMatch {
+  param: string;
+  value: string;
+  eventType: number;
+  column: string;
+  operator: string;
+}
+
+// The goal's own event type filter goes in its match, so the shared scan keeps every visit.
+function withoutEventTypeFilter(filterQuery: string) {
+  return filterQuery
+    .split('\n')
+    .filter(filter => !filter.includes('event_type'))
+    .join('\n')
+    .trim();
+}
+
+async function relationalGoalsStatsQuery(
+  websiteId: string,
+  matches: GoalMatch[],
+  { startDate, endDate }: { startDate: Date; endDate: Date },
+  filters: QueryFilters,
+): Promise<any[]> {
+  const { rawQuery, parseFilters } = prisma;
+  const { filterQuery, dateQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
+    ...filters,
+    websiteId,
+    startDate,
+    endDate,
+  });
+
+  const counts = matches
+    .map(
+      ({ param, eventType, column, operator }) =>
+        `count(distinct case when event_type = ${eventType} and ${column} ${operator} {{${param}}}
+          then session_id end) as ${param}`,
+    )
+    .join(',\n      ');
+
+  return rawQuery(
+    `
+    WITH visits AS (
+      select website_event.session_id, website_event.event_type,
+        website_event.url_path, website_event.event_name
+      from website_event
+      ${cohortQuery}
+      ${joinSessionQuery}
+      where website_event.website_id = {{websiteId::uuid}}
+      ${dateQuery}
+      ${withoutEventTypeFilter(filterQuery)}
+    )
+    select count(distinct session_id) as total,
+      ${counts}
+    from visits
+    `,
+    { ...queryParams, ...Object.fromEntries(matches.map(({ param, value }) => [param, value])) },
+  );
+}
+
+async function clickhouseGoalsStatsQuery(
+  websiteId: string,
+  matches: GoalMatch[],
+  { startDate, endDate }: { startDate: Date; endDate: Date },
+  filters: QueryFilters,
+): Promise<any[]> {
+  const { rawQuery, parseFilters } = clickhouse;
+  const { filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters({
+    ...filters,
+    websiteId,
+    startDate,
+    endDate,
+  });
+
+  const counts = matches
+    .map(
+      ({ param, eventType, column, operator }) =>
+        `uniqExactIf(session_id, event_type = ${eventType} and ${column} ${operator} {${param}:String}) as ${param}`,
+    )
+    .join(',\n      ');
+
+  return rawQuery(
+    `
+    WITH visits AS (
+      select website_event.session_id as session_id, website_event.event_type as event_type,
+        website_event.url_path as url_path, website_event.event_name as event_name
+      from website_event
+      ${cohortQuery}
+      where website_id = {websiteId:UUID}
+        ${dateQuery}
+        ${withoutEventTypeFilter(filterQuery)}
+    )
+    select uniqExact(session_id) as total,
+      ${counts}
+    from visits
+    `,
+    { ...queryParams, ...Object.fromEntries(matches.map(({ param, value }) => [param, value])) },
   );
 }

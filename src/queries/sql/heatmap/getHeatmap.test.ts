@@ -5,7 +5,7 @@ vi.mock('@/lib/prisma', () => ({ default: {} }));
 vi.mock('@/lib/db', () => ({ CLICKHOUSE: 'clickhouse', PRISMA: 'prisma', runQuery: vi.fn() }));
 vi.mock('@/queries/prisma', () => ({ getWebsite: vi.fn() }));
 
-import { type HeatmapPoint, pickSnapshotViewport } from './getHeatmap';
+import { buildHeatmapPageUrl, type HeatmapPoint, pickSnapshotViewport } from './getHeatmap';
 
 function point(pageY: number, pageH: number, count = 1): HeatmapPoint {
   return {
@@ -37,5 +37,22 @@ describe('pickSnapshotViewport', () => {
 
   it('keeps pageH when all clicks agree', () => {
     expect(pickSnapshotViewport([point(100, 3000, 2)])?.pageH).toBe(3000);
+  });
+});
+
+describe('buildHeatmapPageUrl', () => {
+  it("resolves a page path against the website's domain", () => {
+    expect(buildHeatmapPageUrl('example.com', '/pricing')).toBe('https://example.com/pricing');
+    expect(buildHeatmapPageUrl('localhost:3000', '/')).toBe('http://localhost:3000/');
+  });
+
+  // Page paths come from visitors, so the snapshot iframe must never be pointed at another site.
+  it.each([
+    '//evil.example/x',
+    '/\\evil.example/x',
+    '\\\\evil.example/x',
+    'https://evil.example/x',
+  ])('returns no url for %s, which leaves the website origin', urlPath => {
+    expect(buildHeatmapPageUrl('example.com', urlPath)).toBeNull();
   });
 });

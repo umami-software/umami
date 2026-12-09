@@ -1,44 +1,128 @@
 import {
-  Button,
-  type ButtonProps,
-  Column,
-  Icon,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   Row,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarTrigger,
   Text,
-  Tooltip,
-  TooltipTrigger,
+  useSidebar,
 } from '@umami/react-zen';
-import { AdminNav } from '@/app/(main)/admin/AdminNav';
-import { SettingsNav } from '@/app/(main)/settings/SettingsNav';
-import { WebsiteNav } from '@/app/(main)/websites/[websiteId]/WebsiteNav';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
-import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import styles from '@/components/common/OverlayScrollArea.module.css';
-import { useGlobalState, useMessages, useNavigation } from '@/components/hooks';
 import {
+  isMetricsPath,
+  type NavItem,
+  useAdminNavItems,
+  useConfig,
+  useMessages,
+  useMetricsNavItems,
+  useNavGroupOpen,
+  useNavigation,
+  useSettingsNavItems,
+  useWebsiteNavItems,
+} from '@/components/hooks';
+import {
+  ArrowLeft,
+  ChevronRight,
   Globe,
   Grid2x2,
   LayoutDashboard,
   LinkIcon,
-  PanelLeft,
   PanelsLeftBottom,
+  Settings,
 } from '@/components/icons';
 import { UserButton } from '@/components/input/UserButton';
 import { Logo } from '@/components/svg';
 
-export function SideNav(props: any) {
-  const { t, labels } = useMessages();
-  const { pathname, renderUrl, websiteId, teamId } = useNavigation();
-  const [isCollapsed] = useGlobalState('sidenav-collapsed', false);
+interface NavGroup {
+  label?: string;
+  items: NavItem[];
+}
 
-  const links = [
+export function SideNav() {
+  const { pathname, websiteId } = useNavigation();
+  const { settingsEnabled } = useConfig();
+  const { t, labels } = useMessages();
+  const { state } = useSidebar();
+  const isCollapsed = state === 'collapsed';
+  const isSettings = pathname.includes('/settings');
+  const settingsUrl = settingsEnabled ? '/settings' : `${process.env.cloudUrl}/settings`;
+
+  return (
+    <Sidebar variant="sidebar" collapsible="icon">
+      <SidebarHeader className="border-b">
+        <Row
+          alignItems="center"
+          justifyContent={isCollapsed ? 'center' : 'space-between'}
+          minHeight="9"
+          paddingLeft={isCollapsed ? undefined : '2'}
+        >
+          {!isCollapsed && (
+            <IconLabel icon={<Logo />}>
+              <Text weight="bold">umami</Text>
+            </IconLabel>
+          )}
+          <SidebarTrigger />
+        </Row>
+      </SidebarHeader>
+      <SidebarContent>
+        {isMetricsPath(pathname) ? (
+          <MetricsGroups />
+        ) : websiteId ? (
+          <WebsiteGroups websiteId={websiteId} />
+        ) : isSettings ? (
+          <SettingsGroups />
+        ) : pathname.includes('/admin') ? (
+          <AdminGroups />
+        ) : (
+          <MainGroups />
+        )}
+      </SidebarContent>
+      <SidebarFooter className="border-t">
+        <SidebarMenu>
+          {!isSettings && (
+            <NavMenuItem
+              item={{
+                id: 'settings',
+                label: t(labels.settings),
+                path: settingsUrl,
+                icon: <Settings />,
+              }}
+            />
+          )}
+          <SidebarMenuItem>
+            <UserButton showText={!isCollapsed} />
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+function MainGroups() {
+  const { t, labels } = useMessages();
+  const { pathname, renderUrl, teamId } = useNavigation();
+
+  const items: NavItem[] = [
     ...(!teamId
       ? [
           {
             id: 'dashboard',
             label: t(labels.dashboard),
-            path: '/dashboard',
+            path: renderUrl('/dashboard', false),
             icon: <PanelsLeftBottom />,
           },
         ]
@@ -46,138 +130,167 @@ export function SideNav(props: any) {
     {
       id: 'boards',
       label: t(labels.boards),
-      path: '/boards',
+      path: renderUrl('/boards', false),
       icon: <LayoutDashboard />,
     },
     {
       id: 'websites',
       label: t(labels.websites),
-      path: '/websites',
+      path: renderUrl('/websites', false),
       icon: <Globe />,
     },
     {
       id: 'links',
       label: t(labels.links),
-      path: '/links',
+      path: renderUrl('/links', false),
       icon: <LinkIcon />,
     },
     {
       id: 'pixels',
       label: t(labels.pixels),
-      path: '/pixels',
+      path: renderUrl('/pixels', false),
       icon: <Grid2x2 />,
     },
   ];
 
+  const selectedKey = items.find(({ path }) => pathname.startsWith(path))?.id;
+
+  return <NavGroups groups={[{ items }]} selectedKey={selectedKey} />;
+}
+
+function WebsiteGroups({ websiteId }: { websiteId: string }) {
+  const { items, selectedKey } = useWebsiteNavItems(websiteId);
+
+  return <NavGroups groups={items} selectedKey={selectedKey} showBack />;
+}
+
+function MetricsGroups() {
+  const { items, selectedKey, backItem } = useMetricsNavItems();
+
+  return <NavGroups groups={items} selectedKey={selectedKey} backItem={backItem} />;
+}
+
+function SettingsGroups() {
+  const { items, selectedKey } = useSettingsNavItems();
+
+  return <NavGroups groups={items} selectedKey={selectedKey} showBack />;
+}
+
+function AdminGroups() {
+  const { items, selectedKey } = useAdminNavItems();
+
+  return <NavGroups groups={items} selectedKey={selectedKey} showBack />;
+}
+
+function NavGroups({
+  groups,
+  selectedKey,
+  showBack,
+  backItem,
+}: {
+  groups: NavGroup[];
+  selectedKey?: string;
+  showBack?: boolean;
+  /** Replaces the default back item, which goes to the websites list. */
+  backItem?: NavItem;
+}) {
+  const { t, labels } = useMessages();
+  const { renderUrl } = useNavigation();
+  const back = backItem ?? {
+    id: 'back',
+    label: t(labels.back),
+    path: renderUrl('/websites', false),
+    icon: <ArrowLeft />,
+  };
+
   return (
-    <Column
-      {...props}
-      backgroundColor="surface"
-      border
-      borderRadius
-      padding="2"
-      flexGrow="1"
-      minHeight="0"
-      margin="2"
-      style={{
-        width: isCollapsed ? '60px' : '240px',
-        transition: 'width 0.2s ease-in-out',
-        overflow: 'hidden',
-      }}
-    >
-      <Row
-        alignItems="center"
-        justifyContent="space-between"
-        minHeight="9"
-        style={{ flexShrink: 0 }}
-      >
-        <Row
-          padding="3"
-          alignItems="center"
-          justifyContent={isCollapsed ? 'center' : 'space-between'}
-          flexGrow="1"
-        >
-          {!isCollapsed && (
-            <IconLabel icon={<Logo />}>
-              <Text weight="bold">umami</Text>
-            </IconLabel>
-          )}
-          <PanelButton />
-        </Row>
-      </Row>
-      <OverlayScrollArea
-        showScrollIndicators
-        className={isCollapsed ? styles.collapsed : undefined}
-        style={{ flexGrow: 1, minHeight: 0 }}
-      >
-        {websiteId ? (
-          <WebsiteNav websiteId={websiteId} isCollapsed={isCollapsed} />
-        ) : pathname.includes('/settings') ? (
-          <SettingsNav isCollapsed={isCollapsed} />
-        ) : pathname.includes('/admin') ? (
-          <AdminNav />
-        ) : (
-          <Column gap="2">
-            {links.map(({ id, path, label, icon }) => {
-              const isSelected = pathname.startsWith(renderUrl(path, false));
-              const content = (
-                <Row
-                  tabIndex={0}
-                  alignItems="center"
-                  justifyContent={isCollapsed ? 'center' : undefined}
-                  hover={{ backgroundColor: 'surface-sunken' }}
-                  backgroundColor={isSelected ? 'surface-sunken' : undefined}
-                  borderRadius
-                  minHeight="9"
-                >
-                  <IconLabel
-                    icon={icon}
-                    label={isCollapsed ? '' : label}
-                    weight={isSelected ? 'bold' : undefined}
-                    padding
-                  />
-                </Row>
-              );
-              return (
-                <Link key={id} href={renderUrl(path, false)} role="button">
-                  {isCollapsed ? (
-                    <TooltipTrigger delay={0}>
-                      {content}
-                      <Tooltip placement="right">{label}</Tooltip>
-                    </TooltipTrigger>
-                  ) : (
-                    content
-                  )}
-                </Link>
-              );
-            })}
-          </Column>
-        )}
-      </OverlayScrollArea>
-      <Row
-        paddingTop="2"
-        width="100%"
-        justifyContent={isCollapsed ? 'center' : undefined}
-        style={{ flexShrink: 0 }}
-      >
-        <UserButton showText={!isCollapsed} />
-      </Row>
-    </Column>
+    <>
+      {(showBack || backItem) && (
+        <SidebarGroup>
+          <SidebarMenu>
+            <NavMenuItem item={back} />
+          </SidebarMenu>
+        </SidebarGroup>
+      )}
+      {groups.map(({ label, items }, index) => (
+        <SidebarGroup key={`${label}${index}`}>
+          {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {items.map(item => (
+                <NavMenuItem key={item.id} item={item} selectedKey={selectedKey} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ))}
+    </>
   );
 }
 
-const PanelButton = (props: ButtonProps) => {
-  const [isCollapsed, setIsCollapsed] = useGlobalState('sidenav-collapsed', false);
+function NavMenuItem({
+  item,
+  selectedKey,
+  isActive,
+}: {
+  item: NavItem;
+  selectedKey?: string;
+  isActive?: boolean;
+}) {
+  if (item.children?.length > 0) {
+    return <NavGroupItem item={item} selectedKey={selectedKey} />;
+  }
+
   return (
-    <Button
-      onPress={() => setIsCollapsed(!isCollapsed)}
-      variant="zero"
-      {...props}
-      style={{ padding: 0 }}
-    >
-      <Icon strokeColor="muted">
-        <PanelLeft />
-      </Icon>
-    </Button>
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        render={<Link href={item.path} />}
+        isActive={isActive ?? item.id === selectedKey}
+        tooltip={item.label}
+      >
+        {item.icon}
+        <span>{item.label}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
-};
+}
+
+/** A nav item whose sub-items expand and collapse beneath it. */
+function NavGroupItem({ item, selectedKey }: { item: NavItem; selectedKey?: string }) {
+  const { state } = useSidebar();
+  const { open, setOpen, hasSelectedChild } = useNavGroupOpen(item, selectedKey);
+
+  // An icon-only sidebar has no room for sub-items, so the item links to its first page.
+  if (state === 'collapsed') {
+    return <NavMenuItem item={{ ...item, children: undefined }} isActive={hasSelectedChild} />;
+  }
+
+  return (
+    <SidebarMenuItem>
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <SidebarMenuButton render={<CollapsibleTrigger />} isActive={item.id === selectedKey}>
+          {item.icon}
+          <span>{item.label}</span>
+          <ChevronRight
+            className="ml-auto transition-transform"
+            style={{ transform: open ? 'rotate(90deg)' : undefined }}
+          />
+        </SidebarMenuButton>
+        <CollapsibleContent>
+          <SidebarMenuSub>
+            {item.children.map(child => (
+              <SidebarMenuSubItem key={child.id}>
+                <SidebarMenuSubButton
+                  render={<Link href={child.path} />}
+                  isActive={child.id === selectedKey}
+                >
+                  <span>{child.label}</span>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            ))}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </Collapsible>
+    </SidebarMenuItem>
+  );
+}

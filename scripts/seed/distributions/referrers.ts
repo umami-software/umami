@@ -1,4 +1,4 @@
-import { pickRandom, randomInt, type WeightedOption, weightedRandom } from '../utils.js';
+import { pickRandom, random, randomInt, type WeightedOption, weightedRandom } from '../utils.js';
 
 export type ReferrerType = 'direct' | 'organic' | 'social' | 'paid' | 'referral';
 
@@ -78,7 +78,7 @@ function generateClickId(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let result = '';
   for (let i = 0; i < 32; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+    result += chars.charAt(Math.floor(random() * chars.length));
   }
   return result;
 }
@@ -117,7 +117,7 @@ export function getRandomReferrer(): ReferrerInfo {
       result.path = platform.path;
 
       // Some social traffic has UTM params
-      if (Math.random() < 0.3) {
+      if (random() < 0.3) {
         result.utmSource = platform.domain.replace('.com', '').replace('.net', '');
         result.utmMedium = 'social';
       }
@@ -145,7 +145,7 @@ export function getRandomReferrer(): ReferrerInfo {
 
     case 'referral': {
       // Mix of pure referrals and organic campaigns
-      if (Math.random() < 0.6) {
+      if (random() < 0.6) {
         const site = pickRandom(referralSites);
         result.domain = site.domain;
         result.path = site.path;

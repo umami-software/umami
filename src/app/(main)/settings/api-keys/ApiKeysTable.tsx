@@ -2,6 +2,7 @@ import { DataColumn, DataTable, Text } from '@umami/react-zen';
 import { DateDistance } from '@/components/common/DateDistance';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { type ApiKeyData, useApiKeysQuery, useMessages } from '@/components/hooks';
 import { KeyRound } from '@/components/icons';
 import { ApiKeyDeleteButton } from './ApiKeyDeleteButton';
@@ -16,6 +17,7 @@ export function ApiKeysTable() {
       isLoading={isLoading}
       error={error}
       isEmpty={!data?.length}
+      renderLoading={() => <TableSkeleton columns={4} />}
       renderEmpty={() => (
         <EmptyPlaceholder icon={<KeyRound />} description={t(messages.noApiKeys)} />
       )}

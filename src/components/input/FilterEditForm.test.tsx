@@ -18,9 +18,14 @@ vi.mock('@/components/hooks', () => ({
       cohorts: 'Cohorts',
       eventProperties: 'Event Properties',
       sessionData: 'Session Properties',
+      replay: 'Replay',
+      minDurationSeconds: 'Min duration (seconds)',
       reset: 'Reset',
       cancel: 'Cancel',
       apply: 'Apply',
+    },
+    messages: {
+      replayMinDurationDescription: 'Only show replays at least this long.',
     },
   }),
   useMobile: () => ({ isMobile: false }),
@@ -49,6 +54,7 @@ test('shows event and session property tabs on the events page', () => {
 
   expect(screen.getByRole('tab', { name: 'Event Properties' })).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Session Properties' })).toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'Replay' })).not.toBeInTheDocument();
 });
 
 test('hides the event property tab outside the events page', () => {
@@ -60,5 +66,26 @@ test('hides the event property tab outside the events page', () => {
   render(<FilterEditForm websiteId="test-website" />);
 
   expect(screen.queryByRole('tab', { name: 'Event Properties' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'Replay' })).not.toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Session Properties' })).toBeInTheDocument();
+});
+
+test('shows the Replay tab on the replays page and applies minDuration changes', async () => {
+  const onChange = vi.fn();
+  mockUseNavigation.mockReturnValue({
+    pathname: '/websites/test/replays',
+    query: {},
+  });
+
+  const { user } = render(<FilterEditForm websiteId="test-website" onChange={onChange} />);
+
+  await user.click(screen.getByRole('tab', { name: 'Replay' }));
+  const input = screen.getByLabelText('Min duration (seconds)');
+  expect(input).toHaveValue('5');
+
+  await user.clear(input);
+  await user.type(input, '15');
+  await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+  expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ minDuration: 15 }));
 });

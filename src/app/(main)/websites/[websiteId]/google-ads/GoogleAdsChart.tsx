@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
+import type { ChartType } from '@/components/charts/Chart';
 import type { GoogleAdsRow } from '@/components/hooks';
 import { useLocale } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
@@ -18,6 +19,7 @@ export interface GoogleAdsChartProps {
   minDate: Date;
   maxDate: Date;
   unit: string;
+  chartType?: ChartType;
 }
 
 /**
@@ -48,6 +50,7 @@ export function GoogleAdsChart({
   minDate,
   maxDate,
   unit,
+  chartType = 'bar',
 }: GoogleAdsChartProps) {
   const t = useTranslations('ads');
   const { theme } = useTheme();
@@ -56,29 +59,28 @@ export function GoogleAdsChart({
   const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
   const isCount = GOOGLE_ADS_METRICS[metric].format === 'number';
 
-  const chartData: any = useMemo(
-    () => ({
+  const chartData: any = useMemo(() => {
+    const points = generateTimeSeries(
+      bucket(rows, chartUnit, metric),
+      minDate,
+      maxDate,
+      chartUnit,
+      dateLocale,
+    );
+
+    return {
       __id: Date.now(),
       datasets: [
         {
-          type: 'bar',
           label: t(GOOGLE_ADS_METRICS[metric].label),
-          data: generateTimeSeries(
-            bucket(rows, chartUnit, metric),
-            minDate,
-            maxDate,
-            chartUnit,
-            dateLocale,
-          ),
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
+          // Days with no activity are omitted by Google; fill them with zero so a line stays continuous.
+          data:
+            chartType === 'line' ? points.map(point => ({ ...point, y: point.y ?? 0 })) : points,
           ...colors.chart.visitors,
         },
       ],
-    }),
-    [rows, metric, chartUnit, minDate, maxDate, dateLocale, colors, t],
-  );
+    };
+  }, [rows, metric, chartUnit, chartType, minDate, maxDate, dateLocale, colors, t]);
 
   const renderXLabel = useCallback(renderDateLabels(chartUnit, locale), [chartUnit, locale]);
   const formatValue = useCallback(
@@ -90,8 +92,8 @@ export function GoogleAdsChart({
   return (
     <BarChart
       chartData={chartData}
+      chartType={chartType}
       unit={chartUnit}
-      fitSinglePeriod
       minDate={minDate}
       maxDate={maxDate}
       renderXLabel={renderXLabel}

@@ -1,3 +1,4 @@
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   AlignEndHorizontal,
   Bug,
@@ -18,6 +19,19 @@ import { useConfig } from './useConfig';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
+export interface NavItem {
+  id: string;
+  label: string;
+  path: string;
+  icon?: ReactNode;
+  children?: NavItem[];
+}
+
+export interface NavSection {
+  label: string;
+  items: NavItem[];
+}
+
 export function useWebsiteNavItems(websiteId: string) {
   const { t, labels } = useMessages();
   const { pathname, renderUrl } = useNavigation();
@@ -35,9 +49,10 @@ export function useWebsiteNavItems(websiteId: string) {
       view: undefined,
       unit: undefined,
       excludeBounce: undefined,
+      minDuration: undefined,
     });
 
-  const items = [
+  const items: NavSection[] = [
     {
       label: t(labels.traffic),
       items: [
@@ -52,12 +67,41 @@ export function useWebsiteNavItems(websiteId: string) {
           label: t(labels.events),
           icon: <Lightning />,
           path: renderPath('/events'),
+          children: [
+            {
+              id: 'events-chart',
+              label: t(labels.overview),
+              path: renderPath('/events'),
+            },
+            {
+              id: 'events-activity',
+              label: t(labels.activity),
+              path: renderPath('/events/activity'),
+            },
+            {
+              id: 'events-properties',
+              label: t(labels.properties),
+              path: renderPath('/events/properties'),
+            },
+          ],
         },
         {
           id: 'sessions',
           label: t(labels.sessions),
           icon: <User />,
           path: renderPath('/sessions'),
+          children: [
+            {
+              id: 'sessions-activity',
+              label: t(labels.activity),
+              path: renderPath('/sessions'),
+            },
+            {
+              id: 'sessions-properties',
+              label: t(labels.properties),
+              path: renderPath('/sessions/properties'),
+            },
+          ],
         },
         {
           id: 'compare',
@@ -153,6 +197,23 @@ export function useWebsiteNavItems(websiteId: string) {
                 label: t('ads.ads'),
                 icon: <Megaphone />,
                 path: renderPath('/google-ads'),
+                children: [
+                  {
+                    id: 'google-ads-overview',
+                    label: t(labels.overview),
+                    path: renderPath('/google-ads'),
+                  },
+                  {
+                    id: 'google-ads-campaigns',
+                    label: t('ads.campaigns'),
+                    path: renderPath('/google-ads/campaigns'),
+                  },
+                  {
+                    id: 'google-ads-conversions',
+                    label: t('ads.conversions'),
+                    path: renderPath('/google-ads/conversions'),
+                  },
+                ],
               },
             ]
           : []),
@@ -201,8 +262,10 @@ export function useWebsiteNavItems(websiteId: string) {
     },
   ];
 
+  // Sub-items come before their parent so they win when they share its path.
   const selectedKey = items
     .flatMap(e => e.items)
+    .flatMap((item: NavItem) => [...(item.children ?? []), item])
     .find(
       ({ path }) =>
         path &&
@@ -211,4 +274,21 @@ export function useWebsiteNavItems(websiteId: string) {
     )?.id;
 
   return { items, selectedKey, renderPath };
+}
+
+/**
+ * Open state for a nav item with sub-items. Collapsed by default, and opens itself when one of
+ * its sub-items becomes the selected page so the selection is never hidden.
+ */
+export function useNavGroupOpen(item: NavItem, selectedKey?: string) {
+  const hasSelectedChild = !!item.children?.some(child => child.id === selectedKey);
+  const [open, setOpen] = useState(hasSelectedChild);
+
+  useEffect(() => {
+    if (hasSelectedChild) {
+      setOpen(true);
+    }
+  }, [hasSelectedChild]);
+
+  return { open, setOpen, hasSelectedChild };
 }

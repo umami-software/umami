@@ -1,5 +1,5 @@
 import { useDateParameters, useMessages } from '@/components/hooks';
-import { MessageSquareText } from '@/components/icons';
+import { MessageSquare } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
 import { AnnotationsModal } from './AnnotationsModal';
 
@@ -9,11 +9,13 @@ export function AnnotationsButton({ websiteId }: { websiteId: string }) {
 
   return (
     <DialogButton
-      icon={<MessageSquareText />}
+      icon={<MessageSquare />}
       label={t(labels.notes)}
       title={null}
-      variant="quiet"
+      variant="outline"
+      size="sm"
       width="800px"
+      height="600px"
     >
       {({ close }) => (
         <AnnotationsModal websiteId={websiteId} range={{ startAt, endAt }} onClose={close} />

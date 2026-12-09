@@ -1,10 +1,14 @@
 'use client';
-import { Column, Grid, ListItem, Select } from '@umami/react-zen';
+import { Column, Field, FieldLabel, Grid } from '@umami/react-zen';
 import { useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
-import { Empty } from '@/components/common/Empty';
+import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
+import { Panel } from '@/components/common/Panel';
 import { useDateRange, useMessages, useTimezone } from '@/components/hooks';
+import { ActionToggle } from '@/components/input/ActionToggle';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteValueComboBox } from '@/components/input/WebsiteValueComboBox';
+import { Network } from '@/components/svg';
 import { Attribution } from './Attribution';
 
 export function AttributionPage({ websiteId }: { websiteId: string }) {
@@ -16,61 +20,73 @@ export function AttributionPage({ websiteId }: { websiteId: string }) {
   const {
     dateRange: { startDate, endDate },
   } = useDateRange({ timezone });
-  const handleTypeChange = (value: any) => {
-    setType(value as string);
+
+  const handleTypeChange = (value: string) => {
+    setType(value);
     setStep('');
   };
 
-  return (
-    <Column gap="6">
+  const modelItems = [
+    { value: 'first-click', label: t(labels.firstClick) },
+    { value: 'last-click', label: t(labels.lastClick) },
+  ];
+
+  const controls = (
+    <>
       <WebsiteControls websiteId={websiteId} />
-      <Grid columns={{ base: '1fr', md: '1fr 1fr 1fr' }} gap>
-        <Column>
-          <Select
-            label={t(labels.model)}
+      <Grid columns={{ base: '1fr', lg: 'auto auto minmax(200px, 1fr)' }} gap alignItems="end">
+        <Field>
+          <FieldLabel>{t(labels.model)}</FieldLabel>
+          <SegmentedControl
             value={model}
-            defaultValue={model}
-            onChange={value => setModel(value as string)}
-          >
-            <ListItem id="first-click">{t(labels.firstClick)}</ListItem>
-            <ListItem id="last-click">{t(labels.lastClick)}</ListItem>
-          </Select>
-        </Column>
-        <Column>
-          <Select
-            label={t(labels.type)}
-            value={type}
-            defaultValue={type}
-            onChange={handleTypeChange}
-          >
-            <ListItem id="path">{t(labels.viewedPage)}</ListItem>
-            <ListItem id="event">{t(labels.triggeredEvent)}</ListItem>
-          </Select>
-        </Column>
-        <Column>
-          <WebsiteValueComboBox
-            label={t(labels.conversionStep)}
-            websiteId={websiteId}
-            type={type}
-            startDate={startDate}
-            endDate={endDate}
-            value={step}
-            onChange={setStep}
+            onChange={setModel}
+            items={modelItems}
+            aria-label={t(labels.model)}
           />
-        </Column>
-      </Grid>
-      {step ? (
-        <Attribution
+        </Field>
+        <Field>
+          <FieldLabel>{t(labels.type)}</FieldLabel>
+          <ActionToggle value={type} onValueChange={handleTypeChange} />
+        </Field>
+        <WebsiteValueComboBox
+          label={t(labels.conversionStep)}
           websiteId={websiteId}
+          type={type}
           startDate={startDate}
           endDate={endDate}
-          model={model}
-          type={type}
-          step={step}
+          value={step}
+          onChange={setStep}
+          showClear={!!step}
         />
-      ) : (
-        <Empty />
-      )}
-    </Column>
+      </Grid>
+    </>
+  );
+
+  if (!step) {
+    return (
+      <Column gap>
+        {controls}
+        <Panel>
+          <EmptyPlaceholder
+            icon={<Network />}
+            title={t(labels.attribution)}
+            description={t(labels.attributionDescription)}
+            minHeight="400px"
+          />
+        </Panel>
+      </Column>
+    );
+  }
+
+  return (
+    <Attribution
+      websiteId={websiteId}
+      startDate={startDate}
+      endDate={endDate}
+      model={model}
+      type={type}
+      step={step}
+      controls={controls}
+    />
   );
 }

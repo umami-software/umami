@@ -1,22 +1,26 @@
-import { Icon, ListItem, Row, Select, type SelectProps, Text } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
+import { type Button, Icon, Row, SearchSelect, Text } from '@umami/react-zen';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { useMessages, usePixelQuery, usePixelsQuery } from '@/components/hooks';
 import { Grid2x2 } from '@/components/icons';
 
-export function PixelSelect({
-  pixelId,
-  teamId,
-  onChange,
-  isCollapsed,
-  buttonProps,
-  listProps,
-  ...props
-}: {
+export interface PixelSelectProps {
   pixelId?: string;
   teamId?: string;
   isCollapsed?: boolean;
-} & SelectProps) {
+  placeholder?: string;
+  buttonProps?: Omit<ComponentProps<typeof Button>, 'children'>;
+  onChange?: (pixelId: string) => void;
+}
+
+export function PixelSelect({
+  pixelId,
+  teamId,
+  isCollapsed,
+  placeholder,
+  buttonProps,
+  onChange,
+}: PixelSelectProps) {
   const { t, labels, messages } = useMessages();
   const { data: pixel } = usePixelQuery(pixelId);
   const [name, setName] = useState<string>(pixel?.name);
@@ -28,10 +32,6 @@ export function PixelSelect({
     setName(pixel?.name);
   }, [pixel?.name]);
 
-  const handleOpenChange = () => {
-    setSearch('');
-  };
-
   const handleChange = (id: string) => {
     setName(listItems.find(item => item.id === id)?.name);
     onChange?.(id);
@@ -42,7 +42,7 @@ export function PixelSelect({
       return '';
     }
 
-    const value = name || props.placeholder || t(labels.pixel);
+    const value = name || placeholder || t(labels.pixel);
 
     return (
       <Row alignItems="center" gap>
@@ -57,41 +57,26 @@ export function PixelSelect({
   };
 
   return (
-    <Select
-      {...props}
-      value={pixelId}
+    <SearchSelect
+      value={pixelId ?? null}
+      items={listItems}
+      filter={null}
       isLoading={isLoading}
-      allowSearch={true}
-      searchValue={search}
       onSearch={setSearch}
-      onChange={value => handleChange(value as string)}
-      onOpenChange={handleOpenChange}
-      renderValue={renderValue}
-      buttonProps={{
+      onValueChange={handleChange}
+      renderValue={renderValue()}
+      searchPlaceholder={t(labels.search)}
+      emptyMessage={<Empty message={t(messages.noResultsFound)} />}
+      contentProps={{ style: { width: 280 } }}
+      maxHeight={480}
+      triggerProps={{
         ...buttonProps,
         style: {
           minHeight: 40,
-          gap: 0,
-          justifyContent: isCollapsed ? 'start' : undefined,
+          justifyContent: isCollapsed ? 'start' : 'space-between',
           ...buttonProps?.style,
         },
       }}
-      maxHeight={480}
-      listProps={{
-        ...listProps,
-        renderEmptyState:
-          listProps?.renderEmptyState || (() => <Empty message={t(messages.noResultsFound)} />),
-        style: {
-          width: 280,
-          ...listProps?.style,
-        },
-      }}
-    >
-      {listItems.map(({ id, name }) => (
-        <ListItem key={id} id={id}>
-          {name}
-        </ListItem>
-      ))}
-    </Select>
+    />
   );
 }

@@ -1,8 +1,18 @@
 import { Button, Icon } from '@umami/react-zen';
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { Check, Copy } from '@/components/icons';
 
-export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+export function CopyButton({
+  value,
+  label = 'Copy',
+  size,
+  className,
+}: {
+  value: string;
+  label?: string;
+  size?: ComponentProps<typeof Button>['size'];
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<number | null>(null);
 
@@ -32,7 +42,13 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
   };
 
   return (
-    <Button variant="quiet" onPress={handleCopy} aria-label={label}>
+    <Button
+      variant="ghost"
+      size={size}
+      className={className}
+      onClick={handleCopy}
+      aria-label={label}
+    >
       <Icon size="sm">{copied ? <Check /> : <Copy />}</Icon>
     </Button>
   );

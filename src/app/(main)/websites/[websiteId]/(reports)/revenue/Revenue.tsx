@@ -1,27 +1,20 @@
+import { Column, Grid, Heading } from '@umami/react-zen';
+import { type ReactNode, useState } from 'react';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
+import { ToggleTabs } from '@/components/common/ToggleTabs';
 import {
-  Column,
-  Grid,
-  Heading,
-  ListItem,
-  Row,
-  Select,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-} from '@umami/react-zen';
-import { useMemo, useState } from 'react';
-import { GridRow } from '@/components/common/GridRow';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { Panel } from '@/components/common/Panel';
-import {
+  useChartType,
   useDateRange,
   useMessages,
   useNavigation,
   useRevenueChartQuery,
   useRevenueStatsQuery,
 } from '@/components/hooks';
+import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { CurrencySelect } from '@/components/input/CurrencySelect';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { CURRENCY_CONFIG, DEFAULT_CURRENCY } from '@/lib/constants';
 import { getItem, setItem } from '@/lib/storage';
 import { SessionModal } from '../../sessions/SessionModal';
@@ -31,22 +24,20 @@ import { RevenueMetricsTable } from './RevenueMetricsTable';
 import { RevenueSessionsDataTable } from './RevenueSessionsDataTable';
 
 type RevenueChartMode = 'period' | 'cumulative';
-type SourceTab = 'referrer' | 'channel';
-type LocationTab = 'country' | 'region';
 
 export interface RevenueProps {
   websiteId: string;
   startDate: Date;
   endDate: Date;
   unit: string;
+  controls?: ReactNode;
 }
 
-export function Revenue({ websiteId, startDate, endDate, unit }: RevenueProps) {
-  const [sourceTab, setSourceTab] = useState<SourceTab>('referrer');
-  const [locationTab, setLocationTab] = useState<LocationTab>('country');
+export function Revenue({ websiteId, startDate, endDate, unit, controls }: RevenueProps) {
   const [currency, setCurrency] = useState(
     getItem(CURRENCY_CONFIG) || process.env.defaultCurrency || DEFAULT_CURRENCY,
   );
+  const [chartType, handleChartTypeChange] = useChartType();
   const {
     router,
     query: { revenueChart },
@@ -68,123 +59,136 @@ export function Revenue({ websiteId, startDate, endDate, unit }: RevenueProps) {
   const { compare } = useDateRange();
   const chartQuery = useRevenueChartQuery(websiteId, currency);
   const statsQuery = useRevenueStatsQuery({ websiteId, currency, compare });
-  const data = useMemo(
-    () =>
-      chartQuery.data && statsQuery.data
-        ? { chart: chartQuery.data.chart, total: statsQuery.data }
-        : null,
-    [chartQuery.data, statsQuery.data],
-  );
-  const error = chartQuery.error || statsQuery.error;
-  const isFetching = chartQuery.isFetching || statsQuery.isFetching;
-  const isLoading = chartQuery.isLoading || statsQuery.isLoading;
+
+  const isStatsPending = statsQuery.isLoading || statsQuery.isFetching;
+  const isChartPending = chartQuery.isLoading || chartQuery.isFetching;
+  const totalRevenue = Number(statsQuery.data?.sum) || 0;
+
+  const revenueChartModeItems: { value: RevenueChartMode; label: string }[] = [
+    { value: 'period', label: t(labels.period) },
+    { value: 'cumulative', label: t(labels.cumulative) },
+  ];
 
   return (
-    <Column gap>
-      <Grid columns="280px" gap>
-        <CurrencySelect value={currency} onChange={handleCurrencyChange} />
-      </Grid>
-      <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
-        {data && (
-          <Column gap>
-            <RevenueMetricsBar data={data.total} currency={currency} />
-            <Panel>
-              <Row justifyContent="end">
-                <Select
-                  value={revenueChartMode}
-                  onChange={value => handleRevenueChartModeChange(value as RevenueChartMode)}
-                  popoverProps={{ side: 'bottom', align: 'end' }}
-                  buttonProps={{ style: { width: 140 } }}
-                >
-                  <ListItem id="period">{t(labels.period)}</ListItem>
-                  <ListItem id="cumulative">{t(labels.cumulative)}</ListItem>
-                </Select>
-              </Row>
-              <RevenueChart
-                data={data.chart}
-                mode={revenueChartMode}
-                unit={unit}
-                minDate={startDate}
-                maxDate={endDate}
-                currency={currency}
-                allowBarDrill={true}
+    <Column gap={SECTION_GAP}>
+      <Column gap>
+        {controls}
+        <Grid columns={{ base: '1fr', sm: '280px' }} gap>
+          <CurrencySelect value={currency} onChange={handleCurrencyChange} />
+        </Grid>
+        <MetricsChartPanel
+          metrics={
+            <RevenueMetricsBar
+              data={statsQuery.data}
+              currency={currency}
+              loading={isStatsPending}
+              error={statsQuery.error}
+            />
+          }
+          controls={
+            <>
+              <SegmentedControl<RevenueChartMode>
+                size="sm"
+                value={revenueChartMode}
+                onChange={handleRevenueChartModeChange}
+                items={revenueChartModeItems}
+                aria-label={t(labels.revenue)}
               />
-            </Panel>
-            <Grid gap="3">
-              <GridRow layout="two">
-                <Panel>
-                  <Heading size="2xl">{t(labels.sources)}</Heading>
-                  <Tabs
-                    selectedKey={sourceTab}
-                    onSelectionChange={key => setSourceTab(String(key) as SourceTab)}
-                  >
-                    <TabList>
-                      <Tab id="referrer">{t(labels.referrers)}</Tab>
-                      <Tab id="channel">{t(labels.channels)}</Tab>
-                    </TabList>
-                    <TabPanel id="referrer">
-                      <RevenueMetricsTable
-                        websiteId={websiteId}
-                        currency={currency}
-                        type="referrer"
-                        title={t(labels.referrer)}
-                        totalRevenue={Number(data?.total.sum) || 0}
-                        enabled={sourceTab === 'referrer'}
-                      />
-                    </TabPanel>
-                    <TabPanel id="channel">
-                      <RevenueMetricsTable
-                        websiteId={websiteId}
-                        currency={currency}
-                        type="channel"
-                        title={t(labels.channel)}
-                        totalRevenue={Number(data?.total.sum) || 0}
-                        enabled={sourceTab === 'channel'}
-                      />
-                    </TabPanel>
-                  </Tabs>
-                </Panel>
-                <Panel>
-                  <Heading size="2xl">{t(labels.location)}</Heading>
-                  <Tabs
-                    selectedKey={locationTab}
-                    onSelectionChange={key => setLocationTab(String(key) as LocationTab)}
-                  >
-                    <TabList>
-                      <Tab id="country">{t(labels.countries)}</Tab>
-                      <Tab id="region">{t(labels.regions)}</Tab>
-                    </TabList>
-                    <TabPanel id="country">
-                      <RevenueMetricsTable
-                        websiteId={websiteId}
-                        currency={currency}
-                        type="country"
-                        title={t(labels.country)}
-                        totalRevenue={Number(data?.total.sum) || 0}
-                        enabled={locationTab === 'country'}
-                      />
-                    </TabPanel>
-                    <TabPanel id="region">
-                      <RevenueMetricsTable
-                        websiteId={websiteId}
-                        currency={currency}
-                        type="region"
-                        title={t(labels.region)}
-                        totalRevenue={Number(data?.total.sum) || 0}
-                        enabled={locationTab === 'region'}
-                      />
-                    </TabPanel>
-                  </Tabs>
-                </Panel>
-              </GridRow>
-            </Grid>
-            <Panel>
-              <Heading size="2xl">{t(labels.customers)}</Heading>
-              <RevenueSessionsDataTable websiteId={websiteId} currency={currency} />
-            </Panel>
-          </Column>
-        )}
-      </LoadingPanel>
+              {revenueChartMode === 'period' && (
+                <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
+              )}
+            </>
+          }
+        >
+          {chartQuery.error && !isChartPending ? (
+            <ErrorMessage />
+          ) : (
+            <RevenueChart
+              data={chartQuery.data?.chart}
+              mode={revenueChartMode}
+              chartType={chartType}
+              loading={isChartPending}
+              unit={unit}
+              minDate={startDate}
+              maxDate={endDate}
+              currency={currency}
+              allowBarDrill={true}
+            />
+          )}
+        </MetricsChartPanel>
+      </Column>
+      <GridRow layout="two">
+        <Column>
+          <ToggleTabs
+            title={t(labels.sources)}
+            items={[
+              {
+                id: 'referrer',
+                label: t(labels.referrers),
+                content: (
+                  <RevenueMetricsTable
+                    websiteId={websiteId}
+                    currency={currency}
+                    type="referrer"
+                    title={t(labels.referrer)}
+                    totalRevenue={totalRevenue}
+                  />
+                ),
+              },
+              {
+                id: 'channel',
+                label: t(labels.channels),
+                content: (
+                  <RevenueMetricsTable
+                    websiteId={websiteId}
+                    currency={currency}
+                    type="channel"
+                    title={t(labels.channel)}
+                    totalRevenue={totalRevenue}
+                  />
+                ),
+              },
+            ]}
+          />
+        </Column>
+        <Column>
+          <ToggleTabs
+            title={t(labels.location)}
+            items={[
+              {
+                id: 'country',
+                label: t(labels.countries),
+                content: (
+                  <RevenueMetricsTable
+                    websiteId={websiteId}
+                    currency={currency}
+                    type="country"
+                    title={t(labels.country)}
+                    totalRevenue={totalRevenue}
+                  />
+                ),
+              },
+              {
+                id: 'region',
+                label: t(labels.regions),
+                content: (
+                  <RevenueMetricsTable
+                    websiteId={websiteId}
+                    currency={currency}
+                    type="region"
+                    title={t(labels.region)}
+                    totalRevenue={totalRevenue}
+                  />
+                ),
+              },
+            ]}
+          />
+        </Column>
+      </GridRow>
+      <Column gap="2">
+        <Heading size="base">{t(labels.customers)}</Heading>
+        <RevenueSessionsDataTable websiteId={websiteId} currency={currency} />
+      </Column>
       <SessionModal websiteId={websiteId} />
     </Column>
   );

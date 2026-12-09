@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react';
+import { DataColumn, DataTable } from '@umami/react-zen';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { getTestRouter, setTestUrl } from '@/test/navigation';
 import { render, screen } from '@/test/render';
@@ -83,4 +84,97 @@ test('copies a URL matching a push that never landed', () => {
   landUrl('/websites?search=shop');
 
   expect(search).toHaveValue('shop');
+});
+
+const columns = (data: any) => (
+  <DataTable data={data.data}>
+    <DataColumn id="name" label="Name" />
+  </DataTable>
+);
+
+test('shows placeholder rows in the table while loading', () => {
+  // The headers stay put so the page does not jump when the rows arrive.
+  const { container } = render(
+    <DataGrid query={{ data: undefined, isLoading: true, isFetching: true } as any}>
+      {columns}
+    </DataGrid>,
+    { route: '/websites' },
+  );
+
+  expect(screen.getByText('Name')).toBeInTheDocument();
+  expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+});
+
+test('keeps the row count steady while refetching', () => {
+  const data = {
+    data: [
+      { id: '1', name: 'a' },
+      { id: '2', name: 'b' },
+    ],
+    count: 2,
+    page: 1,
+    pageSize: 10,
+  };
+  const { container, rerender } = render(
+    <DataGrid query={{ data, isLoading: false, isFetching: true } as any}>{columns}</DataGrid>,
+    { route: '/websites' },
+  );
+
+  expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+  expect(screen.queryByText('a')).not.toBeInTheDocument();
+
+  // After showing two rows, a subsequent reload with no data yet keeps two placeholder rows.
+  rerender(
+    <DataGrid query={{ data, isLoading: false, isFetching: false } as any}>{columns}</DataGrid>,
+  );
+  rerender(
+    <DataGrid query={{ data: undefined, isLoading: true, isFetching: true } as any}>
+      {columns}
+    </DataGrid>,
+  );
+
+  expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+});
+
+test('shows the rows once loaded', () => {
+  const data = { data: [{ id: '1', name: 'a' }], count: 1, page: 1, pageSize: 10 };
+  const { container } = render(
+    <DataGrid query={{ data, isLoading: false, isFetching: false } as any}>{columns}</DataGrid>,
+    { route: '/websites' },
+  );
+
+  expect(screen.getByText('a')).toBeInTheDocument();
+  expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
+});
+
+test('shows the empty message inside the table', () => {
+  // Swapping the table for a bare message would make the page jump after loading.
+  const data = { data: [], count: 0, page: 1, pageSize: 10 };
+  const { container } = render(
+    <DataGrid query={{ data, isLoading: false, isFetching: false } as any}>{columns}</DataGrid>,
+    { route: '/websites' },
+  );
+
+  expect(screen.getByText('Name')).toBeInTheDocument();
+  expect(container.querySelector('[data-slot="data-table-empty"]')).toHaveTextContent(/\S/);
+});
+
+test('always shows a table, with no view toggle, when card view is off', () => {
+  // A card view the user picked on another grid must not apply here.
+  localStorage.setItem('umami.datagrid.displayMode', JSON.stringify('cards'));
+  const data = { data: [{ id: '1', name: 'a' }], count: 1, page: 1, pageSize: 10 };
+
+  try {
+    const { container } = render(
+      <DataGrid query={{ data, isLoading: false, isFetching: false } as any} allowCardView={false}>
+        {columns}
+      </DataGrid>,
+      { route: '/websites' },
+    );
+
+    expect(container.querySelector('tbody tr')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="toggle-group"]')).not.toBeInTheDocument();
+  } finally {
+    localStorage.removeItem('umami.datagrid.displayMode');
+  }
 });

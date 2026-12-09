@@ -1,10 +1,13 @@
 import { getRandomReferrer } from '../distributions/referrers.js';
-import { addSeconds, randomInt, uuid } from '../utils.js';
+import { addSeconds, pickRandom, random, randomInt, uuid } from '../utils.js';
 import type { SessionData } from './sessions.js';
 
 export const EVENT_TYPE = {
   pageView: 1,
   customEvent: 2,
+  linkEvent: 3,
+  pixelEvent: 4,
+  performance: 5,
 } as const;
 
 export interface PageConfig {
@@ -48,6 +51,11 @@ export interface EventData {
   eventName: string | null;
   tag: string | null;
   createdAt: Date;
+  lcp?: number;
+  inp?: number;
+  cls?: number;
+  fcp?: number;
+  ttfb?: number;
 }
 
 export interface EventDataEntry {
@@ -67,6 +75,7 @@ export interface SiteConfig {
   pages: PageConfig[];
   journeys: JourneyConfig[];
   customEvents: CustomEventConfig[];
+  tags?: string[];
 }
 
 function getPageTitle(pages: PageConfig[], path: string): string | null {
@@ -90,6 +99,7 @@ export function generateEventsForSession(
 
   let currentTime = session.createdAt;
   const referrer = getRandomReferrer();
+  const tag = siteConfig.tags ? pickRandom(siteConfig.tags) : null;
 
   for (let i = 0; i < journey.length; i++) {
     const pagePath = journey[i];
@@ -118,7 +128,7 @@ export function generateEventsForSession(
       gclid: isFirstPage ? referrer.gclid : null,
       fbclid: isFirstPage ? referrer.fbclid : null,
       eventName: null,
-      tag: null,
+      tag,
       createdAt: currentTime,
     });
 
@@ -130,7 +140,7 @@ export function generateEventsForSession(
       }
 
       // Random chance based on weight
-      if (Math.random() < customEvent.weight) {
+      if (random() < customEvent.weight) {
         currentTime = addSeconds(currentTime, randomInt(2, 15));
 
         const customEventId = uuid();
@@ -161,7 +171,7 @@ export function generateEventsForSession(
         // Generate event data if configured
         if (customEvent.data) {
           for (const [key, values] of Object.entries(customEvent.data)) {
-            const value = values[Math.floor(Math.random() * values.length)];
+            const value = values[Math.floor(random() * values.length)];
             const isNumber = typeof value === 'number';
 
             eventDataEntries.push({

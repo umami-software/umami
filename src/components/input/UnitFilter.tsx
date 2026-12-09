@@ -1,7 +1,7 @@
-import { ListItem, Row, Select } from '@umami/react-zen';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { DATE_RANGE_CONFIG, DEFAULT_DATE_RANGE_VALUE } from '@/lib/constants';
 import { getItem } from '@/lib/storage';
+import { SegmentedControl } from './SegmentedControl';
 
 export function UnitFilter() {
   const { t, labels } = useMessages();
@@ -46,26 +46,13 @@ export function UnitFilter() {
   };
 
   const options = unitConfig.availableUnits.map(unit => ({
-    id: unit,
+    value: unit,
     label: t(labels[unit]),
   }));
 
   const selectedUnit = query.unit ?? unitConfig.defaultUnit;
 
   return (
-    <Row>
-      <Select
-        value={selectedUnit}
-        onChange={value => handleChange(value as string)}
-        popoverProps={{ side: 'bottom', align: 'end' }}
-        buttonProps={{ style: { width: 100 } }}
-      >
-        {options.map(({ id, label }) => (
-          <ListItem key={id} id={id}>
-            {label}
-          </ListItem>
-        ))}
-      </Select>
-    </Row>
+    <SegmentedControl size="sm" value={selectedUnit} onChange={handleChange} items={options} />
   );
 }

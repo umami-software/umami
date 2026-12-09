@@ -4,6 +4,8 @@ export { default as Bars } from './Bars';
 export { default as Bolt } from './Bolt';
 export { default as Bookmark } from './Bookmark';
 export { default as Change } from './Change';
+export { default as ChartBars } from './ChartBars';
+export { default as ChartLine } from './ChartLine';
 export { default as Compare } from './Compare';
 export { default as Dashboard } from './Dashboard';
 export { default as Download } from './Download';

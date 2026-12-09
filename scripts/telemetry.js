@@ -10,7 +10,6 @@ const url = 'https://api.umami.is/v1/telemetry';
 
 export async function sendTelemetry(type) {
   const { default: isDocker } = await import('is-docker');
-  const { default: fetch } = await import('node-fetch');
 
   const data = {
     type,

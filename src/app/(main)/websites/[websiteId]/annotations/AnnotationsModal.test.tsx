@@ -32,17 +32,12 @@ vi.mock('@/components/hooks', () => ({
   useWebsiteAnnotationsQuery: (...args: unknown[]) => mockUseWebsiteAnnotationsQuery(...args),
 }));
 
-vi.mock('@/components/input/FilterButtons', () => ({
-  FilterButtons: ({ onChange }: { onChange: (value: string) => void }) => (
-    <button type="button" onClick={() => onChange('all')}>
-      All notes
-    </button>
-  ),
-}));
-
 beforeEach(() => {
   mockUseWebsiteAnnotationsQuery.mockClear();
-  mockUseWebsiteAnnotationsQuery.mockReturnValue({ data: { data: [], count: 0 }, isLoading: false });
+  mockUseWebsiteAnnotationsQuery.mockReturnValue({
+    data: { data: [], count: 0 },
+    isLoading: false,
+  });
 });
 
 test('defaults to the supplied date range and can show all notes', async () => {
@@ -57,10 +52,36 @@ test('defaults to the supplied date range and can show all notes', async () => {
     endAt: 2000,
   });
 
-  await user.click(screen.getByRole('button', { name: 'All notes' }));
+  await user.click(screen.getByRole('button', { name: 'All Notes' }));
 
   expect(mockUseWebsiteAnnotationsQuery).toHaveBeenLastCalledWith('website-1', {
     page: 1,
     pageSize: 20,
   });
+});
+
+test('shows placeholder rows under the table headers while loading', () => {
+  // The heading, tabs and headers stay put, so the modal does not jump when the notes arrive.
+  mockUseWebsiteAnnotationsQuery.mockReturnValue({ data: undefined, isLoading: true });
+  const { container } = render(
+    <AnnotationsModal websiteId="website-1" range={{ startAt: 1000, endAt: 2000 }} />,
+  );
+
+  expect(screen.getByRole('button', { name: 'All Notes' })).toBeInTheDocument();
+  expect(screen.getByText('Note')).toBeInTheDocument();
+  expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+});
+
+test('keeps the loading height when there are no notes', () => {
+  // Otherwise the modal shrinks from the placeholder rows down to a one-line message.
+  const { container } = render(
+    <AnnotationsModal websiteId="website-1" range={{ startAt: 1000, endAt: 2000 }} />,
+  );
+  const empty = screen.getByText('No data available');
+  const area = [...container.querySelectorAll<HTMLElement>('*')].find(
+    element => element.style.minHeight === '228px',
+  );
+
+  expect(area).toBeDefined();
+  expect(area).toContainElement(empty);
 });

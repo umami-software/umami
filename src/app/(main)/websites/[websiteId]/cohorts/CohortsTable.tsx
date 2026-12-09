@@ -2,7 +2,7 @@ import { DataColumn, DataTable, type DataTableProps, Row } from '@umami/react-ze
 import { CohortDeleteButton } from '@/app/(main)/websites/[websiteId]/cohorts/CohortDeleteButton';
 import { CohortEditButton } from '@/app/(main)/websites/[websiteId]/cohorts/CohortEditButton';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { filtersObjectToArray } from '@/lib/params';
 
@@ -14,7 +14,9 @@ export function CohortsTable(props: DataTableProps) {
     <DataTable {...props}>
       <DataColumn id="name" label={t(labels.name)}>
         {(row: any) => (
-          <Link href={renderUrl(`/websites/${websiteId}?cohort=${row.id}`, false)}>{row.name}</Link>
+          <TextLink href={renderUrl(`/websites/${websiteId}?cohort=${row.id}`, false)}>
+            {row.name}
+          </TextLink>
         )}
       </DataColumn>
       <DataColumn id="created" label={t(labels.created)}>

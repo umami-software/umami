@@ -1,4 +1,4 @@
-import { randomInt, type WeightedOption, weightedRandom } from '../utils.js';
+import { random, randomInt, type WeightedOption, weightedRandom } from '../utils.js';
 
 const hourlyWeights: WeightedOption<number>[] = [
   { value: 0, weight: 0.02 },
@@ -63,7 +63,7 @@ export function getSessionCountForDay(baseCount: number, day: Date): number {
   const multiplier = getDayOfWeekMultiplier(dayOfWeek);
 
   // Add some random variance (±20%)
-  const variance = 0.8 + Math.random() * 0.4;
+  const variance = 0.8 + random() * 0.4;
 
   return Math.round(baseCount * multiplier * variance);
 }

@@ -1,12 +1,13 @@
 import { DataColumn, DataTable, Row, Text } from '@umami/react-zen';
 import { useTranslations } from 'next-intl';
 import { Empty } from '@/components/common/Empty';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import {
   type SearchConsoleDimension,
   type SearchConsoleRow,
   useFormat,
+  useLoadingRows,
   useMessages,
   useSearchConsoleQuery,
 } from '@/components/hooks';
@@ -36,32 +37,38 @@ export function SearchConsoleTable({
     dimension,
     limit,
   });
+  const loadingRows = useLoadingRows(data?.rows?.length ?? 0, isLoading, limit);
+
+  if (error && !isLoading) {
+    return <ErrorMessage />;
+  }
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} error={error} minHeight="300px">
-      {data?.rows?.length === 0 && <Empty />}
-      {data?.rows?.length > 0 && (
-        <DataTable data={data.rows}>
-          {/* The header and each row are separate grids, so every column needs a size that does not
-              depend on its contents, or the columns drift out of line. */}
-          <DataColumn id="key" label={t(dimension)} width="minmax(120px, 1fr)">
-            {(row: SearchConsoleRow) => <DimensionLabel dimension={dimension} value={row.key} />}
-          </DataColumn>
-          <DataColumn id="clicks" label={t('clicks')} align="end" width="90px">
-            {(row: SearchConsoleRow) => formatLongNumber(row.clicks)}
-          </DataColumn>
-          <DataColumn id="impressions" label={t('impressions')} align="end" width="110px">
-            {(row: SearchConsoleRow) => formatLongNumber(row.impressions)}
-          </DataColumn>
-          <DataColumn id="ctr" label={t('ctr')} align="end" width="80px">
-            {(row: SearchConsoleRow) => `${(row.ctr * 100).toFixed(1)}%`}
-          </DataColumn>
-          <DataColumn id="position" label={t('position')} align="end" width="90px">
-            {(row: SearchConsoleRow) => row.position.toFixed(1)}
-          </DataColumn>
-        </DataTable>
-      )}
-    </LoadingPanel>
+    <DataTable
+      data={data?.rows ?? []}
+      loading={isLoading}
+      // As many as the table last showed, so its height holds while it loads.
+      loadingRows={loadingRows}
+      emptyState={<Empty />}
+    >
+      {/* The header and each row are separate grids, so every column needs a size that does not
+          depend on its contents, or the columns drift out of line. */}
+      <DataColumn id="key" label={t(dimension)} width="minmax(120px, 1fr)">
+        {(row: SearchConsoleRow) => <DimensionLabel dimension={dimension} value={row.key} />}
+      </DataColumn>
+      <DataColumn id="clicks" label={t('clicks')} align="end" width="90px">
+        {(row: SearchConsoleRow) => formatLongNumber(row.clicks)}
+      </DataColumn>
+      <DataColumn id="impressions" label={t('impressions')} align="end" width="110px">
+        {(row: SearchConsoleRow) => formatLongNumber(row.impressions)}
+      </DataColumn>
+      <DataColumn id="ctr" label={t('ctr')} align="end" width="80px">
+        {(row: SearchConsoleRow) => `${(row.ctr * 100).toFixed(1)}%`}
+      </DataColumn>
+      <DataColumn id="position" label={t('position')} align="end" width="90px">
+        {(row: SearchConsoleRow) => row.position.toFixed(1)}
+      </DataColumn>
+    </DataTable>
   );
 }
 

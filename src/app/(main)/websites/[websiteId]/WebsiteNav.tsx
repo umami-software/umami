@@ -1,16 +1,22 @@
-import { Column, Row, Text, Tooltip, TooltipTrigger } from '@umami/react-zen';
+import { Column, Icon, Row, Text } from '@umami/react-zen';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
-import { useMessages, useNavigation, useWebsiteNavItems } from '@/components/hooks';
-import { ArrowLeft } from '@/components/icons';
+import {
+  type NavItem,
+  type NavSection,
+  useMessages,
+  useMetricsNavItems,
+  useNavGroupOpen,
+  useNavigation,
+  useWebsiteNavItems,
+} from '@/components/hooks';
+import { ArrowLeft, ChevronRight } from '@/components/icons';
 
 export function WebsiteNav({
   websiteId,
-  isCollapsed,
   onItemClick,
 }: {
   websiteId: string;
-  isCollapsed?: boolean;
   onItemClick?: () => void;
 }) {
   const { t, labels } = useMessages();
@@ -18,85 +24,168 @@ export function WebsiteNav({
   const { items, selectedKey } = useWebsiteNavItems(websiteId);
 
   return (
-    <Column gap="2" marginTop={isCollapsed ? '2' : undefined}>
-      <Link href={renderUrl('/websites', false)} role="button" onClick={onItemClick}>
-        {isCollapsed ? (
-          <TooltipTrigger delay={0}>
-            <Row
-              tabIndex={0}
-              alignItems="center"
-              justifyContent="center"
-              hover={{ backgroundColor: 'surface-sunken' }}
-              borderRadius
-              minHeight="9"
-            >
-              <IconLabel icon={<ArrowLeft />} label="" padding />
-            </Row>
-            <Tooltip placement="right">{t(labels.back)}</Tooltip>
-          </TooltipTrigger>
-        ) : (
-          <Row
-            alignItems="center"
-            hover={{ backgroundColor: 'surface-sunken' }}
-            borderRadius
-            minHeight="9"
-          >
-            <IconLabel icon={<ArrowLeft />} label={t(labels.back)} padding />
-          </Row>
-        )}
+    <SectionNav
+      backItem={{
+        id: 'back',
+        label: t(labels.back),
+        path: renderUrl('/websites', false),
+        icon: <ArrowLeft />,
+      }}
+      sections={items}
+      selectedKey={selectedKey}
+      onItemClick={onItemClick}
+    />
+  );
+}
+
+/** The metrics page's metrics, with a way back to the overview. */
+export function MetricsNav({ onItemClick }: { onItemClick?: () => void }) {
+  const { items, selectedKey, backItem } = useMetricsNavItems();
+
+  return (
+    <SectionNav
+      backItem={backItem}
+      sections={items}
+      selectedKey={selectedKey}
+      onItemClick={onItemClick}
+    />
+  );
+}
+
+function SectionNav({
+  backItem,
+  sections,
+  selectedKey,
+  onItemClick,
+}: {
+  backItem: NavItem;
+  sections: NavSection[];
+  selectedKey?: string;
+  onItemClick?: () => void;
+}) {
+  return (
+    <Column gap="2">
+      <Link href={backItem.path} role="button" onClick={onItemClick}>
+        <Row alignItems="center" hover={{ backgroundColor: 'muted' }} borderRadius minHeight="9">
+          <IconLabel icon={backItem.icon} label={backItem.label} padding />
+        </Row>
       </Link>
-      {items.map(({ label: sectionLabel, items: sectionItems }, index) => (
+      {sections.map(({ label: sectionLabel, items: sectionItems }, index) => (
         <Column key={`${sectionLabel}${index}`} gap="1" marginBottom="1">
-          {!isCollapsed && (
-            <Row paddingX="3" marginTop="2">
-              <Text weight="bold">{sectionLabel}</Text>
-            </Row>
+          <Row paddingX="3" marginTop="2">
+            <Text weight="bold">{sectionLabel}</Text>
+          </Row>
+          {sectionItems.map(item =>
+            item.children?.length > 0 ? (
+              <SectionNavGroup
+                key={item.id}
+                item={item}
+                selectedKey={selectedKey}
+                onItemClick={onItemClick}
+              />
+            ) : (
+              <SectionNavLink
+                key={item.id}
+                item={item}
+                selectedKey={selectedKey}
+                onItemClick={onItemClick}
+              />
+            ),
           )}
-          {sectionItems.map(({ id, path, label, icon }) => {
-            const isSelected = selectedKey === id;
-            return (
-              <Link key={id} href={path} role="button" onClick={onItemClick}>
-                {isCollapsed ? (
-                  <TooltipTrigger delay={0}>
-                    <Row
-                      tabIndex={0}
-                      alignItems="center"
-                      justifyContent="center"
-                      hover={{ backgroundColor: 'surface-sunken' }}
-                      backgroundColor={isSelected ? 'surface-sunken' : undefined}
-                      borderRadius
-                      minHeight="9"
-                    >
-                      <IconLabel
-                        icon={icon}
-                        label=""
-                        weight={isSelected ? 'bold' : undefined}
-                        padding
-                      />
-                    </Row>
-                    <Tooltip placement="right">{label}</Tooltip>
-                  </TooltipTrigger>
-                ) : (
-                  <Row
-                    alignItems="center"
-                    hover={{ backgroundColor: 'surface-sunken' }}
-                    backgroundColor={isSelected ? 'surface-sunken' : undefined}
-                    borderRadius
-                    minHeight="9"
-                  >
-                    <IconLabel
-                      icon={icon}
-                      label={label}
-                      weight={isSelected ? 'bold' : undefined}
-                      padding
-                    />
-                  </Row>
-                )}
-              </Link>
-            );
-          })}
         </Column>
       ))}
     </Column>
+  );
+}
+
+/** A nav item whose sub-items expand and collapse beneath it. */
+export function SectionNavGroup({
+  item,
+  selectedKey,
+  onItemClick,
+  minHeight = '9',
+}: {
+  item: NavItem;
+  selectedKey?: string;
+  onItemClick?: () => void;
+  minHeight?: string;
+}) {
+  const { open, setOpen } = useNavGroupOpen(item, selectedKey);
+  const toggle = () => setOpen(!open);
+
+  return (
+    <Column gap="1">
+      <Row
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={toggle}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggle();
+          }
+        }}
+        alignItems="center"
+        justifyContent="space-between"
+        hover={{ backgroundColor: 'muted' }}
+        borderRadius
+        minHeight={minHeight}
+        paddingRight="3"
+        style={{ cursor: 'pointer' }}
+      >
+        <IconLabel icon={item.icon} label={item.label} padding />
+        <Icon size="sm" color="muted" rotate={open ? 90 : 0}>
+          <ChevronRight />
+        </Icon>
+      </Row>
+      {open && (
+        <Column gap="1" marginLeft="6" paddingLeft="2" border="left">
+          {item.children.map(child => (
+            <SectionNavLink
+              key={child.id}
+              item={child}
+              selectedKey={selectedKey}
+              onItemClick={onItemClick}
+              minHeight={minHeight}
+            />
+          ))}
+        </Column>
+      )}
+    </Column>
+  );
+}
+
+function SectionNavLink({
+  item: { id, path, label, icon },
+  selectedKey,
+  onItemClick,
+  minHeight = '9',
+}: {
+  item: NavItem;
+  selectedKey?: string;
+  onItemClick?: () => void;
+  minHeight?: string;
+}) {
+  const isSelected = selectedKey === id;
+
+  return (
+    <Link href={path} role="button" onClick={onItemClick}>
+      <Row
+        alignItems="center"
+        hover={{ backgroundColor: 'muted' }}
+        backgroundColor={isSelected ? 'muted' : undefined}
+        borderRadius
+        minHeight={minHeight}
+      >
+        {icon ? (
+          <IconLabel icon={icon} label={label} weight={isSelected ? 'bold' : undefined} padding />
+        ) : (
+          <Row padding>
+            <Text weight={isSelected ? 'bold' : undefined}>{label}</Text>
+          </Row>
+        )}
+      </Row>
+    </Link>
   );
 }

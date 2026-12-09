@@ -1,104 +1,148 @@
 import {
-  Button,
   Column,
-  Dialog,
-  Heading,
   Icon,
-  Modal,
   Row,
-  Tab,
-  TabList,
-  TabPanel,
   Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Text,
-  Tooltip,
-  TooltipTrigger,
 } from '@umami/react-zen';
-import { useState } from 'react';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
-import { useGoalChartQuery, useGoalSummaryQuery, useMessages } from '@/components/hooks';
-import { File, Maximize, X } from '@/components/icons';
+import { LoadingPanel } from '@/components/common/LoadingPanel';
+import {
+  MetricsBarSkeleton,
+  TableSkeleton,
+  TextSkeleton,
+} from '@/components/common/LoadingSkeletons';
+import {
+  useGoalChartQuery,
+  useGoalDefinitionQuery,
+  useGoalSummaryQuery,
+  useMessages,
+  useNavigation,
+} from '@/components/hooks';
+import { ChartLine, Eye, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
-import { Lightning } from '@/components/svg';
+import { Lightning, Target } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { GoalResult } from '@/queries/sql/goals/getGoal';
-import { ConversionChart } from '../funnels/FunnelChart';
+import { type ChartDateRange, ConversionOverTime, useChartDateRange } from '../funnels/FunnelChart';
 import { formatDuration, formatPercent } from '../funnels/format';
+import { ReportModal, ReportUnavailable, useReportModal } from '../ReportModal';
 import { GoalBreakdown } from './GoalBreakdown';
+import { GoalEditButton } from './GoalEditButton';
+import { useGoalStats } from './useGoalStats';
 
-interface GoalViewProps {
-  websiteId: string;
+interface GoalDefinition {
   id: string;
   name: string;
   type: string;
-  value: string;
-  data: GoalResult;
+  websiteId: string;
+  parameters: { type: string; value: string };
 }
 
-export function GoalMaximizeButton(props: GoalViewProps) {
-  const { t, labels } = useMessages();
-  const [isOpen, setIsOpen] = useState(false);
+/** The goal named by the `goal` URL parameter, opened over the goals list. */
+export function GoalModal({ websiteId }: { websiteId: string }) {
+  const { id, close } = useReportModal('goal');
+  const { pathname } = useNavigation();
+  const isSharePage = pathname.includes('/share/');
+  const { data, isLoading } = useGoalDefinitionQuery(websiteId, id || '');
+  // A link to a deleted goal, or to another website's, shows as unavailable.
+  const definition =
+    data?.type === 'goal' && data.websiteId === websiteId ? (data as GoalDefinition) : undefined;
+
+  const renderContent = () => {
+    if (isLoading) {
+      return <GoalViewSkeleton />;
+    }
+
+    if (!definition) {
+      return (
+        <ReportUnavailable
+          title="Goal unavailable"
+          description="This saved goal is no longer available for this website."
+        />
+      );
+    }
+
+    return <GoalView websiteId={websiteId} id={definition.id} />;
+  };
 
   return (
-    <>
-      <TooltipTrigger delay={0}>
-        <Button size="icon" variant="quiet" onPress={() => setIsOpen(true)}>
-          <Icon>
-            <Maximize />
-          </Icon>
-        </Button>
-        <Tooltip>{t(labels.maximize)}</Tooltip>
-      </TooltipTrigger>
-      <ControlledDialog>
-        <Modal isOpen={isOpen} onOpenChange={setIsOpen} placement="fullscreen">
-          <Dialog
-            aria-label={props.name}
-            style={{ width: '100%', height: '100%', padding: '32px', overflowY: 'auto' }}
-          >
-            <GoalExpandedView {...props} onClose={() => setIsOpen(false)} />
-          </Dialog>
-        </Modal>
-      </ControlledDialog>
-    </>
+    <ReportModal
+      open={!!id}
+      label={definition?.name}
+      icon={<Target />}
+      title={isLoading ? <TextSkeleton title lines={1} /> : definition?.name}
+      subtitle={definition && <GoalTarget {...definition.parameters} />}
+      actions={
+        definition &&
+        !isSharePage && (
+          <GoalEditButton
+            websiteId={websiteId}
+            id={definition.id}
+            name={definition.name}
+            onDelete={close}
+          />
+        )
+      }
+      onClose={close}
+    >
+      {id && renderContent()}
+    </ReportModal>
   );
 }
 
-function GoalExpandedView({
-  websiteId,
-  id,
-  name,
-  type,
-  value,
-  data,
-  onClose,
-}: GoalViewProps & { onClose: () => void }) {
+/** What the goal counts: a page path or an event name. */
+function GoalTarget({ type, value }: { type: string; value: string }) {
+  return (
+    <Row alignItems="center" gap="2" minWidth="0">
+      <Icon size="sm" color="muted">
+        {type === 'path' ? <Eye /> : <Lightning />}
+      </Icon>
+      <Text color="muted" truncate title={value}>
+        {value}
+      </Text>
+    </Row>
+  );
+}
+
+function GoalViewSkeleton() {
+  return (
+    <Column gap="6">
+      <MetricsBarSkeleton count={4} />
+      <TableSkeleton columns={3} />
+    </Column>
+  );
+}
+
+function GoalView({ websiteId, id }: { websiteId: string; id: string }) {
+  const { data, isLoading, error } = useGoalStats(websiteId, id);
+
+  return (
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      renderLoading={() => <GoalViewSkeleton />}
+    >
+      {data && <GoalStats websiteId={websiteId} id={id} data={data} />}
+    </LoadingPanel>
+  );
+}
+
+function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; data: GoalResult }) {
   const { t, labels } = useMessages();
   const { data: summary } = useGoalSummaryQuery({ websiteId, id });
+  // Held here rather than in its tab, so switching tabs keeps the chosen range.
+  const chartRange = useChartDateRange();
   const num = Number(data.num) || 0;
   const total = Number(data.total) || 0;
   const cardCount = 2 + Number(!!summary) + Number(summary?.median != null);
 
   return (
     <Column gap="6">
-      <Row justifyContent="space-between" alignItems="center" gap>
-        <Column gap="2" minWidth="0">
-          <Heading size="2xl">{name}</Heading>
-          <Row alignItems="center" gap="2" minWidth="0">
-            <Icon size="sm" color="muted">
-              {type === 'path' ? <File /> : <Lightning />}
-            </Icon>
-            <Text color="muted" truncate title={value}>
-              {value}
-            </Text>
-          </Row>
-        </Column>
-        <Button size="sm" variant="quiet" onPress={onClose} aria-label={t(labels.close)}>
-          <Icon>
-            <X />
-          </Icon>
-        </Button>
-      </Row>
       {/* Two per row until there is room for every card's large value on one row. */}
       <MetricsBar columns={{ base: 'repeat(2, 1fr)', xl: `repeat(${cardCount}, 1fr)` }}>
         <MetricCard
@@ -112,13 +156,20 @@ function GoalExpandedView({
           formatValue={n => `${formatLongNumber(total)} → ${formatLongNumber(n)}`}
         />
         {summary && (
-          // Not a MetricCard, so the per-visitor average fits on the value line.
+          // Not a MetricCard, so the per-visitor average fits on the value line. The label and value
+          // are styled to match MetricCard's.
           <Column justifyContent="center" paddingX="6" paddingY="4" gap="2" minWidth="0">
-            <Text weight="bold" wrap="nowrap">
+            <Text weight="medium" color="muted" wrap="nowrap">
               {t(labels.completions)}
             </Text>
             <Row alignItems="baseline" gap="3" minWidth="0">
-              <Text size="4xl" weight="bold" wrap="nowrap" title={summary.completions.toString()}>
+              <Text
+                size="4xl"
+                weight="bold"
+                wrap="nowrap"
+                className="tabular-nums"
+                title={summary.completions.toString()}
+              >
                 {formatLongNumber(summary.completions)}
               </Text>
               {num > 0 && (
@@ -137,23 +188,43 @@ function GoalExpandedView({
           />
         )}
       </MetricsBar>
-      <Tabs defaultSelectedKey="breakdown">
-        <TabList>
-          <Tab id="breakdown">{t(labels.breakdown)}</Tab>
-          <Tab id="chart">{t(labels.conversionOverTime)}</Tab>
-        </TabList>
-        <TabPanel id="breakdown">
+      {/*
+        The trend comes first: it answers whether conversion is getting better or worse. The gap
+        below the tabs matches the gap between the modal's other sections.
+      */}
+      <Tabs defaultValue="chart" className="gap-6">
+        <TabsList>
+          <TabsTrigger value="chart">
+            <ChartLine />
+            {t(labels.conversions)}
+          </TabsTrigger>
+          <TabsTrigger value="breakdown">
+            <Sheet />
+            {t(labels.breakdown)}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="chart">
+          <GoalChart websiteId={websiteId} id={id} range={chartRange} />
+        </TabsContent>
+        <TabsContent value="breakdown">
           <GoalBreakdown websiteId={websiteId} id={id} />
-        </TabPanel>
-        <TabPanel id="chart">
-          <GoalChart websiteId={websiteId} id={id} />
-        </TabPanel>
+        </TabsContent>
       </Tabs>
     </Column>
   );
 }
 
-// Its own component so the chart is only fetched once its tab opens.
-function GoalChart({ websiteId, id }: { websiteId: string; id: string }) {
-  return <ConversionChart {...useGoalChartQuery({ websiteId, id })} />;
+function GoalChart({
+  websiteId,
+  id,
+  range,
+}: {
+  websiteId: string;
+  id: string;
+  range: ChartDateRange;
+}) {
+  const { startDate, endDate, unit } = range;
+  const query = useGoalChartQuery({ websiteId, id, startDate, endDate, unit });
+
+  return <ConversionOverTime range={range} {...query} />;
 }

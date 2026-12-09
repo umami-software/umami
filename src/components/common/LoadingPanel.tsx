@@ -1,7 +1,8 @@
-import { Column, type ColumnProps, Loading } from '@umami/react-zen';
+import { Column, type ColumnProps } from '@umami/react-zen';
 import type { ReactNode } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { TextSkeleton } from '@/components/common/LoadingSkeletons';
 
 export interface LoadingPanelProps extends ColumnProps {
   data?: any;
@@ -9,8 +10,8 @@ export interface LoadingPanelProps extends ColumnProps {
   isEmpty?: boolean;
   isLoading?: boolean;
   isFetching?: boolean;
-  loadingIcon?: 'dots' | 'spinner';
-  loadingPlacement?: 'center' | 'absolute' | 'inline';
+  /** Placeholder shown while loading. Pass one shaped like the content; defaults to lines of text. */
+  renderLoading?: () => ReactNode;
   renderEmpty?: () => ReactNode;
   children: ReactNode;
 }
@@ -21,19 +22,17 @@ export function LoadingPanel({
   isEmpty,
   isLoading,
   isFetching,
-  loadingIcon = 'dots',
-  loadingPlacement = 'absolute',
+  renderLoading = () => <TextSkeleton />,
   renderEmpty = () => <Empty />,
   children,
   ...props
 }: LoadingPanelProps): ReactNode {
   const empty = isEmpty ?? checkEmpty(data);
 
-  // Show loading spinner only if no data exists
   if (isLoading || isFetching) {
     return (
       <Column position="relative" height="100%" width="100%" {...props}>
-        <Loading icon={loadingIcon} placement={loadingPlacement} />
+        {renderLoading()}
       </Column>
     );
   }
