@@ -6471,6 +6471,8 @@ export interface operations {
         device?: string;
         /** @description Custom identifier assigned to the visitor. */
         distinctId?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -7433,6 +7435,8 @@ export interface operations {
         device?: string;
         /** @description Custom identifier assigned to the visitor. */
         distinctId?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -9013,6 +9017,8 @@ export interface operations {
         device?: string;
         /** @description Custom identifier assigned to the visitor. */
         distinctId?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -9371,6 +9377,8 @@ export interface operations {
         device?: string;
         /** @description Custom identifier assigned to the visitor. */
         distinctId?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -14122,6 +14130,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -14307,6 +14317,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -15228,6 +15240,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -15395,6 +15409,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -15569,6 +15585,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -15711,6 +15729,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -15850,6 +15870,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -15993,6 +16015,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -16137,6 +16161,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -16351,6 +16377,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -16491,6 +16519,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -16629,6 +16659,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -16767,6 +16799,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -16903,6 +16937,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Name of the custom event. */
@@ -17045,6 +17081,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -17189,6 +17227,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -17333,6 +17373,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -18096,6 +18138,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -18252,6 +18296,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -18393,6 +18439,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -18547,6 +18595,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -18687,6 +18737,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -18909,6 +18961,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -19576,6 +19630,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -19733,6 +19789,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -19874,6 +19932,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -20014,6 +20074,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -20155,6 +20217,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -20345,6 +20409,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -20487,6 +20553,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -20693,6 +20761,8 @@ export interface operations {
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
         endStep?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -20839,6 +20909,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -20987,6 +21059,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -21132,6 +21206,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -21268,6 +21344,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -21413,6 +21491,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -21563,6 +21643,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -21783,6 +21865,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -22292,6 +22376,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -22441,6 +22527,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -22575,6 +22663,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -22715,6 +22805,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -22902,6 +22994,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -23576,6 +23670,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -23746,6 +23842,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -23886,6 +23984,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -24023,6 +24123,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -24164,6 +24266,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -24308,6 +24412,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -24446,6 +24552,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -24586,6 +24694,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -24733,6 +24843,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -24872,6 +24984,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -25506,6 +25620,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -25636,6 +25752,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt?: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -25768,6 +25886,8 @@ export interface operations {
         device?: string;
         /** @description Custom identifier assigned to the visitor. */
         distinctId?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -26059,6 +26179,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -26199,6 +26321,8 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */
@@ -26464,6 +26588,8 @@ export interface operations {
         distinctId?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by visit entry page URL path. */
+        entry?: string;
         /** @description Filter by custom event name. */
         event?: string;
         /** @description Event type: 1 for a pageview or 2 for a custom event. */

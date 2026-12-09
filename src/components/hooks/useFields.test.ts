@@ -26,6 +26,7 @@ describe('useFields', () => {
 
     expect(names).toEqual([
       'path',
+      'entry',
       'query',
       'title',
       'referrer',
@@ -52,6 +53,7 @@ describe('useFields', () => {
     const byName = Object.fromEntries(fields.map(f => [f.name, f.group]));
 
     expect(byName.path).toBe('url');
+    expect(byName.entry).toBe('url');
     expect(byName.referrer).toBe('sources');
     expect(byName.city).toBe('location');
     expect(byName.browser).toBe('environment');
