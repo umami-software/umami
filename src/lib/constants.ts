@@ -38,6 +38,7 @@ export const DEFAULT_WEBSITE_LIMIT = 10;
 export const DEFAULT_RESET_DATE = '2000-01-01';
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGING_RESULTS = 10000;
+export const MAX_DATA_KEYS = 50;
 export const DEFAULT_DATE_COMPARE = 'prev';
 export const DEFAULT_CURRENCY = 'USD';
 
