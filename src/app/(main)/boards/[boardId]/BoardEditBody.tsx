@@ -1,4 +1,4 @@
-import { Box, Button, Icon, Row, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
+import { Box, Button, Icon, Row, Text } from '@umami/react-zen';
 import { produce } from 'immer';
 import { Fragment, useEffect, useRef } from 'react';
 import { Group, type GroupImperativeHandle, Panel, Separator } from 'react-resizable-panels';
@@ -7,12 +7,14 @@ import { useBoard } from '@/components/hooks';
 import { GripHorizontal, Plus } from '@/components/icons';
 import { getBoardEntity, getBoardType, requiresBoardEntity } from '@/lib/boards';
 import { BoardEditRow } from './BoardEditRow';
-import { BUTTON_ROW_HEIGHT, MAX_ROW_HEIGHT, MIN_ROW_HEIGHT } from './boardConstants';
+import { BUTTON_ROW_HEIGHT, MAX_ROW_HEIGHT, MIN_ROW_HEIGHT, RESIZER_SIZE } from './boardConstants';
 
 export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWebsite?: boolean }) {
   const { board, updateBoard, registerLayoutGetter } = useBoard();
   const rowGroupRef = useRef<GroupImperativeHandle>(null);
   const columnGroupRefs = useRef<Map<string, GroupImperativeHandle>>(new Map());
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const shouldScrollRef = useRef(false);
 
   useEffect(() => {
     registerLayoutGetter(() => {
@@ -50,7 +52,8 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
     }
   };
 
-  const handle = () => {
+  const handleAddRow = () => {
+    shouldScrollRef.current = true;
     updateBoard({
       parameters: produce(board.parameters, draft => {
         if (!draft.rows) {
@@ -109,6 +112,17 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
   const rows = board?.parameters?.rows ?? [];
   const minHeight = (rows.length || 1) * MAX_ROW_HEIGHT + BUTTON_ROW_HEIGHT;
 
+  useEffect(() => {
+    if (!shouldScrollRef.current) return;
+    shouldScrollRef.current = false;
+
+    const frame = requestAnimationFrame(() => {
+      bottomRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [rows.length]);
+
   return (
     <Box>
       <Group style={{ minHeight: `${minHeight}px` }} groupRef={rowGroupRef} orientation="vertical">
@@ -135,7 +149,7 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
             {(index < rows.length - 1 || canEdit) && (
               <Separator
                 style={{
-                  height: '12px',
+                  height: RESIZER_SIZE,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -162,19 +176,18 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
         ))}
         {canEdit && (
           <Panel minSize={BUTTON_ROW_HEIGHT}>
-            <Row paddingY="3">
-              <Tooltip>
-                <TooltipTrigger delay={0} render={<Button variant="outline" onClick={handle} />}>
-                  <Icon>
-                    <Plus />
-                  </Icon>
-                </TooltipTrigger>
-                <TooltipContent side="right">Add row</TooltipContent>
-              </Tooltip>
+            <Row>
+              <Button variant="outline" onClick={handleAddRow}>
+                <Icon size="sm">
+                  <Plus />
+                </Icon>
+                <Text>Add row</Text>
+              </Button>
             </Row>
           </Panel>
         )}
       </Group>
+      <div ref={bottomRef} />
     </Box>
   );
 }

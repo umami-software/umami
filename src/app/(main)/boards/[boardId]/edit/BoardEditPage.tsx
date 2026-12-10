@@ -1,12 +1,12 @@
 'use client';
-import { Column } from '@umami/react-zen';
+import { Column, Heading } from '@umami/react-zen';
 import { BoardShareDialog } from '@/app/(main)/boards/[boardId]/BoardShareDialog';
 import { BoardEditForm } from '@/app/(main)/boards/BoardEditForm';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { PageBody } from '@/components/common/PageBody';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Panel } from '@/components/common/Panel';
 import { useBoardQuery, useMessages, useNavigation } from '@/components/hooks';
 import { ArrowLeft, LayoutDashboard } from '@/components/icons';
 
@@ -18,25 +18,22 @@ export function BoardEditPage({ boardId }: { boardId: string }) {
   return (
     <PageBody>
       <Column margin="2" width="100%" maxWidth="960px" style={{ marginInline: 'auto' }}>
-        <>
-          <Column marginTop="6">
-            <Link href={renderUrl(`/boards/${boardId}`)}>
-              <IconLabel icon={<ArrowLeft />} label="Board" />
-            </Link>
-          </Column>
-          <PageHeader
-            title={board?.name || t(labels.untitled)}
-            description={board?.description}
-            icon={<LayoutDashboard />}
-          />
-        </>
-        <Column gap="6">
-          <Panel>
+        <Column marginTop="6">
+          <Link href={renderUrl(`/boards/${boardId}`)}>
+            <IconLabel icon={<ArrowLeft />} label="Board" />
+          </Link>
+        </Column>
+        <PageHeader
+          title={board?.name || t(labels.untitled)}
+          description={board?.description}
+          icon={<LayoutDashboard />}
+        />
+        <Column gap={SECTION_GAP}>
+          <Column gap="2">
+            <Heading size="base">{t(labels.details)}</Heading>
             <BoardEditForm boardId={boardId} />
-          </Panel>
-          <Panel>
-            <BoardShareDialog boardId={boardId} />
-          </Panel>
+          </Column>
+          <BoardShareDialog boardId={boardId} />
         </Column>
       </Column>
     </PageBody>
