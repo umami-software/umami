@@ -1,9 +1,13 @@
 import {
+  Box,
   Button,
   Column,
   DialogFooter,
+  Grid,
+  Icon,
   Loading,
   Row,
+  SearchField,
   Select,
   SelectContent,
   SelectGroup,
@@ -12,11 +16,14 @@ import {
   SelectValue,
   Text,
   TextField,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useApi, useEventDataPropertiesQuery, useMessages } from '@/components/hooks';
 import { useModified } from '@/components/hooks/useModified';
+import { Globe, Grid2x2, LayoutGrid, Link } from '@/components/icons';
 import { LinkSelect } from '@/components/input/LinkSelect';
 import { PixelSelect } from '@/components/input/PixelSelect';
 import { WebsiteSelect } from '@/components/input/WebsiteSelect';
@@ -36,7 +43,7 @@ import {
   getComponentDefinitions,
 } from '../boardComponentRegistry';
 import { resetEventPropertyValues } from '../eventPropertyConfig';
-import { BoardComponentRenderer } from './BoardComponentRenderer';
+import { BoardComponentPreview } from './BoardComponentPreview';
 
 const COMPONENT_GROUP_ORDER: string[] = [
   'Traffic',
@@ -47,6 +54,41 @@ const COMPONENT_GROUP_ORDER: string[] = [
   'Revenue',
   'Content',
 ];
+
+function getDefaultConfigValues(
+  def: ComponentDefinition,
+  config?: BoardComponentConfig,
+  entityType?: BoardEntityType,
+) {
+  const defaults: Record<string, any> = {};
+
+  for (const field of def.configFields ?? []) {
+    defaults[field.name] = field.defaultValue;
+  }
+
+  if (def.defaultProps) {
+    Object.assign(defaults, def.defaultProps);
+  }
+
+  for (const field of def.configFields ?? []) {
+    if (field.type !== 'select') {
+      continue;
+    }
+
+    const options = (entityType && field.optionsByEntityType?.[entityType]) ?? field.options;
+    const currentValue = defaults[field.name];
+
+    if (options?.length && !options.some(option => String(option.value) === String(currentValue))) {
+      defaults[field.name] = options[0].value;
+    }
+  }
+
+  if (config?.props) {
+    Object.assign(defaults, config.props);
+  }
+
+  return defaults;
+}
 
 export function BoardComponentSelect({
   teamId,
@@ -76,50 +118,14 @@ export function BoardComponentSelect({
   const [selectedEntityId, setSelectedEntityId] = useState(initialEntity.entityId || boardEntityId);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [search, setSearch] = useState('');
 
   const allDefinitions = useMemo(() => getComponentDefinitions(), []);
-  const activeEntityType = isOpenBoardType(boardType) ? selectedEntityType : boardEntityType;
+  const isOpenType = isOpenBoardType(boardType);
+  const activeEntityType = isOpenType ? selectedEntityType : boardEntityType;
   const isSelectedDefSupported = selectedDef
     ? isBoardComponentSupported(selectedDef.type, activeEntityType)
     : false;
-
-  const getDefaultConfigValues = (
-    def: ComponentDefinition,
-    config?: BoardComponentConfig,
-    entityType?: BoardEntityType,
-  ) => {
-    const defaults: Record<string, any> = {};
-
-    for (const field of def.configFields ?? []) {
-      defaults[field.name] = field.defaultValue;
-    }
-
-    if (def.defaultProps) {
-      Object.assign(defaults, def.defaultProps);
-    }
-
-    for (const field of def.configFields ?? []) {
-      if (field.type !== 'select') {
-        continue;
-      }
-
-      const options = (entityType && field.optionsByEntityType?.[entityType]) ?? field.options;
-      const currentValue = defaults[field.name];
-
-      if (
-        options?.length &&
-        !options.some(option => String(option.value) === String(currentValue))
-      ) {
-        defaults[field.name] = options[0].value;
-      }
-    }
-
-    if (config?.props) {
-      Object.assign(defaults, config.props);
-    }
-
-    return defaults;
-  };
 
   useEffect(() => {
     if (!initialConfig) {
@@ -170,9 +176,22 @@ export function BoardComponentSelect({
     setSelectedEntityId(value);
   };
 
+  const handleEntityTypeChange = (value: string) => {
+    const nextEntityType = value as BoardEntityType;
+    setSelectedEntityType(nextEntityType);
+    setSelectedEntityId(undefined);
+
+    if (selectedDef && isBoardComponentSupported(selectedDef.type, nextEntityType)) {
+      setConfigValues(getDefaultConfigValues(selectedDef, undefined, nextEntityType));
+    } else {
+      setSelectedDef(null);
+      setConfigValues({});
+      setTitle('');
+      setDescription('');
+    }
+  };
+
   const needsWebsite = selectedDef?.requiresWebsite !== false;
-  const isOpenType = isOpenBoardType(boardType);
-  const hasSelectedEntity = isOpenType ? !!selectedEntityId : !!boardEntityId;
   const resolvedEntityType = needsWebsite
     ? isOpenType
       ? selectedEntityType
@@ -183,6 +202,7 @@ export function BoardComponentSelect({
       ? selectedEntityId
       : boardEntityId
     : undefined;
+
   const reportFields = selectedDef?.configFields?.filter(
     field => field.type === 'report' && field.reportType,
   );
@@ -216,6 +236,7 @@ export function BoardComponentSelect({
     enabled: !!resolvedEntityId && !!reportFields?.length,
   });
   const reportOptionsByType = reportOptionsData ?? {};
+
   const hasEventFields = !!selectedDef?.configFields?.some(
     field => field.type === 'event' || field.type === 'eventProperty',
   );
@@ -223,6 +244,7 @@ export function BoardComponentSelect({
     useEventDataPropertiesQuery(resolvedEntityId, {
       enabled: hasEventFields && !!resolvedEntityId,
     });
+
   const hasRequiredConfig = selectedDef
     ? (selectedDef.configFields ?? []).every(field => {
         if (!field.required) {
@@ -235,19 +257,10 @@ export function BoardComponentSelect({
     : false;
 
   const entityTypeItems = [
-    { value: BOARD_ENTITY_TYPES.website, label: t(labels.website) },
-    { value: BOARD_ENTITY_TYPES.pixel, label: t(labels.pixel) },
-    { value: BOARD_ENTITY_TYPES.link, label: t(labels.link) },
+    { value: BOARD_ENTITY_TYPES.website, label: t(labels.website), icon: <Globe /> },
+    { value: BOARD_ENTITY_TYPES.pixel, label: t(labels.pixel), icon: <Grid2x2 /> },
+    { value: BOARD_ENTITY_TYPES.link, label: t(labels.link), icon: <Link /> },
   ];
-
-  const handleEntityTypeChange = (value: string) => {
-    setSelectedEntityType(value as BoardEntityType);
-    setSelectedEntityId(undefined);
-    setSelectedDef(null);
-    setConfigValues({});
-    setTitle('');
-    setDescription('');
-  };
 
   const handleAdd = () => {
     if (!selectedDef || !isSelectedDefSupported || (needsWebsite && !resolvedEntityId)) return;
@@ -293,11 +306,24 @@ export function BoardComponentSelect({
     [selectedDef, configValues],
   );
 
-  const canSave =
-    !!selectedDef &&
-    isSelectedDefSupported &&
-    hasRequiredConfig &&
-    (!needsWebsite || !!resolvedEntityId);
+  const selectedReportLabel = useMemo(() => {
+    const reportField = reportFields?.[0];
+    if (!reportField?.reportType) {
+      return undefined;
+    }
+
+    const selectedId = configValues[reportField.name];
+    if (!selectedId) {
+      return undefined;
+    }
+
+    const options = reportOptionsByType[reportField.reportType] ?? [];
+    return options.find((option: { id: string; name: string }) => option.id === selectedId)?.name;
+  }, [reportFields, configValues, reportOptionsByType]);
+
+  const missingEntity = !!selectedDef && needsWebsite && !resolvedEntityId;
+  const canSave = !!selectedDef && isSelectedDefSupported && hasRequiredConfig && !missingEntity;
+
   const availableDefinitions = useMemo(
     () =>
       allDefinitions.filter(
@@ -306,11 +332,26 @@ export function BoardComponentSelect({
       ),
     [allDefinitions, selectedDef?.type, activeEntityType],
   );
+
+  const filteredDefinitions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) {
+      return availableDefinitions;
+    }
+
+    return availableDefinitions.filter(
+      def =>
+        def.name.toLowerCase().includes(query) ||
+        def.description.toLowerCase().includes(query) ||
+        (def.group ?? '').toLowerCase().includes(query),
+    );
+  }, [availableDefinitions, search]);
+
   const groupedDefinitions = useMemo(() => {
     const order = new Map(COMPONENT_GROUP_ORDER.map((group, index) => [group, index]));
     const groups = new Map<string, ComponentDefinition[]>();
 
-    for (const def of availableDefinitions) {
+    for (const def of filteredDefinitions) {
       const group = def.group ?? 'Other';
       const items = groups.get(group) ?? [];
       items.push(def);
@@ -332,288 +373,357 @@ export function BoardComponentSelect({
         group,
         definitions,
       }));
-  }, [availableDefinitions]);
+  }, [filteredDefinitions]);
+
+  const configFields = selectedDef?.configFields ?? [];
+  const hasTextareaField = configFields.some(field => field.type === 'textarea');
+  const settingsGridColumns =
+    hasTextareaField || configFields.length <= 1
+      ? '1fr'
+      : configFields.length === 2
+        ? 'repeat(2, minmax(0, 1fr))'
+        : 'repeat(3, minmax(0, 1fr))';
+
+  const renderConfigField = (field: ConfigField) => {
+    return (
+      <Column key={field.name} gap="1.5" style={{ minWidth: 0 }}>
+        <Text size="sm" color="muted">
+          {field.label}
+        </Text>
+
+        {field.type === 'select' && (
+          <Select
+            items={field.optionsByEntityType?.[activeEntityType] ?? field.options}
+            value={String(configValues[field.name] ?? field.defaultValue ?? '')}
+            onValueChange={value => handleConfigChange(field.name, value as string)}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} style={{ width: 220, maxHeight: 300 }}>
+              <SelectGroup>
+                {(field.optionsByEntityType?.[activeEntityType] ?? field.options)?.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        )}
+
+        {field.type === 'text' && (
+          <TextField
+            value={String(configValues[field.name] ?? field.defaultValue ?? '')}
+            onValueChange={(value: string) => handleConfigChange(field.name, value)}
+          />
+        )}
+
+        {field.type === 'number' && (
+          <TextField
+            type="number"
+            value={String(configValues[field.name] ?? field.defaultValue ?? '')}
+            onValueChange={(value: string) => handleConfigChange(field.name, value)}
+          />
+        )}
+
+        {field.type === 'textarea' && (
+          <TextField
+            asTextArea
+            resize="vertical"
+            value={String(configValues[field.name] ?? field.defaultValue ?? '')}
+            onValueChange={(value: string) => handleConfigChange(field.name, value)}
+            style={{ minHeight: 96 }}
+          />
+        )}
+
+        {(field.type === 'event' || field.type === 'eventProperty') && (
+          <BoardEventPropertyField
+            fieldType={field.type}
+            data={eventDataProperties}
+            values={configValues}
+            onChange={handleConfigPatch}
+            isLoading={isLoadingEventDataProperties}
+          />
+        )}
+
+        {field.type === 'report' && (
+          <>
+            <Select
+              items={(reportOptionsByType[field.reportType ?? ''] ?? []).map(
+                (option: { id: string; name: string }) => ({
+                  value: option.id,
+                  label: option.name,
+                }),
+              )}
+              value={String(configValues[field.name] ?? field.defaultValue ?? '')}
+              onValueChange={value => handleConfigChange(field.name, value as string)}
+              disabled={!resolvedEntityId}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={t(labels.select)} />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false} style={{ width: 240, maxHeight: 300 }}>
+                <SelectGroup>
+                  {(reportOptionsByType[field.reportType ?? ''] ?? []).map(
+                    (option: { id: string; name: string }) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.name}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            {isLoadingReportOptions && <Loading icon="dots" />}
+            {!isLoadingReportOptions &&
+              resolvedEntityId &&
+              (reportOptionsByType[field.reportType ?? '']?.length ?? 0) === 0 && (
+                <Text size="xs" color="muted">
+                  No saved items found.
+                </Text>
+              )}
+          </>
+        )}
+      </Column>
+    );
+  };
 
   return (
     <Column gap="4">
-      <Row gap="6" style={{ height: 600 }}>
-        <OverlayScrollArea style={{ width: 280, flexShrink: 0 }}>
-          <Column gap="3">
-            <Text weight="bold">{t(labels.properties)}</Text>
+      {isOpenType && (
+        <Row
+          alignItems="center"
+          justifyContent="space-between"
+          gap="3"
+          paddingX="3"
+          paddingY="2.5"
+          border
+          borderRadius
+          backgroundColor="muted"
+          wrap="wrap"
+        >
+          <Row alignItems="center" gap="3" wrap="wrap" style={{ minWidth: 0 }}>
+            <Text size="sm" color="muted">
+              {t(labels.source)}
+            </Text>
+            <ToggleGroup
+              size="sm"
+              value={[selectedEntityType]}
+              onValueChange={values => {
+                const next = values[0];
+                if (next && next !== selectedEntityType) {
+                  handleEntityTypeChange(next);
+                }
+              }}
+            >
+              {entityTypeItems.map(item => (
+                <ToggleGroupItem key={item.value} value={item.value}>
+                  <Row alignItems="center" gap="1.5">
+                    <Icon size="xs">{item.icon}</Icon>
+                    <Text size="sm">{item.label}</Text>
+                  </Row>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <Box style={{ width: 240, maxWidth: '100%' }}>
+              {selectedEntityType === BOARD_ENTITY_TYPES.pixel ? (
+                <PixelSelect
+                  pixelId={selectedEntityId}
+                  teamId={teamId}
+                  placeholder={t(labels.selectPixel)}
+                  buttonProps={{ style: { width: '100%', minHeight: 36 } }}
+                  onChange={value => setSelectedEntityId(value as string)}
+                />
+              ) : selectedEntityType === BOARD_ENTITY_TYPES.link ? (
+                <LinkSelect
+                  linkId={selectedEntityId}
+                  teamId={teamId}
+                  placeholder={t(labels.selectLink)}
+                  buttonProps={{ style: { width: '100%', minHeight: 36 } }}
+                  onChange={value => setSelectedEntityId(value as string)}
+                />
+              ) : (
+                <Box border borderRadius backgroundColor="card">
+                  <WebsiteSelect
+                    websiteId={selectedEntityId}
+                    teamId={teamId}
+                    placeholder={t(labels.selectWebsite)}
+                    buttonProps={{ style: { width: '100%', minHeight: 34 } }}
+                    onChange={value => handleWebsiteChange(value as string)}
+                  />
+                </Box>
+              )}
+            </Box>
+          </Row>
+          {selectedDef && !needsWebsite && (
+            <Text size="xs" color="muted">
+              No source required
+            </Text>
+          )}
+        </Row>
+      )}
 
-            {needsWebsite && isOpenType && (
-              <>
-                <Column gap="2">
-                  <Text size="sm" color="muted">
-                    {t(labels.type)}
-                  </Text>
-                  <Select
-                    items={entityTypeItems}
-                    value={selectedEntityType}
-                    onValueChange={value => handleEntityTypeChange(value as string)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
-                      <SelectGroup>
-                        {entityTypeItems.map(item => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Column>
-                <Column gap="2">
-                  <Text size="sm" color="muted">
-                    {selectedEntityType === BOARD_ENTITY_TYPES.pixel
-                      ? t(labels.pixel)
-                      : selectedEntityType === BOARD_ENTITY_TYPES.link
-                        ? t(labels.link)
-                        : t(labels.website)}
-                  </Text>
-                  {selectedEntityType === BOARD_ENTITY_TYPES.pixel ? (
-                    <PixelSelect
-                      pixelId={selectedEntityId}
-                      teamId={teamId}
-                      placeholder={t(labels.selectPixel)}
-                      onChange={value => setSelectedEntityId(value as string)}
-                    />
-                  ) : selectedEntityType === BOARD_ENTITY_TYPES.link ? (
-                    <LinkSelect
-                      linkId={selectedEntityId}
-                      teamId={teamId}
-                      placeholder={t(labels.selectLink)}
-                      onChange={value => setSelectedEntityId(value as string)}
-                    />
-                  ) : (
-                    <WebsiteSelect
-                      websiteId={selectedEntityId}
-                      teamId={teamId}
-                      placeholder={t(labels.selectWebsite)}
-                      onChange={value => handleWebsiteChange(value as string)}
-                    />
-                  )}
-                </Column>
-              </>
-            )}
-
-            <Column gap="2">
-              <Text size="sm" color="muted">
-                {t(labels.title)}
-              </Text>
-              <TextField value={title} onValueChange={setTitle} autoComplete="off" />
-            </Column>
-
-            <Column gap="2">
-              <Text size="sm" color="muted">
-                {t(labels.description)}
-              </Text>
-              <TextField value={description} onValueChange={setDescription} autoComplete="off" />
-            </Column>
-
-            {selectedDef?.configFields && selectedDef.configFields.length > 0 && (
+      <Row
+        gap="5"
+        style={{
+          height: isOpenType
+            ? 'min(680px, calc(100dvh - 200px))'
+            : 'min(740px, calc(100dvh - 140px))',
+          minHeight: 520,
+        }}
+      >
+        {/* Left Rail: Component Catalog */}
+        <Column gap="3" height="100%" style={{ width: 240, flexShrink: 0, minWidth: 0 }}>
+          <SearchField
+            value={search}
+            onValueChange={setSearch}
+            delay={0}
+            placeholder={t(labels.search)}
+          />
+          <OverlayScrollArea showScrollIndicators style={{ flex: 1, minHeight: 0 }}>
+            {groupedDefinitions.length > 0 ? (
               <Column gap="3">
-                {selectedDef.configFields.map((field: ConfigField) => (
-                  <Column key={field.name} gap="2">
-                    <Text size="sm" color="muted">
-                      {field.label}
-                    </Text>
+                {groupedDefinitions.map(({ group, definitions }) => (
+                  <Column key={group} gap="1">
+                    <Box paddingX="2" paddingY="1">
+                      <Text size="xs" color="muted" weight="semibold" transform="uppercase">
+                        {group}
+                      </Text>
+                    </Box>
+                    {definitions.map(def => {
+                      const ComponentIcon = def.icon;
+                      const isSelected = selectedDef?.type === def.type;
 
-                    {field.type === 'select' && (
-                      <Select
-                        items={field.optionsByEntityType?.[activeEntityType] ?? field.options}
-                        value={String(configValues[field.name] ?? field.defaultValue ?? '')}
-                        onValueChange={value => handleConfigChange(field.name, value as string)}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent
-                          alignItemWithTrigger={false}
-                          style={{ width: 220, maxHeight: 300 }}
+                      return (
+                        <button
+                          key={def.type}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handleSelectComponent(def)}
+                          className={`flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                            isSelected
+                              ? 'bg-muted text-foreground'
+                              : 'text-foreground hover:bg-muted/60'
+                          }`}
                         >
-                          <SelectGroup>
-                            {(field.optionsByEntityType?.[activeEntityType] ?? field.options)?.map(
-                              option => (
-                                <SelectItem key={option.value} value={option.value}>
-                                  {option.label}
-                                </SelectItem>
-                              ),
-                            )}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    )}
-
-                    {field.type === 'text' && (
-                      <TextField
-                        value={String(configValues[field.name] ?? field.defaultValue ?? '')}
-                        onValueChange={(value: string) => handleConfigChange(field.name, value)}
-                      />
-                    )}
-
-                    {field.type === 'number' && (
-                      <TextField
-                        type="number"
-                        value={String(configValues[field.name] ?? field.defaultValue ?? '')}
-                        onValueChange={(value: string) => handleConfigChange(field.name, value)}
-                      />
-                    )}
-
-                    {field.type === 'textarea' && (
-                      <TextField
-                        asTextArea
-                        value={String(configValues[field.name] ?? field.defaultValue ?? '')}
-                        onValueChange={(value: string) => handleConfigChange(field.name, value)}
-                        style={{ minHeight: 200 }}
-                      />
-                    )}
-
-                    {(field.type === 'event' || field.type === 'eventProperty') && (
-                      <BoardEventPropertyField
-                        fieldType={field.type}
-                        data={eventDataProperties}
-                        values={configValues}
-                        onChange={handleConfigPatch}
-                        isLoading={isLoadingEventDataProperties}
-                      />
-                    )}
-
-                    {field.type === 'report' && (
-                      <>
-                        <Select
-                          items={(reportOptionsByType[field.reportType ?? ''] ?? []).map(
-                            option => ({
-                              value: option.id,
-                              label: option.name,
-                            }),
-                          )}
-                          value={String(configValues[field.name] ?? field.defaultValue ?? '')}
-                          onValueChange={value => handleConfigChange(field.name, value as string)}
-                        >
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent
-                            alignItemWithTrigger={false}
-                            style={{ width: 220, maxHeight: 300 }}
+                          <Box
+                            paddingTop="0.5"
+                            style={{ flexShrink: 0 }}
+                            color={isSelected ? 'primary' : 'muted'}
                           >
-                            <SelectGroup>
-                              {(reportOptionsByType[field.reportType ?? ''] ?? []).map(option => (
-                                <SelectItem key={option.id} value={option.id}>
-                                  {option.name}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                        {isLoadingReportOptions && <Loading icon="dots" />}
-                        {!isLoadingReportOptions &&
-                          resolvedEntityId &&
-                          (reportOptionsByType[field.reportType ?? '']?.length ?? 0) === 0 && (
-                            <Text size="xs" color="muted">
-                              No saved items found.
+                            <ComponentIcon size={16} />
+                          </Box>
+                          <Column gap="0.5" style={{ minWidth: 0, flex: 1 }}>
+                            <Text size="sm" weight={isSelected ? 'semibold' : 'medium'} truncate>
+                              {def.name}
                             </Text>
-                          )}
-                      </>
-                    )}
+                            <Text size="xs" color="muted" truncate title={def.description}>
+                              {def.description}
+                            </Text>
+                          </Column>
+                        </button>
+                      );
+                    })}
                   </Column>
                 ))}
               </Column>
-            )}
-          </Column>
-        </OverlayScrollArea>
-
-        <Column gap="3" height="100%" style={{ width: 280, flexShrink: 0, minWidth: 0 }}>
-          <Text weight="bold">Components</Text>
-          <Column border="left" paddingLeft="4" height="100%" style={{ minHeight: 0 }}>
-            {hasSelectedEntity ? (
-              <OverlayScrollArea style={{ height: '100%', minHeight: 0 }}>
-                <Column gap="1">
-                  {groupedDefinitions.map(({ group, definitions }) => (
-                    <Column key={group} gap="1" paddingBottom="2">
-                      <Text size="sm" color="muted" weight="bold">
-                        {group}
-                      </Text>
-                      {definitions.map(def => {
-                        const Icon = def.icon;
-
-                        return (
-                          <Row
-                            key={def.type}
-                            tabIndex={0}
-                            gap="3"
-                            alignItems="flex-start"
-                            paddingX="3"
-                            paddingY="2"
-                            borderRadius
-                            backgroundColor={selectedDef?.type === def.type ? 'muted' : undefined}
-                            hover={{ backgroundColor: 'muted' }}
-                            style={{ cursor: 'pointer' }}
-                            onClick={() => handleSelectComponent(def)}
-                          >
-                            <Icon size={16} />
-                            <Column gap="1">
-                              <Text
-                                size="sm"
-                                weight={selectedDef?.type === def.type ? 'bold' : undefined}
-                              >
-                                {def.name}
-                              </Text>
-                              <Text size="xs" color="muted">
-                                {def.description}
-                              </Text>
-                            </Column>
-                          </Row>
-                        );
-                      })}
-                    </Column>
-                  ))}
-                </Column>
-              </OverlayScrollArea>
             ) : (
-              <Column alignItems="center" justifyContent="center" height="100%">
-                <Text color="muted">{t(messages.selectBoardEntityFirst)}</Text>
-              </Column>
-            )}
-          </Column>
-        </Column>
-
-        <Column gap="3" flexGrow={1} height="100%" style={{ minWidth: 0 }}>
-          <Text weight="bold">Preview</Text>
-          <Column
-            border="left"
-            paddingLeft="4"
-            height="100%"
-            style={{ minWidth: 0, minHeight: 0, overflowY: 'auto' }}
-          >
-            {hasSelectedEntity && previewConfig && (!needsWebsite || resolvedEntityId) ? (
-              <BoardComponentRenderer
-                config={previewConfig}
-                websiteId={resolvedEntityId}
-                entityType={resolvedEntityType}
-                isPreview
-              />
-            ) : (
-              <Column alignItems="center" justifyContent="center" height="100%">
-                <Text color="muted">
-                  {!hasSelectedEntity
-                    ? t(messages.selectBoardEntityFirst)
-                    : resolvedEntityId
-                      ? t(messages.selectComponentPreview)
-                      : t(messages.selectBoardEntityFirst)}
+              <Column alignItems="center" justifyContent="center" height="100%" padding="4">
+                <Text size="sm" color="muted">
+                  {t(messages.noResultsFound)}
                 </Text>
               </Column>
             )}
-          </Column>
+          </OverlayScrollArea>
+        </Column>
+
+        {/* Right Stage: Live Preview + Compact Configuration Dock */}
+        <Column
+          border="left"
+          paddingLeft="5"
+          gap="4"
+          flexGrow={1}
+          height="100%"
+          style={{ minWidth: 0, minHeight: 0 }}
+        >
+          {selectedDef && previewConfig ? (
+            <>
+              <Column
+                border
+                borderRadius
+                backgroundColor="card"
+                flexGrow={1}
+                overflow="hidden"
+                style={{ minHeight: 0, minWidth: 0 }}
+              >
+                <OverlayScrollArea showScrollIndicators style={{ flex: 1, minHeight: 0 }}>
+                  <BoardComponentPreview
+                    config={previewConfig}
+                    title={title}
+                    description={description}
+                    fallbackTitle={selectedDef.name}
+                    entityType={activeEntityType}
+                    reportLabel={selectedReportLabel}
+                  />
+                </OverlayScrollArea>
+              </Column>
+
+              <Column gap="3" style={{ flexShrink: 0 }}>
+                {configFields.length > 0 && (
+                  <Grid columns={settingsGridColumns} gap="3">
+                    {configFields.map(renderConfigField)}
+                  </Grid>
+                )}
+
+                <Grid columns="repeat(2, minmax(0, 1fr))" gap="3">
+                  <Column gap="1.5" style={{ minWidth: 0 }}>
+                    <Text size="sm" color="muted">
+                      {t(labels.title)}
+                    </Text>
+                    <TextField
+                      value={title}
+                      onValueChange={setTitle}
+                      placeholder={selectedDef.name}
+                      autoComplete="off"
+                    />
+                  </Column>
+                  <Column gap="1.5" style={{ minWidth: 0 }}>
+                    <Text size="sm" color="muted">
+                      {t(labels.description)}
+                    </Text>
+                    <TextField
+                      value={description}
+                      onValueChange={setDescription}
+                      placeholder={t(labels.addDescription)}
+                      autoComplete="off"
+                    />
+                  </Column>
+                </Grid>
+              </Column>
+            </>
+          ) : (
+            <Column
+              border
+              borderRadius
+              backgroundColor="muted"
+              alignItems="center"
+              justifyContent="center"
+              gap="2"
+              flexGrow={1}
+              padding="6"
+            >
+              <Icon size="lg" color="muted">
+                <LayoutGrid />
+              </Icon>
+              <Text color="muted">{t(messages.selectComponentPreview)}</Text>
+            </Column>
+          )}
         </Column>
       </Row>
 
       <DialogFooter>
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           {t(labels.cancel)}
         </Button>
         <Button onClick={handleAdd} disabled={!canSave}>

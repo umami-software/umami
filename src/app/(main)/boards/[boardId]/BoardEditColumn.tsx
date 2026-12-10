@@ -153,13 +153,17 @@ export function BoardEditColumn({
         <DialogContent
           showCloseButton={false}
           style={{
-            width: '1200px',
-            maxWidth: 'calc(100vw - 40px)',
-            maxHeight: 'calc(100dvh - 40px)',
+            width: '1320px',
+            maxWidth: 'calc(100vw - 32px)',
+            maxHeight: 'calc(100dvh - 32px)',
           }}
         >
           <DialogHeader>
-            <DialogTitle>{t(labels.selectComponent)}</DialogTitle>
+            <DialogTitle>
+              {hasComponent
+                ? `${t(labels.edit)}${definition?.name ? ` · ${definition.name}` : ''}`
+                : t(labels.selectComponent)}
+            </DialogTitle>
           </DialogHeader>
           <BoardComponentSelect
             teamId={teamId}
