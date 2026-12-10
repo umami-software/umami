@@ -4,17 +4,20 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Page surface: Zen's --page (white/black) tinted slightly toward the foreground, so the page is
-   never pure white/black and cards (--card) stand out from it. Zen derives the body and sidebar
-   backgrounds from it. Matches Zen's selectors and loads after them, so it wins in every palette;
-   redeclared on .dark so a nested .dark resolves it from the dark tokens. */
+/* Page surface: in light mode use the active base color's --muted (Tailwind 100) so the base
+   scale's hue shows on the page and sidebar while white cards (--card) stand out from it. In dark
+   mode lift --background (Tailwind 950) slightly toward the foreground. */
 :root,
-.dark,
 [data-palette],
+:root[data-base-color],
+[data-base-color] {
+  --page: var(--muted);
+}
+
+.dark,
 [data-palette].dark,
 [data-palette] .dark,
-[data-base-color],
-[data-base-color].dark,
+:root[data-base-color].dark,
 [data-base-color] .dark {
   --page: color-mix(in oklch, var(--background) 97%, var(--foreground));
 }

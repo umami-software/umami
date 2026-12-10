@@ -29,10 +29,13 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Palette,
   Sun,
   SunMoon,
+  SwatchBook,
   UserCircle,
 } from '@/components/icons';
+import { AccentColorPicker, BaseColorPicker } from '@/components/input/ColorSwatchPicker';
 import { LanguageMenu } from '@/components/input/LanguageMenu';
 import type { ThemeMode } from '@/components/input/ThemeModeSelector';
 import { DOCS_URL } from '@/lib/constants';
@@ -169,6 +172,42 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Row alignItems="center" gap>
+              <Icon>
+                <SwatchBook />
+              </Icon>
+              <Text>{t(labels.baseColor)}</Text>
+            </Row>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent
+            side={isMobile ? 'bottom' : 'right'}
+            align={isMobile ? 'start' : 'end'}
+            className="p-2"
+            style={{ width: 'auto' }}
+          >
+            <BaseColorPicker />
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Row alignItems="center" gap>
+              <Icon>
+                <Palette />
+              </Icon>
+              <Text>{t(labels.accentColor)}</Text>
+            </Row>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent
+            side={isMobile ? 'bottom' : 'right'}
+            align={isMobile ? 'start' : 'end'}
+            className="p-2"
+            style={{ width: 'auto' }}
+          >
+            <AccentColorPicker />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         {items.map(({ id, path, label, icon, separator, target, external }: any) => {

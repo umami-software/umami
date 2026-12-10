@@ -1,5 +1,9 @@
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
 import type { CSSProperties } from 'react';
+import { useMessages } from '@/components/hooks';
+import { useAccentColor, useBaseColor } from '@/components/hooks/useThemeColors';
+import { ACCENT_COLOR_HEX, BASE_COLOR_PALETTES } from '@/lib/colors';
+import { ACCENT_COLORS, type AccentColor, BASE_COLORS, type BaseColor } from '@/lib/constants';
 
 export interface ColorSwatchItem<T extends string = string> {
   value: T;
@@ -19,6 +23,27 @@ export interface ColorSwatchPickerProps<T extends string = string> {
   'aria-label'?: string;
   className?: string;
 }
+
+export const BASE_COLOR_ITEMS: ColorSwatchItem<BaseColor>[] = BASE_COLORS.map(color => ({
+  value: color,
+  label: `${color[0].toUpperCase()}${color.slice(1)}`,
+  color: BASE_COLOR_PALETTES[color].swatch,
+}));
+
+export const ACCENT_COLOR_ITEMS: ColorSwatchItem<AccentColor>[] = ACCENT_COLORS.map(color =>
+  color === 'neutral'
+    ? {
+        value: color,
+        label: 'Neutral',
+        color: 'linear-gradient(135deg, #000000 50%, #ffffff 50%)',
+        bordered: true,
+      }
+    : {
+        value: color,
+        label: `${color[0].toUpperCase()}${color.slice(1)}`,
+        color: ACCENT_COLOR_HEX[color],
+      },
+);
 
 export function ColorSwatchPicker<T extends string = string>({
   items,
@@ -72,5 +97,36 @@ export function ColorSwatchPicker<T extends string = string>({
         );
       })}
     </div>
+  );
+}
+
+export function BaseColorPicker({ className }: { className?: string }) {
+  const { t, labels } = useMessages();
+  const { baseColor, setBaseColor } = useBaseColor();
+
+  return (
+    <ColorSwatchPicker
+      aria-label={t(labels.baseColor)}
+      items={BASE_COLOR_ITEMS}
+      value={baseColor}
+      onChange={setBaseColor}
+      className={className}
+    />
+  );
+}
+
+export function AccentColorPicker({ className }: { className?: string }) {
+  const { t, labels } = useMessages();
+  const { accentColor, setAccentColor } = useAccentColor();
+
+  return (
+    <ColorSwatchPicker
+      aria-label={t(labels.accentColor)}
+      items={ACCENT_COLOR_ITEMS}
+      value={accentColor}
+      onChange={setAccentColor}
+      columns={9}
+      className={className}
+    />
   );
 }

@@ -1,9 +1,12 @@
 /*
  * Tailwind CSS v4 default color palette tokens for Base color and Accent color settings.
  * Values match node_modules/tailwindcss/theme.css verbatim.
+ * Selectors include :root so they out-specify @umami/react-zen's :root and [data-palette] rules
+ * regardless of stylesheet chunk ordering.
  */
 
 /* Base: neutral */
+:root[data-base-color="neutral"],
 [data-base-color="neutral"] {
   --background: oklch(1 0 0);
   --foreground: oklch(14.5% 0 0);
@@ -30,7 +33,7 @@
   --sidebar-ring: oklch(70.8% 0 0);
 }
 
-[data-base-color="neutral"].dark,
+:root[data-base-color="neutral"].dark,
 [data-base-color="neutral"] .dark {
   --background: oklch(14.5% 0 0);
   --foreground: oklch(98.5% 0 0);
@@ -58,6 +61,7 @@
 }
 
 /* Base: slate */
+:root[data-base-color="slate"],
 [data-base-color="slate"] {
   --background: oklch(1 0 0);
   --foreground: oklch(12.9% 0.042 264.695);
@@ -84,7 +88,7 @@
   --sidebar-ring: oklch(70.4% 0.04 256.788);
 }
 
-[data-base-color="slate"].dark,
+:root[data-base-color="slate"].dark,
 [data-base-color="slate"] .dark {
   --background: oklch(12.9% 0.042 264.695);
   --foreground: oklch(98.4% 0.003 247.858);
@@ -112,6 +116,7 @@
 }
 
 /* Base: gray */
+:root[data-base-color="gray"],
 [data-base-color="gray"] {
   --background: oklch(1 0 0);
   --foreground: oklch(13% 0.028 261.692);
@@ -138,7 +143,7 @@
   --sidebar-ring: oklch(70.7% 0.022 261.325);
 }
 
-[data-base-color="gray"].dark,
+:root[data-base-color="gray"].dark,
 [data-base-color="gray"] .dark {
   --background: oklch(13% 0.028 261.692);
   --foreground: oklch(98.5% 0.002 247.839);
@@ -166,6 +171,7 @@
 }
 
 /* Base: zinc */
+:root[data-base-color="zinc"],
 [data-base-color="zinc"] {
   --background: oklch(1 0 0);
   --foreground: oklch(14.1% 0.005 285.823);
@@ -192,7 +198,7 @@
   --sidebar-ring: oklch(70.5% 0.015 286.067);
 }
 
-[data-base-color="zinc"].dark,
+:root[data-base-color="zinc"].dark,
 [data-base-color="zinc"] .dark {
   --background: oklch(14.1% 0.005 285.823);
   --foreground: oklch(98.5% 0 0);
@@ -220,6 +226,7 @@
 }
 
 /* Base: stone */
+:root[data-base-color="stone"],
 [data-base-color="stone"] {
   --background: oklch(1 0 0);
   --foreground: oklch(14.7% 0.004 49.25);
@@ -246,7 +253,7 @@
   --sidebar-ring: oklch(70.9% 0.01 56.259);
 }
 
-[data-base-color="stone"].dark,
+:root[data-base-color="stone"].dark,
 [data-base-color="stone"] .dark {
   --background: oklch(14.7% 0.004 49.25);
   --foreground: oklch(98.5% 0.001 106.423);
@@ -275,7 +282,7 @@
 
 /* Default brand accent (blue-500) before client hydration sets data-accent-color. */
 :root:not([data-accent-color]),
-.dark:not([data-accent-color]) {
+:root.dark:not([data-accent-color]) {
   --primary: oklch(62.3% 0.214 259.815);
   --primary-foreground: oklch(98.5% 0 0);
   --sidebar-primary: var(--primary);
@@ -285,8 +292,9 @@
 /* Chromatic accents (Tailwind CSS v4 default 500 palette).
    [data-accent-color="neutral"] intentionally omits an override so the active base color's
    monochrome --primary and --primary-foreground apply. */
+:root[data-accent-color="red"],
 [data-accent-color="red"],
-[data-accent-color="red"].dark,
+:root[data-accent-color="red"].dark,
 [data-accent-color="red"] .dark {
   --primary: oklch(63.7% 0.237 25.331);
   --primary-foreground: oklch(98.5% 0 0);
@@ -294,8 +302,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="orange"],
 [data-accent-color="orange"],
-[data-accent-color="orange"].dark,
+:root[data-accent-color="orange"].dark,
 [data-accent-color="orange"] .dark {
   --primary: oklch(70.5% 0.213 47.604);
   --primary-foreground: oklch(98.5% 0 0);
@@ -303,8 +312,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="amber"],
 [data-accent-color="amber"],
-[data-accent-color="amber"].dark,
+:root[data-accent-color="amber"].dark,
 [data-accent-color="amber"] .dark {
   --primary: oklch(76.9% 0.188 70.08);
   --primary-foreground: oklch(27.9% 0.077 45.635);
@@ -312,8 +322,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="yellow"],
 [data-accent-color="yellow"],
-[data-accent-color="yellow"].dark,
+:root[data-accent-color="yellow"].dark,
 [data-accent-color="yellow"] .dark {
   --primary: oklch(79.5% 0.184 86.047);
   --primary-foreground: oklch(28.6% 0.066 53.813);
@@ -321,8 +332,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="lime"],
 [data-accent-color="lime"],
-[data-accent-color="lime"].dark,
+:root[data-accent-color="lime"].dark,
 [data-accent-color="lime"] .dark {
   --primary: oklch(76.8% 0.233 130.85);
   --primary-foreground: oklch(27.4% 0.072 132.109);
@@ -330,8 +342,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="green"],
 [data-accent-color="green"],
-[data-accent-color="green"].dark,
+:root[data-accent-color="green"].dark,
 [data-accent-color="green"] .dark {
   --primary: oklch(72.3% 0.219 149.579);
   --primary-foreground: oklch(98.5% 0 0);
@@ -339,8 +352,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="emerald"],
 [data-accent-color="emerald"],
-[data-accent-color="emerald"].dark,
+:root[data-accent-color="emerald"].dark,
 [data-accent-color="emerald"] .dark {
   --primary: oklch(69.6% 0.17 162.48);
   --primary-foreground: oklch(98.5% 0 0);
@@ -348,8 +362,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="teal"],
 [data-accent-color="teal"],
-[data-accent-color="teal"].dark,
+:root[data-accent-color="teal"].dark,
 [data-accent-color="teal"] .dark {
   --primary: oklch(70.4% 0.14 182.503);
   --primary-foreground: oklch(98.5% 0 0);
@@ -357,8 +372,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="cyan"],
 [data-accent-color="cyan"],
-[data-accent-color="cyan"].dark,
+:root[data-accent-color="cyan"].dark,
 [data-accent-color="cyan"] .dark {
   --primary: oklch(71.5% 0.143 215.221);
   --primary-foreground: oklch(98.5% 0 0);
@@ -366,8 +382,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="sky"],
 [data-accent-color="sky"],
-[data-accent-color="sky"].dark,
+:root[data-accent-color="sky"].dark,
 [data-accent-color="sky"] .dark {
   --primary: oklch(68.5% 0.169 237.323);
   --primary-foreground: oklch(98.5% 0 0);
@@ -375,8 +392,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="blue"],
 [data-accent-color="blue"],
-[data-accent-color="blue"].dark,
+:root[data-accent-color="blue"].dark,
 [data-accent-color="blue"] .dark {
   --primary: oklch(62.3% 0.214 259.815);
   --primary-foreground: oklch(98.5% 0 0);
@@ -384,8 +402,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="indigo"],
 [data-accent-color="indigo"],
-[data-accent-color="indigo"].dark,
+:root[data-accent-color="indigo"].dark,
 [data-accent-color="indigo"] .dark {
   --primary: oklch(58.5% 0.233 277.117);
   --primary-foreground: oklch(98.5% 0 0);
@@ -393,8 +412,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="violet"],
 [data-accent-color="violet"],
-[data-accent-color="violet"].dark,
+:root[data-accent-color="violet"].dark,
 [data-accent-color="violet"] .dark {
   --primary: oklch(60.6% 0.25 292.717);
   --primary-foreground: oklch(98.5% 0 0);
@@ -402,8 +422,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="purple"],
 [data-accent-color="purple"],
-[data-accent-color="purple"].dark,
+:root[data-accent-color="purple"].dark,
 [data-accent-color="purple"] .dark {
   --primary: oklch(62.7% 0.265 303.9);
   --primary-foreground: oklch(98.5% 0 0);
@@ -411,8 +432,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="fuchsia"],
 [data-accent-color="fuchsia"],
-[data-accent-color="fuchsia"].dark,
+:root[data-accent-color="fuchsia"].dark,
 [data-accent-color="fuchsia"] .dark {
   --primary: oklch(66.7% 0.295 322.15);
   --primary-foreground: oklch(98.5% 0 0);
@@ -420,8 +442,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="pink"],
 [data-accent-color="pink"],
-[data-accent-color="pink"].dark,
+:root[data-accent-color="pink"].dark,
 [data-accent-color="pink"] .dark {
   --primary: oklch(65.6% 0.241 354.308);
   --primary-foreground: oklch(98.5% 0 0);
@@ -429,8 +452,9 @@
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
+:root[data-accent-color="rose"],
 [data-accent-color="rose"],
-[data-accent-color="rose"].dark,
+:root[data-accent-color="rose"].dark,
 [data-accent-color="rose"] .dark {
   --primary: oklch(64.5% 0.246 16.439);
   --primary-foreground: oklch(98.5% 0 0);
