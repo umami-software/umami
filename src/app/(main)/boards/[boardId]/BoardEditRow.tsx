@@ -123,7 +123,7 @@ export function BoardEditRow({
   };
 
   return (
-    <Column height="100%" gap="2">
+    <Column gap="3">
       {canEdit && (
         <Row alignItems="center" justifyContent="space-between" gap="2">
           <Row alignItems="center" gap="1">
@@ -202,57 +202,60 @@ export function BoardEditRow({
           </Row>
         </Row>
       )}
-      <Column flexGrow={1} style={{ minHeight: 0 }}>
-        <Group groupRef={handleGroupRef} style={{ height: '100%', width: '100%' }}>
-          {columns?.map((column, index) => (
-            <Fragment key={`${column.id}:${column.size ?? 'auto'}`}>
-              <ResizablePanel
-                id={column.id}
-                minSize={MIN_COLUMN_WIDTH}
-                defaultSize={column.size != null ? `${column.size}%` : undefined}
+      <Group
+        groupRef={handleGroupRef}
+        style={{ height: 'auto', width: '100%', overflow: 'visible' }}
+      >
+        {columns?.map((column, index) => (
+          <Fragment key={`${column.id}:${column.size ?? 'auto'}`}>
+            <ResizablePanel
+              id={column.id}
+              minSize={MIN_COLUMN_WIDTH}
+              defaultSize={column.size != null ? `${column.size}%` : undefined}
+              style={{ display: 'flex', flexDirection: 'column', overflow: 'visible' }}
+            >
+              <BoardEditColumn
+                {...column}
+                columnIndex={index}
+                columnCount={columns.length}
+                canEdit={canEdit}
+                onRemove={handleRemoveColumn}
+                onMoveLeft={handleMoveColumnLeft}
+                onMoveRight={handleMoveColumnRight}
+                onSetComponent={handleSetComponent}
+                canRemove={columns.length > 1}
+              />
+            </ResizablePanel>
+            {index < columns.length - 1 && (
+              <Separator
+                style={{
+                  width: RESIZER_SIZE,
+                  alignSelf: 'stretch',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: 'none',
+                  outline: 'none',
+                  boxShadow: 'none',
+                  background: 'transparent',
+                }}
               >
-                <BoardEditColumn
-                  {...column}
-                  columnIndex={index}
-                  columnCount={columns.length}
-                  canEdit={canEdit}
-                  onRemove={handleRemoveColumn}
-                  onMoveLeft={handleMoveColumnLeft}
-                  onMoveRight={handleMoveColumnRight}
-                  onSetComponent={handleSetComponent}
-                  canRemove={columns.length > 1}
-                />
-              </ResizablePanel>
-              {index < columns.length - 1 && (
-                <Separator
-                  style={{
-                    width: RESIZER_SIZE,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: 'none',
-                    outline: 'none',
-                    boxShadow: 'none',
-                    background: 'transparent',
-                  }}
+                <Row
+                  width="100%"
+                  height="100%"
+                  alignItems="center"
+                  justifyContent="center"
+                  style={{ cursor: 'col-resize' }}
                 >
-                  <Row
-                    width="100%"
-                    height="100%"
-                    alignItems="center"
-                    justifyContent="center"
-                    style={{ cursor: 'col-resize' }}
-                  >
-                    <Icon size="sm">
-                      <GripVertical />
-                    </Icon>
-                  </Row>
-                </Separator>
-              )}
-            </Fragment>
-          ))}
-        </Group>
-      </Column>
+                  <Icon size="sm">
+                    <GripVertical />
+                  </Icon>
+                </Row>
+              </Separator>
+            )}
+          </Fragment>
+        ))}
+      </Group>
     </Column>
   );
 }

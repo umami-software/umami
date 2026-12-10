@@ -199,4 +199,39 @@ describe('BoardComponentSelect', () => {
       props: { type: 'referrer', limit: 10 },
     });
   });
+
+  test('renders standard field labels and shows empty saved-goal message inside the SearchSelect menu', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [] }),
+      }),
+    );
+
+    const { user } = render(
+      <BoardComponentSelect
+        boardType={BOARD_TYPES.website}
+        boardEntityType={BOARD_ENTITY_TYPES.website}
+        boardEntityId="site-1"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Goal/i }));
+
+    // Config fields and Title/Description use standard FieldLabel
+    expect(screen.getByText('Saved goal')).toHaveAttribute('data-slot', 'field-label');
+    expect(screen.getByText('Title')).toHaveAttribute('data-slot', 'field-label');
+    expect(screen.getByText('Description')).toHaveAttribute('data-slot', 'field-label');
+
+    // Empty message is not rendered outside the dropdown
+    expect(screen.queryByText('No saved items found.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No results found.')).not.toBeInTheDocument();
+
+    // Opening the SearchSelect menu shows the empty message inside the menu
+    await user.click(screen.getByText('Select'));
+    expect(await screen.findByText('No results found.')).toBeInTheDocument();
+  });
 });

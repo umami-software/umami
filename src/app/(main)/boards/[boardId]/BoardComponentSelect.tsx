@@ -3,11 +3,13 @@ import {
   Button,
   Column,
   DialogFooter,
+  Field,
+  FieldLabel,
   Grid,
   Icon,
-  Loading,
   Row,
   SearchField,
+  SearchSelect,
   Select,
   SelectContent,
   SelectGroup,
@@ -377,19 +379,22 @@ export function BoardComponentSelect({
 
   const configFields = selectedDef?.configFields ?? [];
   const hasTextareaField = configFields.some(field => field.type === 'textarea');
-  const settingsGridColumns =
-    hasTextareaField || configFields.length <= 1
-      ? '1fr'
-      : configFields.length === 2
-        ? 'repeat(2, minmax(0, 1fr))'
-        : 'repeat(3, minmax(0, 1fr))';
+  const settingsGridColumns = hasTextareaField ? '1fr' : 'repeat(3, minmax(0, 1fr))';
 
   const renderConfigField = (field: ConfigField) => {
+    const reportItems =
+      field.type === 'report'
+        ? (reportOptionsByType[field.reportType ?? ''] ?? []).map(
+            (option: { id: string; name: string }) => ({
+              id: option.id,
+              name: option.name,
+            }),
+          )
+        : [];
+
     return (
-      <Column key={field.name} gap="1.5" style={{ minWidth: 0 }}>
-        <Text size="sm" color="muted">
-          {field.label}
-        </Text>
+      <Field key={field.name} className="min-w-0">
+        <FieldLabel>{field.label}</FieldLabel>
 
         {field.type === 'select' && (
           <Select
@@ -400,7 +405,7 @@ export function BoardComponentSelect({
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false} style={{ width: 220, maxHeight: 300 }}>
+            <SelectContent alignItemWithTrigger={false} style={{ maxHeight: 300 }}>
               <SelectGroup>
                 {(field.optionsByEntityType?.[activeEntityType] ?? field.options)?.map(option => (
                   <SelectItem key={option.value} value={option.value}>
@@ -448,44 +453,20 @@ export function BoardComponentSelect({
         )}
 
         {field.type === 'report' && (
-          <>
-            <Select
-              items={(reportOptionsByType[field.reportType ?? ''] ?? []).map(
-                (option: { id: string; name: string }) => ({
-                  value: option.id,
-                  label: option.name,
-                }),
-              )}
-              value={String(configValues[field.name] ?? field.defaultValue ?? '')}
-              onValueChange={value => handleConfigChange(field.name, value as string)}
-              disabled={!resolvedEntityId}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t(labels.select)} />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false} style={{ width: 240, maxHeight: 300 }}>
-                <SelectGroup>
-                  {(reportOptionsByType[field.reportType ?? ''] ?? []).map(
-                    (option: { id: string; name: string }) => (
-                      <SelectItem key={option.id} value={option.id}>
-                        {option.name}
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            {isLoadingReportOptions && <Loading icon="dots" />}
-            {!isLoadingReportOptions &&
-              resolvedEntityId &&
-              (reportOptionsByType[field.reportType ?? '']?.length ?? 0) === 0 && (
-                <Text size="xs" color="muted">
-                  No saved items found.
-                </Text>
-              )}
-          </>
+          <SearchSelect
+            items={reportItems}
+            value={(configValues[field.name] ?? field.defaultValue) || null}
+            onValueChange={value => handleConfigChange(field.name, value)}
+            placeholder={t(labels.select)}
+            searchPlaceholder={t(labels.search)}
+            emptyMessage={t(messages.noResultsFound)}
+            isLoading={isLoadingReportOptions}
+            disabled={!resolvedEntityId}
+            maxHeight={300}
+            triggerProps={{ className: 'w-full justify-between' }}
+          />
         )}
-      </Column>
+      </Field>
     );
   };
 
@@ -652,7 +633,7 @@ export function BoardComponentSelect({
               <Column
                 border
                 borderRadius
-                backgroundColor="card"
+                backgroundColor="page"
                 flexGrow={1}
                 overflow="hidden"
                 style={{ minHeight: 0, minWidth: 0 }}
@@ -677,28 +658,24 @@ export function BoardComponentSelect({
                 )}
 
                 <Grid columns="repeat(2, minmax(0, 1fr))" gap="3">
-                  <Column gap="1.5" style={{ minWidth: 0 }}>
-                    <Text size="sm" color="muted">
-                      {t(labels.title)}
-                    </Text>
+                  <Field className="min-w-0">
+                    <FieldLabel>{t(labels.title)}</FieldLabel>
                     <TextField
                       value={title}
                       onValueChange={setTitle}
                       placeholder={selectedDef.name}
                       autoComplete="off"
                     />
-                  </Column>
-                  <Column gap="1.5" style={{ minWidth: 0 }}>
-                    <Text size="sm" color="muted">
-                      {t(labels.description)}
-                    </Text>
+                  </Field>
+                  <Field className="min-w-0">
+                    <FieldLabel>{t(labels.description)}</FieldLabel>
                     <TextField
                       value={description}
                       onValueChange={setDescription}
                       placeholder={t(labels.addDescription)}
                       autoComplete="off"
                     />
-                  </Column>
+                  </Field>
                 </Grid>
               </Column>
             </>

@@ -1,4 +1,4 @@
-import { Box, Column, DataColumn, DataTable, Grid, Heading, Row, Text } from '@umami/react-zen';
+import { Box, Column, DataColumn, DataTable, Grid, Row, Text } from '@umami/react-zen';
 import { colord } from 'colord';
 import { addDays, addHours, addMinutes, format, startOfDay, subDays, subMinutes } from 'date-fns';
 import { useMemo } from 'react';
@@ -14,6 +14,7 @@ import {
 import { RealtimeHeader } from '@/app/(main)/websites/[websiteId]/realtime/RealtimeHeader';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
+import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { useLocale, useMessages, useThemeColors } from '@/components/hooks';
 import { ListTable } from '@/components/metrics/ListTable';
@@ -28,6 +29,7 @@ import { DATE_FORMATS, formatDate, getDayOfWeekAsDate } from '@/lib/date';
 import { formatLongCurrency, formatLongNumber, formatShortTime } from '@/lib/format';
 import type { BoardComponentConfig } from '@/lib/types';
 import type { FunnelTimesData } from '@/queries/sql/funnels/getFunnel';
+import { BoardColumnHeader, BoardComponentSurface } from './BoardComponentFrame';
 
 interface MockMetricItem {
   label: string;
@@ -783,7 +785,9 @@ function MockUTMPreview({
           )}
         </DataColumn>
       </DataTable>
-      <PieChart type="doughnut" chartData={chartData} height="210px" animationDuration={0} />
+      <Panel minWidth="0" overflow="hidden" padding="4">
+        <PieChart type="doughnut" chartData={chartData} height="210px" animationDuration={0} />
+      </Panel>
     </Grid>
   );
 }
@@ -836,7 +840,9 @@ function MockEventPropertiesPreview({
   return (
     <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="center">
       <ListTable data={rows} title={tableTitle} metric={t(labels.count)} />
-      <PieChart type="doughnut" chartData={chartData} height="210px" animationDuration={0} />
+      <Panel minWidth="0" overflow="hidden" padding="4">
+        <PieChart type="doughnut" chartData={chartData} height="210px" animationDuration={0} />
+      </Panel>
     </Grid>
   );
 }
@@ -1041,26 +1047,19 @@ export function BoardComponentPreview({
   const displayTitle = title?.trim() || fallbackTitle;
 
   return (
-    <Column padding="6" gap="4" width="100%" style={{ minWidth: 0 }}>
-      {(displayTitle || description?.trim()) && (
-        <Column gap="1" minWidth="0">
-          {displayTitle && (
-            <Heading size="base" color={title?.trim() ? undefined : 'muted'}>
-              {displayTitle}
-            </Heading>
-          )}
-          {description?.trim() && (
-            <Text size="sm" color="muted">
-              {description}
-            </Text>
-          )}
-        </Column>
-      )}
+    <Column padding="6" gap="2" width="100%" style={{ minWidth: 0 }}>
+      <BoardColumnHeader
+        title={displayTitle}
+        titleColor={title?.trim() ? undefined : 'muted'}
+        description={description?.trim() ? description : undefined}
+      />
       <Box
         width="100%"
         style={{ minWidth: 0, pointerEvents: config.type === 'WorldMap' ? 'auto' : undefined }}
       >
-        <MockComponentBody config={config} entityType={entityType} reportLabel={reportLabel} />
+        <BoardComponentSurface type={config.type}>
+          <MockComponentBody config={config} entityType={entityType} reportLabel={reportLabel} />
+        </BoardComponentSurface>
       </Box>
     </Column>
   );

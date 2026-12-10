@@ -34,7 +34,10 @@ export function BoardEntityBadge({
   const tone = getEntityTone(`${type}:${domain || name}`);
 
   return (
-    <Badge variant="outline" className={cn('h-6 gap-1.5 px-2.5 text-xs font-medium', tone)}>
+    <Badge
+      variant="outline"
+      className={cn('h-6 shrink-0 gap-1.5 px-2.5 text-xs font-medium', tone)}
+    >
       {type === 'website' ? (
         <Favicon domain={domain} width={14} height={14} className="shrink-0 rounded-xs" />
       ) : (

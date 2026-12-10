@@ -45,6 +45,8 @@ export interface ConfigField {
   required?: boolean;
 }
 
+export type BoardComponentSurface = 'none' | 'panel' | 'panel-flush';
+
 export interface ComponentDefinition {
   type: string;
   name: string;
@@ -57,6 +59,8 @@ export interface ComponentDefinition {
   defaultProps?: Record<string, any>;
   configFields?: ConfigField[];
   requiresWebsite?: boolean;
+  /** How the board frames this component: 'none' rests directly on the page (self-framed), 'panel' wraps in a padded card, 'panel-flush' wraps in a flush card. Defaults to 'panel'. */
+  surface?: BoardComponentSurface;
 }
 
 export const CATEGORIES = [
@@ -142,6 +146,7 @@ const componentDefinitions: ComponentDefinition[] = [
       pixel: PixelMetricsBarAdapter,
       link: LinkMetricsBarAdapter,
     },
+    surface: 'none',
   },
   {
     type: 'EventsMetricsBar',
@@ -151,6 +156,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Events',
     icon: PanelTop,
     component: EventsMetricsBar,
+    surface: 'none',
   },
   {
     type: 'Goal',
@@ -205,6 +211,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Growth',
     icon: ChartPie,
     component: BoardUTM,
+    surface: 'none',
     defaultProps: { param: 'utm_source', limit: 10 },
     configFields: [
       {
@@ -231,6 +238,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Realtime',
     icon: PanelTop,
     component: BoardRealtimeMetricsBar,
+    surface: 'none',
   },
   {
     type: 'RealtimeChart',
@@ -258,6 +266,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Revenue',
     icon: PanelTop,
     component: BoardRevenueMetricsBar,
+    surface: 'none',
     defaultProps: { currency: DEFAULT_CURRENCY },
     configFields: [
       {
@@ -296,6 +305,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Revenue',
     icon: Sheet,
     component: BoardRevenueMetricsTable,
+    surface: 'none',
     defaultProps: { type: 'referrer', currency: DEFAULT_CURRENCY },
     configFields: [
       {
@@ -323,6 +333,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Traffic',
     icon: Sheet,
     component: MetricsTable,
+    surface: 'none',
     defaultProps: { type: 'path', limit: 10 },
     configFields: [
       {
@@ -355,6 +366,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Traffic',
     icon: Globe,
     component: WorldMap,
+    surface: 'panel-flush',
   },
   {
     type: 'WeeklyTraffic',

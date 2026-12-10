@@ -70,9 +70,10 @@ describe('BoardEditBody', () => {
     expect(screen.queryByRole('button', { name: 'Move column left' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Move column right' })).not.toBeInTheDocument();
 
-    // Add row button is normal sized (not stretched to 100% width)
+    // Add row button is normal sized (not stretched to 100% width) and there are no vertical row resizers
     const addRowButton = screen.getByRole('button', { name: 'Add row' });
     expect(addRowButton.style.width).toBe('');
+    expect(document.querySelector('[style*="row-resize"]')).not.toBeInTheDocument();
 
     // Add columns up to MAX_COLUMNS (4)
     const addColumnButton = screen.getByRole('button', { name: 'Add column' });

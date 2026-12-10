@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { useDateRange, useMessages, useTimezone, useUTMMetricsQuery } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
@@ -149,7 +150,7 @@ export function BoardUTM({
               </DataColumn>
             </DataTable>
           </Column>
-          <Column minWidth="0" overflow="hidden">
+          <Panel minWidth="0" overflow="hidden" height="100%" justifyContent="center">
             {!isPending && items.length === 0 ? (
               <Empty />
             ) : (
@@ -160,7 +161,7 @@ export function BoardUTM({
                 height={isStacked ? '240px' : '300px'}
               />
             )}
-          </Column>
+          </Panel>
         </div>
       </Column>
     </div>
