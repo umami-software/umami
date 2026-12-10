@@ -184,7 +184,9 @@ function createPlotAreaStore(): PlotAreaStore {
       }
 
       area = next;
-      listeners.forEach(listener => listener());
+      listeners.forEach(listener => {
+        listener();
+      });
     },
     subscribe: listener => {
       listeners.add(listener);
