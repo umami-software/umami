@@ -1,4 +1,4 @@
-import { Globe, ShieldCheck, User, Users } from '@/components/icons';
+import { Globe, Server, ShieldCheck, User, Users } from '@/components/icons';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
@@ -8,7 +8,6 @@ export function useAdminNavItems() {
 
   const items = [
     {
-      label: t(labels.manage),
       items: [
         {
           id: 'users',
@@ -33,6 +32,12 @@ export function useAdminNavItems() {
           label: t(labels.security),
           path: '/admin/security',
           icon: <ShieldCheck />,
+        },
+        {
+          id: 'installation',
+          label: t(labels.installation),
+          path: '/admin/installation',
+          icon: <Server />,
         },
       ],
     },

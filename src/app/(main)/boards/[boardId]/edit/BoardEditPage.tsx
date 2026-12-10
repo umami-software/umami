@@ -17,7 +17,7 @@ export function BoardEditPage({ boardId }: { boardId: string }) {
 
   return (
     <PageBody>
-      <Column margin="2" width="100%" maxWidth="800px" style={{ marginInline: 'auto' }}>
+      <Column margin="2" width="100%" maxWidth="960px" style={{ marginInline: 'auto' }}>
         <>
           <Column marginTop="6">
             <Link href={renderUrl(`/boards/${boardId}`)}>

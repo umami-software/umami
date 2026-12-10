@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Column, Row, SearchField } from '@umami/react-zen';
-import { LayoutGrid, Rows3 } from 'lucide-react';
+import { LayoutGrid, TableProperties } from 'lucide-react';
 import {
   cloneElement,
   isValidElement,
@@ -172,7 +172,7 @@ export function DataGrid({
   };
 
   return (
-    <Column gap="4" minHeight="300px">
+    <Column gap="4">
       <DataToolbar
         search={
           allowSearch && (
@@ -196,7 +196,7 @@ export function DataGrid({
             value={displayMode ?? 'table'}
             onChange={handleDisplayModeChange}
             items={[
-              { value: 'table', label: t(labels.switchToTableView), icon: <Rows3 /> },
+              { value: 'table', label: t(labels.switchToTableView), icon: <TableProperties /> },
               { value: 'cards', label: t(labels.switchToCardView), icon: <LayoutGrid /> },
             ]}
           />

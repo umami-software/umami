@@ -12,7 +12,7 @@ function renderInstallation(isAdmin: boolean) {
     <ConfigContext.Provider value={getConfig()}>
       <Page />
     </ConfigContext.Provider>,
-    { route: '/settings/installation' },
+    { route: '/admin/installation' },
   );
 }
 
@@ -51,11 +51,8 @@ test.each([
     expect(screen.queryByText('Analytics database')).not.toBeInTheDocument();
     const tableElement = screen.getByRole('table', { name: 'Record counts' });
     const table = within(tableElement);
-    expect(await table.findByRole('row', { name: 'Websites 1,024' })).toBeInTheDocument();
-    expect(table.getByRole('row', { name: 'Users 5' })).toBeInTheDocument();
-    expect(table.getByRole('row', { name: 'Teams 2' })).toBeInTheDocument();
-    expect(table.getByRole('row', { name: 'Events —' })).toBeInTheDocument();
     expect(tableElement).toHaveAttribute('aria-busy', 'true');
+    expect(tableElement.querySelectorAll('[data-skeleton]')).toHaveLength(5);
     expect(fetch).toHaveBeenCalledTimes(2);
 
     resolve(
@@ -65,8 +62,12 @@ test.each([
       }),
     );
 
-    expect(await table.findByRole('row', { name: 'Events 12,345' })).toBeInTheDocument();
+    expect(await table.findByRole('row', { name: 'Websites 1,024' })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: 'Users 5' })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: 'Teams 2' })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: 'Events 12,345' })).toBeInTheDocument();
     expect(table.getByRole('row', { name: 'Sessions 0' })).toBeInTheDocument();
+    expect(tableElement.querySelectorAll('[data-skeleton]')).toHaveLength(0);
     expect(tableElement).toHaveAttribute('aria-busy', 'false');
     expect(screen.queryByRole('button', { name: 'Load totals' })).not.toBeInTheDocument();
   },

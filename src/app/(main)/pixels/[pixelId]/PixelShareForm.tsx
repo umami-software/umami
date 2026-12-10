@@ -1,67 +1,44 @@
-import { Button, Column, Heading, Row, Text } from '@umami/react-zen';
-import { useState } from 'react';
-import { IconLabel } from '@/components/common/IconLabel';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { TableSkeleton } from '@/components/common/LoadingSkeletons';
+import { Column, Heading, Row, Text } from '@umami/react-zen';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { useMessages, usePixelSharesQuery } from '@/components/hooks';
 import { Plus } from '@/components/icons';
+import { DialogButton } from '@/components/input/DialogButton';
 import { SimpleShareCreateForm } from '@/components/share/SimpleShareCreateForm';
 import { SimpleSharesTable } from '@/components/share/SimpleSharesTable';
 
 export function PixelShareForm({ pixelId }: { pixelId: string }) {
+  const { t, labels, messages } = useMessages();
   const { data, error, isLoading } = usePixelSharesQuery({ pixelId });
   const shares = data?.data || [];
-  const hasShares = shares.length > 0;
 
   return (
-    <LoadingPanel
-      data={data}
-      isLoading={isLoading}
-      error={error}
-      renderLoading={() => <TableSkeleton title rows={4} />}
-    >
-      <PixelShareFormContent pixelId={pixelId} hasShares={hasShares} shares={shares} />
-    </LoadingPanel>
-  );
-}
-
-function PixelShareFormContent({
-  pixelId,
-  hasShares,
-  shares,
-}: {
-  pixelId: string;
-  hasShares: boolean;
-  shares: any[];
-}) {
-  const { t, labels, messages } = useMessages();
-  const [isCreating, setIsCreating] = useState(false);
-  const showCreateForm = isCreating;
-
-  return (
-    <Column gap="4">
-      <Row justifyContent="space-between" alignItems="center">
-        <Heading>{t(labels.share)}</Heading>
-        {!isCreating && (
-          <Button onClick={() => setIsCreating(true)}>
-            <IconLabel icon={<Plus size={16} />} label={t(labels.add)} />
-          </Button>
-        )}
+    <Column gap="2">
+      <Row justifyContent="space-between" alignItems="center" gap="3">
+        <Column gap="1">
+          <Heading size="base">{t(labels.share)}</Heading>
+          {shares.length > 0 && <Text color="muted">{t(messages.shareUrl)}</Text>}
+        </Column>
+        <DialogButton
+          icon={<Plus size={16} />}
+          label={t(labels.add)}
+          title={t(labels.share)}
+          variant="outline"
+          width="600px"
+        >
+          {({ close }) => (
+            <SimpleShareCreateForm
+              createPath={`/pixels/${pixelId}/shares`}
+              onSave={close}
+              onCancel={close}
+            />
+          )}
+        </DialogButton>
       </Row>
-      {showCreateForm && (
-        <SimpleShareCreateForm
-          createPath={`/pixels/${pixelId}/shares`}
-          onSave={() => setIsCreating(false)}
-          onCancel={() => setIsCreating(false)}
-        />
+      {error ? (
+        <ErrorMessage />
+      ) : (
+        <SimpleSharesTable data={shares} loading={isLoading} loadingRows={3} />
       )}
-      {hasShares && <Text>{t(messages.shareUrl)}</Text>}
-      {!showCreateForm &&
-        (hasShares ? (
-          <SimpleSharesTable data={shares} />
-        ) : (
-          <Text color="muted">{t(messages.noDataAvailable)}</Text>
-        ))}
     </Column>
   );
 }

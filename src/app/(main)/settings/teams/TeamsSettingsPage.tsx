@@ -7,7 +7,7 @@ export function TeamsSettingsPage() {
   return (
     <Column>
       <TeamsHeader />
-      <TeamsDataTable />
+      <TeamsDataTable allowCardView={false} />
     </Column>
   );
 }

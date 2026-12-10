@@ -1,18 +1,13 @@
-import { KeyRound, Server, Settings2, ShieldCheck, Users } from '@/components/icons';
-import { useApp } from '@/store/app';
-import { useConfig } from './useConfig';
+import { KeyRound, Settings2, ShieldCheck, Users } from '@/components/icons';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
 export function useSettingsNavItems() {
   const { t, labels } = useMessages();
   const { pathname, renderUrl } = useNavigation();
-  const { settingsEnabled, settingsOverride } = useConfig();
-  const user = useApp(state => state.user);
 
   const items = [
     {
-      label: t(labels.settings),
       items: [
         {
           id: 'preferences',
@@ -38,16 +33,6 @@ export function useSettingsNavItems() {
           path: renderUrl('/settings/api-keys'),
           icon: <KeyRound />,
         },
-        ...(settingsEnabled && user && (settingsOverride || user.isAdmin)
-          ? [
-              {
-                id: 'installation',
-                label: t(labels.installation),
-                path: renderUrl('/settings/installation'),
-                icon: <Server />,
-              },
-            ]
-          : []),
       ],
     },
   ];

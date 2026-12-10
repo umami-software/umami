@@ -1,5 +1,8 @@
 import {
   Button,
+  Card,
+  CardContent,
+  CardFooter,
   DialogFooter,
   Form,
   FormField,
@@ -7,10 +10,9 @@ import {
   Grid,
   Icon,
   Loading,
-  Row,
   TextField,
 } from '@umami/react-zen';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useConfig, useLinkQuery, useMessages } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
 import { RefreshCw } from '@/components/icons';
@@ -45,10 +47,13 @@ export function LinkEditForm({
   const hostUrl = linksUrl || LINKS_URL;
   const { data, isLoading } = useLinkQuery(linkId);
   const [defaultSlug] = useState(generateId());
+  const resetRef = useRef<((values?: any) => void) | null>(null);
+  const isDialog = Boolean(onClose);
 
-  const handleSubmit = async (data: any) => {
-    await mutateAsync(data, {
+  const handleSubmit = async (formData: any) => {
+    await mutateAsync(formData, {
       onSuccess: async () => {
+        resetRef.current?.(formData);
         toast(t(messages.saved));
         touch('links');
         touch(`link:${linkId}`);
@@ -66,22 +71,30 @@ export function LinkEditForm({
   };
 
   if (linkId && isLoading) {
-    return <Loading placement="absolute" />;
+    return isDialog ? (
+      <Loading placement="absolute" />
+    ) : (
+      <Card className="relative min-h-24">
+        <Loading placement="absolute" />
+      </Card>
+    );
   }
 
   return (
     <Form
       onSubmit={handleSubmit}
       error={getErrorMessage(error)}
-      defaultValues={{ slug: defaultSlug, ...data }}
+      defaultValues={linkId ? undefined : { slug: defaultSlug }}
+      values={linkId && data ? data : undefined}
     >
-      {({ setValue, watch }) => {
-        const slug = watch('slug');
+      {({ formState: { isDirty }, reset, setValue, watch }) => {
+        resetRef.current = reset;
+        const slug = watch('slug') || defaultSlug;
 
-        return (
+        const fields = (
           <>
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-              <TextField autoComplete="off" autoFocus />
+              <TextField autoComplete="off" autoFocus={isDialog} />
             </FormField>
 
             <FormField
@@ -131,21 +144,32 @@ export function LinkEditForm({
               readOnly
               allowCopy
             />
+          </>
+        );
 
-            {/* In a dialog (onClose), the buttons go in its footer; on the edit page, a plain row. */}
-            {onClose ? (
+        if (isDialog) {
+          return (
+            <>
+              {fields}
               <DialogFooter>
                 <Button variant="outline" disabled={isPending} onClick={onClose}>
                   {t(labels.cancel)}
                 </Button>
                 <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
               </DialogFooter>
-            ) : (
-              <Row justifyContent="flex-end" paddingTop="3">
-                <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
-              </Row>
-            )}
-          </>
+            </>
+          );
+        }
+
+        return (
+          <Card>
+            <CardContent className="gap-6">{fields}</CardContent>
+            <CardFooter className="justify-end">
+              <FormSubmitButton variant="outline" disabled={!isDirty}>
+                {t(labels.save)}
+              </FormSubmitButton>
+            </CardFooter>
+          </Card>
         );
       }}
     </Form>

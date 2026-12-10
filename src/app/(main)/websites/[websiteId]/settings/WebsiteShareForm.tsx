@@ -1,7 +1,7 @@
 import { Column, Heading, Row, Text } from '@umami/react-zen';
 import { Plus } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { useMessages, useWebsiteSharesQuery } from '@/components/hooks';
+import { useMessages, useNavigation, useWebsiteSharesQuery } from '@/components/hooks';
 import { DialogButton } from '@/components/input/DialogButton';
 import { ShareEditForm } from './ShareEditForm';
 import { SharesTable } from './SharesTable';
@@ -12,7 +12,9 @@ export interface WebsiteShareFormProps {
 
 export function WebsiteShareForm({ websiteId }: WebsiteShareFormProps) {
   const { t, labels, messages } = useMessages();
+  const { pathname } = useNavigation();
   const { data, error, isLoading } = useWebsiteSharesQuery({ websiteId });
+  const isAdmin = pathname.startsWith('/admin');
 
   const shares = data?.data || [];
 
@@ -33,7 +35,16 @@ export function WebsiteShareForm({ websiteId }: WebsiteShareFormProps) {
           {({ close }) => <ShareEditForm websiteId={websiteId} onClose={close} />}
         </DialogButton>
       </Row>
-      {error ? <ErrorMessage /> : <SharesTable data={shares} loading={isLoading} loadingRows={3} />}
+      {error ? (
+        <ErrorMessage />
+      ) : (
+        <SharesTable
+          data={shares}
+          loading={isLoading}
+          loadingRows={3}
+          displayMode={isAdmin ? 'table' : undefined}
+        />
+      )}
     </Column>
   );
 }
