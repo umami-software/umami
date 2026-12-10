@@ -1,6 +1,7 @@
 import {
   Button,
   Column,
+  DialogFooter,
   Field,
   FieldLabel,
   Form,
@@ -58,7 +59,7 @@ export function SimpleShareCreateForm({
       defaultValues={{ name: '', allowFilter: true, theme: 'system' }}
     >
       {({ watch, setValue }) => (
-        <Column gap="4">
+        <Column gap="6">
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
             <TextField autoComplete="off" autoFocus />
           </FormField>
@@ -83,14 +84,16 @@ export function SimpleShareCreateForm({
               />
             </FormField>
           </Row>
-          <Row justifyContent="flex-end" gap="3">
+          <DialogFooter>
             {onCancel && (
               <Button variant="outline" disabled={isPending} onClick={onCancel}>
                 {t(labels.cancel)}
               </Button>
             )}
-            <FormSubmitButton disabled={isPending}>{t(labels.add)}</FormSubmitButton>
-          </Row>
+            <FormSubmitButton disabled={isPending || !watch('name')}>
+              {t(labels.add)}
+            </FormSubmitButton>
+          </DialogFooter>
         </Column>
       )}
     </Form>

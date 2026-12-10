@@ -115,13 +115,25 @@ test('keeps the row count steady while refetching', () => {
     page: 1,
     pageSize: 10,
   };
-  const { container } = render(
+  const { container, rerender } = render(
     <DataGrid query={{ data, isLoading: false, isFetching: true } as any}>{columns}</DataGrid>,
     { route: '/websites' },
   );
 
   expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
   expect(screen.queryByText('a')).not.toBeInTheDocument();
+
+  // After showing two rows, a subsequent reload with no data yet keeps two placeholder rows.
+  rerender(
+    <DataGrid query={{ data, isLoading: false, isFetching: false } as any}>{columns}</DataGrid>,
+  );
+  rerender(
+    <DataGrid query={{ data: undefined, isLoading: true, isFetching: true } as any}>
+      {columns}
+    </DataGrid>,
+  );
+
+  expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
 });
 
 test('shows the rows once loaded', () => {

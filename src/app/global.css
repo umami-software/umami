@@ -1,26 +1,24 @@
+@import "./theme.css";
+
 :root {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Preserve the brand accent when Zen applies its light, dark or palette theme tokens. */
+/* Page surface: in light mode use the active base color's --muted (Tailwind 100) so the base
+   scale's hue shows on the page and sidebar while white cards (--card) stand out from it. In dark
+   mode lift --background (Tailwind 950) slightly toward the foreground. */
 :root,
-.dark,
 [data-palette],
-[data-palette].dark,
-[data-palette] .dark {
-  --primary: oklch(62.3% 0.214 259.815);
-  --primary-foreground: oklch(98.5% 0 0);
+:root[data-base-color],
+[data-base-color] {
+  --page: var(--muted);
 }
 
-/* Page surface: Zen's --page (white/black) tinted slightly toward the foreground, so the page is
-   never pure white/black and cards (--card) stand out from it. Zen derives the body and sidebar
-   backgrounds from it. Matches Zen's selectors and loads after them, so it wins in every palette;
-   redeclared on .dark so a nested .dark resolves it from the dark tokens. */
-:root,
 .dark,
-[data-palette],
 [data-palette].dark,
-[data-palette] .dark {
+[data-palette] .dark,
+:root[data-base-color].dark,
+[data-base-color] .dark {
   --page: color-mix(in oklch, var(--background) 97%, var(--foreground));
 }
 
@@ -35,6 +33,16 @@
 .dark [data-slot="tabs-list"][data-variant="default"],
 .dark [data-slot="toggle-group"] {
   background-color: color-mix(in oklch, var(--page) 90%, var(--foreground));
+}
+
+/* Filter bar: lighter surface than tab lists/toggle groups, framed by a border so card chips
+   stand out cleanly inside. */
+[data-slot="filter-bar"] {
+  background-color: color-mix(in oklch, var(--page) 98.5%, var(--foreground));
+}
+
+.dark [data-slot="filter-bar"] {
+  background-color: color-mix(in oklch, var(--page) 95%, var(--foreground));
 }
 
 /* Skeletons: Zen fills them with --muted too, so placeholders drawn straight on the page vanish

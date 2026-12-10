@@ -1,5 +1,5 @@
 import { Column, Grid, Heading } from '@umami/react-zen';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
@@ -16,7 +16,7 @@ import { CurrencySelect } from '@/components/input/CurrencySelect';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { CURRENCY_CONFIG, DEFAULT_CURRENCY } from '@/lib/constants';
-import { getItem, setItem } from '@/lib/storage';
+import { setUserConfig, useUserConfig } from '@/store/user-config';
 import { SessionModal } from '../../sessions/SessionModal';
 import { RevenueChart } from './RevenueChart';
 import { RevenueMetricsBar } from './RevenueMetricsBar';
@@ -34,9 +34,8 @@ export interface RevenueProps {
 }
 
 export function Revenue({ websiteId, startDate, endDate, unit, controls }: RevenueProps) {
-  const [currency, setCurrency] = useState(
-    getItem(CURRENCY_CONFIG) || process.env.defaultCurrency || DEFAULT_CURRENCY,
-  );
+  const currency =
+    useUserConfig<string>(CURRENCY_CONFIG) || process.env.defaultCurrency || DEFAULT_CURRENCY;
   const [chartType, handleChartTypeChange] = useChartType();
   const {
     router,
@@ -47,8 +46,7 @@ export function Revenue({ websiteId, startDate, endDate, unit, controls }: Reven
     revenueChart === 'cumulative' ? 'cumulative' : 'period';
 
   const handleCurrencyChange = (value: string) => {
-    setCurrency(value);
-    setItem(CURRENCY_CONFIG, value);
+    setUserConfig(CURRENCY_CONFIG, value);
   };
 
   const handleRevenueChartModeChange = (value: RevenueChartMode) => {

@@ -5,12 +5,35 @@ export const TIMEZONE_CONFIG = 'umami.timezone';
 export const DATE_RANGE_CONFIG = 'umami.date-range';
 export const TIME_FORMAT_CONFIG = 'umami.timeFormat';
 export const THEME_CONFIG = 'umami.theme';
+export const BASE_COLOR_CONFIG = 'umami.base-color';
+export const ACCENT_COLOR_CONFIG = 'umami.accent-color';
 export const CURRENCY_CONFIG = 'umami.currency';
 export const CHART_TYPE_CONFIG = 'umami.chart-type';
 export const CONVERSION_CHART_TYPE_CONFIG = 'umami.conversion-chart-type';
 export const DASHBOARD_CONFIG = 'umami.dashboard';
 export const LAST_TEAM_CONFIG = 'umami.last-team';
 export const VERSION_CHECK = 'umami.version-check';
+export const DATAGRID_DISPLAY_MODE_CONFIG = 'umami.datagrid.displayMode';
+export const REPLAYS_TAB_CONFIG = 'umami.replays.tab';
+// User settings saved to the user_config table, so they follow the user across machines.
+// Keys are the localStorage keys that cache them in the browser; values are the stored `type`.
+export const USER_CONFIG_TYPES = {
+  [LOCALE_CONFIG]: 'locale',
+  [TIMEZONE_CONFIG]: 'timezone',
+  [DATE_RANGE_CONFIG]: 'date-range',
+  [TIME_FORMAT_CONFIG]: 'time-format',
+  [THEME_CONFIG]: 'theme',
+  [BASE_COLOR_CONFIG]: 'base-color',
+  [ACCENT_COLOR_CONFIG]: 'accent-color',
+  [CURRENCY_CONFIG]: 'currency',
+  [CHART_TYPE_CONFIG]: 'chart-type',
+  [CONVERSION_CHART_TYPE_CONFIG]: 'conversion-chart-type',
+  [DASHBOARD_CONFIG]: 'dashboard',
+  [LAST_TEAM_CONFIG]: 'last-team',
+  [VERSION_CHECK]: 'version-check',
+  [DATAGRID_DISPLAY_MODE_CONFIG]: 'datagrid-display-mode',
+  [REPLAYS_TAB_CONFIG]: 'replays-tab',
+} as const;
 export const SHARE_TOKEN_HEADER = 'x-umami-share-token';
 export const SHARE_CONTEXT_HEADER = 'x-umami-share-context';
 export const SHARE_TOKEN_TYPE = 'share';
@@ -29,7 +52,6 @@ export const LINKS_URL = `${globalThis?.location?.origin}/q`;
 export const PIXELS_URL = `${globalThis?.location?.origin}/p`;
 
 export const DEFAULT_LOCALE = 'en-US';
-export const DEFAULT_THEME = 'light';
 export const DEFAULT_TIME_FORMAT = 'auto';
 export const TIME_FORMATS = { auto: 'auto', h12: '12h', h24: '24h' };
 export const DEFAULT_ANIMATION_DURATION = 300;
@@ -38,6 +60,7 @@ export const DEFAULT_WEBSITE_LIMIT = 10;
 export const DEFAULT_RESET_DATE = '2000-01-01';
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGING_RESULTS = 10000;
+export const MAX_DATA_KEYS = 50;
 export const DEFAULT_DATE_COMPARE = 'prev';
 export const DEFAULT_CURRENCY = 'USD';
 
@@ -290,18 +313,45 @@ export const ROLE_PERMISSIONS = {
   [ROLES.teamViewOnly]: [],
 } as const;
 
+export const BASE_COLORS = ['neutral', 'slate', 'gray', 'zinc', 'stone'] as const;
+export type BaseColor = (typeof BASE_COLORS)[number];
+export const DEFAULT_BASE_COLOR: BaseColor = 'neutral';
+
+export const ACCENT_COLORS = [
+  'neutral',
+  'red',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'green',
+  'emerald',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'fuchsia',
+  'pink',
+  'rose',
+] as const;
+export type AccentColor = (typeof ACCENT_COLORS)[number];
+export const DEFAULT_ACCENT_COLOR: AccentColor = 'blue';
+
 export const THEME_COLORS = {
   light: {
-    primary: '#2680eb',
-    text: '#838383',
-    line: '#d9d9d9',
-    fill: '#f9f9f9',
+    primary: '#2b7fff',
+    text: '#737373',
+    line: '#e5e5e5',
+    fill: '#fafafa',
   },
   dark: {
-    primary: '#2680eb',
-    text: '#7b7b7b',
-    line: '#3a3a3a',
-    fill: '#191919',
+    primary: '#2b7fff',
+    text: '#a1a1a1',
+    line: '#262626',
+    fill: '#171717',
   },
 } as const;
 

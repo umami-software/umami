@@ -1,5 +1,5 @@
 'use client';
-import { Column, Grid, Heading, Row, Skeleton, Text, useTheme } from '@umami/react-zen';
+import { Column, Grid, Heading, Row, Skeleton, Text } from '@umami/react-zen';
 import {
   differenceInCalendarDays,
   format,
@@ -15,6 +15,7 @@ import { toZonedTime } from 'date-fns-tz';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { BlockSkeleton, MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
@@ -23,13 +24,13 @@ import {
   useLocale,
   useMessages,
   usePropertyDateSeriesQuery,
+  useThemeColors,
   useTimezone,
 } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
 import { MetricsBar, useMetricsBarJoined } from '@/components/metrics/MetricsBar';
 import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
-import { getThemeColors } from '@/lib/colors';
 import { CHART_COLORS } from '@/lib/constants';
 import { formatDate, generateTimeSeries } from '@/lib/date';
 import type { EventDataDateSeriesPoint, PropertyFilter } from '@/lib/types';
@@ -116,11 +117,10 @@ export function PropertyDateChart({
   propertyFilters?: PropertyFilter[];
   eventName?: string;
 }) {
-  const { theme } = useTheme();
   const { t, labels } = useMessages();
   const { locale, dateLocale } = useLocale();
   const { timezone } = useTimezone();
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
   const query = usePropertyDateSeriesQuery(
     source,
     websiteId,
@@ -359,32 +359,30 @@ export function PropertyDateChart({
           </LoadingPanel>
         </MetricsChartPanel>
       </Column>
-      <LoadingPanel
-        data={weekdayTableData}
-        isLoading={query.isLoading}
-        isFetching={query.isFetching}
-        error={query.error}
-        minHeight="300px"
-        renderLoading={() => (
-          <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
-            <PropertyValuesTable title={propertyName} loading />
+      {!(query.isLoading || query.isFetching) && query.error ? (
+        <ErrorMessage />
+      ) : (
+        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
+          <PropertyValuesTable
+            title={propertyName}
+            data={weekdayTableData}
+            loading={query.isLoading || query.isFetching}
+          />
+          {query.isLoading || query.isFetching ? (
             <Panel>
               <Row justifyContent="center">
                 <Skeleton style={{ width: 240, height: 240, borderRadius: 9999 }} />
               </Row>
             </Panel>
-          </Grid>
-        )}
-      >
-        <Grid columns={{ base: '1fr', lg: '3fr 2fr' }} gap={SECTION_GAP} alignItems="start">
-          <PropertyValuesTable title={propertyName} data={weekdayTableData} />
-          {weekdayPieChartData && (
-            <Panel>
-              <PieChart type="doughnut" chartData={weekdayPieChartData} />
-            </Panel>
+          ) : (
+            weekdayPieChartData && (
+              <Panel>
+                <PieChart type="doughnut" chartData={weekdayPieChartData} />
+              </Panel>
+            )
           )}
         </Grid>
-      </LoadingPanel>
+      )}
     </Column>
   );
 }

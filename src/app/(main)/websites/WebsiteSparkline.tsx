@@ -1,7 +1,5 @@
-import { useTheme } from '@umami/react-zen';
 import { useMemo } from 'react';
-import { useMessages } from '@/components/hooks';
-import { getThemeColors } from '@/lib/colors';
+import { useMessages, useThemeColors } from '@/components/hooks';
 
 export function WebsiteSparkline({
   values = [],
@@ -12,9 +10,8 @@ export function WebsiteSparkline({
   total?: number;
   isLoading?: boolean;
 }) {
-  const { theme } = useTheme();
   const { t, labels } = useMessages();
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
   const tooltipLabel = `${total.toLocaleString()} ${t(labels.visitors).toLocaleLowerCase()}`;
 
   const points = useMemo(() => {

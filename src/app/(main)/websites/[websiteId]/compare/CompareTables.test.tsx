@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/react';
 import { fromZonedTime } from 'date-fns-tz';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@/test/render';
@@ -8,6 +9,7 @@ const compareStart = new Date('2026-07-23T00:00:00');
 const compareEnd = new Date('2026-07-23T19:07:00');
 const metricsTableProps: Record<string, any>[] = [];
 const metricsQuery: { data?: { x: string; y: number }[]; isPlaceholderData?: boolean } = {};
+const navigationQuery: Record<string, string> = {};
 const useWebsiteMetricsQueryMock = vi.fn((_websiteId: string, _params: Record<string, any>) => ({
   ...metricsQuery,
 }));
@@ -27,7 +29,11 @@ vi.mock('@/components/hooks', () => ({
     t: (value: string) => value,
     labels: new Proxy({}, { get: (_, key) => String(key) }),
   }),
-  useNavigation: () => ({ router: { push: vi.fn() }, updateParams: () => '', query: {} }),
+  useNavigation: () => ({
+    router: { push: vi.fn() },
+    updateParams: () => '',
+    query: navigationQuery,
+  }),
   useLocale: () => ({ locale: 'en-US' }),
   useWebsiteMetricsQuery: (websiteId: string, params: Record<string, any>) =>
     useWebsiteMetricsQueryMock(websiteId, params),
@@ -44,6 +50,9 @@ beforeEach(() => {
   metricsTableProps.length = 0;
   metricsQuery.data = undefined;
   metricsQuery.isPlaceholderData = false;
+  for (const key of Object.keys(navigationQuery)) {
+    delete navigationQuery[key];
+  }
 });
 
 // Regression test: the previous period used to be built from the browser's clock while the
@@ -117,5 +126,44 @@ describe('change badges', () => {
     const { container } = renderBadge({ label: '/dpa', count: 28 });
 
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('view dropdown', () => {
+  test('groups compare dimensions under the same section headers as filter sidenavs', () => {
+    render(<CompareTables websiteId="website-1" />);
+
+    fireEvent.click(screen.getByRole('combobox'));
+
+    const sectionHeaders = Array.from(document.querySelectorAll('[data-slot="select-label"]')).map(
+      el => el.textContent,
+    );
+
+    expect(sectionHeaders).toEqual(['url', 'sources', 'location', 'environment', 'utm', 'other']);
+
+    const groups = Array.from(document.querySelectorAll('[data-slot="select-group"]')).map(
+      group => ({
+        header: group.querySelector('[data-slot="select-label"]')?.textContent,
+        options: Array.from(group.querySelectorAll('[data-slot="select-item"]')).map(
+          item => item.textContent,
+        ),
+      }),
+    );
+
+    expect(groups).toEqual([
+      { header: 'url', options: ['path'] },
+      { header: 'sources', options: ['referrers', 'channels'] },
+      { header: 'location', options: ['countries', 'regions', 'cities'] },
+      { header: 'environment', options: ['browsers', 'os', 'devices', 'languages', 'screens'] },
+      { header: 'utm', options: ['source', 'medium', 'campaign', 'content', 'term'] },
+      { header: 'other', options: ['hostname', 'distinctId', 'tags', 'events'] },
+    ]);
+  });
+
+  test('displays the full UTM label in the closed trigger while shortening it under the UTM header', () => {
+    navigationQuery.view = 'utmSource';
+    render(<CompareTables websiteId="website-1" />);
+
+    expect(screen.getByRole('combobox').textContent).toContain('utmSource');
   });
 });

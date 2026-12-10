@@ -690,6 +690,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/config': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get my settings
+     * @description Returns the current user's saved settings, such as locale, timezone and default date range, keyed by setting type.
+     */
+    get: operations['getMyConfig'];
+    put?: never;
+    /**
+     * Update my settings
+     * @description Saves one or more settings for the current user, keyed by setting type. A null value removes the setting so its default applies. Returns all saved settings.
+     */
+    post: operations['updateMyConfig'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/password': {
     parameters: {
       query?: never;
@@ -3346,6 +3370,10 @@ export interface components {
       replayConfig?: components['schemas']['ReplayConfigInput'] | null;
       /** @description Identifier used to access a shared resource. */
       shareId?: string | null;
+    };
+    /** @description Saved settings keyed by setting type. */
+    UserConfig: {
+      [key: string]: unknown;
     };
     Website: {
       /** @description Date and time the record was created. */
@@ -8024,6 +8052,106 @@ export interface operations {
       };
     };
   };
+  getMyConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The current user's saved settings. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserConfig'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  updateMyConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description The current user's saved settings. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserConfig'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   updateMyPassword: {
     parameters: {
       query?: never;
@@ -11876,6 +12004,7 @@ export interface operations {
               apiKeys: number;
               /** @description Boards associated with the user. */
               boards: number;
+              configs: number;
               /** @description ID of the user who created the resource. */
               createdBy: number;
               /** @description Tracked links associated with the user. */
@@ -11949,6 +12078,41 @@ export interface operations {
                   };
               /** @description ID of the associated team. */
               teamId: string;
+              type: string;
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              /** @description ID of the associated user. */
+              userId: string;
+            }[];
+            configs: {
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description Data returned by the operation. */
+              data:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
               type: string;
               /**
                * Format: date-time

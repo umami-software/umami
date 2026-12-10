@@ -1,12 +1,14 @@
 import {
   Box,
   Button,
+  Card,
+  CardContent,
+  CardFooter,
   DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
   Loading,
-  Row,
   Select,
   SelectContent,
   SelectGroup,
@@ -16,6 +18,7 @@ import {
   Text,
   TextField,
 } from '@umami/react-zen';
+import { useRef } from 'react';
 import { useBoardQuery, useMessages, useNavigation, useUpdateQuery } from '@/components/hooks';
 import { LinkSelect } from '@/components/input/LinkSelect';
 import { PixelSelect } from '@/components/input/PixelSelect';
@@ -72,6 +75,8 @@ export function BoardEditForm({
     },
   );
   const values = getDefaultValues(board);
+  const resetRef = useRef<((nextValues?: BoardFormValues) => void) | null>(null);
+  const isDialog = Boolean(onClose);
 
   const handleSubmit = async (data: BoardFormValues) => {
     const result = await mutateAsync({
@@ -81,6 +86,7 @@ export function BoardEditForm({
       parameters: setBoardEntity(board?.parameters, data.type, data.entityId || undefined),
     });
 
+    resetRef.current?.(data);
     toast(t(messages.saved));
     touch('boards');
     touch(`board:${result.id}`);
@@ -89,12 +95,19 @@ export function BoardEditForm({
   };
 
   if (boardId && isLoading) {
-    return <Loading placement="absolute" />;
+    return isDialog ? (
+      <Loading placement="absolute" />
+    ) : (
+      <Card className="relative min-h-24">
+        <Loading placement="absolute" />
+      </Card>
+    );
   }
 
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)} values={values}>
-      {({ watch, setValue }) => {
+      {({ formState: { isDirty }, reset, watch, setValue }) => {
+        resetRef.current = reset;
         const type = watch('type') as BoardType;
         const entityId = watch('entityId') as string;
         const entityLabel =
@@ -128,7 +141,7 @@ export function BoardEditForm({
           setValue('entityId', (value as string) ?? '', { shouldDirty: true });
         };
 
-        return (
+        const fields = (
           <>
             <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" autoFocus={!boardId} placeholder={t(labels.untitled)} />
@@ -202,20 +215,32 @@ export function BoardEditForm({
                 )}
               </FormField>
             )}
-            {/* In a dialog (onClose), the buttons go in its footer; on the edit page, a plain row. */}
-            {onClose ? (
+          </>
+        );
+
+        if (isDialog) {
+          return (
+            <>
+              {fields}
               <DialogFooter>
                 <Button variant="outline" disabled={isPending} onClick={onClose}>
                   {t(labels.cancel)}
                 </Button>
                 <FormSubmitButton disabled={isPending}>{t(labels.save)}</FormSubmitButton>
               </DialogFooter>
-            ) : (
-              <Row justifyContent="flex-end" paddingTop="3">
-                <FormSubmitButton disabled={isPending}>{t(labels.save)}</FormSubmitButton>
-              </Row>
-            )}
-          </>
+            </>
+          );
+        }
+
+        return (
+          <Card>
+            <CardContent className="gap-6">{fields}</CardContent>
+            <CardFooter className="justify-end">
+              <FormSubmitButton variant="outline" disabled={!isDirty || isPending}>
+                {t(labels.save)}
+              </FormSubmitButton>
+            </CardFooter>
+          </Card>
         );
       }}
     </Form>

@@ -1,5 +1,8 @@
 import {
   Button,
+  Card,
+  CardContent,
+  CardFooter,
   Column,
   Field,
   FieldLabel,
@@ -78,14 +81,27 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
   const maskLevelId = useId();
   const maxDurationId = useId();
   const config = getRecorderConfig(website?.replayConfig);
+  const savedSampleRate = config.sampleRate ?? 0.15;
+  const savedHeatmapSampleRate = config.heatmapSampleRate ?? 0.15;
+  const savedMaskLevel = config.maskLevel ?? 'moderate';
+  const savedMaxDuration = String(config.maxDuration ?? 300000);
+  const savedBlockSelector = config.blockSelector ?? '';
 
   const [replayEnabled, setReplayEnabled] = useState(config.replayEnabled === true);
   const [heatmapEnabled, setHeatmapEnabled] = useState(config.heatmapEnabled === true);
-  const [sampleRate, setSampleRate] = useState(config.sampleRate ?? 0.15);
-  const [heatmapSampleRate, setHeatmapSampleRate] = useState(config.heatmapSampleRate ?? 0.15);
-  const [maskLevel, setMaskLevel] = useState(config.maskLevel ?? 'moderate');
-  const [maxDuration, setMaxDuration] = useState(String(config.maxDuration ?? 300000));
-  const [blockSelector, setBlockSelector] = useState(config.blockSelector ?? '');
+  const [sampleRate, setSampleRate] = useState(savedSampleRate);
+  const [heatmapSampleRate, setHeatmapSampleRate] = useState(savedHeatmapSampleRate);
+  const [maskLevel, setMaskLevel] = useState(savedMaskLevel);
+  const [maxDuration, setMaxDuration] = useState(savedMaxDuration);
+  const [blockSelector, setBlockSelector] = useState(savedBlockSelector);
+
+  const hasChanges =
+    (heatmapEnabled && heatmapSampleRate !== savedHeatmapSampleRate) ||
+    (replayEnabled &&
+      (sampleRate !== savedSampleRate ||
+        maskLevel !== savedMaskLevel ||
+        maxDuration !== savedMaxDuration ||
+        blockSelector !== savedBlockSelector));
 
   useEffect(() => {
     setReplayEnabled(config.replayEnabled === true);
@@ -110,7 +126,6 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
     : `${window?.location?.origin || ''}${process.env.basePath || ''}/${RECORDER_NAME}`;
 
   const recorderCode = `<script defer src="${recorderUrl}" data-website-id="${websiteId}"></script>`;
-  const sectionLabel = `${t(labels.replays)} & ${t(labels.heatmaps)}`;
 
   const saveRecorderConfig = async (nextConfig: RecorderConfig, rollback?: () => void) => {
     try {
@@ -166,133 +181,149 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
   };
 
   if (isLoading) {
-    return <Loading placement="absolute" />;
+    return (
+      <Card className="relative min-h-24">
+        <Loading placement="absolute" />
+      </Card>
+    );
   }
 
   if (cloudMode && !hasFeature('replays')) {
     return (
-      <Column gap="4">
-        <Label>{sectionLabel}</Label>
-        <EmptyPlaceholder
-          icon={<Video />}
-          title={t(messages.upgradeRequired, { plan: 'Business' })}
-          description="Watch real user sessions and build heatmaps from real visitor behavior."
-        >
-          <Button onClick={() => window.open(`${process.env.cloudUrl}/settings/billing`, '_blank')}>
-            {t(labels.upgrade)}
-          </Button>
-        </EmptyPlaceholder>
-      </Column>
+      <Card>
+        <CardContent>
+          <EmptyPlaceholder
+            icon={<Video />}
+            title={t(messages.upgradeRequired, { plan: 'Business' })}
+            description="Watch real user sessions and build heatmaps from real visitor behavior."
+          >
+            <Button
+              onClick={() => window.open(`${process.env.cloudUrl}/settings/billing`, '_blank')}
+            >
+              {t(labels.upgrade)}
+            </Button>
+          </EmptyPlaceholder>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <Column gap="4">
-      <Label>{sectionLabel}</Label>
-      <Field orientation="horizontal">
-        <Switch
-          id={replaySwitchId}
-          checked={replayEnabled}
-          onCheckedChange={handleReplayToggle}
-          disabled={isPending}
-        />
-        <FieldLabel htmlFor={replaySwitchId}>{t(labels.replays)}</FieldLabel>
-      </Field>
-      <Field orientation="horizontal">
-        <Switch
-          id={heatmapSwitchId}
-          checked={heatmapEnabled}
-          onCheckedChange={handleHeatmapToggle}
-          disabled={isPending}
-        />
-        <FieldLabel htmlFor={heatmapSwitchId}>{t(labels.heatmaps)}</FieldLabel>
-      </Field>
-      {(replayEnabled || heatmapEnabled) && (
-        <>
-          <Label>{t(labels.recorderCode)}</Label>
-          <Text color="muted">{t(messages.trackingCode)}</Text>
-          <TextField
-            value={recorderCode}
-            readOnly
-            allowCopy
-            asTextArea
-            resize="none"
-            className="code-textarea"
+    <Card>
+      <CardContent className="gap-4">
+        <Field orientation="horizontal">
+          <Switch
+            id={replaySwitchId}
+            checked={replayEnabled}
+            onCheckedChange={handleReplayToggle}
+            disabled={isPending}
           />
-          {heatmapEnabled && (
-            <SampleRateSlider
-              label={`Heatmap ${t(labels.sampleRate).toLowerCase()}`}
-              value={heatmapSampleRate}
-              onValueChange={setHeatmapSampleRate}
-            />
-          )}
-          {replayEnabled && (
-            <>
-              <SampleRateSlider
-                label={`Replay ${t(labels.sampleRate).toLowerCase()}`}
-                value={sampleRate}
-                onValueChange={setSampleRate}
-              />
-              <Field>
-                <FieldLabel htmlFor={maskLevelId}>{t(labels.maskLevel)}</FieldLabel>
-                <Select
-                  items={MASK_LEVEL_ITEMS}
-                  value={maskLevel}
-                  onValueChange={v => setMaskLevel(v as typeof maskLevel)}
-                >
-                  <SelectTrigger id={maskLevelId} className="w-full" style={{ maxWidth: '360px' }}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    <SelectGroup>
-                      {MASK_LEVEL_ITEMS.map(item => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={maxDurationId}>{t(labels.maxDuration)}</FieldLabel>
-                <Select
-                  items={MAX_DURATION_ITEMS}
-                  value={maxDuration}
-                  onValueChange={v => setMaxDuration(v as string)}
-                >
-                  <SelectTrigger
-                    id={maxDurationId}
-                    className="w-full"
-                    style={{ maxWidth: '360px' }}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    <SelectGroup>
-                      {MAX_DURATION_ITEMS.map(item => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
+          <FieldLabel htmlFor={replaySwitchId}>{t(labels.replays)}</FieldLabel>
+        </Field>
+        <Field orientation="horizontal">
+          <Switch
+            id={heatmapSwitchId}
+            checked={heatmapEnabled}
+            onCheckedChange={handleHeatmapToggle}
+            disabled={isPending}
+          />
+          <FieldLabel htmlFor={heatmapSwitchId}>{t(labels.heatmaps)}</FieldLabel>
+        </Field>
+        {(replayEnabled || heatmapEnabled) && (
+          <>
+            <Column gap="2">
+              <Label>{t(labels.recorderCode)}</Label>
+              <Text color="muted">{t(messages.trackingCode)}</Text>
               <TextField
-                label={t(labels.blockSelector)}
-                value={blockSelector}
-                onValueChange={setBlockSelector}
+                value={recorderCode}
+                readOnly
+                allowCopy
+                asTextArea
+                resize="none"
+                className="code-textarea"
               />
-            </>
-          )}
-          <Row justifyContent="flex-end">
-            <Button onClick={handleSave} disabled={isPending}>
-              {t(labels.save)}
-            </Button>
-          </Row>
-        </>
+            </Column>
+            {heatmapEnabled && (
+              <SampleRateSlider
+                label={`Heatmap ${t(labels.sampleRate).toLowerCase()}`}
+                value={heatmapSampleRate}
+                onValueChange={setHeatmapSampleRate}
+              />
+            )}
+            {replayEnabled && (
+              <>
+                <SampleRateSlider
+                  label={`Replay ${t(labels.sampleRate).toLowerCase()}`}
+                  value={sampleRate}
+                  onValueChange={setSampleRate}
+                />
+                <Field>
+                  <FieldLabel htmlFor={maskLevelId}>{t(labels.maskLevel)}</FieldLabel>
+                  <Select
+                    items={MASK_LEVEL_ITEMS}
+                    value={maskLevel}
+                    onValueChange={v => setMaskLevel(v as typeof maskLevel)}
+                  >
+                    <SelectTrigger
+                      id={maskLevelId}
+                      className="w-full"
+                      style={{ maxWidth: '360px' }}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      <SelectGroup>
+                        {MASK_LEVEL_ITEMS.map(item => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={maxDurationId}>{t(labels.maxDuration)}</FieldLabel>
+                  <Select
+                    items={MAX_DURATION_ITEMS}
+                    value={maxDuration}
+                    onValueChange={v => setMaxDuration(v as string)}
+                  >
+                    <SelectTrigger
+                      id={maxDurationId}
+                      className="w-full"
+                      style={{ maxWidth: '360px' }}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      <SelectGroup>
+                        {MAX_DURATION_ITEMS.map(item => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <TextField
+                  label={t(labels.blockSelector)}
+                  value={blockSelector}
+                  onValueChange={setBlockSelector}
+                />
+              </>
+            )}
+          </>
+        )}
+      </CardContent>
+      {(replayEnabled || heatmapEnabled) && (
+        <CardFooter className="justify-end">
+          <Button variant="outline" onClick={handleSave} disabled={isPending || !hasChanges}>
+            {t(labels.save)}
+          </Button>
+        </CardFooter>
       )}
-    </Column>
+    </Card>
   );
 }

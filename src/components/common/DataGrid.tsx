@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Column, Row, SearchField } from '@umami/react-zen';
-import { LayoutGrid, Table2 } from 'lucide-react';
+import { LayoutGrid, TableProperties } from 'lucide-react';
 import {
   cloneElement,
   isValidElement,
@@ -16,13 +16,13 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
-import { useLoadingRows, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
-import { getItem, setItem } from '@/lib/storage';
+import { DATAGRID_DISPLAY_MODE_CONFIG } from '@/lib/constants';
 import type { PageResult } from '@/lib/types';
+import { setUserConfig, useUserConfig } from '@/store/user-config';
 
 const DEFAULT_SEARCH_DELAY = 600;
-const DISPLAY_MODE_STORAGE_KEY = 'umami.datagrid.displayMode';
 // Cards fill as many columns as fit at this width; narrow screens get one.
 const DEFAULT_CARD_MIN_WIDTH = '360px';
 // Even, so placeholder cards fill a 1-, 2- or 3-column grid without a ragged last row.
@@ -74,10 +74,9 @@ export function DataGrid({
   const pushedSearch = useRef<string | null>(null);
   const showPager = allowPaging && data && data.count > 0;
   const { isMobile } = useMobile();
-  const [userDisplayMode, setUserDisplayMode] = useState<DisplayMode | null>(() => {
-    const stored = getItem(DISPLAY_MODE_STORAGE_KEY);
-    return stored === 'table' || stored === 'cards' ? stored : null;
-  });
+  const storedDisplayMode = useUserConfig(DATAGRID_DISPLAY_MODE_CONFIG);
+  const userDisplayMode: DisplayMode | null =
+    storedDisplayMode === 'table' || storedDisplayMode === 'cards' ? storedDisplayMode : null;
 
   const displayMode: DisplayMode | undefined = !allowCardView
     ? 'table'
@@ -86,8 +85,7 @@ export function DataGrid({
       : (userDisplayMode ?? undefined);
 
   const handleDisplayModeChange = (next: DisplayMode) => {
-    setItem(DISPLAY_MODE_STORAGE_KEY, next);
-    setUserDisplayMode(next);
+    setUserConfig(DATAGRID_DISPLAY_MODE_CONFIG, next);
   };
 
   const handleSearch = (value: string) => {
@@ -137,7 +135,6 @@ export function DataGrid({
   // While loading, render the table with an empty page so it can show its own placeholder rows.
   const pageData = data ?? { data: [], count: 0, page: 1, pageSize: 0 };
   const rowCount = Array.isArray(data?.data) ? data.data.length : 0;
-  const loadingRows = useLoadingRows(rowCount, isPending, DEFAULT_LOADING_ROWS);
   const child = typeof children === 'function' ? children(pageData) : children;
 
   const renderContent = () => {
@@ -165,8 +162,7 @@ export function DataGrid({
                   loading: isPending,
                   // An empty result keeps the table's headers, matching the loading state.
                   emptyState: renderEmpty ? renderEmpty() : t(messages.noDataAvailable),
-                  // As many as the table last showed, so its height holds while it loads.
-                  loadingRows,
+                  loadingRows: DEFAULT_LOADING_ROWS,
                 })
               : child}
           </Column>
@@ -176,7 +172,7 @@ export function DataGrid({
   };
 
   return (
-    <Column gap="4" minHeight="300px">
+    <Column gap="4">
       <DataToolbar
         search={
           allowSearch && (
@@ -200,7 +196,7 @@ export function DataGrid({
             value={displayMode ?? 'table'}
             onChange={handleDisplayModeChange}
             items={[
-              { value: 'table', label: t(labels.switchToTableView), icon: <Table2 /> },
+              { value: 'table', label: t(labels.switchToTableView), icon: <TableProperties /> },
               { value: 'cards', label: t(labels.switchToCardView), icon: <LayoutGrid /> },
             ]}
           />

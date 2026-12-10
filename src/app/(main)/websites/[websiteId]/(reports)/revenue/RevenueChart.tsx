@@ -3,7 +3,13 @@ import { toZonedTime } from 'date-fns-tz';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import type { ChartType } from '@/components/charts/Chart';
-import { useBarDrillDown, useLocale, useMessages, useTimezone } from '@/components/hooks';
+import {
+  useBarDrillDown,
+  useLocale,
+  useMessages,
+  useThemeColors,
+  useTimezone,
+} from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { CHART_COLORS } from '@/lib/constants';
 import { DATE_FORMATS, DATE_FUNCTIONS, formatDate, generateTimeSeries } from '@/lib/date';
@@ -35,6 +41,7 @@ export function RevenueChart({
   const handleBarClick = useBarDrillDown(unit, allowBarDrill);
   const { locale, dateLocale } = useLocale();
   const { timezone } = useTimezone();
+  const { colors } = useThemeColors();
   const isCumulative = mode === 'cumulative';
 
   const chartData: any = useMemo(() => {
@@ -80,7 +87,7 @@ export function RevenueChart({
         };
       });
 
-      const color = colord(CHART_COLORS[0]);
+      const color = colord(colors.theme.primary);
 
       return {
         datasets: [
@@ -134,6 +141,7 @@ export function RevenueChart({
     timezone,
     isCumulative,
     chartType,
+    colors.theme.primary,
     t,
     labels.revenue,
   ]);

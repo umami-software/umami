@@ -1,5 +1,7 @@
 import {
   Button,
+  Card,
+  CardContent,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -24,16 +26,22 @@ export function TeamManage({ teamId }: { teamId: string }) {
   };
 
   return (
-    <ActionForm label={t(labels.deleteTeam)} description={t(messages.deleteTeamWarning)}>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant="destructive" />}>{t(labels.delete)}</DialogTrigger>
-        <DialogContent showCloseButton={false} style={{ width: 400 }}>
-          <DialogHeader>
-            <DialogTitle>{t(labels.deleteTeam)}</DialogTitle>
-          </DialogHeader>
-          <TeamDeleteForm teamId={teamId} onSave={handleLeave} onClose={() => setOpen(false)} />
-        </DialogContent>
-      </Dialog>
-    </ActionForm>
+    <Card className="gap-0 divide-y divide-border py-0">
+      <CardContent className="py-5">
+        <ActionForm label={t(labels.deleteTeam)} description={t(messages.deleteTeamWarning)}>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger render={<Button variant="destructive" />}>
+              {t(labels.delete)}
+            </DialogTrigger>
+            <DialogContent showCloseButton={false} style={{ width: 400 }}>
+              <DialogHeader>
+                <DialogTitle>{t(labels.deleteTeam)}</DialogTitle>
+              </DialogHeader>
+              <TeamDeleteForm teamId={teamId} onSave={handleLeave} onClose={() => setOpen(false)} />
+            </DialogContent>
+          </Dialog>
+        </ActionForm>
+      </CardContent>
+    </Card>
   );
 }

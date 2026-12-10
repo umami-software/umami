@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { PercentageProgress } from '@/components/common/PercentageBar';
-import { useLoadingRows, useMessages, useWebsiteMetricsQuery } from '@/components/hooks';
+import { useMessages, useWebsiteMetricsQuery } from '@/components/hooks';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
@@ -34,7 +34,6 @@ export function EventCountsTable({ websiteId, limit }: { websiteId: string; limi
       })),
     [data],
   );
-  const loadingRows = useLoadingRows(rows.length, isPending, 10);
 
   if (error && !isPending) {
     return <ErrorMessage />;
@@ -44,8 +43,7 @@ export function EventCountsTable({ websiteId, limit }: { websiteId: string; limi
     <DataTable
       data={rows}
       loading={isPending}
-      // As many as the table last showed, so its height holds while it loads.
-      loadingRows={loadingRows}
+      loadingRows={10}
       emptyState={<Empty />}
       aria-busy={isPending}
     >

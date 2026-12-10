@@ -12,10 +12,40 @@ import {
   useWebsiteMetricsQuery,
 } from '@/components/hooks';
 import { ArrowRight } from '@/components/icons';
+import type { labels as messageLabels } from '@/components/messages';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
 import { buildPath } from '@/lib/url';
+
+export const METRIC_TYPE_LABEL_KEYS: Record<string, keyof typeof messageLabels> = {
+  path: 'path',
+  fullPath: 'url',
+  entry: 'entry',
+  exit: 'exit',
+  title: 'pageTitle',
+  query: 'query',
+  referrer: 'referrer',
+  domain: 'domain',
+  channel: 'channel',
+  country: 'country',
+  region: 'region',
+  city: 'city',
+  browser: 'browser',
+  os: 'os',
+  device: 'device',
+  language: 'language',
+  screen: 'screen',
+  utmSource: 'utmSource',
+  utmMedium: 'utmMedium',
+  utmCampaign: 'utmCampaign',
+  utmContent: 'utmContent',
+  utmTerm: 'utmTerm',
+  event: 'event',
+  hostname: 'hostname',
+  tag: 'tag',
+  distinctId: 'distinctId',
+};
 
 interface MetricsRow {
   label: string;
@@ -117,6 +147,9 @@ export function MetricsTable({
   const loadingRows = useLoadingRows(filteredData.length, isPending, limit);
   const withProgress = showPercentage && showProgress;
   const hasFooter = showMore && !!limit;
+  const labelKey = METRIC_TYPE_LABEL_KEYS[type];
+  const resolvedTitle = title ?? (labelKey ? t(labels[labelKey]) : type);
+  const resolvedMetric = metric ?? t(type === 'event' ? labels.count : labels.visitors);
 
   if (error && !isPending) {
     return <ErrorMessage />;
@@ -150,7 +183,7 @@ export function MetricsTable({
             {(row: MetricsRow, index: number) => renderChange(row, index)}
           </DataColumn>
         )}
-        <DataColumn id="label" label={title} width="minmax(0, 1fr)">
+        <DataColumn id="label" label={resolvedTitle} width="minmax(0, 1fr)">
           {(row: MetricsRow) => (
             <Row alignItems="center" minWidth="0">
               <Text truncate>
@@ -170,7 +203,7 @@ export function MetricsTable({
         )}
         <DataColumn
           id="count"
-          label={metric}
+          label={resolvedMetric}
           align="end"
           // A fixed width keeps the separator lined up, since each row is its own grid.
           width={withProgress ? '88px' : 'auto'}

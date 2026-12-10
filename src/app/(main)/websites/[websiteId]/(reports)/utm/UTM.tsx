@@ -11,13 +11,7 @@ import { Pager } from '@/components/common/Pager';
 import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { SortableLabel } from '@/components/common/SortableLabel';
-import {
-  LoadingRowsProvider,
-  useLoadingRows,
-  useLocale,
-  useMessages,
-  useUTMMetricsQuery,
-} from '@/components/hooks';
+import { useLocale, useMessages, useUTMMetricsQuery } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { CHART_COLORS } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
@@ -77,34 +71,23 @@ export function getUtmDimension(param: string) {
   return UTM_DIMENSIONS.find(item => item.param === param);
 }
 
-export function UTM(props: UTMProps) {
-  const [param, setParam] = useState<UTMDimensionParam>('utm_source');
-
-  return (
-    <LoadingRowsProvider>
-      <UTMDimension key={param} {...props} param={param} onParamChange={setParam} />
-    </LoadingRowsProvider>
-  );
-}
-
-function UTMDimension({
-  websiteId,
-  startDate,
-  endDate,
-  param,
-  onParamChange,
-}: UTMProps & {
-  param: UTMDimensionParam;
-  onParamChange: (param: UTMDimensionParam) => void;
-}) {
+export function UTM({ websiteId, startDate, endDate }: UTMProps) {
   const { t, labels } = useMessages();
   const { locale } = useLocale();
+  const [param, setParam] = useState<UTMDimensionParam>('utm_source');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({
     key: 'views',
     direction: 'desc',
   });
   const [page, setPage] = useState(1);
+
+  const handleParamChange = (next: UTMDimensionParam) => {
+    setParam(next);
+    setSearch('');
+    setSort({ key: 'views', direction: 'desc' });
+    setPage(1);
+  };
 
   const dimension = getUtmDimension(param) ?? UTM_DIMENSIONS[0];
   const dimensionLabel = t(labels[dimension.labelKey]);
@@ -150,7 +133,6 @@ function UTMDimension({
 
   const currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
   const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const loadingRows = useLoadingRows(pageRows.length, isPending, DEFAULT_LOADING_ROWS);
 
   const chartData = useMemo(
     () => buildUtmChartData(items, t(labels.other)),
@@ -194,7 +176,7 @@ function UTMDimension({
       >
         <SegmentedControl<UTMDimensionParam>
           value={param}
-          onChange={onParamChange}
+          onChange={handleParamChange}
           items={dimensionItems}
           aria-label={t(labels.utm)}
         />
@@ -209,7 +191,7 @@ function UTMDimension({
                 <DataTable
                   data={pageRows}
                   loading={isPending}
-                  loadingRows={loadingRows}
+                  loadingRows={DEFAULT_LOADING_ROWS}
                   emptyState={<Empty />}
                   aria-busy={isPending}
                 >

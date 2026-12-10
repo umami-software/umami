@@ -149,6 +149,7 @@ export interface DateParams {
   unit?: string;
   timezone?: string;
   compareDate?: Date;
+  skipHourlyRollup?: boolean;
 }
 
 export interface FilterParams {

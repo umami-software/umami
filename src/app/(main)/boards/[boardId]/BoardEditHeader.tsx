@@ -1,12 +1,17 @@
 import { Button, LoadingButton, Row } from '@umami/react-zen';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useBoard, useMessages, useNavigation } from '@/components/hooks';
+import { getBoardEntity } from '@/lib/boards';
+import { BoardEntityBadge } from '../BoardEntityBadge';
+import { useBoardEntityBadgeProps } from '../useBoardEntityBadgeProps';
 
 export function BoardDesignHeader() {
   const { board, saveBoard, isPending } = useBoard();
   const { t, labels } = useMessages();
   const { router, renderUrl } = useNavigation();
   const title = board?.name || t(labels.untitled);
+  const { entityType, entityId } = getBoardEntity(board);
+  const entityBadge = useBoardEntityBadgeProps(entityType, entityId);
 
   const handleSave = async () => {
     await saveBoard();
@@ -25,7 +30,8 @@ export function BoardDesignHeader() {
 
   return (
     <PageHeader title={title}>
-      <Row gap="3">
+      <Row alignItems="center" gap="3">
+        {entityBadge && <BoardEntityBadge {...entityBadge} />}
         <Button variant="ghost" onClick={handleCancel}>
           {t(labels.cancel)}
         </Button>

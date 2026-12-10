@@ -6,7 +6,7 @@ export function AdminWebsitesDataTable() {
   const query = useWebsitesQuery();
 
   return (
-    <DataGrid query={query} allowSearch={true}>
+    <DataGrid query={query} allowSearch={true} allowCardView={false}>
       {props => <AdminWebsitesTable {...props} />}
     </DataGrid>
   );

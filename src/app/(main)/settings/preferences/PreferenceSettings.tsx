@@ -1,6 +1,8 @@
 import { ActionForm } from '@/components/common/ActionForm';
 import { ActionList } from '@/components/common/ActionList';
 import { useLoginQuery, useMessages } from '@/components/hooks';
+import { AccentColorSetting } from './AccentColorSetting';
+import { BaseColorSetting } from './BaseColorSetting';
 import { DateRangeSetting } from './DateRangeSetting';
 import { LanguageSetting } from './LanguageSetting';
 import { ThemeSetting } from './ThemeSetting';
@@ -34,6 +36,12 @@ export function PreferenceSettings() {
       </ActionForm>
       <ActionForm label={t(labels.theme)} description={t(messages.themeDescription)}>
         <ThemeSetting />
+      </ActionForm>
+      <ActionForm label={t(labels.baseColor)} description={t(messages.baseColorDescription)}>
+        <BaseColorSetting />
+      </ActionForm>
+      <ActionForm label={t(labels.accentColor)} description={t(messages.accentColorDescription)}>
+        <AccentColorSetting />
       </ActionForm>
     </ActionList>
   );

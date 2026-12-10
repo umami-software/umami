@@ -207,17 +207,24 @@ function getExcludeBounceQuery(filters: Record<string, any>) {
     return '';
   }
 
+  // Raw events count the same views and custom events as the hourly rollup's columns.
+  const table = filters.skipHourlyRollup ? 'website_event' : 'website_event_stats_hourly';
+  const views = filters.skipHourlyRollup ? 'sumIf(1, event_type != 2)' : 'sum(views)';
+  const customEvents = filters.skipHourlyRollup
+    ? 'countIf(event_type = 2)'
+    : 'sumIf(length(event_name), event_type = 2)';
+
   return `join
     (select session_id as exclude_session_id, visit_id as exclude_visit_id
-    from website_event_stats_hourly
+    from ${table}
     where website_id = {websiteId:UUID}
       and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       and event_type != 5
     group by session_id, visit_id
-    having sum(views) > 1
+    having ${views} > 1
       or (
-        sum(views) = 1
-        and sumIf(length(event_name), event_type = 2) > 0
+        ${views} = 1
+        and ${customEvents} > 0
       )
     ) excludeBounce
     on excludeBounce.exclude_session_id = website_event.session_id

@@ -22,7 +22,7 @@ import {
   useTimezone,
   useWebsiteAnnotationsQuery,
 } from '@/components/hooks';
-import { Edit } from '@/components/icons';
+import { Edit, Plus } from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { AnnotationDeleteButton } from './AnnotationDeleteButton';
@@ -119,7 +119,7 @@ export function AnnotationsModal({
           />
           {!share && (
             <Button onClick={() => setView({ mode: 'add' })}>
-              {t(labels.addNote)}
+              <IconLabel icon={<Plus />} label={t(labels.addNote)} />
             </Button>
           )}
         </Row>

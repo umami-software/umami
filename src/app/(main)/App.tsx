@@ -12,17 +12,20 @@ import {
   useSubscription,
   useTeamQuery,
   useTwoFactorStatusQuery,
+  useUserConfigQuery,
 } from '@/components/hooks';
 import { useSystemTheme } from '@/components/hooks/useThemeMode';
 import { PasswordChangeRequiredModal } from '@/components/modals/PasswordChangeRequiredModal';
 import { TwoFactorSetupModal } from '@/components/modals/TwoFactorSetupModal';
 import { LAST_TEAM_CONFIG } from '@/lib/constants';
-import { removeItem, setItem } from '@/lib/storage';
+import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { UpdateNotice } from './UpdateNotice';
 
 export function App({ children }) {
   useSystemTheme();
   const { user, isLoading, error } = useLoginQuery();
+  const { isLoading: isConfigLoading } = useUserConfigQuery(user?.id);
+  const isConfigReady = !!user && !isConfigLoading;
   const config = useConfig();
   const { pathname, router, teamId } = useNavigation();
   const { billingStatus, isOwner, isLoading: isSubscriptionLoading } = useSubscription(teamId);
@@ -36,17 +39,22 @@ export function App({ children }) {
   const passwordChangeRequired = !!user?.passwordChangeRequired && !config.cloudMode;
   const accessBlocked = needsTwoFactorSetup || passwordChangeRequired;
 
+  // Waits for the saved settings, which would otherwise overwrite the team chosen here.
   useEffect(() => {
-    if (teamId) {
-      setItem(LAST_TEAM_CONFIG, teamId);
-    } else {
-      removeItem(LAST_TEAM_CONFIG);
+    if (!isConfigReady) {
+      return;
     }
-  }, [teamId]);
+
+    if (teamId) {
+      setUserConfig(LAST_TEAM_CONFIG, teamId);
+    } else {
+      removeUserConfig(LAST_TEAM_CONFIG);
+    }
+  }, [teamId, isConfigReady]);
 
   useEffect(() => {
     if (teamId && teamError) {
-      removeItem(LAST_TEAM_CONFIG);
+      removeUserConfig(LAST_TEAM_CONFIG);
       router.replace('/');
     }
   }, [teamId, teamError, router]);
@@ -57,7 +65,12 @@ export function App({ children }) {
     }
   }, [isBillingPastDue, isOwner, teamId]);
 
-  if (isLoading || (config.cloudMode && isSubscriptionLoading) || (teamId && isTeamLoading)) {
+  if (
+    isLoading ||
+    isConfigLoading ||
+    (config.cloudMode && isSubscriptionLoading) ||
+    (teamId && isTeamLoading)
+  ) {
     return <Loading placement="absolute" />;
   }
 

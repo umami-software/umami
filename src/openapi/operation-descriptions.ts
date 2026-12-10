@@ -213,6 +213,16 @@ export const operationDescriptions: Record<string, OperationDescription> = {
     description:
       'Deletes an API key belonging to the current user, revoking its access. Available on self-hosted installations.',
   },
+  'GET /api/me/config': {
+    summary: 'Get my settings',
+    description:
+      "Returns the current user's saved settings, such as locale, timezone and default date range, keyed by setting type.",
+  },
+  'POST /api/me/config': {
+    summary: 'Update my settings',
+    description:
+      'Saves one or more settings for the current user, keyed by setting type. A null value removes the setting so its default applies. Returns all saved settings.',
+  },
   'POST /api/me/password': {
     summary: 'Change my password',
     description: 'Verifies the current password and replaces it with the supplied new password.',

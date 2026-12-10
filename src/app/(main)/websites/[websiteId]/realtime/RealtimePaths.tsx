@@ -4,7 +4,7 @@ import { firstBy } from 'thenby';
 import { Empty } from '@/components/common/Empty';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
-import { useLoadingRows, useMessages, useWebsite } from '@/components/hooks';
+import { useMessages, useWebsite } from '@/components/hooks';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
 import type { RealtimeData } from '@/lib/types';
@@ -58,8 +58,6 @@ export function RealtimePaths({
     }));
   }, [data]);
 
-  const loadingRows = useLoadingRows(rows.length, loading, DEFAULT_LOADING_ROWS);
-
   return (
     <Column
       flexGrow="1"
@@ -68,7 +66,7 @@ export function RealtimePaths({
       <DataTable
         data={rows}
         loading={loading}
-        loadingRows={loadingRows}
+        loadingRows={DEFAULT_LOADING_ROWS}
         emptyState={<Empty />}
         aria-busy={loading}
         className="flex-1 content-start"

@@ -3,14 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
-import {
-  useDateRange,
-  useLoadingRows,
-  useMessages,
-  useTimezone,
-  useUTMMetricsQuery,
-} from '@/components/hooks';
+import { useDateRange, useMessages, useTimezone, useUTMMetricsQuery } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 import { buildUtmChartData, getUtmDimension } from './UTM';
 
@@ -70,7 +65,6 @@ export function BoardUTM({
     () => buildUtmChartData(items, t(labels.other)),
     [items, t, labels.other],
   );
-  const loadingRows = useLoadingRows(rows.length, isPending, DEFAULT_LOADING_ROWS);
 
   const dimension = getUtmDimension(param);
   const dimensionLabel = dimension ? t(labels[dimension.labelKey]) : param.replace(/^utm_/, '');
@@ -122,7 +116,7 @@ export function BoardUTM({
             <DataTable
               data={rows}
               loading={isPending}
-              loadingRows={loadingRows}
+              loadingRows={DEFAULT_LOADING_ROWS}
               emptyState={<Empty />}
               aria-busy={isPending}
             >
@@ -156,7 +150,7 @@ export function BoardUTM({
               </DataColumn>
             </DataTable>
           </Column>
-          <Column minWidth="0" overflow="hidden">
+          <Panel minWidth="0" overflow="hidden" height="100%" justifyContent="center">
             {!isPending && items.length === 0 ? (
               <Empty />
             ) : (
@@ -167,7 +161,7 @@ export function BoardUTM({
                 height={isStacked ? '240px' : '300px'}
               />
             )}
-          </Column>
+          </Panel>
         </div>
       </Column>
     </div>

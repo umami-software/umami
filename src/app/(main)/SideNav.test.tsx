@@ -78,26 +78,22 @@ test('shows settings navigation with a way back and no footer Settings shortcut'
   expect(screen.queryByRole('link', { name: /^settings$/i })).not.toBeInTheDocument();
 });
 
-test.each([
-  { cloudMode: undefined, enableSettings: undefined, isAdmin: true, visible: true },
-  { cloudMode: undefined, enableSettings: undefined, isAdmin: false, visible: false },
-  { cloudMode: undefined, enableSettings: 'true', isAdmin: false, visible: true },
-  { cloudMode: '1', enableSettings: undefined, isAdmin: true, visible: false },
-  { cloudMode: '1', enableSettings: '1', isAdmin: false, visible: true },
-])(
-  'shows Installation=$visible with CLOUD_MODE=$cloudMode, ENABLE_SETTINGS=$enableSettings and isAdmin=$isAdmin',
-  ({ cloudMode, enableSettings, isAdmin, visible }) => {
-    vi.stubEnv('CLOUD_MODE', cloudMode);
-    vi.stubEnv('ENABLE_SETTINGS', enableSettings);
-    setUser({ isAdmin });
-    navigateTo('/settings/security');
+test('shows Installation under admin navigation instead of settings navigation', () => {
+  setUser({ isAdmin: true });
+  navigateTo('/settings/security');
 
-    renderSideNav('/settings/security');
+  const { unmount } = renderSideNav('/settings/security');
 
-    const link = screen.queryByRole('link', { name: 'Installation' });
-    expect(link?.getAttribute('href')).toBe(visible ? '/settings/installation' : undefined);
-  },
-);
+  expect(screen.queryByRole('link', { name: 'Installation' })).not.toBeInTheDocument();
+  unmount();
+
+  navigateTo('/admin/installation');
+  renderSideNav('/admin/installation');
+
+  const link = screen.getByRole('link', { name: 'Installation' });
+  expect(link).toHaveAttribute('href', '/admin/installation');
+  expect(link).toHaveAttribute('data-active');
+});
 
 test('collapses to icons when toggled', async () => {
   const { user } = renderSideNav();

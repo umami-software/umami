@@ -11,7 +11,6 @@ import {
   TooltipContent,
   TooltipTrigger,
   useDebounce,
-  useTheme,
 } from '@umami/react-zen';
 import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
@@ -26,6 +25,7 @@ import {
   useFormat,
   useMessages,
   useMobile,
+  useThemeColors,
   useTimezone,
 } from '@/components/hooks';
 import { useApi } from '@/components/hooks/useApi';
@@ -35,14 +35,13 @@ import { useNavigation } from '@/components/hooks/useNavigation';
 import { ListFilter, X } from '@/components/icons';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { DialogButton } from '@/components/input/DialogButton';
-import { FilterItem } from '@/components/input/FilterBar';
+import { FilterBarContainer, FilterItem } from '@/components/input/FilterBar';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteDateFilter } from '@/components/input/WebsiteDateFilter';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
-import { getThemeColors } from '@/lib/colors';
 import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
 
@@ -172,7 +171,7 @@ export function ErrorFilterBar() {
   };
 
   return (
-    <Row gap alignItems="center" justifyContent="space-between" wrap="wrap">
+    <FilterBarContainer>
       <Row
         alignItems="center"
         gap="2"
@@ -204,6 +203,7 @@ export function ErrorFilterBar() {
             render={
               <Button
                 variant="ghost"
+                size="sm"
                 className="hover:bg-transparent"
                 aria-label={tm(labels.clearAll)}
                 onClick={clearAll}
@@ -219,7 +219,7 @@ export function ErrorFilterBar() {
           </TooltipContent>
         </Tooltip>
       </Row>
-    </Row>
+    </FilterBarContainer>
   );
 }
 
@@ -372,14 +372,13 @@ export function ErrorStats({
   showIssues?: boolean;
 }) {
   const t = useTranslations('errorTracking');
-  const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
   const { timezone } = useTimezone();
   const {
     dateRange: { unit },
   } = useDateRange({ timezone });
   const [chartType, handleChartTypeChange] = useChartType();
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
 
   const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
   const minDate = useMemo(

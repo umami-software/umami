@@ -82,7 +82,10 @@ export async function updateLink(linkId: string, data: any) {
 }
 
 export async function deleteLink(linkId: string) {
-  const link = await prisma.client.link.delete({ where: { id: linkId } });
+  const [, link] = await prisma.transaction([
+    prisma.client.share.deleteMany({ where: { entityId: linkId } }),
+    prisma.client.link.delete({ where: { id: linkId } }),
+  ]);
 
   await removeLinkFromCache(link.slug);
 

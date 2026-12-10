@@ -1,4 +1,4 @@
-import { randomFloat, uuid } from '../utils.js';
+import { random, randomFloat, uuid } from '../utils.js';
 import type { EventData } from './events.js';
 
 export interface RevenueConfig {
@@ -25,7 +25,7 @@ export function generateRevenue(event: EventData, config: RevenueConfig): Revenu
     return null;
   }
 
-  if (Math.random() > config.weight) {
+  if (random() > config.weight) {
     return null;
   }
 

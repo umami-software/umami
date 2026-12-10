@@ -9,6 +9,7 @@ vi.mock('@/components/hooks', () => ({
   useBarDrillDown: () => undefined,
   useLocale: () => ({ locale: 'en-US', dateLocale: 'en-US' }),
   useMessages: () => ({ t: (label: string) => label, labels: { revenue: 'Revenue' } }),
+  useThemeColors: () => ({ colors: { theme: { primary: '#2680eb' } } }),
   useTimezone: () => ({ timezone: 'Asia/Tokyo' }),
 }));
 

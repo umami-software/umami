@@ -1,4 +1,4 @@
-import { Box, Column, type ColumnProps, FloatingTooltip, useTheme } from '@umami/react-zen';
+import { Box, Column, type ColumnProps, FloatingTooltip } from '@umami/react-zen';
 import { colord } from 'colord';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
@@ -6,9 +6,9 @@ import {
   useCountryNames,
   useLocale,
   useMessages,
+  useThemeColors,
   useWebsiteMetricsQuery,
 } from '@/components/hooks';
-import { getThemeColors } from '@/lib/colors';
 import { ISO_COUNTRIES, MAP_FILE } from '@/lib/constants';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
@@ -21,8 +21,7 @@ export interface WorldMapProps extends ColumnProps {
 
 export function WorldMap({ websiteId, data, ...props }: WorldMapProps) {
   const [tooltip, setTooltipPopup] = useState();
-  const { theme } = useTheme();
-  const { colors } = getThemeColors(theme);
+  const { theme, colors } = useThemeColors();
   const { locale } = useLocale();
   const { t, labels } = useMessages();
   const { countryNames } = useCountryNames(locale);

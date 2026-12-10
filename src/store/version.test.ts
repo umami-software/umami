@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { getItem } from '@/lib/storage';
+import { getUserConfig } from '@/store/user-config';
 import { checkVersion, useVersion } from './version';
 
-vi.mock('@/lib/storage', () => ({
-  getItem: vi.fn(),
+vi.mock('@/store/user-config', () => ({
+  getUserConfig: vi.fn(),
 }));
 
 const initialState = {
@@ -23,7 +23,7 @@ function mockFetch(response: { ok: boolean; body?: any }) {
 
 beforeEach(() => {
   useVersion.setState({ ...initialState }, true);
-  vi.mocked(getItem).mockReset();
+  vi.mocked(getUserConfig).mockReset();
 });
 
 afterEach(() => {
@@ -42,7 +42,7 @@ describe('checkVersion', () => {
   });
 
   test('marks an update available when latest is newer', async () => {
-    vi.mocked(getItem).mockReturnValue(null);
+    vi.mocked(getUserConfig).mockReturnValue(null);
     vi.stubGlobal(
       'fetch',
       mockFetch({ ok: true, body: { latest: '2.0.0', url: 'https://release' } }),
@@ -58,7 +58,7 @@ describe('checkVersion', () => {
   });
 
   test('does not flag an update when latest is not newer', async () => {
-    vi.mocked(getItem).mockReturnValue(null);
+    vi.mocked(getUserConfig).mockReturnValue(null);
     vi.stubGlobal('fetch', mockFetch({ ok: true, body: { latest: '0.9.0', url: 'x' } }));
 
     await checkVersion();
@@ -69,7 +69,7 @@ describe('checkVersion', () => {
   });
 
   test('does not flag an update when the latest version was already dismissed', async () => {
-    vi.mocked(getItem).mockReturnValue({ version: '2.0.0' });
+    vi.mocked(getUserConfig).mockReturnValue({ version: '2.0.0' });
     vi.stubGlobal('fetch', mockFetch({ ok: true, body: { latest: '2.0.0', url: 'x' } }));
 
     await checkVersion();
