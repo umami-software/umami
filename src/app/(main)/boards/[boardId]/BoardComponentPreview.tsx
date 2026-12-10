@@ -19,6 +19,7 @@ import { useLocale, useMessages, useThemeColors } from '@/components/hooks';
 import { ListTable } from '@/components/metrics/ListTable';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import { METRIC_TYPE_LABEL_KEYS } from '@/components/metrics/MetricsTable';
 import { PageviewsChart } from '@/components/metrics/PageviewsChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
 import { renderDateLabels } from '@/lib/charts';
@@ -460,19 +461,25 @@ function buildMockMetricRows(
 function MockMetricsTablePreview({
   type = 'path',
   limit = 10,
+  metric,
   formatCount = formatLongNumber,
 }: {
   type?: string;
   limit?: number | string;
+  metric?: string;
   formatCount?: (n: number) => string;
 }) {
+  const { t, labels: messageLabels } = useMessages();
   const rowLimit = Math.min(Math.max(Number(limit) || 10, 1), 20);
-  const labels = METRIC_LABELS_BY_TYPE[type] ?? METRIC_LABELS_BY_TYPE.path;
-  const rows = useMemo(() => buildMockMetricRows(labels, rowLimit), [labels, rowLimit]);
+  const rowLabels = METRIC_LABELS_BY_TYPE[type] ?? METRIC_LABELS_BY_TYPE.path;
+  const rows = useMemo(() => buildMockMetricRows(rowLabels, rowLimit), [rowLabels, rowLimit]);
+  const labelKey = METRIC_TYPE_LABEL_KEYS[type];
+  const titleLabel = labelKey ? t(messageLabels[labelKey]) : type;
+  const metricLabel = metric ?? t(type === 'event' ? messageLabels.count : messageLabels.visitors);
 
   return (
     <DataTable data={rows} getRowId={(row, index) => `${row.label}-${index}`}>
-      <DataColumn id="label" width="minmax(0, 1fr)">
+      <DataColumn id="label" label={titleLabel} width="minmax(0, 1fr)">
         {row => (
           <Row alignItems="center" minWidth="0">
             <Text truncate>{row.label}</Text>
@@ -482,7 +489,7 @@ function MockMetricsTablePreview({
       <DataColumn id="percent" align="end" width="minmax(0, 136px)">
         {row => <PercentageProgress value={row.percent} />}
       </DataColumn>
-      <DataColumn id="count" align="end" width="88px">
+      <DataColumn id="count" label={metricLabel} align="end" width="88px">
         {row => (
           <Row
             alignItems="center"
@@ -995,6 +1002,7 @@ function MockComponentBody({
         <MockMetricsTablePreview
           type={props.type || 'referrer'}
           limit={6}
+          metric={t(labels.revenue)}
           formatCount={n => formatLongCurrency(n * 12, props.currency || DEFAULT_CURRENCY)}
         />
       );
