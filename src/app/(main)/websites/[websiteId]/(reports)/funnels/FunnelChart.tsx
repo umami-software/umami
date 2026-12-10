@@ -1,4 +1,4 @@
-import { Column, Row, useTheme } from '@umami/react-zen';
+import { Column, Row } from '@umami/react-zen';
 import { useCallback, useMemo, useState } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import type { ChartType } from '@/components/charts/Chart';
@@ -10,12 +10,12 @@ import {
   useFunnelChartQuery,
   useLocale,
   useMessages,
+  useThemeColors,
   useTimezone,
 } from '@/components/hooks';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { DateFilter } from '@/components/input/DateFilter';
 import { renderDateLabels } from '@/lib/charts';
-import { getThemeColors } from '@/lib/colors';
 import { CONVERSION_CHART_TYPE_CONFIG, DEFAULT_DATE_RANGE_VALUE } from '@/lib/constants';
 import { generateTimeSeries, getDateRangeValue, parseDateRange } from '@/lib/date';
 
@@ -128,9 +128,8 @@ function ConversionChart({
   unit?: string;
 }) {
   const { t, labels } = useMessages();
-  const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
 
   const chartData: any = useMemo(() => {
     if (!data) return { datasets: [] };

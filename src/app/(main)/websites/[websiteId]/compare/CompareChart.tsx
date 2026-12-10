@@ -1,4 +1,3 @@
-import { useTheme } from '@umami/react-zen';
 import { colord } from 'colord';
 import { useCallback, useMemo } from 'react';
 import type { WebsiteMetricId } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
@@ -8,13 +7,13 @@ import {
   useDateRange,
   useLocale,
   useMessages,
+  useThemeColors,
   useTimezone,
   useWebsiteStatsSeriesQuery,
 } from '@/components/hooks';
 import type { WebsiteStatsSeriesRow } from '@/components/hooks/queries/useWebsiteStatsSeriesQuery';
 import type { ChartType } from '@/components/metrics/PageviewsChart';
 import { renderDateLabels, renderNumberLabels } from '@/lib/charts';
-import { getThemeColors } from '@/lib/colors';
 import {
   alignCompareSeries,
   DATE_FORMATS,
@@ -54,12 +53,11 @@ export function CompareChart({
   chartType?: ChartType;
 }) {
   const { t, labels } = useMessages();
-  const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
   const { timezone, fromUtc } = useTimezone();
   const { dateRange, dateCompare } = useDateRange({ timezone });
   const { startDate, endDate, unit, value } = dateRange;
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
   const { data, isLoading, isFetching, error } = useWebsiteStatsSeriesQuery({
     websiteId,
     compare: dateCompare?.compare,

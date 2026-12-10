@@ -1,13 +1,11 @@
-import { useTheme } from '@umami/react-zen';
 import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import type { SearchConsoleRow } from '@/components/hooks';
-import { useLocale } from '@/components/hooks';
+import { useLocale, useThemeColors } from '@/components/hooks';
 import type { ChartType } from '@/components/metrics/PageviewsChart';
 import { renderDateLabels } from '@/lib/charts';
-import { getThemeColors } from '@/lib/colors';
 import { DATE_FORMATS, DATE_FUNCTIONS, formatDate, generateTimeSeries } from '@/lib/date';
 
 type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions'>;
@@ -43,9 +41,8 @@ export function SearchConsoleChart({
   chartType = 'bar',
 }: SearchConsoleChartProps) {
   const t = useTranslations('searchConsole');
-  const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
   const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
 
   const chartData: any = useMemo(() => {

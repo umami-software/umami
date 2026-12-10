@@ -68,6 +68,8 @@ test('POST saves settings, including removals, and returns all settings', async 
   const response = await post({
     locale: 'fr-FR',
     dashboard: { websiteOrder: ['a', 'b'] },
+    'base-color': 'zinc',
+    'accent-color': 'pink',
     theme: null,
   });
 
@@ -75,6 +77,8 @@ test('POST saves settings, including removals, and returns all settings', async 
   expect(mocks.saveUserConfigs).toHaveBeenCalledWith('user-1', {
     locale: 'fr-FR',
     dashboard: { websiteOrder: ['a', 'b'] },
+    'base-color': 'zinc',
+    'accent-color': 'pink',
     theme: null,
   });
   await expect(response.json()).resolves.toEqual({ locale: 'fr-FR' });

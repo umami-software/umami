@@ -5,6 +5,8 @@ export const TIMEZONE_CONFIG = 'umami.timezone';
 export const DATE_RANGE_CONFIG = 'umami.date-range';
 export const TIME_FORMAT_CONFIG = 'umami.timeFormat';
 export const THEME_CONFIG = 'umami.theme';
+export const BASE_COLOR_CONFIG = 'umami.base-color';
+export const ACCENT_COLOR_CONFIG = 'umami.accent-color';
 export const CURRENCY_CONFIG = 'umami.currency';
 export const CHART_TYPE_CONFIG = 'umami.chart-type';
 export const CONVERSION_CHART_TYPE_CONFIG = 'umami.conversion-chart-type';
@@ -21,6 +23,8 @@ export const USER_CONFIG_TYPES = {
   [DATE_RANGE_CONFIG]: 'date-range',
   [TIME_FORMAT_CONFIG]: 'time-format',
   [THEME_CONFIG]: 'theme',
+  [BASE_COLOR_CONFIG]: 'base-color',
+  [ACCENT_COLOR_CONFIG]: 'accent-color',
   [CURRENCY_CONFIG]: 'currency',
   [CHART_TYPE_CONFIG]: 'chart-type',
   [CONVERSION_CHART_TYPE_CONFIG]: 'conversion-chart-type',
@@ -309,18 +313,45 @@ export const ROLE_PERMISSIONS = {
   [ROLES.teamViewOnly]: [],
 } as const;
 
+export const BASE_COLORS = ['neutral', 'slate', 'gray', 'zinc', 'stone'] as const;
+export type BaseColor = (typeof BASE_COLORS)[number];
+export const DEFAULT_BASE_COLOR: BaseColor = 'neutral';
+
+export const ACCENT_COLORS = [
+  'neutral',
+  'red',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'green',
+  'emerald',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'fuchsia',
+  'pink',
+  'rose',
+] as const;
+export type AccentColor = (typeof ACCENT_COLORS)[number];
+export const DEFAULT_ACCENT_COLOR: AccentColor = 'blue';
+
 export const THEME_COLORS = {
   light: {
-    primary: '#2680eb',
-    text: '#838383',
-    line: '#d9d9d9',
-    fill: '#f9f9f9',
+    primary: '#2b7fff',
+    text: '#737373',
+    line: '#e5e5e5',
+    fill: '#fafafa',
   },
   dark: {
-    primary: '#2680eb',
-    text: '#7b7b7b',
-    line: '#3a3a3a',
-    fill: '#191919',
+    primary: '#2b7fff',
+    text: '#a1a1a1',
+    line: '#262626',
+    fill: '#171717',
   },
 } as const;
 

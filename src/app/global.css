@@ -1,15 +1,7 @@
+@import "./theme.css";
+
 :root {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Preserve the brand accent when Zen applies its light, dark or palette theme tokens. */
-:root,
-.dark,
-[data-palette],
-[data-palette].dark,
-[data-palette] .dark {
-  --primary: oklch(62.3% 0.214 259.815);
-  --primary-foreground: oklch(98.5% 0 0);
 }
 
 /* Page surface: Zen's --page (white/black) tinted slightly toward the foreground, so the page is
@@ -20,7 +12,10 @@
 .dark,
 [data-palette],
 [data-palette].dark,
-[data-palette] .dark {
+[data-palette] .dark,
+[data-base-color],
+[data-base-color].dark,
+[data-base-color] .dark {
   --page: color-mix(in oklch, var(--background) 97%, var(--foreground));
 }
 

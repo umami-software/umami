@@ -135,5 +135,6 @@ export * from './useSettingsNavItems';
 export * from './useSlug';
 export * from './useSticky';
 export * from './useSubscription';
+export * from './useThemeColors';
 export * from './useTimezone';
 export * from './useWebsiteNavItems';

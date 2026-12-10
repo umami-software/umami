@@ -1,13 +1,11 @@
-import { useTheme } from '@umami/react-zen';
 import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import type { ChartType } from '@/components/charts/Chart';
 import type { GoogleAdsRow } from '@/components/hooks';
-import { useLocale } from '@/components/hooks';
+import { useLocale, useThemeColors } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
-import { getThemeColors } from '@/lib/colors';
 import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
 import { formatMetric, GOOGLE_ADS_METRICS, type GoogleAdsMetric, sumRows } from './format';
 
@@ -53,9 +51,8 @@ export function GoogleAdsChart({
   chartType = 'bar',
 }: GoogleAdsChartProps) {
   const t = useTranslations('ads');
-  const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
   const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
   const isCount = GOOGLE_ADS_METRICS[metric].format === 'number';
 
