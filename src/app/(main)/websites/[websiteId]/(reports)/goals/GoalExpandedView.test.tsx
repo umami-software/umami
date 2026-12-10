@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { CHART_TYPE_CONFIG, CONVERSION_CHART_TYPE_CONFIG } from '@/lib/constants';
-import { removeItem, setItem } from '@/lib/storage';
+import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { getTestRouter } from '@/test/navigation';
 import { render } from '@/test/render';
 import { GoalModal } from './GoalExpandedView';
@@ -209,8 +209,8 @@ describe('GoalModal', () => {
 
   // A rate reads best as a line, and choosing bars for traffic charts must not change that.
   test('draws conversion over time as a line until the toggle is changed', async () => {
-    setItem(CHART_TYPE_CONFIG, 'bar');
-    removeItem(CONVERSION_CHART_TYPE_CONFIG);
+    setUserConfig(CHART_TYPE_CONFIG, 'bar');
+    removeUserConfig(CONVERSION_CHART_TYPE_CONFIG);
 
     try {
       const { user } = renderGoal();
@@ -223,8 +223,8 @@ describe('GoalModal', () => {
 
       expect(toggle('Bar chart')).toHaveAttribute('aria-pressed', 'true');
     } finally {
-      removeItem(CHART_TYPE_CONFIG);
-      removeItem(CONVERSION_CHART_TYPE_CONFIG);
+      removeUserConfig(CHART_TYPE_CONFIG);
+      removeUserConfig(CONVERSION_CHART_TYPE_CONFIG);
     }
   });
 });

@@ -11,6 +11,25 @@ export const CONVERSION_CHART_TYPE_CONFIG = 'umami.conversion-chart-type';
 export const DASHBOARD_CONFIG = 'umami.dashboard';
 export const LAST_TEAM_CONFIG = 'umami.last-team';
 export const VERSION_CHECK = 'umami.version-check';
+export const DATAGRID_DISPLAY_MODE_CONFIG = 'umami.datagrid.displayMode';
+export const REPLAYS_TAB_CONFIG = 'umami.replays.tab';
+// User settings saved to the user_config table, so they follow the user across machines.
+// Keys are the localStorage keys that cache them in the browser; values are the stored `type`.
+export const USER_CONFIG_TYPES = {
+  [LOCALE_CONFIG]: 'locale',
+  [TIMEZONE_CONFIG]: 'timezone',
+  [DATE_RANGE_CONFIG]: 'date-range',
+  [TIME_FORMAT_CONFIG]: 'time-format',
+  [THEME_CONFIG]: 'theme',
+  [CURRENCY_CONFIG]: 'currency',
+  [CHART_TYPE_CONFIG]: 'chart-type',
+  [CONVERSION_CHART_TYPE_CONFIG]: 'conversion-chart-type',
+  [DASHBOARD_CONFIG]: 'dashboard',
+  [LAST_TEAM_CONFIG]: 'last-team',
+  [VERSION_CHECK]: 'version-check',
+  [DATAGRID_DISPLAY_MODE_CONFIG]: 'datagrid-display-mode',
+  [REPLAYS_TAB_CONFIG]: 'replays-tab',
+} as const;
 export const SHARE_TOKEN_HEADER = 'x-umami-share-token';
 export const SHARE_CONTEXT_HEADER = 'x-umami-share-context';
 export const SHARE_TOKEN_TYPE = 'share';
@@ -29,7 +48,6 @@ export const LINKS_URL = `${globalThis?.location?.origin}/q`;
 export const PIXELS_URL = `${globalThis?.location?.origin}/p`;
 
 export const DEFAULT_LOCALE = 'en-US';
-export const DEFAULT_THEME = 'light';
 export const DEFAULT_TIME_FORMAT = 'auto';
 export const TIME_FORMATS = { auto: 'auto', h12: '12h', h24: '24h' };
 export const DEFAULT_ANIMATION_DURATION = 300;

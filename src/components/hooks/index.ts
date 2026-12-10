@@ -74,6 +74,7 @@ export * from './queries/useTwoFactorStatusQuery';
 export * from './queries/useTwoFactorUserStatus';
 export * from './queries/useTwoFactorVerifyMutation';
 export * from './queries/useUpdateQuery';
+export * from './queries/useUserConfigQuery';
 export * from './queries/useUserQuery';
 export * from './queries/useUsersQuery';
 export * from './queries/useUserTeamsQuery';

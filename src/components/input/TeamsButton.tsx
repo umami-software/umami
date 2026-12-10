@@ -24,7 +24,7 @@ import {
 } from '@/components/hooks';
 import { ChevronRight, User, Users } from '@/components/icons';
 import { LAST_TEAM_CONFIG } from '@/lib/constants';
-import { removeItem } from '@/lib/storage';
+import { removeUserConfig } from '@/store/user-config';
 
 export function TeamsButton() {
   const { user } = useLoginQuery();
@@ -47,7 +47,7 @@ export function TeamsButton() {
   };
 
   const handleUserSelect = () => {
-    removeItem(LAST_TEAM_CONFIG);
+    removeUserConfig(LAST_TEAM_CONFIG);
     if (cloudMode) {
       window.location.href = '/';
     } else {

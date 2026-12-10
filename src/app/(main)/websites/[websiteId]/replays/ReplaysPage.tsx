@@ -1,6 +1,5 @@
 'use client';
 import { Button, Column, Loading } from '@umami/react-zen';
-import { useState } from 'react';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
@@ -8,25 +7,21 @@ import { Panel } from '@/components/common/Panel';
 import { useMessages, useSubscription, useWebsite } from '@/components/hooks';
 import { Video } from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
-import { getItem, setItem } from '@/lib/storage';
+import { REPLAYS_TAB_CONFIG } from '@/lib/constants';
 import type { ReplaySource } from '@/store/replays';
+import { setUserConfig, useUserConfig } from '@/store/user-config';
 import { ReplayModal } from './ReplayModal';
 import { ReplaysDataTable } from './ReplaysDataTable';
 import { SavedReplaysDataTable } from './SavedReplaysDataTable';
 
-const KEY_NAME = 'umami.replays.tab';
-
 export function ReplaysPage({ websiteId }: { websiteId: string }) {
-  const [tab, setTab] = useState<ReplaySource>(() =>
-    getItem(KEY_NAME) === 'saved' ? 'saved' : 'replays',
-  );
+  const tab: ReplaySource = useUserConfig(REPLAYS_TAB_CONFIG) === 'saved' ? 'saved' : 'replays';
   const website = useWebsite();
   const { t, labels, messages } = useMessages();
   const { hasFeature, cloudMode, isLoading } = useSubscription(website?.teamId);
 
   const handleSelect = (source: ReplaySource) => {
-    setItem(KEY_NAME, source);
-    setTab(source);
+    setUserConfig(REPLAYS_TAB_CONFIG, source);
   };
 
   const renderSourceFilter = () => (

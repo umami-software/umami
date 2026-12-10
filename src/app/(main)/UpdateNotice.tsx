@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useMessages } from '@/components/hooks';
 import { REPO_URL, VERSION_CHECK } from '@/lib/constants';
-import { setItem } from '@/lib/storage';
+import { setUserConfig } from '@/store/user-config';
 import { checkVersion, useVersion } from '@/store/version';
 
 export function UpdateNotice({ user, config }) {
@@ -22,7 +22,7 @@ export function UpdateNotice({ user, config }) {
     !dismissed;
 
   const updateCheck = useCallback(() => {
-    setItem(VERSION_CHECK, { version: latest, time: Date.now() });
+    setUserConfig(VERSION_CHECK, { version: latest, time: Date.now() });
   }, [latest]);
 
   function handleViewClick() {
