@@ -1,5 +1,5 @@
 ARG NODE_IMAGE_VERSION="22.23.5-alpine"
-ARG PNPM_VERSION="12.3.4"
+ARG PNPM_VERSION="12.15.0"
 # Keep in sync with the prisma/@prisma/* versions in package.json
 ARG PRISMA_VERSION="7.10.0"
 
