@@ -90,7 +90,8 @@ async function clickhouseQuery(
   const useRawEvents =
     unit === 'minute' ||
     EVENT_COLUMNS.some(item => Object.keys(filters).includes(item)) ||
-    !!filters.eventPropertyFilters?.length;
+    !!filters.eventPropertyFilters?.length ||
+    !!filters.skipHourlyRollup;
 
   const innerQuery = useRawEvents
     ? `

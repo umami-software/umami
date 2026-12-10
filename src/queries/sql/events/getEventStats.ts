@@ -100,7 +100,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (filterQuery || cohortQuery) {
+  if (filterQuery || cohortQuery || filters.skipHourlyRollup) {
     sql = `
     select
       event_name x,

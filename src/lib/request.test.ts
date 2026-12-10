@@ -233,3 +233,53 @@ test('parseRequest allows ordinary sessions on every route', async () => {
 
   expect(error).toBeUndefined();
 });
+
+async function getFiltersAfterReset(resetAt: string, now: string) {
+  fetchWebsiteMock.mockResolvedValue({ id: 'website-1', resetAt: new Date(resetAt) } as any);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(now));
+
+  try {
+    return await getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      },
+      'website-1',
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+// The reset hour's rollup row is stamped before the reset and also holds pre-reset events, so a
+// range clamped to a mid-hour reset can't use the rollup without hiding that hour's new data.
+test('skips the hourly rollup when the range is clamped to a mid-hour reset', async () => {
+  const filters = await getFiltersAfterReset(
+    '2026-09-01T14:23:00.000Z',
+    '2026-09-01T15:30:00.000Z',
+  );
+
+  expect(filters.startDate).toEqual(new Date('2026-09-01T14:23:00.000Z'));
+  expect(filters.skipHourlyRollup).toBe(true);
+});
+
+// Raw events cost more on long ranges. A day after the reset the missing hour is a small share
+// of the data, so every range goes back to the rollup.
+test('uses the hourly rollup again a day after a mid-hour reset', async () => {
+  const filters = await getFiltersAfterReset(
+    '2026-09-01T14:23:00.000Z',
+    '2026-09-02T14:23:00.000Z',
+  );
+
+  expect(filters.startDate).toEqual(new Date('2026-09-01T14:23:00.000Z'));
+  expect(filters.skipHourlyRollup).toBeUndefined();
+});
+
+test('keeps the hourly rollup when the reset is on the hour or before the range', async () => {
+  for (const resetAt of ['2026-09-01T14:00:00.000Z', '2026-08-31T23:23:00.000Z']) {
+    const filters = await getFiltersAfterReset(resetAt, '2026-09-01T15:30:00.000Z');
+
+    expect(filters.skipHourlyRollup).toBeUndefined();
+  }
+});

@@ -129,7 +129,11 @@ async function clickhouseQuery(
 
   let sql = '';
   let excludeDomain = '';
-  if (type === 'fullPath' || EVENT_COLUMNS.some(item => Object.keys(filters).includes(item))) {
+  if (
+    type === 'fullPath' ||
+    EVENT_COLUMNS.some(item => Object.keys(filters).includes(item)) ||
+    filters.skipHourlyRollup
+  ) {
     let entryExitQuery = '';
     let selectColumn = column;
 
