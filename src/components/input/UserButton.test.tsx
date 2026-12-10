@@ -19,6 +19,7 @@ vi.mock('@/components/hooks', () => ({
     labels: {
       accentColor: 'Accent color',
       admin: 'Admin',
+      appearance: 'Appearance',
       baseColor: 'Base color',
       dark: 'Dark',
       documentation: 'Documentation',
@@ -98,46 +99,64 @@ test('selects and remembers System even when the device is already using the sav
   const { user } = renderButton(<UserButton />);
   const button = screen.getByRole('button', { name: 'admin' });
 
-  async function openThemeMenu() {
-    button.focus();
-    await user.keyboard('{Enter}');
-    screen.getByRole('menuitem', { name: 'Theme' }).focus();
-    await user.keyboard('{ArrowRight}');
-    return screen.findByRole('menuitemradio', { name: 'System' });
-  }
+  button.focus();
+  await user.keyboard('{Enter}');
+  screen.getByRole('menuitem', { name: 'Appearance' }).focus();
+  await user.keyboard('{ArrowRight}');
 
-  const system = await openThemeMenu();
-  expect(screen.getByRole('menuitemradio', { name: 'Light' })).toBeChecked();
-  expect(screen.getByRole('menuitemradio', { name: 'Dark' })).not.toBeChecked();
-  expect(system).not.toBeChecked();
+  const system = await screen.findByRole('button', { name: 'System' });
+  expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'false');
+  expect(system).toHaveAttribute('aria-pressed', 'false');
 
   await user.click(system);
 
   expect(localStorage.getItem('theme')).toBeNull();
-  expect(screen.queryByRole('menuitem', { name: 'Theme' })).not.toBeInTheDocument();
-  expect(await openThemeMenu()).toBeChecked();
+  expect(system).toHaveAttribute('aria-pressed', 'true');
+
+  // Close the submenu and menu, then reopen to verify the selection persists.
+  await user.keyboard('{Escape}{Escape}');
+  await waitFor(() =>
+    expect(screen.queryByRole('menuitem', { name: 'Appearance' })).not.toBeInTheDocument(),
+  );
+
+  button.focus();
+  await user.keyboard('{Enter}');
+  screen.getByRole('menuitem', { name: 'Appearance' }).focus();
+  await user.keyboard('{ArrowRight}');
+
+  expect(await screen.findByRole('button', { name: 'System' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
-test('selects base color and accent color from the user menu submenus', async () => {
+test('selects theme, base color, and accent color inside the single appearance submenu', async () => {
   const { user } = renderButton(<UserButton />);
   const button = screen.getByRole('button', { name: 'admin' });
 
   button.focus();
   await user.keyboard('{Enter}');
 
-  screen.getByRole('menuitem', { name: 'Base color' }).focus();
-  await user.keyboard('{ArrowRight}');
-  const zinc = await screen.findByRole('radio', { name: 'Zinc' });
-  await user.click(zinc);
+  expect(screen.queryByRole('menuitem', { name: 'Base color' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: 'Accent color' })).not.toBeInTheDocument();
 
+  screen.getByRole('menuitem', { name: 'Appearance' }).focus();
+  await user.keyboard('{ArrowRight}');
+
+  const dark = await screen.findByRole('button', { name: 'Dark' });
+  const zinc = screen.getByRole('radio', { name: 'Zinc' });
+  const pink = screen.getByRole('radio', { name: 'Pink' });
+
+  await user.click(dark);
+  expect(localStorage.getItem('theme')).toBe('dark');
+  expect(dark).toHaveAttribute('aria-pressed', 'true');
+
+  await user.click(zinc);
   expect(document.documentElement).toHaveAttribute('data-base-color', 'zinc');
   expect(getUserConfig(BASE_COLOR_CONFIG)).toBe('zinc');
 
-  screen.getByRole('menuitem', { name: 'Accent color' }).focus();
-  await user.keyboard('{ArrowRight}');
-  const pink = await screen.findByRole('radio', { name: 'Pink' });
   await user.click(pink);
-
   expect(document.documentElement).toHaveAttribute('data-accent-color', 'pink');
   expect(getUserConfig(ACCENT_COLOR_CONFIG)).toBe('pink');
 });

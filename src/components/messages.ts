@@ -79,6 +79,7 @@ export const labels: Record<string, string> = {
   languageDefault: 'label.language-default',
   format12Hour: 'label.12-hour',
   format24Hour: 'label.24-hour',
+  appearance: 'label.appearance',
   theme: 'label.theme',
   baseColor: 'label.base-color',
   accentColor: 'label.accent-color',

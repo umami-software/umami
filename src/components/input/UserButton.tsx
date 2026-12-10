@@ -2,8 +2,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -19,7 +17,6 @@ import {
 } from '@umami/react-zen';
 import { useRouter } from 'next/navigation';
 import { useConfig, useLoginQuery, useMessages, useMobile } from '@/components/hooks';
-import { useThemeMode } from '@/components/hooks/useThemeMode';
 import {
   BookText,
   ExternalLink,
@@ -27,24 +24,12 @@ import {
   LifeBuoy,
   LockKeyhole,
   LogOut,
-  Monitor,
-  Moon,
-  Palette,
-  Sun,
   SunMoon,
-  SwatchBook,
   UserCircle,
 } from '@/components/icons';
-import { AccentColorPicker, BaseColorPicker } from '@/components/input/ColorSwatchPicker';
 import { LanguageMenu } from '@/components/input/LanguageMenu';
-import type { ThemeMode } from '@/components/input/ThemeModeSelector';
+import { ThemeMenu } from '@/components/input/ThemeMenu';
 import { DOCS_URL } from '@/lib/constants';
-
-const THEME_OPTIONS = [
-  { mode: 'system', Icon: Monitor },
-  { mode: 'light', Icon: Sun },
-  { mode: 'dark', Icon: Moon },
-] as const;
 
 export interface UserButtonProps {
   showText?: boolean;
@@ -55,7 +40,6 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
   const { user } = useLoginQuery();
   const { cloudMode } = useConfig();
   const { t, labels } = useMessages();
-  const { mode, setThemeMode } = useThemeMode();
   const { isMobile } = useMobile();
   const router = useRouter();
 
@@ -73,11 +57,6 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
     } else {
       router.push(url);
     }
-  };
-
-  const handleSelectTheme = (mode: ThemeMode) => {
-    setThemeMode(mode);
-    onClose?.();
   };
 
   const items = [
@@ -150,64 +129,15 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
               <Icon>
                 <SunMoon />
               </Icon>
-              <Text>{t(labels.theme)}</Text>
+              <Text>{t(labels.appearance)}</Text>
             </Row>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent
             side={isMobile ? 'bottom' : 'right'}
             align={isMobile ? 'start' : 'end'}
-          >
-            <DropdownMenuRadioGroup value={mode}>
-              {THEME_OPTIONS.map(({ mode: option, Icon: ThemeIcon }) => (
-                <DropdownMenuRadioItem
-                  key={option}
-                  value={option}
-                  closeOnClick
-                  onClick={() => handleSelectTheme(option)}
-                >
-                  <Icon>
-                    <ThemeIcon />
-                  </Icon>
-                  <Text weight={mode === option ? 'bold' : undefined}>{t(labels[option])}</Text>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Row alignItems="center" gap>
-              <Icon>
-                <SwatchBook />
-              </Icon>
-              <Text>{t(labels.baseColor)}</Text>
-            </Row>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent
-            side={isMobile ? 'bottom' : 'right'}
-            align={isMobile ? 'start' : 'end'}
-            className="p-2"
             style={{ width: 'auto' }}
           >
-            <BaseColorPicker />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Row alignItems="center" gap>
-              <Icon>
-                <Palette />
-              </Icon>
-              <Text>{t(labels.accentColor)}</Text>
-            </Row>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent
-            side={isMobile ? 'bottom' : 'right'}
-            align={isMobile ? 'start' : 'end'}
-            className="p-2"
-            style={{ width: 'auto' }}
-          >
-            <AccentColorPicker />
+            <ThemeMenu />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         {items.map(({ id, path, label, icon, separator, target, external }: any) => {

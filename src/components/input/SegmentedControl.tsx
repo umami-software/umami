@@ -26,6 +26,8 @@ export interface SegmentedControlProps<T extends string = string> {
   size?: 'sm' | 'default';
   /** Show only the icons, with each label as a tooltip. For display toggles such as chart type. */
   iconOnly?: boolean;
+  /** Stretch across the container and divide space evenly across items. */
+  fullWidth?: boolean;
   'aria-label'?: string;
   className?: string;
 }
@@ -41,6 +43,7 @@ export function SegmentedControl<T extends string = string>({
   onChange,
   size = 'default',
   iconOnly,
+  fullWidth,
   'aria-label': ariaLabel,
   className,
 }: SegmentedControlProps<T>) {
@@ -49,9 +52,8 @@ export function SegmentedControl<T extends string = string>({
       size={size}
       value={[value]}
       aria-label={ariaLabel}
-      // Sized to its options, never stretched. Fields and form fields set their children to full
-      // width, which would spread the options across the row.
-      className={cn('w-fit!', className)}
+      // Sized to its options by default so form fields do not stretch it; opt in with `fullWidth`.
+      className={cn(fullWidth ? 'flex w-full!' : 'w-fit!', className)}
       onValueChange={values => {
         const next = values[0] as T | undefined;
 
@@ -69,6 +71,7 @@ export function SegmentedControl<T extends string = string>({
             <ToggleGroupItem
               value={itemValue}
               aria-label={label}
+              className={fullWidth ? 'flex-1' : undefined}
               render={<TooltipTrigger delay={0} />}
             >
               {icon}
@@ -76,7 +79,11 @@ export function SegmentedControl<T extends string = string>({
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>
         ) : (
-          <ToggleGroupItem key={itemValue} value={itemValue}>
+          <ToggleGroupItem
+            key={itemValue}
+            value={itemValue}
+            className={fullWidth ? 'flex-1' : undefined}
+          >
             {icon}
             {label}
           </ToggleGroupItem>
