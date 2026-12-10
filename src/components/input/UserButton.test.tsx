@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ACCENT_COLOR_CONFIG, BASE_COLOR_CONFIG } from '@/lib/constants';
 import { getUserConfig, removeUserConfig } from '@/store/user-config';
-import { render, screen } from '@/test/render';
+import { render, screen, waitFor } from '@/test/render';
 import { UserButton } from './UserButton';
 
 vi.mock('next/navigation', () => ({
@@ -88,7 +88,9 @@ test('closes the menu after selecting logout', async () => {
   await user.keyboard('{Enter}');
   await user.click(screen.getByRole('menuitem', { name: 'Logout' }));
 
-  expect(screen.queryByRole('menuitem', { name: 'Logout' })).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByRole('menuitem', { name: 'Logout' })).not.toBeInTheDocument(),
+  );
 });
 
 test('selects and remembers System even when the device is already using the saved theme', async () => {

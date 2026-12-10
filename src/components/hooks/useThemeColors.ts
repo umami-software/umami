@@ -10,12 +10,7 @@ import {
   DEFAULT_ACCENT_COLOR,
   DEFAULT_BASE_COLOR,
 } from '@/lib/constants';
-import {
-  getUserConfig,
-  onUserConfigChange,
-  setUserConfig,
-  useUserConfig,
-} from '@/store/user-config';
+import { onUserConfigChange, setUserConfig, useUserConfig } from '@/store/user-config';
 
 export function applyBaseColor(value: unknown) {
   if (typeof document === 'undefined') {
@@ -33,10 +28,9 @@ export function applyAccentColor(value: unknown) {
   document.documentElement.setAttribute('data-accent-color', resolveAccentColor(value));
 }
 
-// Applies the saved base and accent colors on startup and whenever they change (including on server load).
+// Applies saved base and accent colors whenever they change (including when loaded from the server).
+// Initial DOM application happens in useInitThemeColors after hydration to avoid mutating <html> early.
 if (typeof window !== 'undefined') {
-  applyBaseColor(getUserConfig(BASE_COLOR_CONFIG));
-  applyAccentColor(getUserConfig(ACCENT_COLOR_CONFIG));
   onUserConfigChange(BASE_COLOR_CONFIG, applyBaseColor);
   onUserConfigChange(ACCENT_COLOR_CONFIG, applyAccentColor);
 }
