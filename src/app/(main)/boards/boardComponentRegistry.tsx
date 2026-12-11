@@ -11,12 +11,9 @@ import { BoardUTM } from '@/app/(main)/websites/[websiteId]/(reports)/utm/BoardU
 import { BoardEventProperties } from '@/app/(main)/websites/[websiteId]/events/BoardEventProperties';
 import { EventsMetricsBar } from '@/app/(main)/websites/[websiteId]/events/EventsMetricsBar';
 import { BoardRealtimeActiveUsers } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeActiveUsers';
-import { BoardRealtimeChart } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeChart';
-import { BoardRealtimeMetricsBar } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeMetricsBar';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
 import { WebsiteMetricsBar } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
 import {
-  Activity,
   Calendar,
   ChartColumnBig,
   ChartPie,
@@ -229,25 +226,6 @@ const componentDefinitions: ComponentDefinition[] = [
         defaultValue: '10',
       },
     ],
-  },
-  {
-    type: 'RealtimeHeader',
-    name: 'Realtime metrics bar',
-    description: 'Live views, visitors, events, and countries',
-    category: 'overview',
-    group: 'Realtime',
-    icon: PanelTop,
-    component: BoardRealtimeMetricsBar,
-    surface: 'none',
-  },
-  {
-    type: 'RealtimeChart',
-    name: 'Realtime chart',
-    description: 'Live visitors and page views by minute',
-    category: 'visualization',
-    group: 'Realtime',
-    icon: Activity,
-    component: BoardRealtimeChart,
   },
   {
     type: 'RealtimeActiveUsers',

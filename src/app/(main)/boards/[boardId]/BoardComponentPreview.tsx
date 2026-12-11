@@ -1,6 +1,6 @@
 import { Box, Column, DataColumn, DataTable, Grid, Row, Text } from '@umami/react-zen';
 import { colord } from 'colord';
-import { addDays, addHours, addMinutes, format, startOfDay, subDays, subMinutes } from 'date-fns';
+import { addDays, addHours, format, startOfDay, subDays } from 'date-fns';
 import { useMemo } from 'react';
 import { TextBlock } from '@/app/(main)/boards/TextBlock';
 import { Funnel } from '@/app/(main)/websites/[websiteId]/(reports)/funnels/Funnel';
@@ -11,7 +11,6 @@ import {
   buildUtmChartData,
   getUtmDimension,
 } from '@/app/(main)/websites/[websiteId]/(reports)/utm/UTM';
-import { RealtimeHeader } from '@/app/(main)/websites/[websiteId]/realtime/RealtimeHeader';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
 import { Panel } from '@/components/common/Panel';
@@ -375,21 +374,6 @@ const MOCK_PAGEVIEW_SERIES = [
   { views: 2540, visitors: 1460 },
 ];
 
-const MOCK_REALTIME_SERIES = [
-  { views: 18, visitors: 11 },
-  { views: 24, visitors: 14 },
-  { views: 21, visitors: 13 },
-  { views: 29, visitors: 18 },
-  { views: 34, visitors: 21 },
-  { views: 27, visitors: 16 },
-  { views: 31, visitors: 19 },
-  { views: 38, visitors: 23 },
-  { views: 35, visitors: 22 },
-  { views: 42, visitors: 26 },
-  { views: 39, visitors: 24 },
-  { views: 45, visitors: 28 },
-];
-
 const MOCK_EVENT_SERIES = [
   { name: 'signup_click', values: [42, 56, 48, 63, 72, 54, 49, 68, 79, 84, 71, 88, 76, 82] },
   { name: 'pricing_toggle', values: [28, 35, 31, 40, 46, 33, 29, 44, 51, 55, 45, 58, 49, 53] },
@@ -568,30 +552,10 @@ function MockEventsMetricsBarPreview() {
   );
 }
 
-function MockVisitorsChartPreview({ realtime = false }: { realtime?: boolean }) {
+function MockVisitorsChartPreview() {
   const { dateLocale } = useLocale();
   const { data, minDate, maxDate, unit } = useMemo(() => {
     const now = new Date();
-
-    if (realtime) {
-      const start = subMinutes(now, MOCK_REALTIME_SERIES.length - 1);
-      const pageviews = MOCK_REALTIME_SERIES.map((point, index) => ({
-        x: formatDate(addMinutes(start, index), DATE_FORMATS.minute, dateLocale),
-        y: point.views,
-      }));
-      const sessions = MOCK_REALTIME_SERIES.map((point, index) => ({
-        x: formatDate(addMinutes(start, index), DATE_FORMATS.minute, dateLocale),
-        y: point.visitors,
-      }));
-
-      return {
-        data: { pageviews, sessions },
-        minDate: start,
-        maxDate: now,
-        unit: 'minute',
-      };
-    }
-
     const start = startOfDay(subDays(now, MOCK_PAGEVIEW_SERIES.length - 1));
     const end = startOfDay(now);
     const pageviews = MOCK_PAGEVIEW_SERIES.map((point, index) => ({
@@ -609,7 +573,7 @@ function MockVisitorsChartPreview({ realtime = false }: { realtime?: boolean }) 
       maxDate: end,
       unit: 'day',
     };
-  }, [dateLocale, realtime]);
+  }, [dateLocale]);
 
   return (
     <PageviewsChart
@@ -946,22 +910,6 @@ function MockComponentBody({
       );
     case 'UTM':
       return <MockUTMPreview param={props.param} limit={props.limit} />;
-    case 'RealtimeHeader':
-      return (
-        <RealtimeHeader
-          data={{
-            countries: {},
-            urls: {},
-            referrers: {},
-            events: [],
-            series: { views: [], visitors: [] },
-            totals: { views: 342, visitors: 128, events: 64, countries: 19 },
-            timestamp: Date.now(),
-          }}
-        />
-      );
-    case 'RealtimeChart':
-      return <MockVisitorsChartPreview realtime />;
     case 'RealtimeActiveUsers':
       return (
         <Column alignItems="center" justifyContent="center" paddingY="8" gap="2">

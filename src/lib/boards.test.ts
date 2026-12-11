@@ -32,8 +32,6 @@ test('board component compatibility matrix defines website-only components expli
   expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RealtimeActiveUsers).toEqual([
     BOARD_ENTITY_TYPES.website,
   ]);
-  expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RealtimeHeader).toEqual([BOARD_ENTITY_TYPES.website]);
-  expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RealtimeChart).toEqual([BOARD_ENTITY_TYPES.website]);
   expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RevenueMetricsBar).toEqual([
     BOARD_ENTITY_TYPES.website,
   ]);
@@ -52,12 +50,6 @@ test('board component compatibility matrix defines website-only components expli
   expect(getSupportedBoardComponentEntityTypes('Funnel')).toEqual([BOARD_ENTITY_TYPES.website]);
   expect(getSupportedBoardComponentEntityTypes('Goal')).toEqual([BOARD_ENTITY_TYPES.website]);
   expect(getSupportedBoardComponentEntityTypes('RealtimeActiveUsers')).toEqual([
-    BOARD_ENTITY_TYPES.website,
-  ]);
-  expect(getSupportedBoardComponentEntityTypes('RealtimeHeader')).toEqual([
-    BOARD_ENTITY_TYPES.website,
-  ]);
-  expect(getSupportedBoardComponentEntityTypes('RealtimeChart')).toEqual([
     BOARD_ENTITY_TYPES.website,
   ]);
   expect(getSupportedBoardComponentEntityTypes('RevenueMetricsBar')).toEqual([

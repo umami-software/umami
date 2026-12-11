@@ -7,8 +7,6 @@ export const BOARD_COMPONENT_COMPATIBILITY_MATRIX = {
   Funnel: ['website'],
   Goal: ['website'],
   RealtimeActiveUsers: ['website'],
-  RealtimeHeader: ['website'],
-  RealtimeChart: ['website'],
   RevenueMetricsBar: ['website'],
   RevenueChart: ['website'],
   RevenueMetricsTable: ['website'],
