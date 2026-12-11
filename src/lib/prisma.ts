@@ -153,8 +153,8 @@ function mapFilter(
   const param = paramName ?? name;
   const value = `{{${param}${type ? `::${type}` : ''}}}`;
 
-  if (name.startsWith('cohort_')) {
-    name = name.slice('cohort_'.length);
+  if (name.startsWith('cohort_') || name.startsWith('segment_')) {
+    name = name.slice(name.indexOf('_') + 1);
   }
 
   const table = SESSION_COLUMNS.includes(name) ? 'session' : 'website_event';
@@ -183,6 +183,9 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
   const isOr = isCohort ? cohortMatch === 'any' : filters.match === 'any';
   const orClauses: string[] = [];
   const andClauses: string[] = [];
+  const segmentClauses: string[] = [];
+  const segmentAndClauses: string[] = [];
+  const segmentIsOr = !isCohort && filters.segment_match === 'any';
 
   filtersObjectToArray(filters, options).forEach(
     ({ name, column, operator, prefix = '', paramName }) => {
@@ -192,9 +195,17 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
 
       if (column) {
         const clause = mapFilter(`${prefix}${column}`, operator, name, '', paramName);
+        const isSegment = !isCohort && name.startsWith('segment_');
+        const fieldName = isSegment ? name.slice('segment_'.length) : name;
         const isAlwaysAnd = name === 'eventType' || (isCohort && name === cohortActionName);
 
-        if (isAlwaysAnd) {
+        if (isSegment) {
+          if (fieldName === 'eventType') {
+            segmentAndClauses.push(clause);
+          } else {
+            segmentClauses.push(clause);
+          }
+        } else if (isAlwaysAnd) {
           andClauses.push(`and ${clause}`);
         } else if (isOr) {
           orClauses.push(clause);
@@ -202,7 +213,7 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
           andClauses.push(`and ${clause}`);
         }
 
-        if (name === 'referrer') {
+        if (fieldName === 'referrer') {
           andClauses.push(
             `and (website_event.referrer_domain != regexp_replace(website_event.hostname, '^www.', '') or website_event.referrer_domain is null)`,
           );
@@ -218,6 +229,17 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
   }
 
   parts.push(...andClauses);
+
+  if (segmentClauses.length > 0 || segmentAndClauses.length > 0) {
+    const segmentInner = [
+      ...segmentAndClauses,
+      ...(segmentClauses.length > 0
+        ? [segmentClauses.join(segmentIsOr ? '\n  or ' : '\n  and ')]
+        : []),
+    ].join('\n  and ');
+
+    parts.push(`and (\n  ${segmentInner}\n)`);
+  }
 
   return parts.join('\n');
 }
@@ -287,7 +309,9 @@ function getQueryParams(filters: Record<string, any>) {
     ...filters,
     ...filtersObjectToArray(filters).reduce((obj, { name, column, operator, value, paramName }) => {
       const resolvedColumn =
-        column || (name?.startsWith('cohort_') && FILTER_COLUMNS[name.slice('cohort_'.length)]);
+        column ||
+        ((name?.startsWith('cohort_') || name?.startsWith('segment_')) &&
+          FILTER_COLUMNS[name.slice(name.indexOf('_') + 1)]);
 
       if (!resolvedColumn) return obj;
 
@@ -308,7 +332,7 @@ function getQueryParams(filters: Record<string, any>) {
 
 function parseFilters(filters: Record<string, any>, options?: QueryOptions) {
   const joinSession = Object.keys(filters).find(key => {
-    const baseName = key.replace(/\d+$/, '');
+    const baseName = key.replace(/\d+$/, '').replace(/^segment_/, '');
     return ['referrer', ...SESSION_COLUMNS].includes(baseName);
   });
 

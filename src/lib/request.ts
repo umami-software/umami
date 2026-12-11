@@ -166,7 +166,7 @@ export async function getQueryFilters(
   const eventPropertyFilters = parseUniversalEventPropertyFilters(resolvedParams);
   const sessionPropertyFilters = parseSessionPropertyFilters(resolvedParams);
 
-  let match = resolvedParams?.match;
+  const match = resolvedParams?.match;
 
   if (websiteId) {
     await setWebsiteDate(websiteId, dateRange);
@@ -177,12 +177,16 @@ export async function getQueryFilters(
 
       // Stored filter names are free-form, so keep only real filter columns. Otherwise a filter
       // named e.g. "timezone" would replace the validated request value on its way into SQL.
-      Object.assign(filters, getRequestFilters(filtersArrayToObject(segmentParams.filters)));
-      sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
+      const segmentFilters = getRequestFilters(filtersArrayToObject(segmentParams.filters));
 
-      if (segmentParams.match) {
-        match = segmentParams.match;
-      }
+      Object.assign(
+        filters,
+        Object.fromEntries(
+          Object.entries(segmentFilters).map(([key, value]) => [`segment_${key}`, value]),
+        ),
+        ...(segmentParams.match ? [{ segment_match: segmentParams.match }] : []),
+      );
+      sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
     }
 
     if (resolvedParams.cohort) {

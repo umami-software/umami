@@ -39,3 +39,31 @@ describe('getDateSQL bucket formatting', () => {
     );
   });
 });
+
+describe('getFilterQuery segment group', () => {
+  test('keeps a segment filter and a filter bar filter on the same field', () => {
+    const query = clickhouse.getFilterQuery({
+      path: 'eq./blog/post-1',
+      segment_path: 'c./blog',
+    });
+
+    expect(query).toContain('and url_path IN {path:Array(String)}');
+    expect(query).toContain(
+      'and (\n  positionCaseInsensitive(url_path, {segment_path:String}) > 0\n)',
+    );
+  });
+
+  test('keeps a match any segment grouped apart from filter bar filters', () => {
+    const query = clickhouse.getFilterQuery({
+      browser: 'eq.Chrome',
+      segment_utmSource: 'eq.google',
+      segment_referrer: 'eq.google.com',
+      segment_match: 'any',
+    });
+
+    expect(query).toContain('and browser IN {browser:Array(String)}');
+    expect(query).toContain(
+      'and (\n  utm_source IN {segment_utmSource:Array(String)}\n  or referrer_domain IN {segment_referrer:Array(String)}\n)',
+    );
+  });
+});

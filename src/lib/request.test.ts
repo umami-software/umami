@@ -104,7 +104,8 @@ test('ignores saved segment filters that are not filter columns', async () => {
 
   expect(filters.timezone).toBe('America/New_York');
   expect(filters.unit).toBe('day');
-  expect(filters.browser).toBe('eq.chrome');
+  expect(filters.browser).toBeUndefined();
+  expect(filters.segment_browser).toBe('eq.chrome');
 });
 
 // The API accepts segments and cohorts without `filters` (e.g. created through the API or by
@@ -187,6 +188,37 @@ test('applies a saved cohort that has no filters array', async () => {
 
   expect(filters).toMatchObject({ cohort_path: 'eq./signup' });
   expect(filters).toHaveProperty('cohort_startDate');
+});
+
+test('keeps segment filters and match separate from filter bar filters', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: {
+      match: 'any',
+      filters: [
+        { name: 'path', operator: 'c', value: '/blog' },
+        { name: 'utmSource', operator: 'eq', value: 'google' },
+      ],
+    },
+  } as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      segment: 'segment-1',
+      path: 'eq./blog/post-1',
+      browser: 'eq.Chrome',
+      match: 'all',
+    },
+    'website-1',
+  );
+
+  expect(filters.path).toBe('eq./blog/post-1');
+  expect(filters.segment_path).toBe('c./blog');
+  expect(filters.segment_utmSource).toBe('eq.google');
+  expect(filters.browser).toBe('eq.Chrome');
+  expect(filters.match).toBe('all');
+  expect(filters.segment_match).toBe('any');
 });
 
 test('parseRequest blocks a session pending required 2FA setup', async () => {

@@ -78,6 +78,9 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
 
     const baseName = key.replace(/\d+$/, '');
     const paramName = key !== baseName ? key : undefined;
+    const columnName = baseName.startsWith('segment_')
+      ? baseName.slice('segment_'.length)
+      : baseName;
 
     // Object filters come from request bodies. Only operator and value are taken from the
     // client; everything else is derived server-side because it ends up in SQL text.
@@ -85,7 +88,7 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
       return arr.concat({
         name: baseName,
         paramName,
-        column: options?.columns?.[baseName] ?? FILTER_COLUMNS[baseName],
+        column: options?.columns?.[baseName] ?? FILTER_COLUMNS[columnName],
         operator: filter.operator,
         value: filter.value,
         prefix: options?.prefix,
@@ -97,7 +100,7 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
     return arr.concat({
       name: baseName,
       paramName,
-      column: options?.columns?.[baseName] ?? FILTER_COLUMNS[baseName],
+      column: options?.columns?.[baseName] ?? FILTER_COLUMNS[columnName],
       operator,
       value,
       prefix: options?.prefix,

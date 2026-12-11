@@ -145,6 +145,9 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
   const isOr = isCohort ? cohortMatch === 'any' : filters.match === 'any';
   const orClauses: string[] = [];
   const andClauses: string[] = [];
+  const segmentClauses: string[] = [];
+  const segmentAndClauses: string[] = [];
+  const segmentIsOr = !isCohort && filters.segment_match === 'any';
 
   filtersObjectToArray(filters, options).forEach(({ name, column, operator, paramName }) => {
     if (isCohort) {
@@ -152,19 +155,32 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
     }
 
     if (column) {
+      const isSegment = !isCohort && name.startsWith('segment_');
+      const fieldName = isSegment ? name.slice('segment_'.length) : name;
       const isAlwaysAnd = name === 'eventType' || (isCohort && name === cohortActionName);
+      const clause = mapFilter(
+        column,
+        operator,
+        name,
+        fieldName === 'eventType' ? 'UInt32' : 'String',
+        paramName,
+      );
 
-      if (isAlwaysAnd) {
-        andClauses.push(
-          `and ${mapFilter(column, operator, name, name === 'eventType' ? 'UInt32' : 'String', paramName)}`,
-        );
+      if (isSegment) {
+        if (fieldName === 'eventType') {
+          segmentAndClauses.push(clause);
+        } else {
+          segmentClauses.push(clause);
+        }
+      } else if (isAlwaysAnd) {
+        andClauses.push(`and ${clause}`);
       } else if (isOr) {
-        orClauses.push(mapFilter(column, operator, name, 'String', paramName));
+        orClauses.push(clause);
       } else {
-        andClauses.push(`and ${mapFilter(column, operator, name, 'String', paramName)}`);
+        andClauses.push(`and ${clause}`);
       }
 
-      if (name === 'referrer') {
+      if (fieldName === 'referrer') {
         andClauses.push(`and referrer_domain != hostname`);
       }
     }
@@ -177,6 +193,17 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
   }
 
   parts.push(...andClauses);
+
+  if (segmentClauses.length > 0 || segmentAndClauses.length > 0) {
+    const segmentInner = [
+      ...segmentAndClauses,
+      ...(segmentClauses.length > 0
+        ? [segmentClauses.join(segmentIsOr ? '\n  or ' : '\n  and ')]
+        : []),
+    ].join('\n  and ');
+
+    parts.push(`and (\n  ${segmentInner}\n)`);
+  }
 
   return parts.join('\n');
 }
@@ -257,7 +284,9 @@ function getQueryParams(filters: Record<string, any>) {
     ...filters,
     ...filtersObjectToArray(filters).reduce((obj, { name, column, operator, value, paramName }) => {
       const resolvedColumn =
-        column || (name?.startsWith('cohort_') && FILTER_COLUMNS[name.slice('cohort_'.length)]);
+        column ||
+        ((name?.startsWith('cohort_') || name?.startsWith('segment_')) &&
+          FILTER_COLUMNS[name.slice(name.indexOf('_') + 1)]);
 
       if (!resolvedColumn || !name || value === undefined) return obj;
 

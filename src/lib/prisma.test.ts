@@ -133,6 +133,38 @@ describe('getFilterQuery null handling', () => {
   });
 });
 
+describe('getFilterQuery segment group', () => {
+  test('keeps a segment filter and a filter bar filter on the same field', () => {
+    const query = prisma.getFilterQuery({
+      path: 'eq./blog/post-1',
+      segment_path: 'c./blog',
+    });
+
+    expect(query).toContain('and website_event.url_path = ANY({{path}})');
+    expect(query).toContain('and (\n  website_event.url_path ilike {{segment_path}}\n)');
+  });
+
+  test('keeps a match any segment grouped apart from filter bar filters', () => {
+    const query = prisma.getFilterQuery({
+      browser: 'eq.Chrome',
+      segment_utmSource: 'eq.google',
+      segment_referrer: 'eq.google.com',
+      segment_match: 'any',
+    });
+
+    expect(query).toContain('and session.browser = ANY({{browser}})');
+    expect(query).toContain(
+      'and (\n  website_event.utm_source = ANY({{segment_utmSource}})\n  or website_event.referrer_domain = ANY({{segment_referrer}})\n)',
+    );
+  });
+
+  test('reads segment session filters from the session table', () => {
+    const query = prisma.getFilterQuery({ segment_browser: 'eq.Chrome' });
+
+    expect(query).toContain('session.browser = ANY({{segment_browser}})');
+  });
+});
+
 describe('getDateWeeklySQL timezone formatting', () => {
   test('falls back to UTC instead of producing invalid SQL when no timezone is given', () => {
     // Regression test: this used to interpolate `undefined` straight into `at time zone`.
