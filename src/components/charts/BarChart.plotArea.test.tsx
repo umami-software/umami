@@ -15,7 +15,9 @@ const mocks = vi.hoisted(() => {
       get: () => area,
       set: (next: any) => {
         area = next;
-        listeners.forEach(listener => listener());
+        listeners.forEach(listener => {
+          listener();
+        });
       },
       subscribe: (listener: () => void) => {
         listeners.add(listener);
