@@ -1,4 +1,5 @@
 import { KeyRound, Settings2, ShieldCheck, Users } from '@/components/icons';
+import { findSelectedNavKey } from '@/lib/url';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
@@ -37,9 +38,10 @@ export function useSettingsNavItems() {
     },
   ];
 
-  const selectedKey = items
-    .flatMap(e => e.items)
-    .find(({ path }) => path && pathname.includes(path.split('?')[0]))?.id;
+  const selectedKey = findSelectedNavKey(
+    items.flatMap(e => e.items),
+    pathname,
+  );
 
   return { items, selectedKey };
 }

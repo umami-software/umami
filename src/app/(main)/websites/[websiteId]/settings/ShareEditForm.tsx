@@ -2,20 +2,23 @@ import {
   Button,
   Checkbox,
   Column,
+  cn,
   DialogFooter,
-  Field,
   FieldLabel,
+  FieldTitle,
   Form,
+  FormController,
   FormField,
   FormSubmitButton,
   Grid,
   ListSeparator,
   Loading,
+  Row,
   Switch,
   Text,
   TextField,
 } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
 import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
 import { SHARE_NAV_ITEMS } from './constants';
@@ -31,7 +34,7 @@ export function ShareEditForm({
   onSave?: () => void;
   onClose?: () => void;
 }) {
-  const { t, labels, getErrorMessage } = useMessages();
+  const { t, labels, messages, getErrorMessage } = useMessages();
   const { cloudMode } = useConfig();
   const { get, post } = useApi();
   const { touch } = useModified();
@@ -41,6 +44,7 @@ export function ShareEditForm({
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<any>(null);
 
+  const idPrefix = useId();
   const isEditing = !!shareId;
 
   const getUrl = (slug: string) => {
@@ -125,6 +129,14 @@ export function ShareEditForm({
       {({ watch, setValue }) => {
         const values = watch();
         const hasSelection = allItemIds.some(id => values[id]);
+        const allSelected = allItemIds.every(id => values[id]);
+
+        const handleToggleAll = () => {
+          const next = !allSelected;
+          allItemIds.forEach(id => {
+            setValue(id, next, { shouldDirty: true });
+          });
+        };
 
         return (
           <Column gap="6">
@@ -132,10 +144,33 @@ export function ShareEditForm({
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" autoFocus={!isEditing} />
             </FormField>
-            <Grid columns={{ base: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }} gap="3">
-              <FormField label={t(labels.filters)} name="allowFilter">
+            <Column gap="4">
+              <FormField name="theme">
+                {() => (
+                  <Row alignItems="center" justifyContent="space-between" gap="4" wrap="wrap">
+                    <Column gap="1" className="min-w-[180px] flex-1">
+                      <FieldTitle>{t(labels.theme)}</FieldTitle>
+                      <Text size="sm" color="muted">
+                        {t(messages.shareThemeDescription)}
+                      </Text>
+                    </Column>
+                    <ThemeModeSelector
+                      value={watch('theme')}
+                      aria-label={t(labels.theme)}
+                      onChange={value => setValue('theme', value, { shouldDirty: true })}
+                    />
+                  </Row>
+                )}
+              </FormField>
+              <FormField name="allowFilter">
                 {({ controlProps }) => (
-                  <Field orientation="horizontal">
+                  <Row alignItems="center" justifyContent="space-between" gap="4">
+                    <Column gap="1" className="min-w-0 flex-1">
+                      <FieldLabel htmlFor={controlProps.id}>{t(labels.filters)}</FieldLabel>
+                      <Text size="sm" color="muted">
+                        {t(messages.shareFiltersDescription)}
+                      </Text>
+                    </Column>
                     <Switch
                       id={controlProps.id}
                       checked={watch('allowFilter')}
@@ -143,38 +178,58 @@ export function ShareEditForm({
                         setValue('allowFilter', value, { shouldDirty: true })
                       }
                     />
-                    <FieldLabel htmlFor={controlProps.id}>{t(labels.filtersEnabled)}</FieldLabel>
-                  </Field>
+                  </Row>
                 )}
               </FormField>
-              <FormField label={t(labels.theme)} name="theme">
-                <ThemeModeSelector
-                  value={watch('theme')}
-                  includeSystem
-                  onChange={value => setValue('theme', value, { shouldDirty: true })}
-                />
-              </FormField>
-            </Grid>
+            </Column>
             <ListSeparator />
-            <Grid columns={{ base: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }} gap="3">
-              {SHARE_NAV_ITEMS.map(section => (
-                <Column key={section.section} gap="3">
-                  <Text weight="bold">{t((labels as any)[section.section])}</Text>
-                  <Column gap="1">
-                    {section.items.map(item => (
-                      <FormField
-                        key={item.id}
-                        name={item.id}
-                        label={t((labels as any)[item.label])}
-                        orientation="horizontal"
-                      >
-                        <Checkbox />
-                      </FormField>
-                    ))}
+            <Column gap="4">
+              <Row alignItems="center" justifyContent="space-between" gap="3">
+                <FieldTitle>{t(labels.pages)}</FieldTitle>
+                <Button type="button" variant="outline" size="sm" onClick={handleToggleAll}>
+                  {t(allSelected ? labels.clearAll : labels.selectAll)}
+                </Button>
+              </Row>
+              <Grid columns={{ base: '1fr', sm: 'repeat(2, 1fr)' }} gapX="4" gapY="4">
+                {SHARE_NAV_ITEMS.map(section => (
+                  <Column key={section.section} gap="2">
+                    <Text size="xs" weight="medium" color="muted">
+                      {t((labels as any)[section.section])}
+                    </Text>
+                    <Column gap="1.5">
+                      {section.items.map(item => {
+                        const checkboxId = `${idPrefix}-${item.id}`;
+                        return (
+                          <FormController key={item.id} name={item.id}>
+                            {({ field }) => {
+                              const checked = !!field.value;
+                              return (
+                                <FieldLabel
+                                  htmlFor={checkboxId}
+                                  className={cn(
+                                    'w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-sm font-normal text-foreground transition-colors',
+                                    checked
+                                      ? 'border-primary/40 bg-primary/5 dark:border-primary/30 dark:bg-primary/10'
+                                      : 'border-border bg-background hover:bg-muted/50',
+                                  )}
+                                >
+                                  <Checkbox
+                                    id={checkboxId}
+                                    checked={checked}
+                                    onCheckedChange={field.onChange}
+                                  />
+                                  {t((labels as any)[item.label])}
+                                </FieldLabel>
+                              );
+                            }}
+                          </FormController>
+                        );
+                      })}
+                    </Column>
                   </Column>
-                </Column>
-              ))}
-            </Grid>
+                ))}
+              </Grid>
+            </Column>
             <DialogFooter>
               {onClose && (
                 <Button variant="outline" disabled={isPending} onClick={onClose}>

@@ -1,10 +1,8 @@
 import { Column, cn, Text } from '@umami/react-zen';
 import { useMessages } from '@/components/hooks';
 import { useThemeMode } from '@/components/hooks/useThemeMode';
-import { Monitor, Moon, Sun } from '@/components/icons';
 import { AccentColorPicker, BaseColorPicker } from '@/components/input/ColorSwatchPicker';
-import { SegmentedControl } from '@/components/input/SegmentedControl';
-import type { ThemeMode } from '@/components/input/ThemeModeSelector';
+import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
 
 export interface ThemeMenuProps {
   className?: string;
@@ -21,16 +19,11 @@ export function ThemeMenu({ className }: ThemeMenuProps) {
         <Text size="xs" weight="medium" color="muted">
           {t(labels.theme)}
         </Text>
-        <SegmentedControl<ThemeMode>
+        <ThemeModeSelector
           aria-label={t(labels.theme)}
           fullWidth
           value={mode}
           onChange={setThemeMode}
-          items={[
-            { value: 'system', label: t(labels.system), icon: <Monitor /> },
-            { value: 'light', label: t(labels.light), icon: <Sun /> },
-            { value: 'dark', label: t(labels.dark), icon: <Moon /> },
-          ]}
         />
       </Column>
       <Column gap="1.5">

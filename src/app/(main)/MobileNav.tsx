@@ -14,6 +14,7 @@ import {
 import { MobileMenuButton } from '@/components/input/MobileMenuButton';
 import { UserButton } from '@/components/input/UserButton';
 import { Logo } from '@/components/svg';
+import { findSelectedNavKey } from '@/lib/url';
 import { AdminNav } from './admin/AdminNav';
 import { SettingsNav } from './settings/SettingsNav';
 
@@ -36,7 +37,7 @@ export function MobileNav() {
           {
             id: 'dashboard',
             label: t(labels.dashboard),
-            path: '/dashboard',
+            path: renderUrl('/dashboard', false),
             icon: <PanelsLeftBottom />,
           },
         ]
@@ -44,28 +45,29 @@ export function MobileNav() {
     {
       id: 'boards',
       label: t(labels.boards),
-      path: '/boards',
+      path: renderUrl('/boards', false),
       icon: <LayoutDashboard />,
     },
     {
       id: 'websites',
       label: t(labels.websites),
-      path: '/websites',
+      path: renderUrl('/websites', false),
       icon: <Globe />,
     },
     {
       id: 'links',
       label: t(labels.links),
-      path: '/links',
+      path: renderUrl('/links', false),
       icon: <LinkIcon />,
     },
     {
       id: 'pixels',
       label: t(labels.pixels),
-      path: '/pixels',
+      path: renderUrl('/pixels', false),
       icon: <Grid2x2 />,
     },
   ];
+  const selectedKey = findSelectedNavKey(links, pathname);
 
   return (
     <Grid columns="auto 1fr" flexGrow={1} backgroundColor="muted" borderRadius>
@@ -75,12 +77,22 @@ export function MobileNav() {
             <Column gap="2" display="flex" flex-direction="column" padding="1" height="100%">
               {isMain &&
                 links.map(link => {
+                  const isSelected = selectedKey === link.id;
                   return (
-                    <Row key={link.id} padding>
-                      <Link href={renderUrl(link.path)} onClick={close}>
-                        <IconLabel icon={link.icon} label={link.label} />
-                      </Link>
-                    </Row>
+                    <Link key={link.id} href={link.path} onClick={close}>
+                      <Row
+                        padding
+                        borderRadius
+                        hover={{ backgroundColor: 'muted' }}
+                        backgroundColor={isSelected ? 'muted' : undefined}
+                      >
+                        <IconLabel
+                          icon={link.icon}
+                          label={link.label}
+                          weight={isSelected ? 'bold' : undefined}
+                        />
+                      </Row>
+                    </Link>
                   );
                 })}
               {isMetrics ? (

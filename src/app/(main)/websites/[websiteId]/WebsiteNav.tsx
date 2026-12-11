@@ -110,7 +110,8 @@ export function SectionNavGroup({
   onItemClick?: () => void;
   minHeight?: string;
 }) {
-  const { open, setOpen } = useNavGroupOpen(item, selectedKey);
+  const { open, setOpen, hasSelectedChild } = useNavGroupOpen(item, selectedKey);
+  const isSelected = selectedKey === item.id || (!open && hasSelectedChild);
   const toggle = () => setOpen(!open);
 
   return (
@@ -129,12 +130,18 @@ export function SectionNavGroup({
         alignItems="center"
         justifyContent="space-between"
         hover={{ backgroundColor: 'muted' }}
+        backgroundColor={isSelected ? 'muted' : undefined}
         borderRadius
         minHeight={minHeight}
         paddingRight="3"
         style={{ cursor: 'pointer' }}
       >
-        <IconLabel icon={item.icon} label={item.label} padding />
+        <IconLabel
+          icon={item.icon}
+          label={item.label}
+          weight={isSelected ? 'bold' : undefined}
+          padding
+        />
         <Icon size="sm" color="muted" rotate={open ? 90 : 0}>
           <ChevronRight />
         </Icon>

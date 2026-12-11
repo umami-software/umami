@@ -46,6 +46,7 @@ import {
 } from '@/components/icons';
 import { UserButton } from '@/components/input/UserButton';
 import { Logo } from '@/components/svg';
+import { findSelectedNavKey } from '@/lib/url';
 
 interface NavGroup {
   label?: string;
@@ -158,7 +159,7 @@ function MainGroups() {
     },
   ];
 
-  const selectedKey = items.find(({ path }) => pathname.startsWith(path))?.id;
+  const selectedKey = findSelectedNavKey(items, pathname);
 
   return <NavGroups groups={[{ items }]} selectedKey={selectedKey} />;
 }
@@ -275,7 +276,10 @@ function NavGroupItem({ item, selectedKey }: { item: NavItem; selectedKey?: stri
   return (
     <SidebarMenuItem>
       <Collapsible open={open} onOpenChange={setOpen}>
-        <SidebarMenuButton render={<CollapsibleTrigger />} isActive={item.id === selectedKey}>
+        <SidebarMenuButton
+          render={<CollapsibleTrigger />}
+          isActive={item.id === selectedKey || (!open && hasSelectedChild)}
+        >
           {item.icon}
           <span>{item.label}</span>
           <ChevronRight

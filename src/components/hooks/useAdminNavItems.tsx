@@ -1,4 +1,5 @@
 import { Globe, Server, ShieldCheck, User, Users } from '@/components/icons';
+import { findSelectedNavKey } from '@/lib/url';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
@@ -43,9 +44,10 @@ export function useAdminNavItems() {
     },
   ];
 
-  const selectedKey = items
-    .flatMap(e => e.items)
-    .find(({ path }) => path && pathname.startsWith(path))?.id;
+  const selectedKey = findSelectedNavKey(
+    items.flatMap(e => e.items),
+    pathname,
+  );
 
   return { items, selectedKey };
 }

@@ -7,7 +7,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  Row,
+  Grid,
   Switch,
   TextField,
 } from '@umami/react-zen';
@@ -63,7 +63,7 @@ export function SimpleShareCreateForm({
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
             <TextField autoComplete="off" autoFocus />
           </FormField>
-          <Row gap="6">
+          <Grid columns={{ base: '1fr', sm: 'repeat(3, 1fr)' }} gap="3">
             <FormField label={t(labels.filters)} name="allowFilter">
               {({ controlProps }) => (
                 <Field orientation="horizontal">
@@ -76,14 +76,13 @@ export function SimpleShareCreateForm({
                 </Field>
               )}
             </FormField>
-            <FormField label={t(labels.theme)} name="theme">
+            <FormField label={t(labels.theme)} name="theme" className="sm:col-span-2">
               <ThemeModeSelector
                 value={watch('theme')}
-                includeSystem
                 onChange={value => setValue('theme', value, { shouldDirty: true })}
               />
             </FormField>
-          </Row>
+          </Grid>
           <DialogFooter>
             {onCancel && (
               <Button variant="outline" disabled={isPending} onClick={onCancel}>

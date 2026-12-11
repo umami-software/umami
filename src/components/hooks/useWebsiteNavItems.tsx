@@ -15,6 +15,7 @@ import {
   Video,
 } from '@/components/icons';
 import { Funnel, Gauge, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
+import { findSelectedNavKey } from '@/lib/url';
 import { useConfig } from './useConfig';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
@@ -24,6 +25,7 @@ export interface NavItem {
   label: string;
   path: string;
   icon?: ReactNode;
+  exact?: boolean;
   children?: NavItem[];
 }
 
@@ -61,6 +63,7 @@ export function useWebsiteNavItems(websiteId: string) {
           label: t(labels.overview),
           icon: <Eye />,
           path: renderPath(''),
+          exact: true,
         },
         {
           id: 'events',
@@ -263,15 +266,10 @@ export function useWebsiteNavItems(websiteId: string) {
   ];
 
   // Sub-items come before their parent so they win when they share its path.
-  const selectedKey = items
-    .flatMap(e => e.items)
-    .flatMap((item: NavItem) => [...(item.children ?? []), item])
-    .find(
-      ({ path }) =>
-        path &&
-        (pathname.endsWith(path.split('?')[0]) ||
-          (path.split('?')[0].endsWith('/errors') && pathname.includes('/errors/'))),
-    )?.id;
+  const selectedKey = findSelectedNavKey(
+    items.flatMap(e => e.items),
+    pathname,
+  );
 
   return { items, selectedKey, renderPath };
 }

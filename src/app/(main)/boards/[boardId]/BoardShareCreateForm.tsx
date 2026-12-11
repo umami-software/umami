@@ -114,7 +114,6 @@ export function BoardShareCreateForm({
           <FormField label={t(labels.theme)} name="theme">
             <ThemeModeSelector
               value={watch('theme')}
-              includeSystem
               onChange={value => setValue('theme', value, { shouldDirty: true })}
             />
           </FormField>
