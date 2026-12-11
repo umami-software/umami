@@ -222,12 +222,23 @@ describe('BoardEditBody', () => {
     expect(secondBadge).toHaveAttribute('data-slot', 'badge');
     expect(firstBadge.className).toBe(secondBadge.className);
 
-    // Centered bordered colored wrapper on hover
+    // Column controls are anchored to the outer column container, not the inner component wrapper
+    const firstMoveLeftGroup = screen.getAllByRole('button', { name: 'Move column left' })[0]
+      .parentElement;
+    const firstRemoveColumnGroup = screen.getAllByRole('button', { name: 'Remove column' })[0]
+      .parentElement;
+    const firstColumnContainer = firstMoveLeftGroup?.parentElement;
+    expect(firstColumnContainer).toHaveClass('group/column', 'relative');
+    expect(firstRemoveColumnGroup?.parentElement).toBe(firstColumnContainer);
+
+    // Centered bordered colored wrapper on hover stays inside the component container
     const editButtons = screen.getAllByRole('button', { name: 'Edit' });
     const wrapper = editButtons[0].parentElement;
     expect(wrapper).toHaveClass('p-1', 'border', 'bg-muted', 'shadow-sm');
     expect(wrapper?.parentElement).toHaveStyle({ top: '50%', left: '50%' });
     expect(wrapper?.parentElement).toHaveClass('opacity-0', 'group-hover/column:opacity-100');
+    expect(wrapper?.parentElement?.parentElement).not.toBe(firstColumnContainer);
+    expect(wrapper?.parentElement?.parentElement?.parentElement).toBe(firstColumnContainer);
 
     // Shift first column right -> order swaps
     await user.click(screen.getAllByRole('button', { name: 'Move column right' })[0]);

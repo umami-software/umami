@@ -111,9 +111,90 @@ export function BoardEditColumn({
       height="100%"
       flexGrow={1}
       gap="2"
+      position="relative"
       className="group/column"
       style={{ minWidth: 0, minHeight: 0 }}
     >
+      {canEdit && columnCount > 1 && (
+        <Row
+          position="absolute"
+          top="12px"
+          left="12px"
+          zIndex={30}
+          {...ACTION_WRAPPER_PROPS}
+          className={HOVER_ACTIONS_CLASS}
+        >
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Move column left"
+                  onClick={() => onMoveLeft(id)}
+                  disabled={moveLeftDisabled}
+                  style={moveLeftDisabled ? { pointerEvents: 'none' } : undefined}
+                />
+              }
+            >
+              <Icon size="sm" color={moveLeftDisabled ? 'muted' : undefined}>
+                <ChevronLeft />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>Move column left</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Move column right"
+                  onClick={() => onMoveRight(id)}
+                  disabled={moveRightDisabled}
+                  style={moveRightDisabled ? { pointerEvents: 'none' } : undefined}
+                />
+              }
+            >
+              <Icon size="sm" color={moveRightDisabled ? 'muted' : undefined}>
+                <ChevronRight />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>Move column right</TooltipContent>
+          </Tooltip>
+        </Row>
+      )}
+      {canEdit && canRemove && (
+        <Row
+          position="absolute"
+          top="12px"
+          right="12px"
+          zIndex={30}
+          {...ACTION_WRAPPER_PROPS}
+          className={HOVER_ACTIONS_CLASS}
+        >
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Remove column"
+                  onClick={() => onRemove(id)}
+                />
+              }
+            >
+              <Icon size="sm">
+                <X />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>Remove column</TooltipContent>
+          </Tooltip>
+        </Row>
+      )}
       {hasComponent && (
         <BoardColumnHeader
           title={title}
@@ -129,86 +210,6 @@ export function BoardEditColumn({
         minHeight={hasComponent ? '96px' : `${MIN_ROW_HEIGHT}px`}
         style={{ minWidth: 0 }}
       >
-        {canEdit && columnCount > 1 && (
-          <Row
-            position="absolute"
-            top="12px"
-            left="12px"
-            zIndex={30}
-            {...ACTION_WRAPPER_PROPS}
-            className={HOVER_ACTIONS_CLASS}
-          >
-            <Tooltip>
-              <TooltipTrigger
-                delay={0}
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Move column left"
-                    onClick={() => onMoveLeft(id)}
-                    disabled={moveLeftDisabled}
-                    style={moveLeftDisabled ? { pointerEvents: 'none' } : undefined}
-                  />
-                }
-              >
-                <Icon size="sm" color={moveLeftDisabled ? 'muted' : undefined}>
-                  <ChevronLeft />
-                </Icon>
-              </TooltipTrigger>
-              <TooltipContent>Move column left</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger
-                delay={0}
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Move column right"
-                    onClick={() => onMoveRight(id)}
-                    disabled={moveRightDisabled}
-                    style={moveRightDisabled ? { pointerEvents: 'none' } : undefined}
-                  />
-                }
-              >
-                <Icon size="sm" color={moveRightDisabled ? 'muted' : undefined}>
-                  <ChevronRight />
-                </Icon>
-              </TooltipTrigger>
-              <TooltipContent>Move column right</TooltipContent>
-            </Tooltip>
-          </Row>
-        )}
-        {canEdit && canRemove && (
-          <Row
-            position="absolute"
-            top="12px"
-            right="12px"
-            zIndex={30}
-            {...ACTION_WRAPPER_PROPS}
-            className={HOVER_ACTIONS_CLASS}
-          >
-            <Tooltip>
-              <TooltipTrigger
-                delay={0}
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Remove column"
-                    onClick={() => onRemove(id)}
-                  />
-                }
-              >
-                <Icon size="sm">
-                  <X />
-                </Icon>
-              </TooltipTrigger>
-              <TooltipContent>Remove column</TooltipContent>
-            </Tooltip>
-          </Row>
-        )}
         {canEdit && !hasComponent && (
           <Box
             position="absolute"
