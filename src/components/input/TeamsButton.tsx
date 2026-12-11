@@ -104,8 +104,8 @@ export function TeamsButton() {
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => handleNavigate('/settings/teams', !settingsEnabled)}>
-            <Row alignItems="center" justifyContent="space-between" gap width="100%">
-              <Text align="center">Manage teams</Text>
+            <Row alignItems="center" justifyContent="flex-end" gap="2" width="100%">
+              <Text>Manage teams</Text>
               <Icon>
                 <ArrowRight />
               </Icon>

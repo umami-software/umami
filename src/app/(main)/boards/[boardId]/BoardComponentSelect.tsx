@@ -473,17 +473,7 @@ export function BoardComponentSelect({
   return (
     <Column gap="4">
       {isOpenType && (
-        <Row
-          alignItems="center"
-          justifyContent="space-between"
-          gap="3"
-          paddingX="3"
-          paddingY="2.5"
-          border
-          borderRadius
-          backgroundColor="muted"
-          wrap="wrap"
-        >
+        <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
           <Row alignItems="center" gap="3" wrap="wrap" style={{ minWidth: 0 }}>
             <Text size="sm" color="muted">
               {t(labels.source)}
