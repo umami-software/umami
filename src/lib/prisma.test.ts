@@ -133,6 +133,41 @@ describe('getFilterQuery null handling', () => {
   });
 });
 
+describe('contains filter params', () => {
+  // ClickHouse matches contains filters as literal text, so on PostgreSQL `%`, `_` and `\`
+  // in the value must not act as LIKE wildcards.
+  const getParams = (filters: Record<string, any>): Record<string, any> =>
+    prisma.parseFilters(filters).queryParams;
+
+  test.each([
+    ['c.spring_sale', '%spring\\_sale%'],
+    ['dnc.spring_sale', '%spring\\_sale%'],
+    ['c.50%', '%50\\%%'],
+    ['c.a\\b', '%a\\\\b%'],
+  ])('escapes LIKE wildcards in %s', (value, param) => {
+    expect(getParams({ utmCampaign: value }).utmCampaign).toBe(param);
+  });
+
+  test('leaves equals and regex values unescaped', () => {
+    const params = getParams({ utmCampaign: 'eq.spring_sale', path: 're./a_b%' });
+
+    expect(params.utmCampaign).toEqual(['spring_sale']);
+    expect(params.path).toBe('/a_b%');
+  });
+
+  test('escapes LIKE wildcards in string property filters', () => {
+    const filter = { propertyName: 'plan', dataType: 1, operator: 'dnc', value: 'pro_annual' };
+    const params = getParams({
+      eventPropertyFilters: [{ ...filter, operator: 'c' }],
+      sessionPropertyFilters: [filter],
+    });
+
+    expect(params.epf_val_0).toBe('%pro\\_annual%');
+    expect(params.spf_val_0).toBe('%pro\\_annual%');
+    expect(prisma.getPropertyFilterQuery([filter as any]).params.pf_val_0).toBe('%pro\\_annual%');
+  });
+});
+
 describe('getDateWeeklySQL timezone formatting', () => {
   test('falls back to UTC instead of producing invalid SQL when no timezone is given', () => {
     // Regression test: this used to interpolate `undefined` straight into `at time zone`.
