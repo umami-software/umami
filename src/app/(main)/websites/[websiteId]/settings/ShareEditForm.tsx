@@ -14,13 +14,12 @@ import {
   ListSeparator,
   Loading,
   Row,
-  Switch,
   Text,
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useId, useState } from 'react';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
-import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
+import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 import { SHARE_NAV_ITEMS } from './constants';
 
 export function ShareEditForm({
@@ -34,7 +33,7 @@ export function ShareEditForm({
   onSave?: () => void;
   onClose?: () => void;
 }) {
-  const { t, labels, messages, getErrorMessage } = useMessages();
+  const { t, labels, getErrorMessage } = useMessages();
   const { cloudMode } = useConfig();
   const { get, post } = useApi();
   const { touch } = useModified();
@@ -144,44 +143,7 @@ export function ShareEditForm({
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" autoFocus={!isEditing} />
             </FormField>
-            <Column gap="4">
-              <FormField name="theme">
-                {() => (
-                  <Row alignItems="center" justifyContent="space-between" gap="4" wrap="wrap">
-                    <Column gap="1" className="min-w-[180px] flex-1">
-                      <FieldTitle>{t(labels.theme)}</FieldTitle>
-                      <Text size="sm" color="muted">
-                        {t(messages.shareThemeDescription)}
-                      </Text>
-                    </Column>
-                    <ThemeModeSelector
-                      value={watch('theme')}
-                      aria-label={t(labels.theme)}
-                      onChange={value => setValue('theme', value, { shouldDirty: true })}
-                    />
-                  </Row>
-                )}
-              </FormField>
-              <FormField name="allowFilter">
-                {({ controlProps }) => (
-                  <Row alignItems="center" justifyContent="space-between" gap="4">
-                    <Column gap="1" className="min-w-0 flex-1">
-                      <FieldLabel htmlFor={controlProps.id}>{t(labels.filters)}</FieldLabel>
-                      <Text size="sm" color="muted">
-                        {t(messages.shareFiltersDescription)}
-                      </Text>
-                    </Column>
-                    <Switch
-                      id={controlProps.id}
-                      checked={watch('allowFilter')}
-                      onCheckedChange={value =>
-                        setValue('allowFilter', value, { shouldDirty: true })
-                      }
-                    />
-                  </Row>
-                )}
-              </FormField>
-            </Column>
+            <ShareSettingsFields />
             <ListSeparator />
             <Column gap="4">
               <Row alignItems="center" justifyContent="space-between" gap="3">

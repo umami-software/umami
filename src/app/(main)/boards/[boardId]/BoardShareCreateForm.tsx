@@ -1,6 +1,5 @@
 import {
   Button,
-  Checkbox,
   Column,
   DialogFooter,
   Form,
@@ -11,7 +10,7 @@ import {
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { useApi, useBoardQuery, useMessages, useModified, useNavigation } from '@/components/hooks';
-import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
+import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 import {
   BOARD_ENTITY_TYPES,
   getBoardEntity,
@@ -108,15 +107,7 @@ export function BoardShareCreateForm({
               )}
             </FormField>
           )}
-          <FormField name="allowFilter" label={t(labels.filters)} orientation="horizontal">
-            <Checkbox />
-          </FormField>
-          <FormField label={t(labels.theme)} name="theme">
-            <ThemeModeSelector
-              value={watch('theme')}
-              onChange={value => setValue('theme', value, { shouldDirty: true })}
-            />
-          </FormField>
+          <ShareSettingsFields />
           <DialogFooter>
             {onCancel && (
               <Button variant="outline" disabled={isPending} onClick={onCancel}>

@@ -2,18 +2,14 @@ import {
   Button,
   Column,
   DialogFooter,
-  Field,
-  FieldLabel,
   Form,
   FormField,
   FormSubmitButton,
-  Grid,
-  Switch,
   TextField,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { useApi, useMessages, useModified } from '@/components/hooks';
-import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
+import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 
 export function SimpleShareCreateForm({
   createPath,
@@ -58,31 +54,12 @@ export function SimpleShareCreateForm({
       error={getErrorMessage(error)}
       defaultValues={{ name: '', allowFilter: true, theme: 'system' }}
     >
-      {({ watch, setValue }) => (
+      {({ watch }) => (
         <Column gap="6">
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
             <TextField autoComplete="off" autoFocus />
           </FormField>
-          <Grid columns={{ base: '1fr', sm: 'repeat(3, 1fr)' }} gap="3">
-            <FormField label={t(labels.filters)} name="allowFilter">
-              {({ controlProps }) => (
-                <Field orientation="horizontal">
-                  <Switch
-                    {...controlProps}
-                    checked={watch('allowFilter')}
-                    onCheckedChange={value => setValue('allowFilter', value, { shouldDirty: true })}
-                  />
-                  <FieldLabel htmlFor={controlProps.id}>{t(labels.filtersEnabled)}</FieldLabel>
-                </Field>
-              )}
-            </FormField>
-            <FormField label={t(labels.theme)} name="theme" className="sm:col-span-2">
-              <ThemeModeSelector
-                value={watch('theme')}
-                onChange={value => setValue('theme', value, { shouldDirty: true })}
-              />
-            </FormField>
-          </Grid>
+          <ShareSettingsFields />
           <DialogFooter>
             {onCancel && (
               <Button variant="outline" disabled={isPending} onClick={onCancel}>

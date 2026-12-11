@@ -2,20 +2,16 @@ import {
   Button,
   Column,
   DialogFooter,
-  Field,
-  FieldLabel,
   Form,
   FormField,
   FormSubmitButton,
-  Grid,
   Loading,
-  Switch,
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { BoardEntitySelect } from '@/app/(main)/boards/BoardEntitySelect';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
-import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
+import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 import { BOARD_ENTITY_TYPES, type BoardEntityType, getBoardEntityParamKey } from '@/lib/boards';
 
 export function SimpleShareEditForm({
@@ -139,26 +135,7 @@ export function SimpleShareEditForm({
               )}
             </FormField>
           )}
-          <Grid columns={{ base: '1fr', sm: 'repeat(3, 1fr)' }} gap="3">
-            <FormField label={t(labels.filters)} name="allowFilter">
-              {({ controlProps }) => (
-                <Field orientation="horizontal">
-                  <Switch
-                    {...controlProps}
-                    checked={watch('allowFilter')}
-                    onCheckedChange={value => setValue('allowFilter', value, { shouldDirty: true })}
-                  />
-                  <FieldLabel htmlFor={controlProps.id}>{t(labels.filtersEnabled)}</FieldLabel>
-                </Field>
-              )}
-            </FormField>
-            <FormField label={t(labels.theme)} name="theme" className="sm:col-span-2">
-              <ThemeModeSelector
-                value={watch('theme')}
-                onChange={value => setValue('theme', value, { shouldDirty: true })}
-              />
-            </FormField>
-          </Grid>
+          <ShareSettingsFields />
           <DialogFooter>
             {onClose && (
               <Button variant="outline" disabled={isPending} onClick={onClose}>
