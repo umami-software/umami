@@ -1,42 +1,29 @@
 'use client';
 import { Loading, useToast } from '@umami/react-zen';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { v4 as uuid } from 'uuid';
-import { BoardContext, type LayoutGetter } from '@/app/(main)/boards/BoardProvider';
-import { getComponentDefinition } from '@/app/(main)/boards/boardComponentRegistry';
+import {
+  BoardContext,
+  createEmptyBoardRow,
+  type LayoutGetter,
+  sanitizeBoardParameters,
+} from '@/app/(main)/boards/BoardProvider';
 import { useApi, useDashboardQuery, useMessages, useModified } from '@/components/hooks';
 import { BOARD_TYPES } from '@/lib/boards';
-import type { Board, BoardParameters } from '@/lib/types';
+import type { Board } from '@/lib/types';
 
 const createDefaultBoard = (): Partial<Board> => ({
   type: BOARD_TYPES.dashboard,
   name: '',
   description: '',
   parameters: {
-    rows: [{ id: uuid(), columns: [{ id: uuid(), component: null }] }],
+    rows: [createEmptyBoardRow()],
   },
 });
 
-function sanitizeBoardParameters(parameters?: BoardParameters): BoardParameters | undefined {
-  if (!parameters?.rows) {
-    return parameters;
-  }
-
+function normalizeDashboard(data: Board, editing: boolean): Partial<Board> {
   return {
-    ...parameters,
-    rows: parameters.rows.map(row => ({
-      ...row,
-      columns: row.columns.map(column => {
-        if (column.component && !getComponentDefinition(column.component.type)) {
-          return {
-            ...column,
-            component: null,
-          };
-        }
-
-        return column;
-      }),
-    })),
+    ...data,
+    parameters: sanitizeBoardParameters(data.parameters, { ensureRow: editing }),
   };
 }
 
@@ -52,7 +39,12 @@ export function DashboardProvider({
   const { touch } = useModified();
   const { toast } = useToast();
   const { t, labels, messages } = useMessages();
-  const [board, setBoard] = useState<Partial<Board>>(data ?? createDefaultBoard());
+  const [board, setBoard] = useState<Partial<Board>>(() =>
+    data ? normalizeDashboard(data, editing) : createDefaultBoard(),
+  );
+  const lastSyncedRef = useRef<{ data: Board; editing: boolean } | null>(
+    data ? { data, editing } : null,
+  );
   const layoutGetterRef = useRef<LayoutGetter | null>(null);
 
   const registerLayoutGetter = useCallback((getter: LayoutGetter) => {
@@ -60,13 +52,14 @@ export function DashboardProvider({
   }, []);
 
   useEffect(() => {
-    if (data) {
-      setBoard({
-        ...data,
-        parameters: sanitizeBoardParameters(data.parameters),
-      });
+    if (
+      data &&
+      (lastSyncedRef.current?.data !== data || lastSyncedRef.current?.editing !== editing)
+    ) {
+      lastSyncedRef.current = { data, editing };
+      setBoard(normalizeDashboard(data, editing));
     }
-  }, [data]);
+  }, [data, editing]);
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (boardData: Partial<Board>) => {

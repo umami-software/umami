@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { BoardContext } from '@/app/(main)/boards/BoardProvider';
+import { BoardContext, sanitizeBoardParameters } from '@/app/(main)/boards/BoardProvider';
 import { BOARD_ENTITY_TYPES, BOARD_TYPES } from '@/lib/boards';
 import type { Board } from '@/lib/types';
 import { render, screen, waitFor } from '@/test/render';
@@ -61,10 +61,11 @@ describe('BoardEditBody', () => {
 
     const { user } = render(<TestBoardEditor initialBoard={initialBoard} />);
 
-    // Single row & single column: move buttons disabled, no column shift/remove buttons
+    // Single row & single column: move and remove row buttons disabled, no column shift/remove buttons
     expect(screen.queryByText('Row 1')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Move row up' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move row down' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove row' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Select component' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove column' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Move column left' })).not.toBeInTheDocument();
@@ -115,7 +116,10 @@ describe('BoardEditBody', () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     await user.click(addRowButton);
-    expect(screen.getAllByRole('button', { name: 'Remove row' })).toHaveLength(2);
+    const removeRowButtons = screen.getAllByRole('button', { name: 'Remove row' });
+    expect(removeRowButtons).toHaveLength(2);
+    expect(removeRowButtons[0]).not.toBeDisabled();
+    expect(removeRowButtons[1]).not.toBeDisabled();
     await waitFor(() => {
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'end' });
     });
@@ -127,9 +131,47 @@ describe('BoardEditBody', () => {
     expect(moveUpButtons[1]).not.toBeDisabled();
     expect(moveDownButtons[1]).toBeDisabled();
 
-    // Remove second row
+    // Remove second row disables Remove row on the last remaining row
     await user.click(screen.getAllByRole('button', { name: 'Remove row' })[1]);
     expect(screen.getAllByRole('button', { name: 'Remove row' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Remove row' })).toBeDisabled();
+  });
+
+  test('initializes a single empty row with disabled remove button when board has no rows', async () => {
+    const initialBoard: Partial<Board> = {
+      type: BOARD_TYPES.website,
+      parameters: {
+        websiteId: 'w1',
+      },
+    };
+
+    const { user } = render(<TestBoardEditor initialBoard={initialBoard} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Select component' })).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('button', { name: 'Remove row' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move row up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move row down' })).toBeDisabled();
+
+    // Initial row is stored in board parameters and supports column actions
+    await user.click(screen.getByRole('button', { name: 'Add column' }));
+    expect(screen.getAllByRole('button', { name: 'Select component' })).toHaveLength(2);
+  });
+
+  test('sanitizeBoardParameters ensures a default row only when ensureRow is enabled', () => {
+    const emptyParams = { websiteId: 'w1' };
+    expect(sanitizeBoardParameters(emptyParams)).toEqual(emptyParams);
+
+    const ensured = sanitizeBoardParameters(emptyParams, { ensureRow: true });
+    expect(ensured?.websiteId).toBe('w1');
+    expect(ensured?.rows).toHaveLength(1);
+    expect(ensured?.rows?.[0].columns).toHaveLength(1);
+    expect(ensured?.rows?.[0].columns[0].component).toBeNull();
+
+    const ensuredFromEmptyArray = sanitizeBoardParameters({ rows: [] }, { ensureRow: true });
+    expect(ensuredFromEmptyArray?.rows).toHaveLength(1);
   });
 
   test('renders entity badges, shifts columns, clears component, and allows removing a column with a component', async () => {

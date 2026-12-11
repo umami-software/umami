@@ -5,7 +5,7 @@ import { v4 as uuid } from 'uuid';
 import { useApi, useMessages, useModified, useNavigation } from '@/components/hooks';
 import { useBoardQuery } from '@/components/hooks/queries/useBoardQuery';
 import { BOARD_TYPES, getBoardType } from '@/lib/boards';
-import type { Board, BoardParameters } from '@/lib/types';
+import type { Board, BoardParameters, BoardRow } from '@/lib/types';
 import { getComponentDefinition } from './boardComponentRegistry';
 
 export type LayoutGetter = () => Partial<BoardParameters> | null;
@@ -21,18 +21,32 @@ export interface BoardContextValue {
 
 export const BoardContext = createContext<BoardContextValue>(null);
 
+export function createEmptyBoardRow(): BoardRow {
+  return { id: uuid(), columns: [{ id: uuid(), component: null }] };
+}
+
 const createDefaultBoard = (): Partial<Board> => ({
   type: BOARD_TYPES.mixed,
   name: '',
   description: '',
   parameters: {
-    rows: [{ id: uuid(), columns: [{ id: uuid(), component: null }] }],
+    rows: [createEmptyBoardRow()],
   },
 });
 
-function sanitizeBoardParameters(parameters?: BoardParameters): BoardParameters | undefined {
-  if (!parameters?.rows) {
-    return parameters;
+export function sanitizeBoardParameters(
+  parameters?: BoardParameters,
+  { ensureRow = false }: { ensureRow?: boolean } = {},
+): BoardParameters | undefined {
+  if (!parameters?.rows?.length) {
+    if (!ensureRow) {
+      return parameters;
+    }
+
+    return {
+      ...parameters,
+      rows: [createEmptyBoardRow()],
+    };
   }
 
   return {
@@ -53,6 +67,14 @@ function sanitizeBoardParameters(parameters?: BoardParameters): BoardParameters 
   };
 }
 
+function normalizeBoard(data: Board, editing: boolean): Partial<Board> {
+  return {
+    ...data,
+    type: getBoardType(data, { coerceDashboard: true }),
+    parameters: sanitizeBoardParameters(data.parameters, { ensureRow: editing }),
+  };
+}
+
 export function BoardProvider({
   boardId,
   editing = false,
@@ -69,8 +91,13 @@ export function BoardProvider({
   const { t, labels, messages } = useMessages();
   const { router, renderUrl, teamId } = useNavigation();
 
-  const [board, setBoard] = useState<Partial<Board>>(data ?? createDefaultBoard());
-  const boardRef = useRef<Partial<Board>>(data ?? createDefaultBoard());
+  const [board, setBoard] = useState<Partial<Board>>(() =>
+    data ? normalizeBoard(data, editing) : createDefaultBoard(),
+  );
+  const boardRef = useRef<Partial<Board>>(board);
+  const lastSyncedRef = useRef<{ data: Board; editing: boolean } | null>(
+    data ? { data, editing } : null,
+  );
   const layoutGetterRef = useRef<LayoutGetter | null>(null);
 
   const registerLayoutGetter = useCallback((getter: LayoutGetter) => {
@@ -78,17 +105,17 @@ export function BoardProvider({
   }, []);
 
   useEffect(() => {
-    if (data) {
-      const nextBoard = {
-        ...data,
-        type: getBoardType(data, { coerceDashboard: true }),
-        parameters: sanitizeBoardParameters(data.parameters),
-      };
+    if (
+      data &&
+      (lastSyncedRef.current?.data !== data || lastSyncedRef.current?.editing !== editing)
+    ) {
+      const nextBoard = normalizeBoard(data, editing);
 
+      lastSyncedRef.current = { data, editing };
       boardRef.current = nextBoard;
       setBoard(nextBoard);
     }
-  }, [data]);
+  }, [data, editing]);
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (boardData: Partial<Board>) => {

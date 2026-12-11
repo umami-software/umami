@@ -2,7 +2,7 @@ import { Button, Column, Icon, Row, Text } from '@umami/react-zen';
 import { produce } from 'immer';
 import { useEffect, useRef } from 'react';
 import type { GroupImperativeHandle } from 'react-resizable-panels';
-import { v4 as uuid } from 'uuid';
+import { createEmptyBoardRow } from '@/app/(main)/boards/BoardProvider';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { useBoard } from '@/components/hooks';
 import { Plus } from '@/components/icons';
@@ -48,22 +48,32 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
     }
   };
 
+  useEffect(() => {
+    if (board && !board.parameters?.rows?.length) {
+      updateBoard({
+        parameters: produce(board.parameters ?? {}, draft => {
+          draft.rows = [createEmptyBoardRow()];
+        }),
+      });
+    }
+  }, [board, updateBoard]);
+
   const handleAddRow = () => {
     shouldScrollRef.current = true;
     updateBoard({
-      parameters: produce(board.parameters, draft => {
+      parameters: produce(board.parameters ?? {}, draft => {
         if (!draft.rows) {
           draft.rows = [];
         }
-        draft.rows.push({ id: uuid(), columns: [{ id: uuid(), component: null }] });
+        draft.rows.push(createEmptyBoardRow());
       }),
     });
   };
 
   const handleRemoveRow = (id: string) => {
     updateBoard({
-      parameters: produce(board.parameters, draft => {
-        if (!draft.rows) {
+      parameters: produce(board.parameters ?? {}, draft => {
+        if (!draft.rows || draft.rows.length <= 1) {
           return;
         }
 

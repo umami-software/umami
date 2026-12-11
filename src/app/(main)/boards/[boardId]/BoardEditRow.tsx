@@ -49,6 +49,7 @@ export function BoardEditRow({
   const moveUpDisabled = rowIndex === 0;
   const addColumnDisabled = columns.length >= MAX_COLUMNS;
   const moveDownDisabled = rowIndex === rowCount - 1;
+  const removeRowDisabled = rowCount <= 1;
 
   const handleGroupRef = (ref: GroupImperativeHandle | null) => {
     onRegisterRef(rowId, ref);
@@ -190,10 +191,12 @@ export function BoardEditRow({
                     variant="outline"
                     aria-label="Remove row"
                     onClick={() => onRemove(rowId)}
+                    disabled={removeRowDisabled}
+                    style={removeRowDisabled ? { pointerEvents: 'none' } : undefined}
                   />
                 }
               >
-                <Icon size="sm">
+                <Icon size="sm" color={removeRowDisabled ? 'muted' : undefined}>
                   <X />
                 </Icon>
               </TooltipTrigger>
