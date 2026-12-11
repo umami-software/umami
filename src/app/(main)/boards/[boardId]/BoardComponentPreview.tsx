@@ -16,7 +16,6 @@ import { PieChart } from '@/components/charts/PieChart';
 import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { useLocale, useMessages, useThemeColors } from '@/components/hooks';
-import { ListTable } from '@/components/metrics/ListTable';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { METRIC_TYPE_LABEL_KEYS } from '@/components/metrics/MetricsTable';
@@ -71,6 +70,14 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '/about',
     '/contact?topic=sales',
     '/docs/install',
+    '/blog/privacy-first?utm_source=newsletter',
+    '/customers?industry=saas',
+    '/enterprise?plan=annual',
+    '/docs/events#custom',
+    '/status?region=us',
+    '/security#compliance',
+    '/terms?lang=en',
+    '/privacy',
   ],
   entry: [
     '/',
@@ -83,6 +90,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '/about',
     '/docs/api',
     '/signup',
+    '/blog/privacy-first',
+    '/docs/install',
+    '/customers',
+    '/enterprise',
+    '/docs/events',
+    '/contact',
+    '/security',
+    '/status',
+    '/terms',
+    '/privacy',
   ],
   exit: [
     '/signup',
@@ -95,6 +112,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '/contact',
     '/features',
     '/about',
+    '/docs/install',
+    '/changelog',
+    '/customers',
+    '/enterprise',
+    '/blog/privacy-first',
+    '/docs/events',
+    '/security',
+    '/status',
+    '/terms',
+    '/privacy',
   ],
   title: [
     'Home — Acme Analytics',
@@ -107,6 +134,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'API Reference — Docs',
     'Changelog',
     'About Us',
+    'Contact Sales — Acme Analytics',
+    'Installation — Docs',
+    'Why Privacy Matters — Blog',
+    'Customer Stories',
+    'Enterprise — Acme Analytics',
+    'Custom Events — Docs',
+    'System Status',
+    'Security & Compliance',
+    'Terms of Service',
+    'Privacy Policy',
   ],
   query: [
     'utm_source=newsletter',
@@ -119,6 +156,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'sort=popular',
     'filter=recent',
     'v=3',
+    'utm_medium=cpc',
+    'period=30d',
+    'view=summary',
+    'currency=usd',
+    'region=eu',
+    'source=docs',
+    'campaign=launch',
+    'format=csv',
+    'compare=prev',
+    'theme=dark',
   ],
   referrer: [
     'google.com',
@@ -133,6 +180,14 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'bing.com',
     'duckduckgo.com',
     'substack.com',
+    'medium.com',
+    'stackoverflow.com',
+    'indiehackers.com',
+    'lobste.rs',
+    'hashnode.dev',
+    'bluesky.app',
+    'threads.net',
+    'chatgpt.com',
   ],
   channel: [
     'Direct',
@@ -145,6 +200,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'Affiliate',
     'LLM',
     'Organic video',
+    'Paid video',
+    'Display',
+    'SMS',
+    'Audio',
+    'Organic shopping',
+    'Paid shopping',
+    'Cross-network',
+    'Mobile push',
+    'Paid other',
+    'Other',
   ],
   country: [
     'United States',
@@ -159,6 +224,14 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'India',
     'Spain',
     'Sweden',
+    'Italy',
+    'Poland',
+    'Switzerland',
+    'South Korea',
+    'Singapore',
+    'Ireland',
+    'Norway',
+    'Mexico',
   ],
   region: [
     'California',
@@ -171,6 +244,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'North Holland',
     'Tokyo',
     'New South Wales',
+    'Washington',
+    'Massachusetts',
+    'Berlin',
+    'Catalonia',
+    'Stockholm',
+    'British Columbia',
+    'Victoria',
+    'Illinois',
+    'São Paulo',
+    'Karnataka',
   ],
   city: [
     'San Francisco',
@@ -183,6 +266,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'Tokyo',
     'Austin',
     'Sydney',
+    'Seattle',
+    'Boston',
+    'Munich',
+    'Barcelona',
+    'Stockholm',
+    'Vancouver',
+    'Melbourne',
+    'Chicago',
+    'Singapore',
+    'Dublin',
   ],
   browser: [
     'Chrome',
@@ -194,6 +287,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'Opera',
     'Samsung Internet',
     'Vivaldi',
+    'DuckDuckGo',
+    'Yandex',
+    'UC Browser',
+    'Whale',
+    'Silk',
+    'Tor Browser',
+    'Orion',
+    'Kiwi',
+    'MIUI Browser',
+    'SeaMonkey',
     'Other',
   ],
   os: [
@@ -206,6 +309,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'iPadOS',
     'Windows 10',
     'Ubuntu',
+    'Fedora',
+    'Debian',
+    'Arch Linux',
+    'FreeBSD',
+    'Linux Mint',
+    'Pop!_OS',
+    'Manjaro',
+    'NixOS',
+    'openSUSE',
+    'OpenBSD',
     'Other',
   ],
   device: ['Desktop', 'Mobile', 'Laptop', 'Tablet', 'Other'],
@@ -220,6 +333,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'nl-NL',
     'zh-CN',
     'sv-SE',
+    'it-IT',
+    'pl-PL',
+    'ko-KR',
+    'en-CA',
+    'en-AU',
+    'es-MX',
+    'nb-NO',
+    'da-DK',
+    'fi-FI',
+    'tr-TR',
   ],
   screen: [
     '1920x1080',
@@ -232,6 +355,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '430x932',
     '1280x800',
     '375x812',
+    '1680x1050',
+    '3840x2160',
+    '412x915',
+    '1536x864',
+    '1280x720',
+    '360x800',
+    '2560x1080',
+    '1600x900',
+    '820x1180',
+    '768x1024',
   ],
   utmSource: [
     'newsletter',
@@ -244,6 +377,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'partner',
     'youtube',
     'podcast',
+    'hackernews',
+    'substack',
+    'discord',
+    'slack',
+    'devto',
+    'bing',
+    'bluesky',
+    'threads',
+    'medium',
+    'referral',
   ],
   utmMedium: [
     'email',
@@ -256,6 +399,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'video',
     'display',
     'push',
+    'newsletter',
+    'sponsored',
+    'podcast',
+    'webinar',
+    'community',
+    'partner',
+    'sms',
+    'retargeting',
+    'native',
+    'print',
   ],
   utmCampaign: [
     'spring_launch',
@@ -268,6 +421,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'enterprise_q4',
     'webinar_oct',
     'retargeting',
+    'summer_sale',
+    'product_tour',
+    'changelog_nov',
+    'partner_spotlight',
+    'annual_upgrade',
+    'feature_boards',
+    'migration_guide',
+    'dev_summit',
+    'year_in_review',
+    'referral_bonus',
   ],
   utmContent: [
     'hero_cta',
@@ -280,6 +443,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'card_b',
     'video_thumb',
     'text_link',
+    'top_nav',
+    'modal_cta',
+    'announcement_bar',
+    'case_study',
+    'comparison_table',
+    'feature_grid',
+    'author_bio',
+    'code_snippet',
+    'changelog_item',
+    'social_card',
   ],
   utmTerm: [
     'web analytics',
@@ -292,6 +465,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'product analytics',
     'event tracking',
     'utm builder',
+    'cookie free analytics',
+    'self hosted analytics',
+    'gdpr analytics',
+    'traffic dashboard',
+    'conversion tracking',
+    'session replay',
+    'attribution model',
+    'revenue analytics',
+    'custom dashboards',
+    'marketing analytics',
   ],
   event: [
     'signup_click',
@@ -304,6 +487,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'export_csv',
     'demo_booked',
     'newsletter_join',
+    'filter_applied',
+    'report_created',
+    'team_invited',
+    'api_key_created',
+    'site_added',
+    'goal_saved',
+    'funnel_viewed',
+    'dark_mode_toggle',
+    'help_opened',
+    'feedback_sent',
   ],
   hostname: [
     'app.example.com',
@@ -312,6 +505,20 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'blog.example.com',
     'status.example.com',
     'cloud.example.com',
+    'api.example.com',
+    'community.example.com',
+    'changelog.example.com',
+    'pricing.example.com',
+    'help.example.com',
+    'eu.example.com',
+    'us.example.com',
+    'staging.example.com',
+    'demo.example.com',
+    'developers.example.com',
+    'partners.example.com',
+    'events.example.com',
+    'careers.example.com',
+    'shop.example.com',
   ],
 };
 
@@ -775,7 +982,7 @@ function MockUTMPreview({
   const dimensionLabel = dimension ? t(labels[dimension.labelKey]) : param.replace(/^utm_/, '');
 
   return (
-    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="center">
+    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="start">
       <DataTable data={rows} getRowId={row => row.id}>
         <DataColumn id="label" label={dimensionLabel} width="minmax(0, 1fr)">
           {row => <Text truncate>{row.label}</Text>}
@@ -817,6 +1024,19 @@ function MockEventPropertiesPreview({
     'Team',
     'Annual',
     'Monthly',
+    'Business',
+    'Growth',
+    'Hobby',
+    'Agency',
+    'Scale',
+    'Education',
+    'Nonprofit',
+    'Custom',
+    'Add-on',
+    'Usage-based',
+    'Legacy',
+    'Beta',
+    'Partner',
   ];
   const rows = useMemo(
     () => buildMockMetricRows(sampleValues, Math.min(rowLimit, sampleValues.length)),
@@ -844,8 +1064,35 @@ function MockEventPropertiesPreview({
     : t(labels.property);
 
   return (
-    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="center">
-      <ListTable data={rows} title={tableTitle} metric={t(labels.count)} />
+    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="start">
+      <DataTable data={rows} getRowId={(row, index) => `${row.label}-${index}`}>
+        <DataColumn id="label" label={tableTitle} width="minmax(0, 1fr)">
+          {row => (
+            <Row alignItems="center" minWidth="0">
+              <Text truncate>{row.label}</Text>
+            </Row>
+          )}
+        </DataColumn>
+        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
+          {row => <PercentageProgress value={row.percent} />}
+        </DataColumn>
+        <DataColumn id="count" label={t(labels.count)} align="end" width="88px">
+          {row => (
+            <Row
+              alignItems="center"
+              justifyContent="flex-end"
+              border="left"
+              borderColor="input"
+              paddingLeft="3"
+              width="100%"
+            >
+              <Text weight="bold" className="tabular-nums">
+                {formatLongNumber(row.count)}
+              </Text>
+            </Row>
+          )}
+        </DataColumn>
+      </DataTable>
       <Panel minWidth="0" overflow="hidden" padding="4">
         <PieChart type="doughnut" chartData={chartData} height="210px" animationDuration={0} />
       </Panel>

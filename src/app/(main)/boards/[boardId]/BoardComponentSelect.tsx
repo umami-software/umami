@@ -690,6 +690,8 @@ export function BoardComponentSelect({
                 <Field className="min-w-0 gap-1.5">
                   <FieldLabel>{t(labels.description)}</FieldLabel>
                   <TextField
+                    asTextArea
+                    resize="vertical"
                     value={description}
                     onValueChange={setDescription}
                     placeholder={t(labels.addDescription)}

@@ -2,10 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { getComponentDefinition } from './boardComponentRegistry';
 
 describe('EventProperties board component', () => {
-  test('is registered with event, property and rows fields', () => {
+  test('is registered with event, property and rows fields on a self-framed surface', () => {
     const definition = getComponentDefinition('EventProperties');
 
     expect(definition?.group).toBe('Events');
+    expect(definition?.surface).toBe('none');
     expect(definition?.defaultProps).toEqual({ limit: 10 });
     expect(
       definition?.configFields?.map(({ name, type, required }) => [name, type, !!required]),

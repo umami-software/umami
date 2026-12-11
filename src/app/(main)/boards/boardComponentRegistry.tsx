@@ -381,6 +381,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Events',
     icon: ChartPie,
     component: BoardEventProperties,
+    surface: 'none',
     defaultProps: { limit: 10 },
     configFields: [
       {
