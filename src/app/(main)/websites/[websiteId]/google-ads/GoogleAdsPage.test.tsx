@@ -277,7 +277,7 @@ test('charts the metric of the card that was clicked and switches chart type', a
   await user.click(screen.getByRole('button', { name: /CTR.*4\.0%/ }));
   expect(screen.getByText('ctr bar chart: 1 days')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  await user.click(screen.getByRole('button', { name: 'Line' }));
   expect(screen.getByText('ctr line chart: 1 days')).toBeInTheDocument();
   overview.unmount();
 
