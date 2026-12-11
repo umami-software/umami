@@ -1,10 +1,13 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { LAST_TEAM_CONFIG } from '@/lib/constants';
+import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { getTestRouter } from '@/test/navigation';
 import RootPage from './page';
 
 beforeEach(() => {
   localStorage.clear();
+  removeUserConfig(LAST_TEAM_CONFIG);
 });
 
 afterEach(() => {
@@ -28,7 +31,7 @@ test('sends logged-in users to their websites', () => {
 
 test('sends logged-in users back to their last team', () => {
   localStorage.setItem('umami.auth', JSON.stringify('token'));
-  localStorage.setItem('umami.last-team', JSON.stringify('team-1'));
+  setUserConfig(LAST_TEAM_CONFIG, 'team-1');
 
   render(<RootPage />);
 

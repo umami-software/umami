@@ -5,8 +5,8 @@ import { ChartTypeToggle } from './ChartTypeToggle';
 test('renders bar and line toggle buttons with the active option pressed', () => {
   render(<ChartTypeToggle value="bar" onChange={vi.fn()} />);
 
-  const barButton = screen.getByRole('button', { name: 'Bar chart' });
-  const lineButton = screen.getByRole('button', { name: 'Line chart' });
+  const barButton = screen.getByRole('button', { name: 'Bar' });
+  const lineButton = screen.getByRole('button', { name: 'Line' });
 
   expect(barButton).toHaveAttribute('aria-pressed', 'true');
   expect(lineButton).toHaveAttribute('aria-pressed', 'false');
@@ -16,7 +16,7 @@ test('switches to the other chart type when clicked', async () => {
   const onChange = vi.fn();
   const { user } = render(<ChartTypeToggle value="bar" onChange={onChange} />);
 
-  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  await user.click(screen.getByRole('button', { name: 'Line' }));
 
   expect(onChange).toHaveBeenCalledWith('line');
 });
@@ -25,7 +25,7 @@ test('keeps the current chart type selected when clicking the active button', as
   const onChange = vi.fn();
   const { user } = render(<ChartTypeToggle value="bar" onChange={onChange} />);
 
-  await user.click(screen.getByRole('button', { name: 'Bar chart' }));
+  await user.click(screen.getByRole('button', { name: 'Bar' }));
 
   expect(onChange).not.toHaveBeenCalled();
 });
