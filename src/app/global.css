@@ -80,7 +80,18 @@ html[style*="padding-right"] {
   padding-right: 0 !important;
 }
 
-/* Fix autofill background color to match theme */
+/* Keep input-group controls inside their rounded border so browser autofill or extension fills
+   cannot paint over the top/bottom border or square off the corners. */
+.group\/input-group:not([data-variant="quiet"]):has(> input[data-slot="input-group-control"]) {
+  overflow: hidden;
+}
+
+.group\/input-group:not([data-variant="quiet"]) > input[data-slot="input-group-control"] {
+  height: 100%;
+}
+
+/* Fix autofill background color to match theme without painting an inset shadow over borders or
+   dark-mode translucent input surfaces. */
 input:is(:-webkit-autofill, :autofill),
 input:is(:-webkit-autofill, :autofill):hover,
 input:is(:-webkit-autofill, :autofill):focus,
@@ -93,12 +104,11 @@ select:is(:-webkit-autofill, :autofill):hover,
 select:is(:-webkit-autofill, :autofill):focus {
   color: var(--foreground) !important;
   caret-color: var(--foreground);
-  box-shadow: 0 0 0 1000px var(--background) inset !important;
-  -webkit-box-shadow: 0 0 0 1000px var(--background) inset !important;
   -webkit-text-fill-color: var(--foreground) !important;
+  filter: none;
   transition:
-    background-color 5000s ease-in-out 0s,
-    color 5000s ease-in-out 0s;
+    background-color 1s 600000s,
+    color 1s 600000s;
 }
 
 /* Tooltips that draw their own surface don't get the default tooltip arrow. */
