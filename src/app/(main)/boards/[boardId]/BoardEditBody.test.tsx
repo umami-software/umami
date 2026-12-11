@@ -173,12 +173,12 @@ describe('BoardEditBody', () => {
       'Second',
     ]);
 
-    // Entity badge renders using tinted Badge component with deterministic per-entity colors
+    // Entity badge renders using a neutral Badge component across entities
     const firstBadge = screen.getByText('Site w1');
     const secondBadge = screen.getByText('Site w2');
     expect(firstBadge).toHaveAttribute('data-slot', 'badge');
     expect(secondBadge).toHaveAttribute('data-slot', 'badge');
-    expect(firstBadge.className).not.toBe(secondBadge.className);
+    expect(firstBadge.className).toBe(secondBadge.className);
 
     // Centered bordered colored wrapper on hover
     const editButtons = screen.getAllByRole('button', { name: 'Edit' });
