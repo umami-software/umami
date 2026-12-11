@@ -195,7 +195,7 @@ test('renders ErrorsPage stats, chart type toggle, status SegmentedControl, and 
   expect(issueLink.getAttribute('href')).not.toContain('search=');
 
   // Switch chart type
-  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  await user.click(screen.getByRole('button', { name: 'Line' }));
   expect(screen.getByTestId('errors-chart')).toHaveTextContent('line ready');
 
   // Switch status via SegmentedControl

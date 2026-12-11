@@ -217,11 +217,11 @@ describe('GoalModal', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Signups' });
       const toggle = (name: string) => within(dialog).getByRole('button', { name });
 
-      expect(toggle('Line chart')).toHaveAttribute('aria-pressed', 'true');
+      expect(toggle('Line')).toHaveAttribute('aria-pressed', 'true');
 
-      await user.click(toggle('Bar chart'));
+      await user.click(toggle('Bar'));
 
-      expect(toggle('Bar chart')).toHaveAttribute('aria-pressed', 'true');
+      expect(toggle('Bar')).toHaveAttribute('aria-pressed', 'true');
     } finally {
       removeUserConfig(CHART_TYPE_CONFIG);
       removeUserConfig(CONVERSION_CHART_TYPE_CONFIG);
