@@ -28,7 +28,14 @@ export function LinkDeleteButton({
   };
 
   return (
-    <DialogButton icon={<Trash />} title={t(labels.confirm)} variant="ghost" width="400px">
+    <DialogButton
+      icon={<Trash />}
+      title={t(labels.confirm)}
+      aria-label={t(labels.delete)}
+      tooltip={t(labels.delete)}
+      variant="ghost"
+      width="400px"
+    >
       {({ close }) => (
         <ConfirmationForm
           message={t.rich(messages.confirmRemove, {

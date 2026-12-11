@@ -96,7 +96,10 @@ export function BoardEventProperties({
   // The wrapper always renders, so the observer attaches on mount even before an event and property
   // are picked (the editor preview mounts this component first and fills the config in afterwards).
   return (
-    <div ref={wrapperRef}>
+    <div
+      ref={wrapperRef}
+      style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, height: '100%' }}
+    >
       {!eventName || !propertyName ? (
         <Empty message={t(labels.selectEvent)} />
       ) : (

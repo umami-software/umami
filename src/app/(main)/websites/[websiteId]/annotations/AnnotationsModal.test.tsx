@@ -72,8 +72,8 @@ test('shows placeholder rows under the table headers while loading', () => {
   expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
 });
 
-test('keeps the loading height when there are no notes', () => {
-  // Otherwise the modal shrinks from the placeholder rows down to a one-line message.
+test('fills the modal body and keeps the loading height when there are no notes', () => {
+  // Otherwise the modal shrinks or pins the empty state near the top above the footer.
   const { container } = render(
     <AnnotationsModal websiteId="website-1" range={{ startAt: 1000, endAt: 2000 }} />,
   );
@@ -84,4 +84,5 @@ test('keeps the loading height when there are no notes', () => {
 
   expect(area).toBeDefined();
   expect(area).toContainElement(empty);
+  expect(area).toHaveStyle({ flexGrow: '1' });
 });

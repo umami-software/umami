@@ -27,7 +27,7 @@ export function WebsiteNav({
     <SectionNav
       backItem={{
         id: 'back',
-        label: t(labels.back),
+        label: t(labels.websites),
         path: renderUrl('/websites', false),
         icon: <ArrowLeft />,
       }}

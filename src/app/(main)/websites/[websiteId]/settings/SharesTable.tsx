@@ -6,6 +6,9 @@ import {
   DialogTitle,
   Icon,
   Row,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
 import { Edit, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -31,20 +34,40 @@ export function SharesTable({
         data={data}
         renderActions={({ id, slug }) => (
           <Row>
-            <Button variant="ghost" aria-label={t(labels.edit)} onClick={() => setEditShareId(id)}>
-              <Icon>
-                <Edit />
-              </Icon>
-            </Button>
-            <Button
-              variant="ghost"
-              aria-label={t(labels.delete)}
-              onClick={() => setDeleteShare({ id, slug })}
-            >
-              <Icon>
-                <Trash />
-              </Icon>
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                delay={0}
+                render={
+                  <Button
+                    variant="ghost"
+                    aria-label={t(labels.edit)}
+                    onClick={() => setEditShareId(id)}
+                  />
+                }
+              >
+                <Icon>
+                  <Edit />
+                </Icon>
+              </TooltipTrigger>
+              <TooltipContent>{t(labels.edit)}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                delay={0}
+                render={
+                  <Button
+                    variant="ghost"
+                    aria-label={t(labels.delete)}
+                    onClick={() => setDeleteShare({ id, slug })}
+                  />
+                }
+              >
+                <Icon>
+                  <Trash />
+                </Icon>
+              </TooltipTrigger>
+              <TooltipContent>{t(labels.delete)}</TooltipContent>
+            </Tooltip>
           </Row>
         )}
       />

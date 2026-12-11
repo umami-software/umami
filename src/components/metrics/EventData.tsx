@@ -10,6 +10,7 @@ export function EventData({ websiteId, eventId }: { websiteId: string; eventId: 
 
   return (
     <LoadingPanel
+      data={data}
       isLoading={isLoading}
       error={error}
       renderLoading={() => <FieldsSkeleton count={4} columns={1} />}

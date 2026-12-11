@@ -1,4 +1,4 @@
-import { Button, Icon } from '@umami/react-zen';
+import { Button, Icon, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { Check, Copy } from '@/components/icons';
 
@@ -42,14 +42,22 @@ export function CopyButton({
   };
 
   return (
-    <Button
-      variant="ghost"
-      size={size}
-      className={className}
-      onClick={handleCopy}
-      aria-label={label}
-    >
-      <Icon size="sm">{copied ? <Check /> : <Copy />}</Icon>
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        delay={0}
+        render={
+          <Button
+            variant="ghost"
+            size={size}
+            className={className}
+            onClick={handleCopy}
+            aria-label={label}
+          />
+        }
+      >
+        <Icon size="sm">{copied ? <Check /> : <Copy />}</Icon>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

@@ -124,7 +124,7 @@ export function PropertyFilters({
           }
         />
         <OverlayScrollArea scrollbarGutter style={{ contain: 'layout' }}>
-          <Column gapY="4">
+          <Column gapY="4" minHeight="100%">
             {value.map((filter, index) => (
               <PropertyFilterRecord
                 key={`${filter.propertyName}-${index}`}

@@ -5,10 +5,30 @@ import { TopNav } from './TopNav';
 const mockPush = vi.fn();
 const mockRenderUrl = vi.fn((path: string) => path);
 const mockUseNavigation = vi.fn();
+const mockUseMobile = vi.fn();
 const mockWebsiteSelectProps = vi.fn();
+const mockUseWebsiteQuery = vi.fn();
+const mockUseTeamQuery = vi.fn();
+const mockUseUserQuery = vi.fn();
 
-vi.mock('@/components/hooks', () => ({
+vi.mock('@/components/hooks/useNavigation', () => ({
   useNavigation: () => mockUseNavigation(),
+}));
+
+vi.mock('@/components/hooks/useMobile', () => ({
+  useMobile: () => mockUseMobile(),
+}));
+
+vi.mock('@/components/hooks/queries/useWebsiteQuery', () => ({
+  useWebsiteQuery: (id?: string) => mockUseWebsiteQuery(id),
+}));
+
+vi.mock('@/components/hooks/queries/useTeamQuery', () => ({
+  useTeamQuery: (id?: string) => mockUseTeamQuery(id),
+}));
+
+vi.mock('@/components/hooks/queries/useUserQuery', () => ({
+  useUserQuery: (id?: string) => mockUseUserQuery(id),
 }));
 
 vi.mock('@/components/input/TeamsButton', () => ({
@@ -37,31 +57,52 @@ vi.mock('@/components/input/WebsiteSelect', () => ({
 }));
 
 vi.mock('@/components/input/LinkSelect', () => ({
-  LinkSelect: () => null,
+  LinkSelect: () => <div>LinkSelect</div>,
 }));
 
 vi.mock('@/components/input/PixelSelect', () => ({
-  PixelSelect: () => null,
+  PixelSelect: () => <div>PixelSelect</div>,
 }));
 
 vi.mock('@/components/input/BoardSelect', () => ({
-  BoardSelect: () => null,
+  BoardSelect: () => <div>BoardSelect</div>,
 }));
+
+function setRoute(pathname: string, extra: Record<string, unknown> = {}) {
+  const [, teamId] = pathname.match(/\/teams\/([a-f0-9-]+)/) || [];
+  const [, websiteId] = pathname.match(/\/websites\/([a-f0-9-]+)/) || [];
+  const [, linkId] = pathname.match(/\/links\/([a-f0-9-]+)/) || [];
+  const [, pixelId] = pathname.match(/\/pixels\/([a-f0-9-]+)/) || [];
+  const [, boardId] = pathname.match(/\/boards\/([a-f0-9-]+)/) || [];
+
+  mockUseNavigation.mockReturnValue({
+    pathname,
+    query: {},
+    websiteId,
+    linkId,
+    pixelId,
+    boardId,
+    teamId,
+    router: {
+      push: mockPush,
+    },
+    renderUrl: mockRenderUrl,
+    updateParams: (params?: Record<string, string>) =>
+      params?.view ? `${pathname}?view=${params.view}` : pathname,
+    ...extra,
+  });
+}
 
 beforeEach(() => {
   mockPush.mockReset();
   mockRenderUrl.mockClear();
   mockWebsiteSelectProps.mockClear();
-  mockUseNavigation.mockReturnValue({
+  mockUseMobile.mockReturnValue({ breakpoint: 'lg', isMobile: false, isPhone: false });
+  mockUseWebsiteQuery.mockReturnValue({ data: { id: 'website-1', name: 'My Site' } });
+  mockUseTeamQuery.mockReturnValue({ data: { id: 'team-2', name: 'Marketing' } });
+  mockUseUserQuery.mockReturnValue({ data: { id: 'user-1', username: 'alice' } });
+  setRoute('/websites/0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10', {
     websiteId: 'website-1',
-    linkId: undefined,
-    pixelId: undefined,
-    boardId: undefined,
-    teamId: undefined,
-    router: {
-      push: mockPush,
-    },
-    renderUrl: mockRenderUrl,
   });
 });
 
@@ -92,14 +133,117 @@ test('lists websites from all teams when no team is selected', () => {
 });
 
 test('lists only the selected team websites inside a team', () => {
-  mockUseNavigation.mockReturnValue({
-    ...mockUseNavigation(),
-    teamId: 'team-1',
-  });
+  setRoute('/teams/team-1/websites/website-1', { teamId: 'team-1', websiteId: 'website-1' });
 
   render(<TopNav />);
 
   expect(mockWebsiteSelectProps).toHaveBeenLastCalledWith(
     expect.objectContaining({ teamId: 'team-1', includeTeams: false }),
+  );
+  expect(screen.getByRole('link', { name: /websites/i })).toHaveAttribute(
+    'href',
+    '/teams/team-1/websites',
+  );
+});
+
+test('shows clickable Websites link and entity selector on website sidebar views without extra crumbs', () => {
+  setRoute('/websites/website-1/funnels', { websiteId: 'website-1' });
+
+  render(<TopNav />);
+
+  expect(screen.getByRole('link', { name: /websites/i })).toHaveAttribute('href', '/websites');
+  expect(screen.getByRole('button', { name: 'select website' })).toBeInTheDocument();
+  expect(screen.queryByText(/funnels/i)).not.toBeInTheDocument();
+});
+
+test('keeps the website select dropdown on website settings and metrics', () => {
+  setRoute('/websites/website-1/settings', { websiteId: 'website-1' });
+  const { unmount } = render(<TopNav />);
+
+  expect(screen.getByRole('link', { name: /websites/i })).toHaveAttribute('href', '/websites');
+  expect(screen.getByRole('button', { name: 'select website' })).toBeInTheDocument();
+  expect(screen.getByText(/^settings$/i).closest('[aria-current="page"]')).toBeInTheDocument();
+  unmount();
+
+  setRoute('/websites/website-1/metrics', {
+    websiteId: 'website-1',
+    query: { view: 'browser', date: '24h' },
+  });
+  render(<TopNav />);
+
+  expect(screen.getByRole('button', { name: 'select website' })).toBeInTheDocument();
+  expect(screen.getByText(/browser/i).closest('[aria-current="page"]')).toBeInTheDocument();
+});
+
+test('shows full drill-down breadcrumb with website selector on error issue page', () => {
+  setRoute('/websites/website-1/errors/issue-1', { websiteId: 'website-1' });
+
+  render(<TopNav />);
+
+  expect(screen.getByRole('link', { name: /websites/i })).toHaveAttribute('href', '/websites');
+  expect(screen.getByRole('button', { name: 'select website' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /errors/i })).toHaveAttribute(
+    'href',
+    '/websites/website-1/errors',
+  );
+  expect(screen.getByText(/^issue$/i).closest('[aria-current="page"]')).toBeInTheDocument();
+});
+
+test('keeps entity selector on link edit and board design pages', () => {
+  setRoute('/links/link-1/edit', { linkId: 'link-1' });
+  const { unmount } = render(<TopNav />);
+
+  expect(screen.getByRole('link', { name: /links/i })).toHaveAttribute('href', '/links');
+  expect(screen.getByText('LinkSelect')).toBeInTheDocument();
+  expect(screen.getByText(/^edit$/i).closest('[aria-current="page"]')).toBeInTheDocument();
+  unmount();
+
+  setRoute('/boards/board-1/design', { boardId: 'board-1' });
+  render(<TopNav />);
+
+  expect(screen.getByRole('link', { name: /boards/i })).toHaveAttribute('href', '/boards');
+  expect(screen.getByText('BoardSelect')).toBeInTheDocument();
+  expect(screen.getByText(/^design$/i).closest('[aria-current="page"]')).toBeInTheDocument();
+});
+
+test('does not prefix settings or admin detail links with the detail team id', () => {
+  setRoute('/settings/teams/a1b2c3d4-0000-0000-0000-000000000001');
+  const { unmount } = render(<TopNav />);
+
+  expect(screen.getByRole('link', { name: /^settings$/i })).toHaveAttribute(
+    'href',
+    '/settings/preferences',
+  );
+  expect(screen.getByRole('link', { name: /^teams$/i })).toHaveAttribute('href', '/settings/teams');
+  expect(screen.getByText('Marketing').closest('[aria-current="page"]')).toBeInTheDocument();
+  unmount();
+
+  setRoute('/admin/websites/a1b2c3d4-0000-0000-0000-000000000002');
+  render(<TopNav />);
+
+  expect(screen.getByRole('link', { name: /^admin$/i })).toHaveAttribute('href', '/admin/users');
+  expect(screen.getByRole('link', { name: /^websites$/i })).toHaveAttribute(
+    'href',
+    '/admin/websites',
+  );
+  expect(screen.getByText('My Site').closest('[aria-current="page"]')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'select website' })).not.toBeInTheDocument();
+});
+
+test('collapses middle breadcrumbs into an ellipsis menu on phone viewports', async () => {
+  mockUseMobile.mockReturnValue({ breakpoint: 'base', isMobile: true, isPhone: true });
+  setRoute('/websites/website-1/errors/issue-1', { websiteId: 'website-1' });
+
+  const { user } = render(<TopNav />);
+
+  expect(screen.queryByRole('link', { name: /websites/i })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /errors/i })).toBeInTheDocument();
+  expect(screen.getByText(/^issue$/i).closest('[aria-current="page"]')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: /more breadcrumbs/i }));
+
+  expect(await screen.findByRole('menuitem', { name: /websites/i })).toHaveAttribute(
+    'href',
+    '/websites',
   );
 });

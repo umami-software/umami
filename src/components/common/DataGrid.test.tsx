@@ -5,7 +5,11 @@ import { getTestRouter, setTestUrl } from '@/test/navigation';
 import { render, screen } from '@/test/render';
 import { DataGrid } from './DataGrid';
 
-const query: any = { data: { data: [], count: 0 }, isLoading: false, isFetching: false };
+const query: any = {
+  data: { data: [{ id: '1', name: 'Shop' }], count: 1 },
+  isLoading: false,
+  isFetching: false,
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -177,4 +181,26 @@ test('always shows a table, with no view toggle, when card view is off', () => {
   } finally {
     localStorage.removeItem('umami.datagrid.displayMode');
   }
+});
+
+test('disables search when there is no data and no active search, but keeps it enabled when searching', () => {
+  const emptyQuery: any = { data: { data: [], count: 0 }, isLoading: false, isFetching: false };
+  const { unmount } = render(
+    <DataGrid query={emptyQuery} allowSearch={true}>
+      {columns}
+    </DataGrid>,
+    { route: '/websites' },
+  );
+
+  expect(screen.getByRole('searchbox')).toBeDisabled();
+  unmount();
+
+  render(
+    <DataGrid query={emptyQuery} allowSearch={true}>
+      {columns}
+    </DataGrid>,
+    { route: '/websites?search=shop' },
+  );
+
+  expect(screen.getByRole('searchbox')).toBeEnabled();
 });

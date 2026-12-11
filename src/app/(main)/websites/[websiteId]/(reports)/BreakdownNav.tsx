@@ -82,7 +82,7 @@ export function BreakdownNav({
     );
 
     return (
-      <Column gap>
+      <Column gap flexGrow={1}>
         <Row>
           <Select
             items={items}
@@ -112,11 +112,12 @@ export function BreakdownNav({
   }
 
   return (
-    <Grid columns="180px minmax(0, 1fr)" gap="6" alignItems="start">
+    <Grid columns="180px minmax(0, 1fr)" gap="6">
       <List
         aria-label={t(labels.breakdown)}
         // Without the list's own padding, the nav's top lines up with the table's.
         className="p-0"
+        style={{ alignSelf: 'start' }}
         selectionMode="single"
         // Selected like a nav link, with a filled row rather than a checkmark.
         showCheckmark={false}

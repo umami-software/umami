@@ -116,6 +116,31 @@ select:is(:-webkit-autofill, :autofill):focus {
   display: none;
 }
 
+/* Center empty states across the full body when a DataTable stretches to match a sibling. */
+[data-slot="data-table"]:not([data-display-mode="cards"]):has([data-slot="data-table-empty"]) {
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+}
+
+[data-slot="data-table"]
+  [data-slot="table-body"]
+  > [data-slot="table-row"]:has([data-slot="data-table-empty"]) {
+  align-items: center;
+  border-bottom: 0;
+}
+
+/* Frame card-mode empty states in a fixed-height card so they do not rest directly on the page. */
+[data-slot="data-table"][data-display-mode="cards"] > [data-slot="data-table-empty"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--card);
+}
+
 /* Success tint for Badge, matching the destructive variant (zen has no success variant). */
 .badge-success {
   color: var(--success);

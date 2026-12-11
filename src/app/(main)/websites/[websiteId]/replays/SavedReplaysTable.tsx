@@ -1,4 +1,13 @@
-import { Button, DataColumn, DataTable, type DataTableProps, Icon } from '@umami/react-zen';
+import {
+  Button,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Icon,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { Play } from 'lucide-react';
 import { useEffect } from 'react';
 import { DateDistance } from '@/components/common/DateDistance';
@@ -19,14 +28,23 @@ export function SavedReplaysTable({ websiteId, ...props }: DataTableProps & { we
     <DataTable {...props}>
       <DataColumn id="play" label="" width="80px">
         {(row: any) => (
-          <Button
-            variant="ghost"
-            onClick={() => router.push(updateParams({ replay: row.visitId }))}
-          >
-            <Icon>
-              <Play />
-            </Icon>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="ghost"
+                  aria-label={t(labels.play)}
+                  onClick={() => router.push(updateParams({ replay: row.visitId }))}
+                />
+              }
+            >
+              <Icon>
+                <Play />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>{t(labels.play)}</TooltipContent>
+          </Tooltip>
         )}
       </DataColumn>
       <DataColumn id="name" label={t(labels.name)} />

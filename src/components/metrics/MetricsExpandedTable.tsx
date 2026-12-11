@@ -1,6 +1,5 @@
 import { Column, DataColumn, DataTable, Row, SearchField } from '@umami/react-zen';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
@@ -33,8 +32,9 @@ export function MetricsExpandedTable({
   children,
 }: MetricsExpandedTableProps) {
   const [search, setSearch] = useState('');
+  const [inputValue, setInputValue] = useState('');
   const [page, setPage] = useState(1);
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
   const { formatValue } = useFormat();
   const isType = ['browser', 'country', 'device', 'os'].includes(type);
   const showBounceDuration = SESSION_COLUMNS.includes(type);
@@ -63,6 +63,8 @@ export function MetricsExpandedTable({
     );
   const pageItems = items?.slice((page - 1) * DEFAULT_PAGE_SIZE, page * DEFAULT_PAGE_SIZE);
   const isPending = isLoading || isFetching;
+  const hasSearch = Boolean(search.trim() || inputValue.trim());
+  const searchDisabled = !isPending && !hasSearch && (!items || items.length === 0);
 
   return (
     <Column gap>
@@ -70,7 +72,13 @@ export function MetricsExpandedTable({
         {allowSearch && (
           <Row width="280px">
             {/* Uncontrolled: `search` only updates after the delay, so binding it to the box would undo each keystroke. */}
-            <SearchField onSearch={setSearch} delay={300} className="w-full" />
+            <SearchField
+              onValueChange={setInputValue}
+              onSearch={setSearch}
+              delay={300}
+              disabled={searchDisabled}
+              className="w-full"
+            />
           </Row>
         )}
         <Row justifyContent="flex-end" flexGrow={1} gap>
@@ -80,13 +88,15 @@ export function MetricsExpandedTable({
       </Row>
       {error && !isPending ? (
         <ErrorMessage />
-      ) : !isPending && items?.length === 0 ? (
-        <Empty />
       ) : (
         <OverlayScrollArea orientation="horizontal">
           <Column>
             {(pageItems || isPending) && (
-              <DataTable data={pageItems ?? []} loading={isPending}>
+              <DataTable
+                data={pageItems ?? []}
+                loading={isPending}
+                emptyState={t(messages.noDataAvailable)}
+              >
                 <DataColumn id="label" label={title} width="minmax(200px, 2fr)" align="start">
                   {row => (
                     <Row overflow="hidden">

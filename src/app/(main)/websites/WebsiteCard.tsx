@@ -93,6 +93,7 @@ export function WebsiteCard({
               size="sm"
               className="relative z-10 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
               aria-label={t(labels.edit)}
+              tooltip={t(labels.edit)}
               data-test="link-button-edit"
             >
               <Icon size="sm">

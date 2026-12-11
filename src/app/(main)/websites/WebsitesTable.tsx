@@ -108,6 +108,8 @@ export function WebsitesTable({
               <LinkButton
                 href={renderUrl(`/websites/${websiteId}/settings`)}
                 variant="ghost"
+                aria-label={t(labels.edit)}
+                tooltip={t(labels.edit)}
                 data-test="link-button-edit"
               >
                 <Icon>

@@ -11,6 +11,7 @@ export function PixelEditButton({ pixelId }: { pixelId: string }) {
     <LinkButton
       href={renderUrl(`/pixels/${pixelId}/edit`, false)}
       aria-label={t(labels.edit)}
+      tooltip={t(labels.edit)}
       variant="ghost"
     >
       <Icon>

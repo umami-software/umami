@@ -16,7 +16,13 @@ export function CohortEditButton({
   const { t, labels } = useMessages();
 
   return (
-    <DialogButton icon={<Edit />} variant="ghost" title={t(labels.cohort)}>
+    <DialogButton
+      icon={<Edit />}
+      variant="ghost"
+      title={t(labels.cohort)}
+      aria-label={t(labels.edit)}
+      tooltip={t(labels.edit)}
+    >
       {({ close }) => {
         return (
           <CohortEditForm

@@ -177,7 +177,7 @@ function FunnelStats({
         )}
       </MetricsBar>
       {/* The gap below the tabs matches the gap between the modal's other sections. */}
-      <Tabs defaultValue="steps" className="gap-6">
+      <Tabs defaultValue="steps" className="flex-1 gap-6">
         <TabsList>
           <TabsTrigger value="steps">
             <ListOrdered />
@@ -195,10 +195,10 @@ function FunnelStats({
         <TabsContent value="steps">
           <FunnelSteps data={data} stepTimes={times?.steps} />
         </TabsContent>
-        <TabsContent value="chart">
+        <TabsContent value="chart" className="flex-col [&:not([hidden])]:flex">
           <FunnelChart websiteId={websiteId} id={id} range={chartRange} />
         </TabsContent>
-        <TabsContent value="breakdown">
+        <TabsContent value="breakdown" className="flex-col [&:not([hidden])]:flex">
           <FunnelBreakdown websiteId={websiteId} id={id} steps={data} />
         </TabsContent>
       </Tabs>

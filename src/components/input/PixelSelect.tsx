@@ -1,5 +1,5 @@
-import { type Button, Icon, Row, SearchSelect, Text } from '@umami/react-zen';
-import { type ComponentProps, useEffect, useState } from 'react';
+import { type Button, Icon, Row, SearchSelect, Skeleton, Text } from '@umami/react-zen';
+import { type ComponentProps, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { useMessages, usePixelQuery, usePixelsQuery } from '@/components/hooks';
 import { Grid2x2 } from '@/components/icons';
@@ -22,18 +22,23 @@ export function PixelSelect({
   onChange,
 }: PixelSelectProps) {
   const { t, labels, messages } = useMessages();
-  const { data: pixel } = usePixelQuery(pixelId);
-  const [name, setName] = useState<string>(pixel?.name);
+  const {
+    data: pixel,
+    isLoading: isPixelLoading,
+    isFetching: isPixelFetching,
+  } = usePixelQuery(pixelId);
   const [search, setSearch] = useState('');
   const { data, isLoading } = usePixelsQuery({ teamId }, { search, pageSize: 20 });
   const listItems: { id: string; name: string }[] = data?.data || [];
 
-  useEffect(() => {
-    setName(pixel?.name);
-  }, [pixel?.name]);
+  const selectedName = pixelId
+    ? (pixel?.id === pixelId ? pixel?.name : undefined) ||
+      listItems.find(item => item.id === pixelId)?.name
+    : undefined;
+  const isResolvingSelection =
+    !!pixelId && !selectedName && (isPixelLoading || isPixelFetching || isLoading);
 
   const handleChange = (id: string) => {
-    setName(listItems.find(item => item.id === id)?.name);
     onChange?.(id);
   };
 
@@ -42,16 +47,20 @@ export function PixelSelect({
       return '';
     }
 
-    const value = name || placeholder || t(labels.pixel);
+    const value = selectedName || placeholder || t(labels.pixel);
 
     return (
-      <Row alignItems="center" gap>
-        <Icon>
+      <Row alignItems="center" gap="1.5" minWidth="0">
+        <Icon className="shrink-0">
           <Grid2x2 />
         </Icon>
-        <Text truncate color={name ? undefined : 'muted'}>
-          {value}
-        </Text>
+        {isResolvingSelection ? (
+          <Skeleton className="h-3.5 w-24" />
+        ) : (
+          <Text truncate color={selectedName ? undefined : 'muted'}>
+            {value}
+          </Text>
+        )}
       </Row>
     );
   };
@@ -71,11 +80,9 @@ export function PixelSelect({
       maxHeight={480}
       triggerProps={{
         ...buttonProps,
-        style: {
-          minHeight: 40,
-          justifyContent: isCollapsed ? 'start' : 'space-between',
-          ...buttonProps?.style,
-        },
+        style: isCollapsed
+          ? { justifyContent: 'start', ...buttonProps?.style }
+          : buttonProps?.style,
       }}
     />
   );

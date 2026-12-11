@@ -93,7 +93,7 @@ export function FieldFilters({
         menuAlign="center"
       />
       <OverlayScrollArea scrollbarGutter style={{ contain: 'layout' }}>
-        <Column gapY="4">
+        <Column gapY="4" minHeight="100%">
           {onMatchChange && (
             <Row alignItems="center" gap>
               <Field>

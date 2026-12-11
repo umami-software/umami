@@ -172,6 +172,7 @@ export function CompareChart({
     <BarChart
       key={value}
       chartData={chartData}
+      chartType={chartType}
       grouped={true}
       unit={unit}
       minDate={startDate}

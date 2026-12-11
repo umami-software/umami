@@ -509,7 +509,7 @@ export function BoardComponentSelect({
                   pixelId={selectedEntityId}
                   teamId={teamId}
                   placeholder={t(labels.selectPixel)}
-                  buttonProps={{ style: { width: '100%', minHeight: 36 } }}
+                  buttonProps={{ className: 'w-full' }}
                   onChange={value => setSelectedEntityId(value as string)}
                 />
               ) : selectedEntityType === BOARD_ENTITY_TYPES.link ? (
@@ -517,19 +517,17 @@ export function BoardComponentSelect({
                   linkId={selectedEntityId}
                   teamId={teamId}
                   placeholder={t(labels.selectLink)}
-                  buttonProps={{ style: { width: '100%', minHeight: 36 } }}
+                  buttonProps={{ className: 'w-full' }}
                   onChange={value => setSelectedEntityId(value as string)}
                 />
               ) : (
-                <Box border borderRadius backgroundColor="card">
-                  <WebsiteSelect
-                    websiteId={selectedEntityId}
-                    teamId={teamId}
-                    placeholder={t(labels.selectWebsite)}
-                    buttonProps={{ style: { width: '100%', minHeight: 34 } }}
-                    onChange={value => handleWebsiteChange(value as string)}
-                  />
-                </Box>
+                <WebsiteSelect
+                  websiteId={selectedEntityId}
+                  teamId={teamId}
+                  placeholder={t(labels.selectWebsite)}
+                  buttonProps={{ className: 'w-full' }}
+                  onChange={value => handleWebsiteChange(value as string)}
+                />
               )}
             </Box>
           </Row>

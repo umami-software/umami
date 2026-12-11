@@ -6,6 +6,9 @@ import {
   Icon,
   Row,
   Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
 import type { ReactNode } from 'react';
 import { CopyButton } from '@/components/common/CopyButton';
@@ -94,16 +97,24 @@ function ShareUrlCell({ url, value }: { url: string; value: string }) {
         </a>
       </Text>
       <Row style={{ flexShrink: 0 }}>
-        <Button
-          variant="ghost"
-          nativeButton={false}
-          render={<a href={url} target="_blank" rel="noreferrer" />}
-          aria-label="Open URL"
-        >
-          <Icon size="sm">
-            <ExternalLink />
-          </Icon>
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            delay={0}
+            render={
+              <Button
+                variant="ghost"
+                nativeButton={false}
+                render={<a href={url} target="_blank" rel="noreferrer" />}
+                aria-label="Open URL"
+              />
+            }
+          >
+            <Icon size="sm">
+              <ExternalLink />
+            </Icon>
+          </TooltipTrigger>
+          <TooltipContent>Open URL</TooltipContent>
+        </Tooltip>
         <CopyButton value={url} label="Copy URL" />
       </Row>
     </Row>

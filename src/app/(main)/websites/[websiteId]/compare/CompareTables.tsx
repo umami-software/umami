@@ -249,7 +249,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
 
   return (
     <Column gap>
-      <Row width="300px">
+      <Row width="200px">
         <Field>
           <FieldLabel>{t(labels.compare)}</FieldLabel>
           <Select

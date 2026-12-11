@@ -23,6 +23,7 @@ export function GoalBreakdown({ websiteId, id }: { websiteId: string; id: string
         data={data}
         isLoading={isLoading}
         error={error}
+        minHeight="300px"
         renderLoading={() => <TableSkeleton columns={3} />}
       >
         {data && (

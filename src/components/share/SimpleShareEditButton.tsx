@@ -16,7 +16,14 @@ export function SimpleShareEditButton({
   const { t, labels } = useMessages();
 
   return (
-    <DialogButton icon={<Edit />} title={t(labels.share)} variant="ghost" width="600px">
+    <DialogButton
+      icon={<Edit />}
+      title={t(labels.share)}
+      aria-label={t(labels.edit)}
+      tooltip={t(labels.edit)}
+      variant="ghost"
+      width="600px"
+    >
       {({ close }) => (
         <SimpleShareEditForm
           shareId={shareId}

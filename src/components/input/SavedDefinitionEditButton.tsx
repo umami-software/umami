@@ -14,6 +14,9 @@ import {
   Icon,
   Row,
   Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
 import { type ReactNode, useState } from 'react';
 import { useMessages } from '@/components/hooks';
@@ -69,11 +72,21 @@ export function SavedDefinitionEditButton({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button size="icon" variant="ghost" />}>
-          <Icon>
-            <MoreHorizontal />
-          </Icon>
-        </DropdownMenuTrigger>
+        <Tooltip>
+          <DropdownMenuTrigger
+            render={
+              <TooltipTrigger
+                delay={0}
+                render={<Button size="icon" variant="ghost" aria-label={t(labels.actions)} />}
+              />
+            }
+          >
+            <Icon>
+              <MoreHorizontal />
+            </Icon>
+          </DropdownMenuTrigger>
+          <TooltipContent>{t(labels.actions)}</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent side="bottom" className="w-auto">
           <DropdownMenuItem onClick={() => setShowEdit(true)}>
             <Icon>

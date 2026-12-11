@@ -26,7 +26,14 @@ export function TeamMemberEditButton({
   };
 
   return (
-    <DialogButton icon={<Edit />} title={t(labels.editMember)} variant="ghost" width="400px">
+    <DialogButton
+      icon={<Edit />}
+      title={t(labels.editMember)}
+      aria-label={t(labels.edit)}
+      tooltip={t(labels.edit)}
+      variant="ghost"
+      width="400px"
+    >
       {({ close }) => (
         <TeamMemberEditForm
           teamId={teamId}

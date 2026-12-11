@@ -61,14 +61,15 @@ export function Retention({ websiteId, days = DAYS, startDate, endDate }: Retent
   );
 
   return (
-    <LoadingPanel
-      data={data}
-      isLoading={isLoading}
-      error={error}
-      renderLoading={() => <BlockSkeleton height={900} />}
-    >
-      {data && (
-        <Panel allowFullscreen height="900px">
+    <Panel allowFullscreen height="900px">
+      <LoadingPanel
+        data={data}
+        isLoading={isLoading}
+        error={error}
+        height="100%"
+        renderLoading={() => <BlockSkeleton height="100%" minHeight={400} />}
+      >
+        {data && (
           <Column
             paddingY="6"
             paddingX={{ base: '3', md: '6' }}
@@ -146,9 +147,9 @@ export function Retention({ websiteId, days = DAYS, startDate, endDate }: Retent
               </Column>
             </OverlayScrollArea>
           </Column>
-        </Panel>
-      )}
-    </LoadingPanel>
+        )}
+      </LoadingPanel>
+    </Panel>
   );
 }
 

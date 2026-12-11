@@ -265,6 +265,7 @@ export function GoogleAdsTable({
 
   const controls = renderControls?.();
   const hasToolbarControls = Boolean(activeFilter || controls);
+  const searchDisabled = !isLoading && !search.trim() && (data?.rows?.length ?? 0) === 0;
 
   return (
     <Column gap="4">
@@ -278,6 +279,7 @@ export function GoogleAdsTable({
                   setSearch(value);
                   setPage(1);
                 }}
+                disabled={searchDisabled}
                 placeholder={tm(labels.search)}
                 className="w-full"
               />

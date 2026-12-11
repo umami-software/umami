@@ -13,16 +13,9 @@ import {
   Row,
   Text,
 } from '@umami/react-zen';
-import { ArrowRight } from 'lucide-react';
 import { IconLabel } from '@/components/common/IconLabel';
-import {
-  useConfig,
-  useLoginQuery,
-  useMessages,
-  useMobile,
-  useNavigation,
-} from '@/components/hooks';
-import { ChevronRight, User, Users } from '@/components/icons';
+import { useConfig, useLoginQuery, useMessages, useNavigation } from '@/components/hooks';
+import { ArrowRight, ChevronDown, User, Users } from '@/components/icons';
 import { LAST_TEAM_CONFIG } from '@/lib/constants';
 import { removeUserConfig } from '@/store/user-config';
 
@@ -30,7 +23,6 @@ export function TeamsButton() {
   const { user } = useLoginQuery();
   const { t, labels } = useMessages();
   const { teamId, router } = useNavigation();
-  const { isPhone } = useMobile();
   const { settingsEnabled } = useConfig();
   const team = user?.teams?.find(({ id }) => id === teamId);
   const selectedKey = teamId || 'user';
@@ -58,22 +50,17 @@ export function TeamsButton() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" className="hover:bg-input dark:hover:bg-input" />}
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 max-w-[160px] sm:max-w-[220px] hover:bg-input dark:hover:bg-input"
+          />
+        }
       >
-        <Row
-          alignItems="center"
-          position="relative"
-          gap
-          maxHeight="40px"
-          minWidth={isPhone ? '100px' : '200px'}
-          maxWidth="200px"
-        >
-          <Icon>{teamId ? <Users /> : <User />}</Icon>
-          <Text truncate>{label}</Text>
-        </Row>
-        <Icon rotate={90} size="sm">
-          <ChevronRight />
-        </Icon>
+        <Icon className="shrink-0">{teamId ? <Users /> : <User />}</Icon>
+        <Text truncate>{label}</Text>
+        <ChevronDown className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-auto" style={{ minWidth: 300 }}>
         <DropdownMenuGroup>

@@ -28,7 +28,7 @@ import { useApi } from '@/components/hooks/useApi';
 import { useFormat } from '@/components/hooks/useFormat';
 import { useNavigation } from '@/components/hooks/useNavigation';
 import { useTimezone } from '@/components/hooks/useTimezone';
-import { ArrowLeft, Bug, User, Video } from '@/components/icons';
+import { Bug, User, Video } from '@/components/icons';
 import { SessionModal } from '../../sessions/SessionModal';
 import { ErrorControls, ErrorStats, useErrorFilters, useErrorQuery } from '../ErrorShared';
 
@@ -68,19 +68,6 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
   return (
     <Column gap={SECTION_GAP}>
       <Column gap>
-        <Row>
-          <LinkButton
-            href={renderUrl(`/websites/${websiteId}/errors`, {
-              page: undefined,
-              occurrence: undefined,
-              search: undefined,
-            })}
-            variant="ghost"
-            size="sm"
-          >
-            <IconLabel icon={<ArrowLeft />} label={t('title')} />
-          </LinkButton>
-        </Row>
         <ErrorControls websiteId={websiteId} issueId={issueId} />
         {issue.error && !isIssuePending ? (
           <ErrorMessage />

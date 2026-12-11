@@ -7,6 +7,9 @@ import {
   Icon,
   Row,
   Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { DateDistance } from '@/components/common/DateDistance';
@@ -76,24 +79,31 @@ export function AdminTeamsTable({
                     href={`/admin/teams/${id}`}
                     variant="ghost"
                     aria-label={t(labels.edit)}
-                    title={t(labels.edit)}
+                    tooltip={t(labels.edit)}
                     data-test="link-button-edit"
                   >
                     <Icon>
                       <Edit />
                     </Icon>
                   </LinkButton>
-                  <Button
-                    variant="ghost"
-                    aria-label={t(labels.delete)}
-                    title={t(labels.delete)}
-                    data-test="link-button-delete"
-                    onClick={() => setDeleteTeam(id)}
-                  >
-                    <Icon>
-                      <Trash />
-                    </Icon>
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      delay={0}
+                      render={
+                        <Button
+                          variant="ghost"
+                          aria-label={t(labels.delete)}
+                          data-test="link-button-delete"
+                          onClick={() => setDeleteTeam(id)}
+                        />
+                      }
+                    >
+                      <Icon>
+                        <Trash />
+                      </Icon>
+                    </TooltipTrigger>
+                    <TooltipContent>{t(labels.delete)}</TooltipContent>
+                  </Tooltip>
                 </Row>
               );
             }}

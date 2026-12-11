@@ -7,6 +7,9 @@ import {
   Icon,
   Row,
   Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { WebsiteDeleteForm } from '@/app/(main)/websites/[websiteId]/settings/WebsiteDeleteForm';
@@ -75,24 +78,31 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
                   href={`/admin/websites/${id}`}
                   variant="ghost"
                   aria-label={t(labels.edit)}
-                  title={t(labels.edit)}
+                  tooltip={t(labels.edit)}
                   data-test="link-button-edit"
                 >
                   <Icon>
                     <Edit />
                   </Icon>
                 </LinkButton>
-                <Button
-                  variant="ghost"
-                  aria-label={t(labels.delete)}
-                  title={t(labels.delete)}
-                  data-test="link-button-delete"
-                  onClick={() => setDeleteWebsite(id)}
-                >
-                  <Icon>
-                    <Trash />
-                  </Icon>
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    delay={0}
+                    render={
+                      <Button
+                        variant="ghost"
+                        aria-label={t(labels.delete)}
+                        data-test="link-button-delete"
+                        onClick={() => setDeleteWebsite(id)}
+                      />
+                    }
+                  >
+                    <Icon>
+                      <Trash />
+                    </Icon>
+                  </TooltipTrigger>
+                  <TooltipContent>{t(labels.delete)}</TooltipContent>
+                </Tooltip>
               </Row>
             );
           }}

@@ -152,7 +152,7 @@ export function BoardUTM({
           </Column>
           <Panel minWidth="0" overflow="hidden" height="100%" justifyContent="center">
             {!isPending && items.length === 0 ? (
-              <Empty />
+              <Empty height={isStacked ? '240px' : '300px'} />
             ) : (
               <PieChart
                 type="doughnut"

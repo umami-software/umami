@@ -25,7 +25,12 @@ afterEach(() => {
 test('keeps every typed character and searches once typing pauses', () => {
   // The box must show keystrokes immediately; only the query waits for the debounce.
   vi.useFakeTimers();
-  mocks.query = { data: [], isLoading: false, isFetching: false, error: null };
+  mocks.query = {
+    data: [{ name: '/pricing', visitors: 5, visits: 6, pageviews: 7 }],
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  };
   render(<MetricsExpandedTable websiteId="website-1" type="path" allowDownload={false} />);
   const input = screen.getByRole('searchbox');
 
@@ -101,4 +106,38 @@ test('formats views like visits when the API returns them as a string', () => {
 
   expect(screen.getByText((81284).toLocaleString())).toBeInTheDocument();
   expect(screen.getByText((829042).toLocaleString())).toBeInTheDocument();
+});
+
+test('disables search when there is no data and no active search', () => {
+  mocks.query = { data: [], isLoading: false, isFetching: false, error: null };
+  const { container } = render(
+    <MetricsExpandedTable websiteId="website-1" type="path" title="Path" allowDownload={false} />,
+  );
+
+  expect(screen.getByRole('searchbox')).toBeDisabled();
+  expect(screen.getByText('Path')).toBeInTheDocument();
+  expect(container.querySelector('[data-slot="data-table-empty"]')).toHaveTextContent(
+    'No data available.',
+  );
+});
+
+test('keeps search enabled when an active search returns no results', () => {
+  vi.useFakeTimers();
+  mocks.query = {
+    data: [{ name: '/pricing', visitors: 5, visits: 6, pageviews: 7 }],
+    isLoading: false,
+    isFetching: false,
+    error: null,
+  };
+  const { rerender } = render(
+    <MetricsExpandedTable websiteId="website-1" type="path" allowDownload={false} />,
+  );
+
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing' } });
+  act(() => vi.advanceTimersByTime(300));
+
+  mocks.query = { data: [], isLoading: false, isFetching: false, error: null };
+  rerender(<MetricsExpandedTable websiteId="website-1" type="path" allowDownload={false} />);
+
+  expect(screen.getByRole('searchbox')).toBeEnabled();
 });

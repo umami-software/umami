@@ -16,23 +16,21 @@ export function SessionData({ websiteId, sessionId }: { websiteId: string; sessi
       error={error}
       renderLoading={() => <TableSkeleton columns={2} rows={6} header={false} />}
     >
-      <div>
-        {!data?.length ? (
-          <Empty />
-        ) : (
-          <div className={styles.list}>
-            {data.map(row => (
-              <div key={row.dataKey} className={styles.row}>
-                <span className={styles.key} title={row.dataKey}>
-                  <span className={styles.keyText}>{row.dataKey}</span>
-                </span>
-                <span className={styles.value}>{getDisplayValue(row)}</span>
-                <span className={styles.type}>{DATA_TYPES[row.dataType]}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {!data?.length ? (
+        <Empty />
+      ) : (
+        <div className={styles.list}>
+          {data.map(row => (
+            <div key={row.dataKey} className={styles.row}>
+              <span className={styles.key} title={row.dataKey}>
+                <span className={styles.keyText}>{row.dataKey}</span>
+              </span>
+              <span className={styles.value}>{getDisplayValue(row)}</span>
+              <span className={styles.type}>{DATA_TYPES[row.dataType]}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </LoadingPanel>
   );
 }

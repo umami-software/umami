@@ -4,11 +4,9 @@ import { PixelShareForm } from '@/app/(main)/pixels/[pixelId]/PixelShareForm';
 import { PixelEditForm } from '@/app/(main)/pixels/PixelEditForm';
 import { PixelProvider } from '@/app/(main)/pixels/PixelProvider';
 import { SECTION_GAP } from '@/components/common/GridRow';
-import { IconLabel } from '@/components/common/IconLabel';
-import Link from '@/components/common/Link';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useMessages, useNavigation, usePixel } from '@/components/hooks';
-import { ArrowLeft, Grid2x2 } from '@/components/icons';
+import { Grid2x2 } from '@/components/icons';
 
 export function PixelEditPage({ pixelId }: { pixelId: string }) {
   const { t, labels } = useMessages();
@@ -31,17 +29,13 @@ export function PixelEditPage({ pixelId }: { pixelId: string }) {
 
 function PixelEditHeader() {
   const pixel = usePixel();
-  const { t, labels } = useMessages();
   const { renderUrl } = useNavigation();
 
   return (
-    <>
-      <Column marginTop="6">
-        <Link href={renderUrl(`/pixels/${pixel.id}`)}>
-          <IconLabel icon={<ArrowLeft />} label={t(labels.pixel)} />
-        </Link>
-      </Column>
-      <PageHeader title={pixel.name} icon={<Grid2x2 />} />
-    </>
+    <PageHeader
+      title={pixel.name}
+      icon={<Grid2x2 />}
+      titleHref={pixel.id ? renderUrl(`/pixels/${pixel.id}`, false) : undefined}
+    />
   );
 }

@@ -22,10 +22,13 @@ export function MobileNav() {
   const { pathname, websiteId, teamId, renderUrl } = useNavigation();
   const { settingsEnabled } = useConfig();
   const settingsUrl = settingsEnabled ? '/settings' : `${process.env.cloudUrl}/settings`;
-  const isAdmin = pathname.includes('/admin');
-  const isSettings = pathname.includes('/settings');
+  const isAdmin = pathname.startsWith('/admin');
+  const isSettings = /^(\/teams\/[^/]+)?\/settings(\/|$)/.test(pathname);
   const isMetrics = isMetricsPath(pathname);
-  const isMain = !websiteId && !isMetrics && !isAdmin && !isSettings;
+  const isWebsite = !isAdmin && !isSettings && !isMetrics && !!websiteId;
+  const isMain = !isWebsite && !isMetrics && !isAdmin && !isSettings;
+  const workspaceTeamMatch = pathname.match(/^\/teams\/([^/]+)/);
+  const homeUrl = workspaceTeamMatch ? `/teams/${workspaceTeamMatch[1]}/websites` : '/websites';
 
   const links = [
     ...(!teamId
@@ -83,7 +86,7 @@ export function MobileNav() {
               {isMetrics ? (
                 <MetricsNav onItemClick={close} />
               ) : (
-                websiteId && <WebsiteNav websiteId={websiteId} onItemClick={close} />
+                isWebsite && <WebsiteNav websiteId={websiteId} onItemClick={close} />
               )}
               {isAdmin && <AdminNav onItemClick={close} />}
               {isSettings && <SettingsNav onItemClick={close} />}
@@ -101,9 +104,11 @@ export function MobileNav() {
         }}
       </MobileMenuButton>
       <Row alignItems="center" justifyContent="center" flexGrow={1}>
-        <IconLabel icon={<Logo />} style={{ width: 'auto' }}>
-          <Text weight="bold">umami</Text>
-        </IconLabel>
+        <Link href={homeUrl}>
+          <IconLabel icon={<Logo />} style={{ width: 'auto' }}>
+            <Text weight="bold">umami</Text>
+          </IconLabel>
+        </Link>
       </Row>
     </Grid>
   );

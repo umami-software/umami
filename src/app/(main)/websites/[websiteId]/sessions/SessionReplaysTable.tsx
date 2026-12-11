@@ -1,4 +1,13 @@
-import { Button, DataColumn, DataTable, type DataTableProps, Icon } from '@umami/react-zen';
+import {
+  Button,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Icon,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { Play } from 'lucide-react';
 import { DateDistance } from '@/components/common/DateDistance';
 import { useMessages } from '@/components/hooks';
@@ -21,14 +30,23 @@ export function SessionReplaysTable({
     <DataTable {...props}>
       <DataColumn id="play" label="" width="80px">
         {(row: any) => (
-          <Button
-            variant={row.id === selectedId ? 'default' : 'ghost'}
-            onClick={() => onPlay(row.id)}
-          >
-            <Icon>
-              <Play />
-            </Icon>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant={row.id === selectedId ? 'default' : 'ghost'}
+                  aria-label={t(labels.play)}
+                  onClick={() => onPlay(row.id)}
+                />
+              }
+            >
+              <Icon>
+                <Play />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>{t(labels.play)}</TooltipContent>
+          </Tooltip>
         )}
       </DataColumn>
       <DataColumn id="id" label={t(labels.replayId)} />

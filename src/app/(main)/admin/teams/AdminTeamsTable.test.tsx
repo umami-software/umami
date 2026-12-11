@@ -63,8 +63,8 @@ describe('AdminTeamsTable', () => {
     expect(screen.queryByRole('link', { name: 'member' })).not.toBeInTheDocument();
   });
 
-  test('renders inline edit and delete icon buttons when showActions is true', () => {
-    render(
+  test('renders inline edit and delete icon buttons with tooltips when showActions is true', async () => {
+    const { user } = render(
       <AdminTeamsTable
         showActions={true}
         data={[
@@ -79,7 +79,17 @@ describe('AdminTeamsTable', () => {
       />,
     );
 
-    expect(screen.getByTestId('link-button-edit')).toHaveAttribute('href', '/admin/teams/team-1');
-    expect(screen.getByTestId('link-button-delete')).toBeInTheDocument();
+    const editButton = screen.getByTestId('link-button-edit');
+    const deleteButton = screen.getByTestId('link-button-delete');
+
+    expect(editButton).toHaveAttribute('href', '/admin/teams/team-1');
+    expect(editButton).not.toHaveAttribute('title');
+    expect(deleteButton).not.toHaveAttribute('title');
+
+    await user.hover(editButton);
+    expect(await screen.findByText('Edit')).toBeInTheDocument();
+
+    await user.hover(deleteButton);
+    expect(await screen.findByText('Delete')).toBeInTheDocument();
   });
 });

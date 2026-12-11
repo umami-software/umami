@@ -11,8 +11,12 @@ export default async function ({
   return (
     <div
       style={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '400px',
         border: '1px solid var(--border)',
         borderRadius: 'var(--radius-lg, 8px)',
+        backgroundColor: 'var(--card)',
         overflow: 'clip',
       }}
     >

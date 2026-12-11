@@ -11,6 +11,7 @@ export function BoardDesignButton({ boardId }: { boardId: string }) {
     <LinkButton
       href={renderUrl(`/boards/${boardId}/design`)}
       aria-label={t(labels.design)}
+      tooltip={t(labels.design)}
       variant="ghost"
     >
       <Icon>

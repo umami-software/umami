@@ -2,17 +2,16 @@ import { Column, Row, Tooltip, TooltipContent, TooltipTrigger } from '@umami/rea
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { NavMenu } from '@/components/common/NavMenu';
-import { useAdminNavItems, useMessages, useNavigation } from '@/components/hooks';
+import { useAdminNavItems, useMessages } from '@/components/hooks';
 import { ArrowLeft } from '@/components/icons';
 
 export function AdminNav({ onItemClick }: { onItemClick?: () => void }) {
   const { t, labels } = useMessages();
-  const { renderUrl } = useNavigation();
   const { items, selectedKey } = useAdminNavItems();
 
   return (
     <Column gap="2">
-      <Link href={renderUrl('/websites', false)} role="button" onClick={onItemClick}>
+      <Link href="/websites" role="button" onClick={onItemClick}>
         <Tooltip>
           <TooltipTrigger
             delay={0}
@@ -26,9 +25,9 @@ export function AdminNav({ onItemClick }: { onItemClick?: () => void }) {
               />
             }
           >
-            <IconLabel icon={<ArrowLeft />} label={t(labels.back)} padding />
+            <IconLabel icon={<ArrowLeft />} label={t(labels.websites)} padding />
           </TooltipTrigger>
-          <TooltipContent side="right">{t(labels.back)}</TooltipContent>
+          <TooltipContent side="right">{t(labels.websites)}</TooltipContent>
         </Tooltip>
       </Link>
       <NavMenu

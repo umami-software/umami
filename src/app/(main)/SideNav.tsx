@@ -58,7 +58,10 @@ export function SideNav() {
   const { t, labels } = useMessages();
   const { state } = useSidebar();
   const isCollapsed = state === 'collapsed';
-  const isSettings = pathname.includes('/settings');
+  const isAdmin = pathname.startsWith('/admin');
+  const isSettings = /^(\/teams\/[^/]+)?\/settings(\/|$)/.test(pathname);
+  const workspaceTeamMatch = pathname.match(/^\/teams\/([^/]+)/);
+  const homeUrl = workspaceTeamMatch ? `/teams/${workspaceTeamMatch[1]}/websites` : '/websites';
   const settingsUrl = settingsEnabled ? '/settings' : `${process.env.cloudUrl}/settings`;
 
   return (
@@ -71,9 +74,11 @@ export function SideNav() {
           paddingLeft={isCollapsed ? undefined : '2'}
         >
           {!isCollapsed && (
-            <IconLabel icon={<Logo />}>
-              <Text weight="bold">umami</Text>
-            </IconLabel>
+            <Link href={homeUrl}>
+              <IconLabel icon={<Logo />}>
+                <Text weight="bold">umami</Text>
+              </IconLabel>
+            </Link>
           )}
           <SidebarTrigger />
         </Row>
@@ -81,12 +86,12 @@ export function SideNav() {
       <SidebarContent>
         {isMetricsPath(pathname) ? (
           <MetricsGroups />
-        ) : websiteId ? (
-          <WebsiteGroups websiteId={websiteId} />
+        ) : isAdmin ? (
+          <AdminGroups />
         ) : isSettings ? (
           <SettingsGroups />
-        ) : pathname.includes('/admin') ? (
-          <AdminGroups />
+        ) : websiteId ? (
+          <WebsiteGroups websiteId={websiteId} />
         ) : (
           <MainGroups />
         )}
@@ -195,11 +200,13 @@ function NavGroups({
   backItem?: NavItem;
 }) {
   const { t, labels } = useMessages();
-  const { renderUrl } = useNavigation();
+  const { pathname } = useNavigation();
+  const workspaceTeamMatch = pathname.match(/^\/teams\/([^/]+)/);
+  const homeUrl = workspaceTeamMatch ? `/teams/${workspaceTeamMatch[1]}/websites` : '/websites';
   const back = backItem ?? {
     id: 'back',
-    label: t(labels.back),
-    path: renderUrl('/websites', false),
+    label: t(labels.websites),
+    path: homeUrl,
     icon: <ArrowLeft />,
   };
 
