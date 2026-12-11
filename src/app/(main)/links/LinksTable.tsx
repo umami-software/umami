@@ -83,7 +83,7 @@ export function LinksTable({
         <DataColumn id="action" align="end" width="72px">
           {({ id, name }: any) => {
             return (
-              <Row gap="2">
+              <Row justifyContent="flex-end">
                 <LinkEditButton linkId={id} />
                 <LinkDeleteButton linkId={id} websiteId={websiteId} name={name} />
               </Row>

@@ -1,27 +1,25 @@
 import {
+  Button,
   DataColumn,
   DataTable,
   Dialog,
   DialogContent,
-  DropdownMenuItem,
   Icon,
   Row,
   Text,
 } from '@umami/react-zen';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { WebsiteDeleteForm } from '@/app/(main)/websites/[websiteId]/settings/WebsiteDeleteForm';
 import { DateDistance } from '@/components/common/DateDistance';
+import { LinkButton } from '@/components/common/LinkButton';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { TextLink } from '@/components/common/TextLink';
 import { useMessages } from '@/components/hooks';
 import { Edit, Trash, Users } from '@/components/icons';
-import { MenuButton } from '@/components/input/MenuButton';
 import { decodePunycodeDomain } from '@/lib/format';
 
 export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
   const { t, labels } = useMessages();
-  const router = useRouter();
   const [deleteWebsite, setDeleteWebsite] = useState(null);
 
   return (
@@ -67,35 +65,35 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
         >
           {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
         </DataColumn>
-        <DataColumn id="action" align="end" width="50px">
+        <DataColumn id="action" align="end" width="96px">
           {(row: any) => {
             const { id } = row;
 
             return (
-              <MenuButton>
-                <DropdownMenuItem
-                  onClick={() => router.push(`/admin/websites/${id}`)}
+              <Row justifyContent="flex-end">
+                <LinkButton
+                  href={`/admin/websites/${id}`}
+                  variant="ghost"
+                  aria-label={t(labels.edit)}
+                  title={t(labels.edit)}
                   data-test="link-button-edit"
                 >
-                  <Row alignItems="center" gap>
-                    <Icon>
-                      <Edit />
-                    </Icon>
-                    <Text>{t(labels.edit)}</Text>
-                  </Row>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setDeleteWebsite(id)}
+                  <Icon>
+                    <Edit />
+                  </Icon>
+                </LinkButton>
+                <Button
+                  variant="ghost"
+                  aria-label={t(labels.delete)}
+                  title={t(labels.delete)}
                   data-test="link-button-delete"
+                  onClick={() => setDeleteWebsite(id)}
                 >
-                  <Row alignItems="center" gap>
-                    <Icon>
-                      <Trash />
-                    </Icon>
-                    <Text>{t(labels.delete)}</Text>
-                  </Row>
-                </DropdownMenuItem>
-              </MenuButton>
+                  <Icon>
+                    <Trash />
+                  </Icon>
+                </Button>
+              </Row>
             );
           }}
         </DataColumn>
