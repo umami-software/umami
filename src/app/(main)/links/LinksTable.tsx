@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { WebsiteSparkline } from '@/app/(main)/websites/WebsiteSparkline';
 import { DateDistance } from '@/components/common/DateDistance';
 import { ExternalLink } from '@/components/common/ExternalLink';
-import Link from '@/components/common/Link';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { TextLink } from '@/components/common/TextLink';
 import { useLinkListChartsQuery, useMessages, useNavigation, useSlug } from '@/components/hooks';
