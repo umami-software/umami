@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import type { ChartType } from '@/components/charts/Chart';
 import { CHART_TYPE_CONFIG } from '@/lib/constants';
-import { getItem, setItem } from '@/lib/storage';
+import { setUserConfig, type UserConfigKey, useUserConfig } from '@/store/user-config';
 
 /**
  * The bars/lines choice for a chart's toggle. It is saved under `key`, and every chart that shares
@@ -12,19 +11,15 @@ export function useChartType({
   key = CHART_TYPE_CONFIG,
   defaultType = 'bar',
 }: {
-  key?: string;
+  key?: UserConfigKey;
   /** Used until the toggle is first changed. */
   defaultType?: ChartType;
 } = {}) {
-  const [chartType, setChartType] = useState<ChartType>(() => {
-    const saved = getItem(key);
-
-    return saved === 'line' || saved === 'bar' ? saved : defaultType;
-  });
+  const saved = useUserConfig(key);
+  const chartType: ChartType = saved === 'line' || saved === 'bar' ? saved : defaultType;
 
   const handleChange = (value: ChartType) => {
-    setChartType(value);
-    setItem(key, value);
+    setUserConfig(key, value);
   };
 
   return [chartType, handleChange] as const;

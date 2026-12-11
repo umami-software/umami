@@ -1,6 +1,7 @@
 import {
   Button,
-  Column,
+  Card,
+  CardContent,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -59,60 +60,66 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
   };
 
   return (
-    <Column gap="6">
+    <Card className="gap-0 divide-y divide-border py-0">
       {!isAdmin && (
-        <ActionForm label={t(labels.transferWebsite)} description={t(messages.transferWebsite)}>
-          <Dialog open={showTransfer} onOpenChange={setShowTransfer}>
-            <DialogTrigger render={<Button variant="outline" disabled={!canTransferWebsite} />}>
-              {t(labels.transfer)}
-            </DialogTrigger>
+        <CardContent className="py-5">
+          <ActionForm label={t(labels.transferWebsite)} description={t(messages.transferWebsite)}>
+            <Dialog open={showTransfer} onOpenChange={setShowTransfer}>
+              <DialogTrigger render={<Button variant="outline" disabled={!canTransferWebsite} />}>
+                {t(labels.transfer)}
+              </DialogTrigger>
+              <DialogContent showCloseButton={false} style={{ width: 400 }}>
+                <DialogHeader>
+                  <DialogTitle>{t(labels.transferWebsite)}</DialogTitle>
+                </DialogHeader>
+                <WebsiteTransferForm
+                  websiteId={websiteId}
+                  onSave={handleSave}
+                  onClose={() => setShowTransfer(false)}
+                />
+              </DialogContent>
+            </Dialog>
+          </ActionForm>
+        </CardContent>
+      )}
+
+      <CardContent className="py-5">
+        <ActionForm label={t(labels.resetWebsite)} description={t(messages.resetWebsiteWarning)}>
+          <Dialog open={showReset} onOpenChange={setShowReset}>
+            <DialogTrigger render={<Button variant="outline" />}>{t(labels.reset)}</DialogTrigger>
             <DialogContent showCloseButton={false} style={{ width: 400 }}>
               <DialogHeader>
-                <DialogTitle>{t(labels.transferWebsite)}</DialogTitle>
+                <DialogTitle>{t(labels.resetWebsite)}</DialogTitle>
               </DialogHeader>
-              <WebsiteTransferForm
+              <WebsiteResetForm
                 websiteId={websiteId}
-                onSave={handleSave}
-                onClose={() => setShowTransfer(false)}
+                onSave={handleReset}
+                onClose={() => setShowReset(false)}
               />
             </DialogContent>
           </Dialog>
         </ActionForm>
-      )}
+      </CardContent>
 
-      <ActionForm label={t(labels.resetWebsite)} description={t(messages.resetWebsiteWarning)}>
-        <Dialog open={showReset} onOpenChange={setShowReset}>
-          <DialogTrigger render={<Button variant="outline" />}>{t(labels.reset)}</DialogTrigger>
-          <DialogContent showCloseButton={false} style={{ width: 400 }}>
-            <DialogHeader>
-              <DialogTitle>{t(labels.resetWebsite)}</DialogTitle>
-            </DialogHeader>
-            <WebsiteResetForm
-              websiteId={websiteId}
-              onSave={handleReset}
-              onClose={() => setShowReset(false)}
-            />
-          </DialogContent>
-        </Dialog>
-      </ActionForm>
-
-      <ActionForm label={t(labels.deleteWebsite)} description={t(messages.deleteWebsiteWarning)}>
-        <Dialog open={showDelete} onOpenChange={setShowDelete}>
-          <DialogTrigger render={<Button data-test="button-delete" variant="destructive" />}>
-            {t(labels.delete)}
-          </DialogTrigger>
-          <DialogContent showCloseButton={false} style={{ width: 400 }}>
-            <DialogHeader>
-              <DialogTitle>{t(labels.deleteWebsite)}</DialogTitle>
-            </DialogHeader>
-            <WebsiteDeleteForm
-              websiteId={websiteId}
-              onSave={handleSave}
-              onClose={() => setShowDelete(false)}
-            />
-          </DialogContent>
-        </Dialog>
-      </ActionForm>
-    </Column>
+      <CardContent className="py-5">
+        <ActionForm label={t(labels.deleteWebsite)} description={t(messages.deleteWebsiteWarning)}>
+          <Dialog open={showDelete} onOpenChange={setShowDelete}>
+            <DialogTrigger render={<Button data-test="button-delete" variant="destructive" />}>
+              {t(labels.delete)}
+            </DialogTrigger>
+            <DialogContent showCloseButton={false} style={{ width: 400 }}>
+              <DialogHeader>
+                <DialogTitle>{t(labels.deleteWebsite)}</DialogTitle>
+              </DialogHeader>
+              <WebsiteDeleteForm
+                websiteId={websiteId}
+                onSave={handleSave}
+                onClose={() => setShowDelete(false)}
+              />
+            </DialogContent>
+          </Dialog>
+        </ActionForm>
+      </CardContent>
+    </Card>
   );
 }

@@ -92,7 +92,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (hasEventFilters(filters)) {
+  if (hasEventFilters(filters) || filters.skipHourlyRollup) {
     sql = `
     select
       ${column} x,

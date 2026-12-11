@@ -1,6 +1,6 @@
 import { useMessages, useNavigation } from '@/components/hooks';
 import { DATE_RANGE_CONFIG, DEFAULT_DATE_RANGE_VALUE } from '@/lib/constants';
-import { getItem } from '@/lib/storage';
+import { getUserConfig } from '@/store/user-config';
 import { SegmentedControl } from './SegmentedControl';
 
 export function UnitFilter() {
@@ -35,7 +35,9 @@ export function UnitFilter() {
   };
 
   const unitConfig =
-    DATE_RANGE_UNIT_CONFIG[query.date || getItem(DATE_RANGE_CONFIG) || DEFAULT_DATE_RANGE_VALUE];
+    DATE_RANGE_UNIT_CONFIG[
+      query.date || getUserConfig(DATE_RANGE_CONFIG) || DEFAULT_DATE_RANGE_VALUE
+    ];
 
   if (!unitConfig) {
     return null;

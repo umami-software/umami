@@ -65,7 +65,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (hasEventFilters(filters)) {
+  if (hasEventFilters(filters) || filters.skipHourlyRollup) {
     sql = `
     select
       formatDateTime(toDateTime(created_at, '${timezone}'), '%w:%H') as time,

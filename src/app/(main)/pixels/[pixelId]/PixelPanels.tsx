@@ -1,4 +1,4 @@
-import { Column, Grid } from '@umami/react-zen';
+import { Column, Grid, Heading, Row } from '@umami/react-zen';
 import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { Panel } from '@/components/common/Panel';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
@@ -23,7 +23,6 @@ export function PixelPanels({ pixelId }: { pixelId: string }) {
         <Column>
           <ToggleTabs
             title={t(labels.sources)}
-            headingSize="2xl"
             items={[
               {
                 id: 'referrer',
@@ -41,7 +40,6 @@ export function PixelPanels({ pixelId }: { pixelId: string }) {
         <Column>
           <ToggleTabs
             title={t(labels.environment)}
-            headingSize="2xl"
             items={[
               {
                 id: 'browser',
@@ -63,13 +61,18 @@ export function PixelPanels({ pixelId }: { pixelId: string }) {
         </Column>
       </GridRow>
       <GridRow layout="two" {...rowProps}>
-        <Panel padding="0">
-          <WorldMap websiteId={pixelId} />
-        </Panel>
+        <Column gap="2">
+          {/* As tall as the Location heading's toggle, so the map and the location card line up. */}
+          <Row alignItems="center" style={{ minHeight: 32 }}>
+            <Heading size="base">{t(labels.map)}</Heading>
+          </Row>
+          <Panel paddingX="0" paddingY="0" flexGrow="1">
+            <WorldMap websiteId={pixelId} />
+          </Panel>
+        </Column>
         <Column>
           <ToggleTabs
             title={t(labels.location)}
-            headingSize="2xl"
             items={[
               {
                 id: 'country',

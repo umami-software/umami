@@ -331,6 +331,21 @@ export async function parseShareToken(request: Request) {
       Object.assign(current, await getCurrentBoardShareEntityIds(share.entityId, token));
     }
 
+    // Deleting a pixel or link revokes its share tokens, including shares left from before
+    // their deletion removed them.
+    if (share.shareType === ENTITY_TYPE.pixel || share.shareType === ENTITY_TYPE.link) {
+      const where = { id: share.entityId, deletedAt: null };
+      const entity =
+        share.shareType === ENTITY_TYPE.pixel
+          ? await prisma.client.pixel.findFirst({ where, select: { id: true } })
+          : await prisma.client.link.findFirst({ where, select: { id: true } });
+
+      if (!entity) {
+        log('Share token rejected: entity not found');
+        return null;
+      }
+    }
+
     return current;
   } catch (e) {
     log(e);

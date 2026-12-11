@@ -11,7 +11,6 @@ import {
   TooltipContent,
   TooltipTrigger,
   useDebounce,
-  useTheme,
 } from '@umami/react-zen';
 import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
@@ -26,6 +25,7 @@ import {
   useFormat,
   useMessages,
   useMobile,
+  useThemeColors,
   useTimezone,
 } from '@/components/hooks';
 import { useApi } from '@/components/hooks/useApi';
@@ -42,7 +42,6 @@ import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { renderDateLabels } from '@/lib/charts';
-import { getThemeColors } from '@/lib/colors';
 import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
 
@@ -373,14 +372,13 @@ export function ErrorStats({
   showIssues?: boolean;
 }) {
   const t = useTranslations('errorTracking');
-  const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
   const { timezone } = useTimezone();
   const {
     dateRange: { unit },
   } = useDateRange({ timezone });
   const [chartType, handleChartTypeChange] = useChartType();
-  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+  const { colors } = useThemeColors();
 
   const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
   const minDate = useMemo(

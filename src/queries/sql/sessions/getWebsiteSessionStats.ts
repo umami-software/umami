@@ -65,7 +65,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (hasEventFilters(filters)) {
+  if (hasEventFilters(filters) || filters.skipHourlyRollup) {
     sql = `
     select
       sumIf(1, event_type = ${EVENT_TYPE.pageView}) as "pageviews",

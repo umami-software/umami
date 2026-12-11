@@ -938,6 +938,14 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
+  getMyConfig: {
+    operationId: 'getMyConfig',
+    method: 'get',
+    path: '/api/me/config',
+    pathParams: [],
+    queryParams: [],
+    hasBody: false,
+  },
   getMyTeams: {
     operationId: 'getMyTeams',
     method: 'get',
@@ -3470,6 +3478,14 @@ export const operations = {
     queryParams: [],
     hasBody: true,
   },
+  updateMyConfig: {
+    operationId: 'updateMyConfig',
+    method: 'post',
+    path: '/api/me/config',
+    pathParams: [],
+    queryParams: [],
+    hasBody: true,
+  },
   updateMyPassword: {
     operationId: 'updateMyPassword',
     method: 'post',
@@ -4330,6 +4346,18 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getMyApiKeys'>> {
     return this.execute('getMyApiKeys', input, options);
+  }
+
+  /**
+   * Get my settings
+   * Returns the current user's saved settings, such as locale, timezone and default date range, keyed by setting type.
+   * `GET /api/me/config`
+   */
+  getMyConfig(
+    input?: OperationInput<'getMyConfig'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getMyConfig'>> {
+    return this.execute('getMyConfig', input, options);
   }
 
   /**
@@ -5630,6 +5658,18 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'updateLink'>> {
     return this.execute('updateLink', input, options);
+  }
+
+  /**
+   * Update my settings
+   * Saves one or more settings for the current user, keyed by setting type. A null value removes the setting so its default applies. Returns all saved settings.
+   * `POST /api/me/config`
+   */
+  updateMyConfig(
+    input: OperationInput<'updateMyConfig'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'updateMyConfig'>> {
+    return this.execute('updateMyConfig', input, options);
   }
 
   /**

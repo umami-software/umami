@@ -144,6 +144,7 @@ export function FunnelStepBar({
           top="0"
           bottom="0"
           left="0"
+          borderRadius
           style={{
             width: `${previousWidth * 100}%`,
             background: 'var(--primary)',

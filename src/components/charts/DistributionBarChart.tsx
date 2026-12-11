@@ -5,10 +5,12 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@umami/react-zen';
+import { colord } from 'colord';
 import { memo, useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Chart } from '@/components/charts/Chart';
 import { ChartTooltipRow } from '@/components/charts/ChartTooltip';
+import { useThemeColors } from '@/components/hooks';
 import type { LegendItem } from '@/components/metrics/Legend';
 import { renderNumberLabels } from '@/lib/charts';
 import { formatLongNumber } from '@/lib/format';
@@ -41,11 +43,23 @@ function DistributionBarChartComponent({
   labels,
   datasets,
   height = '320px',
-  backgroundColor = 'rgba(59, 130, 246, 0.75)',
-  borderColor = 'rgba(59, 130, 246, 0.95)',
+  backgroundColor,
+  borderColor,
   stacked = false,
   horizontal = true,
 }: DistributionBarChartProps) {
+  const { colors } = useThemeColors();
+  const defaultBackgroundColor = useMemo(
+    () => colord(colors.theme.primary).alpha(0.75).toRgbString(),
+    [colors.theme.primary],
+  );
+  const defaultBorderColor = useMemo(
+    () => colord(colors.theme.primary).alpha(0.95).toRgbString(),
+    [colors.theme.primary],
+  );
+  const resolvedBackgroundColor = backgroundColor ?? defaultBackgroundColor;
+  const resolvedBorderColor = borderColor ?? defaultBorderColor;
+
   // Either several datasets over shared labels, or a single series of label counts.
   const series: DistributionDataset[] = useMemo(
     () =>
@@ -55,11 +69,11 @@ function DistributionBarChartComponent({
             {
               label: '',
               values: (data || []).map(item => item.count),
-              backgroundColor,
-              borderColor,
+              backgroundColor: resolvedBackgroundColor,
+              borderColor: resolvedBorderColor,
             },
           ],
-    [data, datasets, labels, backgroundColor, borderColor],
+    [data, datasets, labels, resolvedBackgroundColor, resolvedBorderColor],
   );
 
   const rowLabels = datasets?.length && labels?.length ? labels : (data || []).map(d => d.label);

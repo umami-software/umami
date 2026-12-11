@@ -10,8 +10,8 @@ import {
 } from '@umami/react-zen';
 import { useMessages } from '@/components/hooks';
 import { DEFAULT_TIME_FORMAT, TIME_FORMAT_CONFIG, TIME_FORMATS } from '@/lib/constants';
-import { setItem } from '@/lib/storage';
-import { setTimeFormat, useApp } from '@/store/app';
+import { useApp } from '@/store/app';
+import { setUserConfig } from '@/store/user-config';
 
 const selector = (state: { timeFormat: string }) => state.timeFormat;
 
@@ -26,8 +26,8 @@ export function TimeFormatSetting() {
   ];
 
   const saveTimeFormat = (value: string) => {
-    setItem(TIME_FORMAT_CONFIG, value);
-    setTimeFormat(value);
+    // Also updates the app's time format.
+    setUserConfig(TIME_FORMAT_CONFIG, value);
   };
 
   return (

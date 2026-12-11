@@ -33,8 +33,22 @@ model User {
   twoFactorOtpUseds    TwoFactorOtpUsed[]
   twoFactorRateLimit   TwoFactorRateLimit?
   apiKeys              ApiKey[]
+  configs              UserConfig[]
 
   @@map("user")
+}
+
+model UserConfig {
+  userId    String    @map("user_id") @db.Uuid
+  type      String    @db.VarChar(50)
+  data      Json
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Restrict)
+
+  @@unique([userId, type])
+  @@map("user_config")
 }
 
 model ApiKey {

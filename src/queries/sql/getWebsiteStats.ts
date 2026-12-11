@@ -82,7 +82,10 @@ async function clickhouseQuery(
 
   let sql = '';
   const { excludeBounce } = filters;
-  const useRawEvents = hasEventFilters(filters) || !!filters.eventPropertyFilters?.length;
+  const useRawEvents =
+    hasEventFilters(filters) ||
+    !!filters.eventPropertyFilters?.length ||
+    !!filters.skipHourlyRollup;
   const bounceQuery = excludeBounce ? '0' : 'sumIf(1, t.c = 1 and t.has_custom_event = 0)';
 
   if (useRawEvents) {

@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { ConfigContext } from '@/components/hooks/useConfig';
 import { type Config, getConfig } from '@/lib/config';
 import { UPDATES_URL, VERSION_CHECK } from '@/lib/constants';
-import { setItem } from '@/lib/storage';
+import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { useVersion } from '@/store/version';
 import { render, screen } from '@/test/render';
 import { VersionSetting } from './VersionSetting';
@@ -13,7 +13,7 @@ vi.mock('@/lib/constants', async importOriginal => ({
 }));
 
 afterEach(() => {
-  localStorage.removeItem(VERSION_CHECK);
+  removeUserConfig(VERSION_CHECK);
   vi.unstubAllGlobals();
 });
 
@@ -31,7 +31,7 @@ test('checks on demand and reports an update after its automatic notice was dism
   const { promise, resolve } = Promise.withResolvers<Response>();
   const fetch = vi.fn().mockReturnValue(promise);
   vi.stubGlobal('fetch', fetch);
-  setItem(VERSION_CHECK, { version: '2.0.0' });
+  setUserConfig(VERSION_CHECK, { version: '2.0.0' });
   const noticeState = useVersion.getState();
 
   const { user } = renderVersionSetting();

@@ -32,7 +32,7 @@ export function TeamMembersTable({
         {(row: any) => roles[row?.role]}
       </DataColumn>
       {allowEdit && (
-        <DataColumn id="action" align="end">
+        <DataColumn id="action" label=" " align="end" width="100px">
           {(row: any) => {
             if (row?.role === ROLES.teamOwner) {
               return null;

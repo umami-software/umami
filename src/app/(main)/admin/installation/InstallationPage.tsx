@@ -1,5 +1,5 @@
 'use client';
-import { Column, DataColumn, DataTable, Heading, Loading } from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Heading } from '@umami/react-zen';
 import type {
   InstallationInventory,
   InstallationRecords,
@@ -43,8 +43,8 @@ export function InstallationPage() {
   ];
 
   return (
-    <Column>
-      <PageHeader title={t(labels.installation)} titleSuffix={isLoading && <Loading size="sm" />} />
+    <Column gap="6" margin="2">
+      <PageHeader title={t(labels.installation)} />
       <Column gap="6">
         <ActionList>
           <ActionForm label={t(labels.version)} description={t(messages.versionDescription)}>
@@ -56,7 +56,14 @@ export function InstallationPage() {
             {t(labels.recordCounts)}
           </Heading>
           {(inventory.error || records.error) && <ErrorMessage />}
-          <DataTable data={metrics} aria-busy={isLoading} aria-labelledby="record-counts">
+          <DataTable
+            data={metrics}
+            displayMode="table"
+            loading={isLoading}
+            loadingRows={metrics.length}
+            aria-busy={isLoading}
+            aria-labelledby="record-counts"
+          >
             <DataColumn id="name" label={t(labels.name)} />
             <DataColumn id="count" label={t(labels.count)} align="end">
               {({ count }: (typeof metrics)[number]) => count?.toLocaleString(locale) ?? '—'}

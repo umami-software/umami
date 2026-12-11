@@ -1,7 +1,7 @@
 import semver from 'semver';
 import { create } from 'zustand';
 import { CURRENT_VERSION, UPDATES_URL, VERSION_CHECK } from '@/lib/constants';
-import { getItem } from '@/lib/storage';
+import { getUserConfig } from '@/store/user-config';
 
 const initialState = {
   current: CURRENT_VERSION,
@@ -52,7 +52,7 @@ export async function checkVersion() {
     return;
   }
 
-  const lastCheck = getItem(VERSION_CHECK);
+  const lastCheck = getUserConfig(VERSION_CHECK);
   store.setState({
     ...result,
     hasUpdate: result.hasUpdate && lastCheck?.version !== result.latest,

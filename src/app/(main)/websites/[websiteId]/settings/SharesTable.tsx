@@ -1,13 +1,24 @@
-import { Button, Dialog, DialogHeader, DialogTitle, Icon, Row } from '@umami/react-zen';
+import {
+  Button,
+  type DataTableProps,
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  Icon,
+  Row,
+} from '@umami/react-zen';
 import { Edit, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmationForm } from '@/components/common/ConfirmationForm';
 import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
 import { useDeleteQuery, useMessages, useMobile, useModified } from '@/components/hooks';
-import { SharedSharesTable } from '@/components/share/SharedSharesTable';
+import { SharedSharesTable, type ShareRow } from '@/components/share/SharedSharesTable';
 import { ShareEditForm } from './ShareEditForm';
 
-export function SharesTable({ data = [] }: { data?: any[] }) {
+export function SharesTable({
+  data = [],
+  ...props
+}: { data?: ShareRow[] } & Omit<DataTableProps<ShareRow>, 'data' | 'children'>) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [editShareId, setEditShareId] = useState<string | null>(null);
@@ -16,6 +27,7 @@ export function SharesTable({ data = [] }: { data?: any[] }) {
   return (
     <>
       <SharedSharesTable
+        {...props}
         data={data}
         renderActions={({ id, slug }) => (
           <Row>

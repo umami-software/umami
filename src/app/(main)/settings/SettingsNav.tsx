@@ -1,4 +1,4 @@
-import { Column, Row, Text } from '@umami/react-zen';
+import { Column, Row } from '@umami/react-zen';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { useMessages, useNavigation, useSettingsNavItems } from '@/components/hooks';
@@ -22,11 +22,8 @@ export function SettingsNav({ onItemClick }: { onItemClick?: () => void }) {
           <IconLabel icon={<ArrowLeft />} label={t(labels.back)} padding />
         </Row>
       </Link>
-      {items.map(({ label: sectionLabel, items: sectionItems }, index) => (
-        <Column key={`${sectionLabel}${index}`} gap="1" marginBottom="1">
-          <Row paddingX="3" marginTop="2">
-            <Text weight="bold">{sectionLabel}</Text>
-          </Row>
+      {items.map(({ items: sectionItems }, index) => (
+        <Column key={index} gap="1" marginBottom="1">
           {sectionItems.map(({ id, path, label, icon }) => {
             const isSelected = selectedKey === id;
             return (

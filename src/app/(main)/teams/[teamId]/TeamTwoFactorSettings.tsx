@@ -1,7 +1,8 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Column,
+  Card,
+  CardContent,
   Row,
   Switch,
   Text,
@@ -48,27 +49,27 @@ export function TeamTwoFactorSettings({ teamId }: { teamId: string }) {
   );
 
   return (
-    <Column gap="4">
-      <Text weight="bold">{t(labels.twoFactorAuth)}</Text>
+    <Card>
+      <CardContent className="gap-4">
+        {showConfigurationError && (
+          <Text size="sm" color="muted">
+            {t(messages.twoFactorErrorNotConfigured)}
+          </Text>
+        )}
 
-      {showConfigurationError && (
+        {isGlobalRequired ? (
+          <Tooltip>
+            <TooltipTrigger render={toggle} />
+            <TooltipContent>{t(labels.twoFactorGlobalActiveTooltip)}</TooltipContent>
+          </Tooltip>
+        ) : (
+          toggle
+        )}
+
         <Text size="sm" color="muted">
-          {t(messages.twoFactorErrorNotConfigured)}
+          {t(messages.twoFactorRequireTeamDescription)}
         </Text>
-      )}
-
-      {isGlobalRequired ? (
-        <Tooltip>
-          <TooltipTrigger render={toggle} />
-          <TooltipContent>{t(labels.twoFactorGlobalActiveTooltip)}</TooltipContent>
-        </Tooltip>
-      ) : (
-        toggle
-      )}
-
-      <Text size="sm" color="muted">
-        {t(messages.twoFactorRequireTeamDescription)}
-      </Text>
-    </Column>
+      </CardContent>
+    </Card>
   );
 }

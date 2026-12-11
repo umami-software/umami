@@ -1,3 +1,5 @@
+export * from '@/app/(main)/settings/preferences/AccentColorSetting';
+export * from '@/app/(main)/settings/preferences/BaseColorSetting';
 export * from '@/app/(main)/settings/preferences/LanguageSetting';
 export * from '@/app/(main)/settings/preferences/PreferenceSettings';
 export * from '@/app/(main)/settings/preferences/PreferencesPage';

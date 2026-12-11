@@ -56,7 +56,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (hasEventFilters(filters) || unit === 'minute') {
+  if (hasEventFilters(filters) || unit === 'minute' || filters.skipHourlyRollup) {
     sql = `
     select
       g.t as x,

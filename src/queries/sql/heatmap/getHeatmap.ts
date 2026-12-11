@@ -608,7 +608,7 @@ function getWebsiteOrigin(domain?: string | null) {
   return new URL(`${protocol}://${host}`);
 }
 
-function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string) {
+export function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string) {
   try {
     const origin = getWebsiteOrigin(domain);
 
@@ -616,7 +616,11 @@ function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string)
       return null;
     }
 
-    return new URL(urlPath || '/', origin).toString();
+    const url = new URL(urlPath || '/', origin);
+
+    // The snapshot only frames the website's own pages. A stored path such as //host/x
+    // would otherwise resolve to another origin.
+    return url.origin === origin.origin ? url.toString() : null;
   } catch {
     return null;
   }

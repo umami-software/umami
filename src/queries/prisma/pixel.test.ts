@@ -1,17 +1,23 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { deletePixel, updatePixel } from './pixel';
 
-const { findUniqueMock, updateMock, deleteMock, redisDelMock, redisState } = vi.hoisted(() => ({
-  findUniqueMock: vi.fn(),
-  updateMock: vi.fn(),
-  deleteMock: vi.fn(),
-  redisDelMock: vi.fn(),
-  redisState: { enabled: true },
-}));
+const { findUniqueMock, updateMock, deleteMock, deleteSharesMock, redisDelMock, redisState } =
+  vi.hoisted(() => ({
+    findUniqueMock: vi.fn(),
+    updateMock: vi.fn(),
+    deleteMock: vi.fn(),
+    deleteSharesMock: vi.fn(),
+    redisDelMock: vi.fn(),
+    redisState: { enabled: true },
+  }));
 
 vi.mock('@/lib/prisma', () => ({
   default: {
+    transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
     client: {
+      share: {
+        deleteMany: deleteSharesMock,
+      },
       pixel: {
         findUnique: findUniqueMock,
         update: updateMock,
@@ -65,6 +71,13 @@ describe('pixel cache invalidation', () => {
     await deletePixel('p1');
 
     expect(redisDelMock).toHaveBeenCalledWith('pixel:gone');
+  });
+
+  test('deletePixel deletes its shares so tokens minted from them stop working', async () => {
+    deleteMock.mockResolvedValue({ id: 'p1', slug: 'gone' });
+
+    expect(await deletePixel('p1')).toEqual({ id: 'p1', slug: 'gone' });
+    expect(deleteSharesMock).toHaveBeenCalledWith({ where: { entityId: 'p1' } });
   });
 
   test('nothing is touched in Redis when it is not enabled', async () => {

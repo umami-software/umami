@@ -12,7 +12,7 @@ export function AdminTeamsDataTable({
   const queryResult = useTeamsQuery();
 
   return (
-    <DataGrid query={queryResult} allowSearch={true}>
+    <DataGrid query={queryResult} allowSearch={true} allowCardView={false}>
       {({ data }) => <AdminTeamsTable data={data} showActions={showActions} />}
     </DataGrid>
   );

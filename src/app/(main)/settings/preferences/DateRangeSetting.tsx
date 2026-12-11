@@ -1,22 +1,19 @@
 import { Button, Row } from '@umami/react-zen';
-import { useState } from 'react';
 import { useMessages } from '@/components/hooks';
 import { DateFilter } from '@/components/input/DateFilter';
 import { DATE_RANGE_CONFIG, DEFAULT_DATE_RANGE_VALUE } from '@/lib/constants';
-import { getItem, setItem } from '@/lib/storage';
+import { setUserConfig, useUserConfig } from '@/store/user-config';
 
 export function DateRangeSetting() {
   const { t, labels } = useMessages();
-  const [date, setDate] = useState(getItem(DATE_RANGE_CONFIG) || DEFAULT_DATE_RANGE_VALUE);
+  const date = useUserConfig<string>(DATE_RANGE_CONFIG) || DEFAULT_DATE_RANGE_VALUE;
 
   const handleChange = (value: string) => {
-    setItem(DATE_RANGE_CONFIG, value);
-    setDate(value);
+    setUserConfig(DATE_RANGE_CONFIG, value);
   };
 
   const handleReset = () => {
-    setItem(DATE_RANGE_CONFIG, DEFAULT_DATE_RANGE_VALUE);
-    setDate(DEFAULT_DATE_RANGE_VALUE);
+    setUserConfig(DATE_RANGE_CONFIG, DEFAULT_DATE_RANGE_VALUE);
   };
 
   return (

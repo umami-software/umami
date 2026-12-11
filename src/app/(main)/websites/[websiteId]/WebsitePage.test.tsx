@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { CHART_TYPE_CONFIG } from '@/lib/constants';
-import { getItem, removeItem, setItem } from '@/lib/storage';
+import { getUserConfig, removeUserConfig, setUserConfig } from '@/store/user-config';
 import { render, screen } from '@/test/render';
 import { WebsitePage } from './WebsitePage';
 
@@ -41,7 +41,7 @@ vi.mock('./WebsiteChart', () => ({
 
 beforeEach(() => {
   mocks.chartProps = null;
-  removeItem(CHART_TYPE_CONFIG);
+  removeUserConfig(CHART_TYPE_CONFIG);
 });
 
 test('defaults the overview chart to bars and toggles between lines and bars', async () => {
@@ -51,15 +51,15 @@ test('defaults the overview chart to bars and toggles between lines and bars', a
 
   await user.click(screen.getByRole('button', { name: 'Line chart' }));
   expect(mocks.chartProps.chartType).toBe('line');
-  expect(getItem(CHART_TYPE_CONFIG)).toBe('line');
+  expect(getUserConfig(CHART_TYPE_CONFIG)).toBe('line');
 
   await user.click(screen.getByRole('button', { name: 'Bar chart' }));
   expect(mocks.chartProps.chartType).toBe('bar');
-  expect(getItem(CHART_TYPE_CONFIG)).toBe('bar');
+  expect(getUserConfig(CHART_TYPE_CONFIG)).toBe('bar');
 });
 
 test('restores the saved chart type from local storage', () => {
-  setItem(CHART_TYPE_CONFIG, 'line');
+  setUserConfig(CHART_TYPE_CONFIG, 'line');
 
   render(<WebsitePage websiteId="website-1" />);
 
