@@ -21,6 +21,8 @@ export const labels: Record<string, string> = {
   confirm: 'label.confirm',
   details: 'label.details',
   boardType: 'label.board-type',
+  dataSource: 'label.data-source',
+  multipleSources: 'label.multiple-sources',
   website: 'label.website',
   websites: 'label.websites',
   myWebsites: 'label.my-websites',

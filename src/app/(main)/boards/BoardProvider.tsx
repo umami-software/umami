@@ -2,10 +2,30 @@
 import { Loading, useToast } from '@umami/react-zen';
 import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { v4 as uuid } from 'uuid';
-import { useApi, useMessages, useModified, useNavigation } from '@/components/hooks';
+import {
+  useApi,
+  useLinksQuery,
+  useMessages,
+  useModified,
+  useNavigation,
+  usePixelsQuery,
+  useShare,
+  useUserWebsitesQuery,
+} from '@/components/hooks';
 import { useBoardQuery } from '@/components/hooks/queries/useBoardQuery';
-import { BOARD_TYPES, getBoardType } from '@/lib/boards';
+import {
+  BOARD_ENTITY_TYPES,
+  BOARD_TYPES,
+  type BoardEntityType,
+  getBoardEntity,
+  getBoardEntityParamKey,
+  getBoardEntityType,
+  getBoardType,
+  getShareBoardEntity,
+} from '@/lib/boards';
+import { ENTITY_TYPE } from '@/lib/constants';
 import type { Board, BoardParameters, BoardRow } from '@/lib/types';
+import { useApp } from '@/store/app';
 import { getComponentDefinition } from './boardComponentRegistry';
 
 export type LayoutGetter = () => Partial<BoardParameters> | null;
@@ -13,6 +33,9 @@ export type LayoutGetter = () => Partial<BoardParameters> | null;
 export interface BoardContextValue {
   board: Partial<Board>;
   editing: boolean;
+  entityType?: BoardEntityType;
+  entityId?: string;
+  setEntityId?: (entityId: string) => void;
   updateBoard: (data: Partial<Board>) => void;
   saveBoard: () => Promise<Board>;
   isPending: boolean;
@@ -20,6 +43,8 @@ export interface BoardContextValue {
 }
 
 export const BoardContext = createContext<BoardContextValue>(null);
+
+const userSelector = (state: { user: { id?: string } | null }) => state.user;
 
 export function createEmptyBoardRow(): BoardRow {
   return { id: uuid(), columns: [{ id: uuid(), component: null }] };
@@ -89,7 +114,9 @@ export function BoardProvider({
   const { touch } = useModified();
   const { toast } = useToast();
   const { t, labels, messages } = useMessages();
-  const { router, renderUrl, teamId } = useNavigation();
+  const { router, renderUrl, teamId, query, updateParams } = useNavigation();
+  const share = useShare();
+  const user = useApp(userSelector);
 
   const [board, setBoard] = useState<Partial<Board>>(() =>
     data ? normalizeBoard(data, editing) : createDefaultBoard(),
@@ -116,6 +143,72 @@ export function BoardProvider({
       setBoard(nextBoard);
     }
   }, [data, editing]);
+
+  const isBoardShare = share?.shareType === ENTITY_TYPE.board;
+  const entityType = getBoardEntityType(board);
+  const paramKey = getBoardEntityParamKey(entityType);
+  const queryEntityId = paramKey ? query?.[paramKey] : undefined;
+  const [selectedEntityId, setSelectedEntityId] = useState<string | undefined>(queryEntityId);
+
+  useEffect(() => {
+    setSelectedEntityId(queryEntityId);
+  }, [boardId, queryEntityId]);
+
+  const resolvedTeamId = board.teamId ?? teamId;
+  const legacyEntityId = getBoardEntity(board).entityId;
+  const needsDefaultEntity =
+    !isBoardShare && !!entityType && !queryEntityId && !selectedEntityId && !legacyEntityId;
+
+  const { data: defaultWebsites } = useUserWebsitesQuery(
+    { userId: user?.id, teamId: resolvedTeamId },
+    { pageSize: 1 },
+    { enabled: needsDefaultEntity && entityType === BOARD_ENTITY_TYPES.website },
+  );
+  const { data: defaultPixels } = usePixelsQuery(
+    { teamId: resolvedTeamId },
+    { pageSize: 1 },
+    { enabled: needsDefaultEntity && entityType === BOARD_ENTITY_TYPES.pixel },
+  );
+  const { data: defaultLinks } = useLinksQuery(
+    { teamId: resolvedTeamId },
+    { pageSize: 1 },
+    { enabled: needsDefaultEntity && entityType === BOARD_ENTITY_TYPES.link },
+  );
+
+  const defaultEntityId =
+    entityType === BOARD_ENTITY_TYPES.website
+      ? defaultWebsites?.data?.[0]?.id
+      : entityType === BOARD_ENTITY_TYPES.pixel
+        ? defaultPixels?.data?.[0]?.id
+        : entityType === BOARD_ENTITY_TYPES.link
+          ? defaultLinks?.data?.[0]?.id
+          : undefined;
+
+  const shareFallbackEntityId =
+    entityType === BOARD_ENTITY_TYPES.website
+      ? share?.websiteIds?.[0]
+      : entityType === BOARD_ENTITY_TYPES.pixel
+        ? share?.pixelIds?.[0]
+        : entityType === BOARD_ENTITY_TYPES.link
+          ? share?.linkIds?.[0]
+          : undefined;
+
+  const entityId = entityType
+    ? isBoardShare
+      ? getShareBoardEntity(board, share?.parameters).entityId || shareFallbackEntityId
+      : selectedEntityId || queryEntityId || legacyEntityId || defaultEntityId
+    : undefined;
+
+  const setEntityId = useCallback(
+    (nextEntityId: string) => {
+      setSelectedEntityId(nextEntityId);
+
+      if (paramKey && nextEntityId) {
+        router.replace(updateParams({ [paramKey]: nextEntityId }));
+      }
+    },
+    [paramKey, router, updateParams],
+  );
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (boardData: Partial<Board>) => {
@@ -174,7 +267,17 @@ export function BoardProvider({
 
   return (
     <BoardContext.Provider
-      value={{ board, editing, updateBoard, saveBoard, isPending, registerLayoutGetter }}
+      value={{
+        board,
+        editing,
+        entityType,
+        entityId,
+        setEntityId,
+        updateBoard,
+        saveBoard,
+        isPending,
+        registerLayoutGetter,
+      }}
     >
       {children}
     </BoardContext.Provider>

@@ -15,7 +15,9 @@ export interface ShareData {
   websiteIds?: string[];
   boardId?: string;
   pixelId?: string;
+  pixelIds?: string[];
   linkId?: string;
+  linkIds?: string[];
   parameters: ShareParameters;
   token: string;
   whiteLabel?: WhiteLabel;

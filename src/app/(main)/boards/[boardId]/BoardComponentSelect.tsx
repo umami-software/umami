@@ -126,7 +126,7 @@ export function BoardComponentSelect({
   const isOpenType = isOpenBoardType(boardType);
   const activeEntityType = isOpenType ? selectedEntityType : boardEntityType;
   const isSelectedDefSupported = selectedDef
-    ? isBoardComponentSupported(selectedDef.type, activeEntityType)
+    ? isBoardComponentSupported(selectedDef.type, activeEntityType, boardType)
     : false;
 
   useEffect(() => {
@@ -183,7 +183,7 @@ export function BoardComponentSelect({
     setSelectedEntityType(nextEntityType);
     setSelectedEntityId(undefined);
 
-    if (selectedDef && isBoardComponentSupported(selectedDef.type, nextEntityType)) {
+    if (selectedDef && isBoardComponentSupported(selectedDef.type, nextEntityType, boardType)) {
       setConfigValues(getDefaultConfigValues(selectedDef, undefined, nextEntityType));
     } else {
       setSelectedDef(null);
@@ -265,7 +265,12 @@ export function BoardComponentSelect({
   ];
 
   const handleAdd = () => {
-    if (!selectedDef || !isSelectedDefSupported || (needsWebsite && !resolvedEntityId)) return;
+    if (
+      !selectedDef ||
+      !isSelectedDefSupported ||
+      (needsWebsite && isOpenType && !resolvedEntityId)
+    )
+      return;
 
     const props: Record<string, any> = {};
 
@@ -323,16 +328,17 @@ export function BoardComponentSelect({
     return options.find((option: { id: string; name: string }) => option.id === selectedId)?.name;
   }, [reportFields, configValues, reportOptionsByType]);
 
-  const missingEntity = !!selectedDef && needsWebsite && !resolvedEntityId;
+  const missingEntity = !!selectedDef && needsWebsite && isOpenType && !resolvedEntityId;
   const canSave = !!selectedDef && isSelectedDefSupported && hasRequiredConfig && !missingEntity;
 
   const availableDefinitions = useMemo(
     () =>
       allDefinitions.filter(
         def =>
-          def.type === selectedDef?.type || isBoardComponentSupported(def.type, activeEntityType),
+          def.type === selectedDef?.type ||
+          isBoardComponentSupported(def.type, activeEntityType, boardType),
       ),
-    [allDefinitions, selectedDef?.type, activeEntityType],
+    [allDefinitions, selectedDef?.type, activeEntityType, boardType],
   );
 
   const filteredDefinitions = useMemo(() => {

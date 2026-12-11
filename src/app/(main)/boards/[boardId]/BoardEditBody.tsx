@@ -6,10 +6,13 @@ import { createEmptyBoardRow } from '@/app/(main)/boards/BoardProvider';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { useBoard } from '@/components/hooks';
 import { Plus } from '@/components/icons';
-import { getBoardEntity, getBoardType, requiresBoardEntity } from '@/lib/boards';
 import { BoardEditRow } from './BoardEditRow';
 
-export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWebsite?: boolean }) {
+export function BoardEditBody({
+  requiresBoardWebsite: _requiresBoardWebsite = true,
+}: {
+  requiresBoardWebsite?: boolean;
+} = {}) {
   const { board, updateBoard, registerLayoutGetter } = useBoard();
   const columnGroupRefs = useRef<Map<string, GroupImperativeHandle>>(new Map());
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -112,9 +115,7 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
     });
   };
 
-  const boardType = getBoardType(board);
-  const { entityId } = getBoardEntity(board);
-  const canEdit = requiresBoardWebsite ? !requiresBoardEntity(boardType) || !!entityId : true;
+  const canEdit = true;
   const rows = board?.parameters?.rows ?? [];
 
   useEffect(() => {

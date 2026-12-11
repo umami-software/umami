@@ -49,7 +49,10 @@ export type ShareTheme = 'light' | 'dark';
 export interface ShareParameters {
   allowFilter?: boolean;
   theme?: ShareTheme;
-  [key: string]: boolean | ShareTheme | undefined;
+  websiteId?: string;
+  pixelId?: string;
+  linkId?: string;
+  [key: string]: boolean | string | undefined;
 }
 
 export interface PropertyFilter {

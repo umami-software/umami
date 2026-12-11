@@ -1,6 +1,6 @@
 import { Box, Column, type ColumnProps, FloatingTooltip } from '@umami/react-zen';
 import { colord } from 'colord';
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 import {
   useCountryNames,
@@ -14,12 +14,19 @@ import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
 import styles from './WorldMap.module.css';
 
+const DEFAULT_MAP_SIZE = { width: 800, height: 600 };
+const MAP_CENTER: [number, number] = [0, 44];
+const MERCATOR_WIDTH_RADIANS = 2 * Math.PI;
+const MERCATOR_HEIGHT_RADIANS = 4.07;
+
 export interface WorldMapProps extends ColumnProps {
   websiteId?: string;
   data?: any[];
 }
 
-export function WorldMap({ websiteId, data, ...props }: WorldMapProps) {
+export function WorldMap({ websiteId, data, style, ...props }: WorldMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(DEFAULT_MAP_SIZE);
   const [tooltip, setTooltipPopup] = useState();
   const { theme, colors } = useThemeColors();
   const { locale } = useLocale();
@@ -27,6 +34,59 @@ export function WorldMap({ websiteId, data, ...props }: WorldMapProps) {
   const { countryNames } = useCountryNames(locale);
   const visitorsLabel = t(labels.visitors).toLocaleLowerCase(locale);
   const unknownLabel = t(labels.unknown);
+
+  useEffect(() => {
+    const node = containerRef.current;
+
+    if (!node) {
+      return;
+    }
+
+    const updateSize = (width: number, height: number) => {
+      const nextWidth = Math.round(width);
+      const nextHeight = Math.round(height);
+
+      if (nextWidth <= 0 || nextHeight <= 0) {
+        return;
+      }
+
+      setSize(prev =>
+        prev.width === nextWidth && prev.height === nextHeight
+          ? prev
+          : { width: nextWidth, height: nextHeight },
+      );
+    };
+
+    const rect = node.getBoundingClientRect();
+    updateSize(rect.width, rect.height);
+
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+
+    const observer = new ResizeObserver(entries => {
+      const entry = entries[0];
+      if (entry) {
+        updateSize(entry.contentRect.width, entry.contentRect.height);
+      }
+    });
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
+
+  const projectionConfig = useMemo(() => {
+    const scale = Math.min(
+      size.width / MERCATOR_WIDTH_RADIANS,
+      size.height / MERCATOR_HEIGHT_RADIANS,
+    );
+
+    return {
+      center: MAP_CENTER,
+      scale,
+    };
+  }, [size.width, size.height]);
 
   const { data: mapData } = useWebsiteMetricsQuery(websiteId, {
     type: 'country',
@@ -66,19 +126,38 @@ export function WorldMap({ websiteId, data, ...props }: WorldMapProps) {
 
   return (
     <Column
+      ref={containerRef}
+      width="100%"
+      height="100%"
+      flexGrow={1}
+      position="relative"
+      overflow="hidden"
       {...props}
       data-tip=""
       data-for="world-map-tooltip"
       style={
         {
-          margin: 'auto 0',
-          overflow: 'hidden',
+          minHeight: 360,
+          borderRadius: 'inherit',
           '--map-hover-color': colors.map.hoverColor,
+          ...style,
         } as CSSProperties
       }
     >
-      <ComposableMap projection="geoMercator">
-        <ZoomableGroup zoom={0.8} minZoom={0.7} center={[0, 40]}>
+      <ComposableMap
+        width={size.width}
+        height={size.height}
+        projection="geoMercator"
+        projectionConfig={projectionConfig}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          display: 'block',
+        }}
+      >
+        <ZoomableGroup zoom={1} minZoom={0.7} center={MAP_CENTER}>
           <Geographies geography={`${process.env.basePath || ''}${MAP_FILE}`}>
             {({ geographies }) => {
               return geographies.map(geo => {

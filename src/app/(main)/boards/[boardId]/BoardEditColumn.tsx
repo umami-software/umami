@@ -69,19 +69,22 @@ export function BoardEditColumn({
   canRemove?: boolean;
 }) {
   const [showSelect, setShowSelect] = useState(false);
-  const { board } = useBoard();
+  const { board, entityType: activeEntityType, entityId: activeEntityId } = useBoard();
   const { t, labels } = useMessages();
   const { teamId } = useNavigation();
   const boardType = getBoardType(board);
-  const { entityType: boardEntityType, entityId: boardEntityId } = getBoardEntity(board);
+  const { entityType: boardEntityType, entityId: boardEntityId } = getBoardEntity(
+    board,
+    activeEntityId,
+  );
   const definition = component ? getComponentDefinition(component.type) : undefined;
-  const { entityType, entityId } = getResolvedComponentEntity(board, component);
+  const { entityType, entityId } = getResolvedComponentEntity(board, component, activeEntityId);
   const entityBadge = useBoardEntityBadgeProps(entityType, entityId, !!component);
   const { isLoading, isUnavailable } = useBoardEntityAvailability(entityType, entityId);
   const renderedComponent = useMemo(() => {
     if (
       !component ||
-      (!entityId && definition?.requiresWebsite !== false) ||
+      (!entityId && !entityType && definition?.requiresWebsite !== false) ||
       isLoading ||
       isUnavailable
     ) {
@@ -280,7 +283,13 @@ export function BoardEditColumn({
         {!hasComponent ? (
           <Panel width="100%" height="100%" flexGrow={1} minHeight={`${MIN_ROW_HEIGHT}px`} />
         ) : renderedComponent ? (
-          <BoardComponentSurface type={component.type}>{renderedComponent}</BoardComponentSurface>
+          !entityId && definition?.requiresWebsite !== false ? (
+            <Panel width="100%" flexGrow={1} justifyContent="center">
+              {renderedComponent}
+            </Panel>
+          ) : (
+            <BoardComponentSurface type={component.type}>{renderedComponent}</BoardComponentSurface>
+          )
         ) : !isLoading && component && entityId && isUnavailable ? (
           <Panel width="100%" flexGrow={1} justifyContent="center">
             <Empty message="Selected item is no longer available." />
@@ -306,10 +315,10 @@ export function BoardEditColumn({
             </DialogTitle>
           </DialogHeader>
           <BoardComponentSelect
-            teamId={teamId}
+            teamId={board?.teamId ?? teamId}
             boardType={boardType}
-            boardEntityType={boardEntityType}
-            boardEntityId={boardEntityId}
+            boardEntityType={activeEntityType || boardEntityType}
+            boardEntityId={activeEntityId || boardEntityId}
             initialConfig={component}
             onSelect={handleSelect}
             onClose={() => setShowSelect(false)}

@@ -20,35 +20,22 @@ import {
 } from '@umami/react-zen';
 import { useRef } from 'react';
 import { useBoardQuery, useMessages, useNavigation, useUpdateQuery } from '@/components/hooks';
-import { LinkSelect } from '@/components/input/LinkSelect';
-import { PixelSelect } from '@/components/input/PixelSelect';
-import { WebsiteSelect } from '@/components/input/WebsiteSelect';
-import {
-  BOARD_TYPES,
-  type BoardType,
-  getBoardEntity,
-  getBoardType,
-  requiresBoardEntity,
-  setBoardEntity,
-} from '@/lib/boards';
+import { BOARD_TYPES, type BoardType, getBoardType } from '@/lib/boards';
 import type { Board } from '@/lib/types';
 
 interface BoardFormValues {
   name: string;
   description: string;
   type: BoardType;
-  entityId: string;
 }
 
 function getDefaultValues(board?: Partial<Board>): BoardFormValues {
-  const boardType = getBoardType(board, { coerceDashboard: true });
-  const { entityId } = getBoardEntity(board);
+  const boardType = board ? getBoardType(board, { coerceDashboard: true }) : BOARD_TYPES.website;
 
   return {
     name: board?.name ?? '',
     description: board?.description ?? '',
     type: boardType,
-    entityId: entityId ?? '',
   };
 }
 
@@ -83,7 +70,7 @@ export function BoardEditForm({
       name: data.name,
       description: data.description,
       type: data.type,
-      parameters: setBoardEntity(board?.parameters, data.type, data.entityId || undefined),
+      ...(boardId ? { parameters: board?.parameters } : {}),
     });
 
     resetRef.current?.(data);
@@ -109,36 +96,19 @@ export function BoardEditForm({
       {({ formState: { isDirty }, reset, watch, setValue }) => {
         resetRef.current = reset;
         const type = watch('type') as BoardType;
-        const entityId = watch('entityId') as string;
-        const entityLabel =
-          type === BOARD_TYPES.pixel
-            ? t(labels.pixel)
-            : type === BOARD_TYPES.link
-              ? t(labels.link)
-              : t(labels.website);
-        const boardTypeLabel =
-          type === BOARD_TYPES.mixed
-            ? t(labels.open)
-            : type === BOARD_TYPES.pixel
-              ? t(labels.pixel)
-              : type === BOARD_TYPES.link
-                ? t(labels.link)
-                : t(labels.website);
 
-        const boardTypeItems = [
-          { value: BOARD_TYPES.mixed, label: t(labels.open) },
+        const boardSourceItems = [
           { value: BOARD_TYPES.website, label: t(labels.website) },
           { value: BOARD_TYPES.pixel, label: t(labels.pixel) },
           { value: BOARD_TYPES.link, label: t(labels.link) },
+          { value: BOARD_TYPES.mixed, label: t(labels.multipleSources) },
         ];
+
+        const selectedItem =
+          boardSourceItems.find(item => item.value === type) ?? boardSourceItems[0];
 
         const handleTypeChange = (value: string | number | null) => {
           setValue('type', value as BoardType, { shouldDirty: true });
-          setValue('entityId', '', { shouldDirty: true });
-        };
-
-        const handleEntityChange = (value: string | number | null) => {
-          setValue('entityId', (value as string) ?? '', { shouldDirty: true });
         };
 
         const fields = (
@@ -156,21 +126,21 @@ export function BoardEditForm({
             </FormField>
             <FormField
               name="type"
-              label={t(labels.boardType)}
+              label={t(labels.dataSource)}
               rules={{ required: t(labels.required) }}
             >
               {() => (
                 <Box width="100%" maxWidth="360px">
                   {boardId ? (
-                    <Text>{boardTypeLabel}</Text>
+                    <Text>{selectedItem.label}</Text>
                   ) : (
-                    <Select items={boardTypeItems} value={type} onValueChange={handleTypeChange}>
+                    <Select items={boardSourceItems} value={type} onValueChange={handleTypeChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent alignItemWithTrigger={false}>
                         <SelectGroup>
-                          {boardTypeItems.map(item => (
+                          {boardSourceItems.map(item => (
                             <SelectItem key={item.value} value={item.value}>
                               {item.label}
                             </SelectItem>
@@ -182,39 +152,6 @@ export function BoardEditForm({
                 </Box>
               )}
             </FormField>
-            {requiresBoardEntity(type) && (
-              <FormField
-                name="entityId"
-                label={entityLabel}
-                rules={{ required: t(labels.required) }}
-              >
-                {() => (
-                  <Box width="100%" maxWidth="360px">
-                    {type === BOARD_TYPES.website ? (
-                      <WebsiteSelect
-                        websiteId={entityId}
-                        teamId={resolvedTeamId}
-                        onChange={handleEntityChange}
-                      />
-                    ) : type === BOARD_TYPES.pixel ? (
-                      <PixelSelect
-                        pixelId={entityId}
-                        teamId={resolvedTeamId}
-                        placeholder={t(labels.selectPixel)}
-                        onChange={handleEntityChange}
-                      />
-                    ) : (
-                      <LinkSelect
-                        linkId={entityId}
-                        teamId={resolvedTeamId}
-                        placeholder={t(labels.selectLink)}
-                        onChange={handleEntityChange}
-                      />
-                    )}
-                  </Box>
-                )}
-              </FormField>
-            )}
           </>
         );
 

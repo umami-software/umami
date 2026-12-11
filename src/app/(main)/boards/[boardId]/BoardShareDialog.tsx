@@ -1,15 +1,19 @@
 import { Column, Heading, Row, Text } from '@umami/react-zen';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { useBoardSharesQuery, useMessages } from '@/components/hooks';
+import { useBoardQuery, useBoardSharesQuery, useMessages, useNavigation } from '@/components/hooks';
 import { Plus } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
+import { getBoardEntityType } from '@/lib/boards';
 import { BoardShareCreateForm } from './BoardShareCreateForm';
 import { BoardSharesTable } from './BoardSharesTable';
 
 export function BoardShareDialog({ boardId }: { boardId: string }) {
   const { t, labels, messages } = useMessages();
+  const { teamId } = useNavigation();
+  const { data: board } = useBoardQuery(boardId);
   const { data, error, isLoading } = useBoardSharesQuery({ boardId });
   const shares = data?.data || [];
+  const entityType = getBoardEntityType(board);
 
   return (
     <Column gap="2">
@@ -33,7 +37,13 @@ export function BoardShareDialog({ boardId }: { boardId: string }) {
       {error ? (
         <ErrorMessage />
       ) : (
-        <BoardSharesTable data={shares} loading={isLoading} loadingRows={3} />
+        <BoardSharesTable
+          data={shares}
+          entityType={entityType}
+          teamId={board?.teamId ?? teamId}
+          loading={isLoading}
+          loadingRows={3}
+        />
       )}
     </Column>
   );

@@ -3,6 +3,7 @@ import { DateDistance } from '@/components/common/DateDistance';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { TextLink } from '@/components/common/TextLink';
 import { useMessages, useNavigation } from '@/components/hooks';
+import { BOARD_TYPES, normalizeBoardType } from '@/lib/boards';
 import { BoardDeleteButton } from './BoardDeleteButton';
 import { BoardDesignButton } from './BoardDesignButton';
 import { BoardEditButton } from './BoardEditButton';
@@ -10,6 +11,28 @@ import { BoardEditButton } from './BoardEditButton';
 export function BoardsTable(props: DataTableProps) {
   const { t, labels } = useMessages();
   const { renderUrl } = useNavigation();
+
+  const renderDataSource = (type?: string) => {
+    const normalized = normalizeBoardType(type);
+
+    if (normalized === BOARD_TYPES.mixed) {
+      return t(labels.multipleSources);
+    }
+
+    if (normalized === BOARD_TYPES.website) {
+      return t(labels.website);
+    }
+
+    if (normalized === BOARD_TYPES.pixel) {
+      return t(labels.pixel);
+    }
+
+    if (normalized === BOARD_TYPES.link) {
+      return t(labels.link);
+    }
+
+    return type ? type.charAt(0).toUpperCase() + type.slice(1) : '';
+  };
 
   return (
     <DataTable {...props}>
@@ -22,8 +45,8 @@ export function BoardsTable(props: DataTableProps) {
         id="description"
         label={<SortableLabel label={t(labels.description)} sortKey="description" />}
       />
-      <DataColumn id="type" label={<SortableLabel label={t(labels.boardType)} sortKey="type" />}>
-        {({ type }: any) => (type ? type.charAt(0).toUpperCase() + type.slice(1) : '')}
+      <DataColumn id="type" label={<SortableLabel label={t(labels.dataSource)} sortKey="type" />}>
+        {({ type }: any) => renderDataSource(type)}
       </DataColumn>
       <DataColumn
         id="created"

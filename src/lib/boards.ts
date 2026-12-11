@@ -1,5 +1,8 @@
-import { isBoardComponentSupportedByEntityType } from './boardComponentCompatibility';
-import type { Board, BoardComponentConfig, BoardParameters } from './types';
+import {
+  isBoardComponentFixedEntityOnly,
+  isBoardComponentSupportedByEntityType,
+} from './boardComponentCompatibility';
+import type { Board, BoardComponentConfig, BoardParameters, ShareParameters } from './types';
 
 export const BOARD_TYPES = {
   dashboard: 'dashboard',
@@ -71,38 +74,96 @@ export function isOpenBoardType(type?: string) {
   return type === BOARD_TYPES.mixed || type === BOARD_TYPES.dashboard || type === 'open';
 }
 
-export function requiresBoardEntity(type?: string) {
+export function isScopedBoardType(type?: string) {
   return type === BOARD_TYPES.website || type === BOARD_TYPES.pixel || type === BOARD_TYPES.link;
 }
 
-export function getBoardEntity(board?: Pick<Board, 'type' | 'parameters'> | Partial<Board>): {
-  entityType?: BoardEntityType;
-  entityId?: string;
-} {
-  const type = getBoardType(board);
+export function requiresBoardEntity(type?: string) {
+  return isScopedBoardType(type);
+}
+
+export function getBoardEntityType(
+  boardOrType?: string | Pick<Board, 'type' | 'parameters'> | Partial<Board>,
+): BoardEntityType | undefined {
+  const type =
+    typeof boardOrType === 'string' ? normalizeBoardType(boardOrType) : getBoardType(boardOrType);
 
   if (type === BOARD_TYPES.website) {
-    return {
-      entityType: BOARD_ENTITY_TYPES.website,
-      entityId: board?.parameters?.websiteId,
-    };
+    return BOARD_ENTITY_TYPES.website;
   }
 
   if (type === BOARD_TYPES.pixel) {
-    return {
-      entityType: BOARD_ENTITY_TYPES.pixel,
-      entityId: board?.parameters?.pixelId,
-    };
+    return BOARD_ENTITY_TYPES.pixel;
   }
 
   if (type === BOARD_TYPES.link) {
-    return {
-      entityType: BOARD_ENTITY_TYPES.link,
-      entityId: board?.parameters?.linkId,
-    };
+    return BOARD_ENTITY_TYPES.link;
   }
 
-  return {};
+  return undefined;
+}
+
+export function getBoardEntityParamKey(
+  entityType?: BoardEntityType,
+): 'websiteId' | 'pixelId' | 'linkId' | undefined {
+  if (entityType === BOARD_ENTITY_TYPES.website) {
+    return 'websiteId';
+  }
+
+  if (entityType === BOARD_ENTITY_TYPES.pixel) {
+    return 'pixelId';
+  }
+
+  if (entityType === BOARD_ENTITY_TYPES.link) {
+    return 'linkId';
+  }
+
+  return undefined;
+}
+
+export function getBoardEntity(
+  board?: Pick<Board, 'type' | 'parameters'> | Partial<Board>,
+  overrideEntityId?: string,
+): {
+  entityType?: BoardEntityType;
+  entityId?: string;
+} {
+  const entityType = getBoardEntityType(board);
+
+  if (!entityType) {
+    return {};
+  }
+
+  const paramKey = getBoardEntityParamKey(entityType);
+
+  return {
+    entityType,
+    entityId: overrideEntityId || (paramKey ? board?.parameters?.[paramKey] : undefined),
+  };
+}
+
+export function getShareBoardEntity(
+  board?: Pick<Board, 'type' | 'parameters'> | Partial<Board>,
+  shareParameters?: ShareParameters | null,
+): {
+  entityType?: BoardEntityType;
+  entityId?: string;
+} {
+  const entityType = getBoardEntityType(board);
+
+  if (!entityType) {
+    return {};
+  }
+
+  const paramKey = getBoardEntityParamKey(entityType);
+  const shareEntityId = paramKey ? shareParameters?.[paramKey] : undefined;
+
+  return {
+    entityType,
+    entityId:
+      (typeof shareEntityId === 'string' && shareEntityId ? shareEntityId : undefined) ||
+      (paramKey ? board?.parameters?.[paramKey] : undefined),
+  };
 }
 
 export function getComponentEntity(config?: BoardComponentConfig): {
@@ -129,18 +190,31 @@ export function getComponentEntity(config?: BoardComponentConfig): {
 export function getResolvedComponentEntity(
   board?: Pick<Board, 'type' | 'parameters'> | Partial<Board>,
   config?: BoardComponentConfig,
+  activeEntityId?: string,
 ) {
-  const boardEntity = getBoardEntity(board);
+  const boardEntity = getBoardEntity(board, activeEntityId);
 
-  if (boardEntity.entityId) {
+  if (boardEntity.entityType) {
     return boardEntity;
   }
 
   return getComponentEntity(config);
 }
 
-export function isBoardComponentSupported(componentType: string, entityType?: BoardEntityType) {
-  return isBoardComponentSupportedByEntityType(componentType, entityType);
+export function isBoardComponentSupported(
+  componentType: string,
+  entityType?: BoardEntityType,
+  boardType?: BoardType,
+) {
+  if (!isBoardComponentSupportedByEntityType(componentType, entityType)) {
+    return false;
+  }
+
+  if (boardType && isScopedBoardType(boardType) && isBoardComponentFixedEntityOnly(componentType)) {
+    return false;
+  }
+
+  return true;
 }
 
 export function getFirstBoardComponentEntity(
@@ -208,6 +282,36 @@ export function getBoardEntityIds(board?: Pick<Board, 'type' | 'parameters'> | P
     pixelIds: [...pixelIds],
     linkIds: [...linkIds],
   };
+}
+
+export function getShareBoardEntityIds(
+  board?: Pick<Board, 'type' | 'parameters'> | Partial<Board>,
+  shareParameters?: ShareParameters | null,
+): {
+  websiteIds: string[];
+  pixelIds: string[];
+  linkIds: string[];
+} {
+  const shareEntity = getShareBoardEntity(board, shareParameters);
+
+  if (shareEntity.entityType) {
+    return {
+      websiteIds:
+        shareEntity.entityType === BOARD_ENTITY_TYPES.website && shareEntity.entityId
+          ? [shareEntity.entityId]
+          : [],
+      pixelIds:
+        shareEntity.entityType === BOARD_ENTITY_TYPES.pixel && shareEntity.entityId
+          ? [shareEntity.entityId]
+          : [],
+      linkIds:
+        shareEntity.entityType === BOARD_ENTITY_TYPES.link && shareEntity.entityId
+          ? [shareEntity.entityId]
+          : [],
+    };
+  }
+
+  return getBoardEntityIds(board);
 }
 
 export function clearBoardEntity(parameters: BoardParameters = {}): BoardParameters {
