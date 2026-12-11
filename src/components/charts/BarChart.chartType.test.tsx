@@ -1,7 +1,9 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import { Area, Bar, Line } from 'recharts';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render } from '@/test/render';
+import { CHART_TYPE_CONFIG } from '@/lib/constants';
+import { removeUserConfig } from '@/store/user-config';
+import { render, screen } from '@/test/render';
 import { BarChart } from './BarChart';
 
 const chartProps = vi.hoisted(() => ({ current: null as any }));
@@ -22,6 +24,7 @@ vi.mock('recharts', async importOriginal => ({
 
 beforeEach(() => {
   chartProps.current = null;
+  removeUserConfig(CHART_TYPE_CONFIG);
 });
 
 /** The series the chart draws, as the recharts component each one became. */
@@ -49,7 +52,7 @@ const chartData = {
   ],
 };
 
-const renderChart = (chartType?: 'bar' | 'line') =>
+const renderChart = (chartType?: 'bar' | 'line', showChartToggle?: boolean) =>
   render(
     <BarChart
       unit="day"
@@ -57,6 +60,7 @@ const renderChart = (chartType?: 'bar' | 'line') =>
       maxDate={new Date(2026, 0, 1)}
       chartData={chartData}
       chartType={chartType}
+      showChartToggle={showChartToggle}
     />,
   );
 
@@ -64,6 +68,7 @@ test('draws untyped datasets as bars when the toggle is on bars', () => {
   renderChart('bar');
 
   expect(seriesTypes()).toEqual(['bar', 'line']);
+  expect(screen.queryByRole('button', { name: 'Line' })).not.toBeInTheDocument();
 });
 
 // The shared line style fills under the line, which recharts draws as an area.
@@ -71,10 +76,24 @@ test('draws untyped datasets as filled lines when the toggle is on lines', () =>
   renderChart('line');
 
   expect(seriesTypes()).toEqual(['area', 'line']);
+  expect(screen.queryByRole('button', { name: 'Bar' })).not.toBeInTheDocument();
 });
 
-test('leaves datasets as they are without a chart type', () => {
-  renderChart();
+test('shows the bar/line toggle by default when uncontrolled and switches chart type', async () => {
+  const { user } = renderChart();
 
   expect(seriesTypes()).toEqual(['bar', 'line']);
+  expect(screen.getByRole('button', { name: 'Bar' })).toHaveAttribute('aria-pressed', 'true');
+
+  await user.click(screen.getByRole('button', { name: 'Line' }));
+
+  expect(seriesTypes()).toEqual(['area', 'line']);
+  expect(screen.getByRole('button', { name: 'Line' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('hides the built-in toggle when showChartToggle is false', () => {
+  renderChart(undefined, false);
+
+  expect(seriesTypes()).toEqual(['bar', 'line']);
+  expect(screen.queryByRole('button', { name: 'Line' })).not.toBeInTheDocument();
 });

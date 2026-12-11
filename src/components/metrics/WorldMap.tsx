@@ -126,7 +126,6 @@ export function WorldMap({ websiteId, data, style, ...props }: WorldMapProps) {
 
   return (
     <Column
-      ref={containerRef}
       width="100%"
       height="100%"
       flexGrow={1}
@@ -144,42 +143,53 @@ export function WorldMap({ websiteId, data, style, ...props }: WorldMapProps) {
         } as CSSProperties
       }
     >
-      <ComposableMap
-        width={size.width}
-        height={size.height}
-        projection="geoMercator"
-        projectionConfig={projectionConfig}
+      <div
+        ref={containerRef}
         style={{
-          position: 'absolute',
-          inset: 0,
+          position: 'relative',
           width: '100%',
           height: '100%',
-          display: 'block',
+          flex: 1,
+          minHeight: 360,
         }}
       >
-        <ZoomableGroup zoom={1} minZoom={0.7} center={MAP_CENTER}>
-          <Geographies geography={`${process.env.basePath || ''}${MAP_FILE}`}>
-            {({ geographies }) => {
-              return geographies.map(geo => {
-                const code = ISO_COUNTRIES[geo.id];
+        <ComposableMap
+          width={size.width}
+          height={size.height}
+          projection="geoMercator"
+          projectionConfig={projectionConfig}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            display: 'block',
+          }}
+        >
+          <ZoomableGroup zoom={1} minZoom={0.7} center={MAP_CENTER}>
+            <Geographies geography={`${process.env.basePath || ''}${MAP_FILE}`}>
+              {({ geographies }) => {
+                return geographies.map(geo => {
+                  const code = ISO_COUNTRIES[geo.id];
 
-                return (
-                  <Geography
-                    key={geo.rsmKey}
-                    geography={geo}
-                    fill={getFillColor(code)}
-                    stroke={colors.map.strokeColor}
-                    opacity={getOpacity(code)}
-                    className={styles.geography}
-                    onMouseOver={() => handleHover(code)}
-                    onMouseOut={() => setTooltipPopup(null)}
-                  />
-                );
-              });
-            }}
-          </Geographies>
-        </ZoomableGroup>
-      </ComposableMap>
+                  return (
+                    <Geography
+                      key={geo.rsmKey}
+                      geography={geo}
+                      fill={getFillColor(code)}
+                      stroke={colors.map.strokeColor}
+                      opacity={getOpacity(code)}
+                      className={styles.geography}
+                      onMouseOver={() => handleHover(code)}
+                      onMouseOut={() => setTooltipPopup(null)}
+                    />
+                  );
+                });
+              }}
+            </Geographies>
+          </ZoomableGroup>
+        </ComposableMap>
+      </div>
       {tooltip && (
         <FloatingTooltip style={{ backgroundColor: 'transparent', padding: 0 }}>
           <Box

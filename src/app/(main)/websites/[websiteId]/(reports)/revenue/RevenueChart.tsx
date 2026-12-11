@@ -2,7 +2,13 @@ import { colord } from 'colord';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
 import type { ChartType } from '@/components/charts/Chart';
-import { useBarDrillDown, useLocale, useMessages, useThemeColors } from '@/components/hooks';
+import {
+  useBarDrillDown,
+  useChartType,
+  useLocale,
+  useMessages,
+  useThemeColors,
+} from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { CHART_COLORS } from '@/lib/constants';
 import { DATE_FORMATS, DATE_FUNCTIONS, formatDate, generateTimeSeries } from '@/lib/date';
@@ -11,6 +17,7 @@ export interface RevenueChartProps {
   data?: { x: string; t: string; y: number; count: number }[];
   mode?: 'period' | 'cumulative';
   chartType?: ChartType;
+  showChartToggle?: boolean;
   loading?: boolean;
   unit: string;
   minDate: Date;
@@ -22,7 +29,8 @@ export interface RevenueChartProps {
 export function RevenueChart({
   data,
   mode = 'period',
-  chartType = 'bar',
+  chartType,
+  showChartToggle,
   loading = false,
   unit,
   minDate,
@@ -34,7 +42,10 @@ export function RevenueChart({
   const handleBarClick = useBarDrillDown(unit, allowBarDrill);
   const { locale, dateLocale } = useLocale();
   const { colors } = useThemeColors();
+  const [savedChartType] = useChartType();
   const isCumulative = mode === 'cumulative';
+  const showToggle = !isCumulative && (showChartToggle ?? chartType === undefined);
+  const activeChartType: ChartType = chartType ?? (showToggle ? savedChartType : 'bar');
 
   const chartData: any = useMemo(() => {
     if (!data?.length) return { datasets: [] };
@@ -106,7 +117,7 @@ export function RevenueChart({
       {} as Record<string, { x: string; y: number }[]>,
     );
 
-    const isLine = chartType === 'line';
+    const isLine = activeChartType === 'line';
 
     return {
       datasets: Object.keys(map).map((key, index) => {
@@ -130,7 +141,7 @@ export function RevenueChart({
     unit,
     dateLocale,
     isCumulative,
-    chartType,
+    activeChartType,
     colors.theme.primary,
     t,
     labels.revenue,
@@ -141,7 +152,8 @@ export function RevenueChart({
   return (
     <BarChart
       chartData={chartData}
-      chartType={isCumulative ? undefined : chartType}
+      chartType={isCumulative ? undefined : activeChartType}
+      showChartToggle={showToggle}
       loading={loading}
       unit={unit}
       minDate={minDate}

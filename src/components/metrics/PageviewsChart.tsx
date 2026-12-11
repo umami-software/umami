@@ -1,7 +1,13 @@
 import { useCallback, useMemo } from 'react';
 import { BarChart, type BarChartProps } from '@/components/charts/BarChart';
 import type { ChartType } from '@/components/charts/Chart';
-import { useLocale, useMessages, useThemeColors, useTimezone } from '@/components/hooks';
+import {
+  useChartType,
+  useLocale,
+  useMessages,
+  useThemeColors,
+  useTimezone,
+} from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { DATE_FORMATS, formatDate, generateTimeSeries, minDate as getMinDate } from '@/lib/date';
 
@@ -25,18 +31,22 @@ export function PageviewsChart({
   unit,
   minDate,
   maxDate,
-  chartType = 'bar',
+  chartType,
+  showChartToggle,
   ...props
 }: PageviewsChartProps) {
   const { t, labels } = useMessages();
   const { locale, dateLocale } = useLocale();
   const { fromUtc } = useTimezone();
   const { colors } = useThemeColors();
+  const [savedChartType] = useChartType();
+  const showToggle = showChartToggle ?? chartType === undefined;
+  const activeChartType: ChartType = chartType ?? (showToggle ? savedChartType : 'bar');
 
   const chartData: any = useMemo(() => {
     if (!data) return;
 
-    const isLine = chartType === 'line';
+    const isLine = activeChartType === 'line';
     const cutoff =
       isLine && maxDate
         ? formatDate(getMinDate(fromUtc(new Date()), maxDate), DATE_FORMATS[unit], dateLocale)
@@ -100,7 +110,7 @@ export function PageviewsChart({
           : []),
       ],
     };
-  }, [data, locale, dateLocale, minDate, maxDate, unit, chartType, colors, fromUtc]);
+  }, [data, locale, dateLocale, minDate, maxDate, unit, activeChartType, colors, fromUtc]);
 
   const renderXLabel = useCallback(renderDateLabels(unit, locale), [unit, locale]);
 
@@ -108,7 +118,8 @@ export function PageviewsChart({
     <BarChart
       {...props}
       chartData={chartData}
-      chartType={chartType}
+      chartType={activeChartType}
+      showChartToggle={showToggle}
       unit={unit}
       minDate={minDate}
       maxDate={maxDate}

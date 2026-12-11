@@ -1,4 +1,4 @@
-import { Box, type BoxProps, Column, Skeleton } from '@umami/react-zen';
+import { Box, type BoxProps, Column, Row, Skeleton } from '@umami/react-zen';
 import type { MouseEvent, ReactNode } from 'react';
 import type { ChartAnnotation } from '@/components/charts/ChartAnnotationMarkers';
 import { Legend, type LegendItem } from '@/components/metrics/Legend';
@@ -67,6 +67,7 @@ export interface ChartFrameProps extends Omit<BoxProps, 'children'> {
   legendItems?: LegendItem[];
   onLegendItemClick?: (item: LegendItem, event: MouseEvent) => void;
   legendActions?: ReactNode;
+  controls?: ReactNode;
   /** Drawn over the plot, such as annotation markers. Hidden while loading. */
   overlay?: ReactNode;
   /** Shows a placeholder in place of the plot, keeping the chart's size and legend. */
@@ -98,6 +99,7 @@ export function Chart({
   legendItems = [],
   onLegendItemClick,
   legendActions,
+  controls,
   overlay,
   loading,
   children,
@@ -106,32 +108,39 @@ export function Chart({
   const legend = <Legend items={legendItems} onClick={onLegendItemClick} />;
 
   return (
-    <Column gap="6">
-      <Box {...props}>
-        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-          {loading ? (
-            <Skeleton data-test="chart-skeleton" style={{ width: '100%', height: '100%' }} />
-          ) : (
-            children
-          )}
-          {!loading && overlay}
-        </div>
-      </Box>
-      {legendActions ? (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr auto 1fr',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          <div style={{ gridColumn: 2 }}>{legend}</div>
-          <div style={{ justifySelf: 'end' }}>{legendActions}</div>
-        </div>
-      ) : (
-        legend
+    <Column gap="4">
+      {controls && (
+        <Row justifyContent="end" alignItems="center" gap="2">
+          {controls}
+        </Row>
       )}
+      <Column gap="6">
+        <Box {...props}>
+          <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+            {loading ? (
+              <Skeleton data-test="chart-skeleton" style={{ width: '100%', height: '100%' }} />
+            ) : (
+              children
+            )}
+            {!loading && overlay}
+          </div>
+        </Box>
+        {legendActions ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr auto 1fr',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <div style={{ gridColumn: 2 }}>{legend}</div>
+            <div style={{ justifySelf: 'end' }}>{legendActions}</div>
+          </div>
+        ) : (
+          legend
+        )}
+      </Column>
     </Column>
   );
 }

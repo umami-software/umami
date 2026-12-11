@@ -43,7 +43,8 @@ import {
   ChartAnnotationMarkers,
 } from '@/components/charts/ChartAnnotationMarkers';
 import { ChartTooltipRow } from '@/components/charts/ChartTooltip';
-import { useLocale } from '@/components/hooks';
+import { useChartType, useLocale } from '@/components/hooks';
+import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import type { LegendItem } from '@/components/metrics/Legend';
 import { getChartBucketIndex, renderDateLabels, renderNumberLabels } from '@/lib/charts';
 import { DEFAULT_ANIMATION_DURATION } from '@/lib/constants';
@@ -69,10 +70,12 @@ type LabelRenderer = (label: string, index: number, values: { value: number }[])
 export interface BarChartProps extends ChartProps {
   unit?: string;
   /**
-   * Draws every dataset without a `type` of its own as bars or as a line. Pair it with
-   * `useChartType` and `ChartTypeToggle` to give a chart the bars/lines toggle.
+   * Draws every dataset without a `type` of its own as bars or as a line. When omitted, the chart
+   * renders a built-in bars/lines toggle backed by `useChartType` unless `showChartToggle` is false.
    */
   chartType?: ChartType;
+  /** Whether to render the built-in bars/lines toggle above the chart. Defaults to true when `chartType` is uncontrolled. */
+  showChartToggle?: boolean;
   stacked?: boolean;
   /** Draw a bucket's bars side by side instead of overlapping them. */
   grouped?: boolean;
@@ -251,6 +254,7 @@ function BarChartComponent({
   renderYLabel,
   unit,
   chartType,
+  showChartToggle,
   stacked = false,
   grouped = false,
   minDate,
@@ -268,6 +272,10 @@ function BarChartComponent({
   ...props
 }: BarChartProps) {
   const { locale } = useLocale();
+  const [savedChartType, setSavedChartType] = useChartType();
+  const isControlled = chartType !== undefined;
+  const showToggle = showChartToggle ?? !isControlled;
+  const activeChartType = chartType ?? (showToggle ? savedChartType : undefined);
   const [legendHidden, setLegendHidden] = useState<Set<string>>(() => new Set());
   const [plotAreaStore] = useState(createPlotAreaStore);
   // Touch has no hover, so the first tap on a bar shows its tooltip and a second tap drills in.
@@ -276,12 +284,12 @@ function BarChartComponent({
     const all = chartData?.datasets ?? [];
 
     // A dataset that names its type, such as a previous-period line, keeps it.
-    return chartType
+    return activeChartType
       ? all.map(dataset =>
-          dataset.type ? dataset : { ...getChartTypeStyle(chartType), ...dataset },
+          dataset.type ? dataset : { ...getChartTypeStyle(activeChartType), ...dataset },
         )
       : all;
-  }, [chartData, chartType]);
+  }, [chartData, activeChartType]);
   const focusLabel = chartData?.focusLabel;
 
   // One row per time bucket, with each dataset's value under its series key.
@@ -424,6 +432,11 @@ function BarChartComponent({
   return (
     <Chart
       {...props}
+      controls={
+        showToggle ? (
+          <ChartTypeToggle value={activeChartType ?? savedChartType} onChange={setSavedChartType} />
+        ) : undefined
+      }
       legendItems={legendItems}
       onLegendItemClick={handleLegendClick}
       legendActions={legendActions}

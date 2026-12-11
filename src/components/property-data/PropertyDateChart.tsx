@@ -179,10 +179,7 @@ export function PropertyDateChart({
           {
             label: t(labels.count),
             data: [],
-            barPercentage: 0.9,
-            categoryPercentage: 0.9,
             ...colors.chart.visitors,
-            borderWidth: 1,
           },
         ],
       };
@@ -199,10 +196,7 @@ export function PropertyDateChart({
             chartUnit,
             dateLocale,
           ),
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
           ...colors.chart.visitors,
-          borderWidth: 1,
         },
       ],
     };

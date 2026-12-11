@@ -83,7 +83,6 @@ export function PropertyNumericChart({
     return {
       datasets: [
         {
-          type: 'bar',
           label: t(labels.sum),
           data: generateTimeSeries(
             sumRows.map(({ t, y }) => ({ x: t, y })),
@@ -92,13 +91,9 @@ export function PropertyNumericChart({
             unit,
             dateLocale,
           ),
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
           ...colors.chart.visitors,
-          borderWidth: 1,
         },
         {
-          type: 'bar',
           label: t(labels.average),
           data: generateTimeSeries(
             avgRows.map(({ t, y }) => ({ x: t, y })),
@@ -107,10 +102,7 @@ export function PropertyNumericChart({
             unit,
             dateLocale,
           ),
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
           ...colors.chart.views,
-          borderWidth: 1,
         },
       ],
     };
