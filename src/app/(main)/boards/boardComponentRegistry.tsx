@@ -27,14 +27,22 @@ import {
 } from '@/components/icons';
 import { EventsChart } from '@/components/metrics/EventsChart';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
-import { WeeklyTraffic } from '@/components/metrics/WeeklyTraffic';
+import { WeeklyTrafficChart } from '@/components/metrics/WeeklyTrafficChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/lib/constants';
 
 export interface ConfigField {
   name: string;
   label: string;
-  type: 'select' | 'number' | 'text' | 'textarea' | 'report' | 'event' | 'eventProperty';
+  type:
+    | 'select'
+    | 'segmented'
+    | 'number'
+    | 'text'
+    | 'textarea'
+    | 'report'
+    | 'event'
+    | 'eventProperty';
   options?: { label: string; value: string }[];
   optionsByEntityType?: Record<string, { label: string; value: string }[]>;
   defaultValue?: any;
@@ -221,7 +229,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
@@ -328,7 +336,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
@@ -349,11 +357,12 @@ const componentDefinitions: ComponentDefinition[] = [
   {
     type: 'WeeklyTraffic',
     name: 'Weekly traffic',
-    description: 'Traffic heatmap by day and hour',
+    description: 'Traffic by day and hour',
     category: 'visualization',
     group: 'Traffic',
     icon: Calendar,
-    component: WeeklyTraffic,
+    component: WeeklyTrafficChart,
+    surface: 'panel-flush',
   },
   {
     type: 'EventsChart',
@@ -389,7 +398,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },

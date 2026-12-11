@@ -259,4 +259,34 @@ describe('BoardComponentSelect', () => {
     await user.click(screen.getByText('Select'));
     expect(await screen.findByText('No results found.')).toBeInTheDocument();
   });
+
+  test('switches Metrics table row count via the Rows segmented control', async () => {
+    const onSelect = vi.fn();
+
+    const { user } = render(
+      <BoardComponentSelect
+        boardType={BOARD_TYPES.website}
+        boardEntityType={BOARD_ENTITY_TYPES.website}
+        boardEntityId="site-1"
+        onSelect={onSelect}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Metrics table/i }));
+
+    expect(screen.getByRole('button', { name: '10' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: '20' }));
+    expect(screen.getByRole('button', { name: '20' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSelect).toHaveBeenCalledWith({
+      type: 'MetricsTable',
+      title: 'Metrics table',
+      description: '',
+      props: { type: 'path', limit: '20' },
+    });
+  });
 });

@@ -631,72 +631,114 @@ function MockEventsChartPreview() {
 
 function MockWeeklyTrafficPreview() {
   const { dateLocale, timeFormat } = useLocale();
+  const { t, labels } = useMessages();
   const { weekStartsOn } = dateLocale.options;
   const daysOfWeek = Array(7)
     .fill(weekStartsOn)
     .map((d, i) => (d + i) % 7);
   const max = Math.max(...MOCK_WEEKLY_TRAFFIC.flat(), 1);
+  const formatHour = (hour: number) =>
+    format(addHours(startOfDay(new Date()), hour), timeFormat === TIME_FORMATS.h24 ? 'H' : 'haaa', {
+      locale: dateLocale,
+    });
+  const formatDay = (day: number) => format(getDayOfWeekAsDate(day), 'EEE', { locale: dateLocale });
 
   return (
-    <Grid columns="auto repeat(7, 1fr)" gap="2">
-      <Row>&nbsp;</Row>
-      {daysOfWeek.map(index => (
-        <Row key={index} alignItems="center" justifyContent="center">
-          <Text weight="bold" size="xs" align="center" wrap="nowrap">
-            {format(getDayOfWeekAsDate(index), 'EEE', { locale: dateLocale })}
+    <div className="flex h-full flex-col">
+      <div
+        className="grid h-10 items-center gap-x-3 border-b border-border bg-muted/50 px-4"
+        style={{ gridTemplateColumns: '40px minmax(0, 1fr) 64px' }}
+      >
+        <Row alignItems="center">
+          <Text size="sm" weight="medium" wrap="nowrap">
+            {t(labels.day)}
           </Text>
         </Row>
-      ))}
-      <Grid rows="repeat(24, 14px)" gap="1">
-        {Array.from({ length: 24 }, (_, hour) => {
-          const label = format(
-            addHours(startOfDay(new Date()), hour),
-            timeFormat === TIME_FORMATS.h24 ? 'H' : 'haaa',
-            { locale: dateLocale },
-          );
-          return (
-            <Row key={hour} justifyContent="flex-end" alignItems="center">
-              <Text color="muted" size="xs" wrap="nowrap">
-                {label}
+        <div />
+        <Row alignItems="center" justifyContent="flex-end">
+          <Text size="sm" weight="medium" wrap="nowrap">
+            {t(labels.visitors)}
+          </Text>
+        </Row>
+      </div>
+      {daysOfWeek.map(day => {
+        const hours = MOCK_WEEKLY_TRAFFIC[day];
+        const total = hours.reduce((sum, n) => sum + n, 0);
+
+        return (
+          <div
+            key={day}
+            className="grid flex-1 gap-x-3 border-b border-border px-4"
+            style={{
+              gridTemplateColumns: '40px minmax(0, 1fr) 64px',
+              paddingBlock: 12,
+              minHeight: 56,
+            }}
+          >
+            <Row alignItems="center">
+              <Text color="muted" size="sm" weight="semibold">
+                {formatDay(day)}
               </Text>
             </Row>
-          );
-        })}
-      </Grid>
-      {daysOfWeek.map(dayIndex => (
-        <Grid
-          key={dayIndex}
-          rows="repeat(24, 14px)"
-          justifyContent="center"
-          alignItems="center"
-          gap="1"
+            <div
+              className="grid items-end gap-[2px]"
+              style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+            >
+              {hours.map((count, hour) => (
+                <div
+                  key={hour}
+                  className="flex h-full items-end overflow-hidden rounded-[2px] bg-primary/10"
+                >
+                  {count > 0 && (
+                    <div
+                      className="w-full rounded-[2px] bg-primary opacity-70"
+                      style={{ height: `${(count / max) * 100}%`, minHeight: 2 }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+            <Row alignItems="center" justifyContent="flex-end">
+              <Text weight="bold" size="sm" className="tabular-nums">
+                {formatLongNumber(total)}
+              </Text>
+            </Row>
+          </div>
+        );
+      })}
+      <div
+        className="grid gap-x-3 px-4 py-2"
+        style={{ gridTemplateColumns: '40px minmax(0, 1fr) 64px' }}
+        aria-hidden="true"
+      >
+        <div />
+        <div
+          className="grid gap-[2px]"
+          style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
         >
-          {MOCK_WEEKLY_TRAFFIC[dayIndex].map((count, hour) => {
-            const pct = count / max;
-            return (
-              <Row
-                key={hour}
-                alignItems="center"
-                justifyContent="center"
-                backgroundColor="muted"
-                width="14px"
-                height="14px"
-                borderRadius="full"
-                style={{ margin: '0 auto' }}
-              >
-                <Row
-                  backgroundColor="primary"
-                  width="14px"
-                  height="14px"
-                  borderRadius="full"
-                  style={{ opacity: pct, transform: `scale(${pct})` }}
-                />
-              </Row>
-            );
-          })}
-        </Grid>
-      ))}
-    </Grid>
+          {[
+            { hour: 0, gridColumn: '1 / span 6' },
+            { hour: 6, gridColumn: '7 / span 6' },
+            { hour: 12, gridColumn: '13 / span 6' },
+            { hour: 18, gridColumn: '19 / span 3' },
+            { hour: 23, gridColumn: '22 / span 3', align: 'right' as const },
+          ].map(({ hour, gridColumn, align }) => (
+            <Text
+              key={hour}
+              color="muted"
+              size="xs"
+              align={align}
+              wrap="nowrap"
+              className={align === 'right' ? 'justify-self-end' : undefined}
+              style={{ gridColumn }}
+            >
+              {formatHour(hour)}
+            </Text>
+          ))}
+        </div>
+        <div />
+      </div>
+    </div>
   );
 }
 
@@ -995,7 +1037,7 @@ export function BoardComponentPreview({
   const displayTitle = title?.trim() || fallbackTitle;
 
   return (
-    <Column padding="6" gap="2" width="100%" style={{ minWidth: 0 }}>
+    <Column padding="4" gap="2" width="100%" style={{ minWidth: 0 }}>
       <BoardColumnHeader
         title={displayTitle}
         titleColor={title?.trim() ? undefined : 'muted'}

@@ -12,12 +12,22 @@ describe('EventProperties board component', () => {
     ).toEqual([
       ['eventName', 'event', true],
       ['propertyName', 'eventProperty', true],
-      ['limit', 'select', false],
+      ['limit', 'segmented', false],
     ]);
     expect(definition?.configFields?.[2].options?.map(({ value }) => value)).toEqual([
       '5',
       '10',
       '20',
     ]);
+  });
+});
+
+describe('WeeklyTraffic board component', () => {
+  test('is registered with WeeklyTrafficChart on a flush panel surface', () => {
+    const definition = getComponentDefinition('WeeklyTraffic');
+
+    expect(definition?.group).toBe('Traffic');
+    expect(definition?.surface).toBe('panel-flush');
+    expect(definition?.configFields).toBeUndefined();
   });
 });

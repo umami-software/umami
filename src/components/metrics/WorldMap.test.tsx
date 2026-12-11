@@ -1,6 +1,6 @@
-import { act } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { render } from '@/test/render';
+import { render, screen } from '@/test/render';
 import { WorldMap } from './WorldMap';
 
 vi.mock('@/components/hooks', async importOriginal => {
@@ -63,5 +63,57 @@ describe('WorldMap', () => {
     });
 
     expect(svg).toHaveAttribute('viewBox', '0 0 1100 320');
+  });
+
+  test('portals the hover tooltip to document.body so transformed ancestors do not offset it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              id: 'USA',
+              properties: { name: 'United States' },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [
+                  [
+                    [-100, 30],
+                    [-90, 30],
+                    [-90, 40],
+                    [-100, 40],
+                    [-100, 30],
+                  ],
+                ],
+              },
+            },
+          ],
+        }),
+      }),
+    );
+
+    const { container } = render(
+      <div style={{ transform: 'translate(-50%, -50%)' }}>
+        <WorldMap websiteId="site-1" />
+      </div>,
+    );
+
+    const geography = await waitFor(() => {
+      const path = container.querySelector('path.rsm-geography');
+      if (!path) {
+        throw new Error('Geography path not rendered');
+      }
+      return path;
+    });
+
+    fireEvent.mouseOver(geography);
+
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('United States: 10 visitors');
+    expect(tooltip.parentElement).toBe(document.body);
+    expect(container.contains(tooltip)).toBe(false);
   });
 });

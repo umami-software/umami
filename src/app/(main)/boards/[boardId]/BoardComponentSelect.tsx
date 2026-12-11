@@ -5,8 +5,8 @@ import {
   DialogFooter,
   Field,
   FieldLabel,
-  Grid,
   Icon,
+  ListSeparator,
   Row,
   SearchField,
   SearchSelect,
@@ -28,6 +28,7 @@ import { useModified } from '@/components/hooks/useModified';
 import { Globe, Grid2x2, LayoutGrid, Link } from '@/components/icons';
 import { LinkSelect } from '@/components/input/LinkSelect';
 import { PixelSelect } from '@/components/input/PixelSelect';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteSelect } from '@/components/input/WebsiteSelect';
 import {
   BOARD_ENTITY_TYPES,
@@ -73,7 +74,7 @@ function getDefaultConfigValues(
   }
 
   for (const field of def.configFields ?? []) {
-    if (field.type !== 'select') {
+    if (field.type !== 'select' && field.type !== 'segmented') {
       continue;
     }
 
@@ -384,8 +385,6 @@ export function BoardComponentSelect({
   }, [filteredDefinitions]);
 
   const configFields = selectedDef?.configFields ?? [];
-  const hasTextareaField = configFields.some(field => field.type === 'textarea');
-  const settingsGridColumns = hasTextareaField ? '1fr' : 'repeat(3, minmax(0, 1fr))';
 
   const renderConfigField = (field: ConfigField) => {
     const reportItems =
@@ -399,7 +398,7 @@ export function BoardComponentSelect({
         : [];
 
     return (
-      <Field key={field.name} className="min-w-0">
+      <Field key={field.name} className="min-w-0 gap-1.5">
         <FieldLabel>{field.label}</FieldLabel>
 
         {field.type === 'select' && (
@@ -421,6 +420,15 @@ export function BoardComponentSelect({
               </SelectGroup>
             </SelectContent>
           </Select>
+        )}
+
+        {field.type === 'segmented' && (
+          <SegmentedControl
+            fullWidth
+            items={field.optionsByEntityType?.[activeEntityType] ?? field.options ?? []}
+            value={String(configValues[field.name] ?? field.defaultValue ?? '')}
+            onChange={value => handleConfigChange(field.name, value)}
+          />
         )}
 
         {field.type === 'text' && (
@@ -540,7 +548,7 @@ export function BoardComponentSelect({
       )}
 
       <Row
-        gap="5"
+        gap="4"
         style={{
           height: isOpenType
             ? 'min(680px, calc(100dvh - 200px))'
@@ -549,7 +557,7 @@ export function BoardComponentSelect({
         }}
       >
         {/* Left Rail: Component Catalog */}
-        <Column gap="3" height="100%" style={{ width: 240, flexShrink: 0, minWidth: 0 }}>
+        <Column gap="3" height="100%" style={{ width: 212, flexShrink: 0, minWidth: 0 }}>
           <SearchField
             value={search}
             onValueChange={setSearch}
@@ -613,66 +621,34 @@ export function BoardComponentSelect({
           </OverlayScrollArea>
         </Column>
 
-        {/* Right Stage: Live Preview + Compact Configuration Dock */}
+        {/* Center Stage: Live Preview */}
         <Column
           border="left"
-          paddingLeft="5"
-          gap="4"
+          paddingLeft="4"
           flexGrow={1}
           height="100%"
           style={{ minWidth: 0, minHeight: 0 }}
         >
           {selectedDef && previewConfig ? (
-            <>
-              <Column
-                border
-                borderRadius
-                backgroundColor="page"
-                flexGrow={1}
-                overflow="hidden"
-                style={{ minHeight: 0, minWidth: 0 }}
-              >
-                <OverlayScrollArea showScrollIndicators style={{ flex: 1, minHeight: 0 }}>
-                  <BoardComponentPreview
-                    config={previewConfig}
-                    title={title}
-                    description={description}
-                    fallbackTitle={selectedDef.name}
-                    entityType={activeEntityType}
-                    reportLabel={selectedReportLabel}
-                  />
-                </OverlayScrollArea>
-              </Column>
-
-              <Column gap="3" style={{ flexShrink: 0 }}>
-                {configFields.length > 0 && (
-                  <Grid columns={settingsGridColumns} gap="3">
-                    {configFields.map(renderConfigField)}
-                  </Grid>
-                )}
-
-                <Grid columns="repeat(2, minmax(0, 1fr))" gap="3">
-                  <Field className="min-w-0">
-                    <FieldLabel>{t(labels.title)}</FieldLabel>
-                    <TextField
-                      value={title}
-                      onValueChange={setTitle}
-                      placeholder={selectedDef.name}
-                      autoComplete="off"
-                    />
-                  </Field>
-                  <Field className="min-w-0">
-                    <FieldLabel>{t(labels.description)}</FieldLabel>
-                    <TextField
-                      value={description}
-                      onValueChange={setDescription}
-                      placeholder={t(labels.addDescription)}
-                      autoComplete="off"
-                    />
-                  </Field>
-                </Grid>
-              </Column>
-            </>
+            <Column
+              border
+              borderRadius
+              backgroundColor="page"
+              flexGrow={1}
+              overflow="hidden"
+              style={{ minHeight: 0, minWidth: 0 }}
+            >
+              <OverlayScrollArea showScrollIndicators style={{ flex: 1, minHeight: 0 }}>
+                <BoardComponentPreview
+                  config={previewConfig}
+                  title={title}
+                  description={description}
+                  fallbackTitle={selectedDef.name}
+                  entityType={activeEntityType}
+                  reportLabel={selectedReportLabel}
+                />
+              </OverlayScrollArea>
+            </Column>
           ) : (
             <Column
               border
@@ -691,6 +667,45 @@ export function BoardComponentSelect({
             </Column>
           )}
         </Column>
+
+        {/* Right Rail: Settings Inspector */}
+        {selectedDef && previewConfig && (
+          <Column
+            border="left"
+            paddingLeft="4"
+            height="100%"
+            style={{ width: 248, flexShrink: 0, minWidth: 0, minHeight: 0 }}
+          >
+            <OverlayScrollArea showScrollIndicators style={{ flex: 1, minHeight: 0 }}>
+              <Column gap="4" padding="1">
+                <Field className="min-w-0 gap-1.5">
+                  <FieldLabel>{t(labels.title)}</FieldLabel>
+                  <TextField
+                    value={title}
+                    onValueChange={setTitle}
+                    placeholder={selectedDef.name}
+                    autoComplete="off"
+                  />
+                </Field>
+                <Field className="min-w-0 gap-1.5">
+                  <FieldLabel>{t(labels.description)}</FieldLabel>
+                  <TextField
+                    value={description}
+                    onValueChange={setDescription}
+                    placeholder={t(labels.addDescription)}
+                    autoComplete="off"
+                  />
+                </Field>
+                {configFields.length > 0 && (
+                  <>
+                    <ListSeparator />
+                    <Column gap="4">{configFields.map(renderConfigField)}</Column>
+                  </>
+                )}
+              </Column>
+            </OverlayScrollArea>
+          </Column>
+        )}
       </Row>
 
       <DialogFooter>

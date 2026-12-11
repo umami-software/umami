@@ -1,6 +1,7 @@
 import { Box, Column, type ColumnProps, FloatingTooltip } from '@umami/react-zen';
 import { colord } from 'colord';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 import {
   useCountryNames,
@@ -190,17 +191,20 @@ export function WorldMap({ websiteId, data, style, ...props }: WorldMapProps) {
           </ZoomableGroup>
         </ComposableMap>
       </div>
-      {tooltip && (
-        <FloatingTooltip style={{ backgroundColor: 'transparent', padding: 0 }}>
-          <Box
-            style={{ backgroundColor: 'rgba(0,0,0,0.8)', color: 'white' }}
-            padding
-            borderRadius="md"
-          >
-            {tooltip}
-          </Box>
-        </FloatingTooltip>
-      )}
+      {tooltip &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <FloatingTooltip style={{ backgroundColor: 'transparent', padding: 0, zIndex: 60 }}>
+            <Box
+              style={{ backgroundColor: 'rgba(0,0,0,0.8)', color: 'white' }}
+              padding
+              borderRadius="md"
+            >
+              {tooltip}
+            </Box>
+          </FloatingTooltip>,
+          document.body,
+        )}
     </Column>
   );
 }

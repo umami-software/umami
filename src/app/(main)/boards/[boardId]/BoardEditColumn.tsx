@@ -302,7 +302,7 @@ export function BoardEditColumn({
         <DialogContent
           showCloseButton={false}
           style={{
-            width: '1320px',
+            width: '1480px',
             maxWidth: 'calc(100vw - 32px)',
             maxHeight: 'calc(100dvh - 32px)',
           }}
