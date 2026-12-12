@@ -1,3 +1,7 @@
+[build.environment]
+# Keep in sync with engines.pnpm in package.json
+PNPM_VERSION = "12.3.4"
+
 [functions]
 included_files = ["node_modules/.geo/**"]
 
