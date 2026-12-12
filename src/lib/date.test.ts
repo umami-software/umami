@@ -6,6 +6,7 @@ import {
   endOfMonth,
   endOfWeek,
   endOfYear,
+  parseISO,
   startOfDay,
   startOfHour,
   startOfMonth,
@@ -801,6 +802,52 @@ describe('generateTimeSeries', () => {
     expect(series).toHaveLength(1);
     expect(series[0].x).toBe('2026-07-02 23');
     expect(series[0].y).toBe(7);
+  });
+
+  test('keeps week buckets across a year boundary (week unit)', () => {
+    // Monday Dec 29, 2025 starts ISO week 2026-W01.
+    const min = new Date(2025, 11, 10);
+    const max = new Date(2026, 0, 14);
+    const data = [
+      { x: '2025-12-08T00:00:00', y: 1 },
+      { x: '2025-12-29T00:00:00', y: 2 },
+      { x: '2026-01-12T00:00:00', y: 3 },
+    ];
+
+    const series = generateTimeSeries(data, min, max, 'week', 'en-US');
+
+    expect(series.map(s => s.x)).toEqual([
+      '2025-W50',
+      '2025-W51',
+      '2025-W52',
+      '2026-W01',
+      '2026-W02',
+      '2026-W03',
+    ]);
+    expect(series.map(s => s.y)).toEqual([1, null, null, 2, null, 3]);
+  });
+
+  test('includes the week of the max date when it is not a Sunday (week unit)', () => {
+    const min = new Date(2026, 2, 4); // Wednesday
+    const max = new Date(2026, 3, 15); // Wednesday
+    const data = [
+      { x: '2026-03-02T00:00:00', y: 1 },
+      { x: '2026-04-13T00:00:00', y: 4 },
+    ];
+
+    const series = generateTimeSeries(data, min, max, 'week', 'en-US');
+
+    expect(series[0]).toMatchObject({ x: '2026-W10', y: 1 });
+    expect(series[series.length - 1]).toMatchObject({ x: '2026-W16', y: 4 });
+  });
+
+  test('labels week buckets with their ISO week-numbering year (week unit)', () => {
+    // Friday Jan 1, 2027 is in ISO week 2026-W53.
+    const date = new Date(2027, 0, 1);
+    const [bucket] = generateTimeSeries([], date, date, 'week', 'en-US');
+
+    expect(bucket.x).toBe('2026-W53');
+    expect(parseISO(bucket.x)).toEqual(new Date(2026, 11, 28));
   });
 });
 

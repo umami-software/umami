@@ -5,10 +5,9 @@ import {
   format,
   formatDistance,
   isValid,
-  type Locale,
   startOfDay,
+  startOfISOWeek,
   startOfMonth,
-  startOfWeek,
   startOfYear,
 } from 'date-fns';
 import { toZonedTime } from 'date-fns-tz';
@@ -91,10 +90,11 @@ function getChartUnit(minDate: Date, maxDate: Date): DateChartUnit {
   return 'year';
 }
 
-function getBucketStart(date: Date, unit: DateChartUnit, dateLocale: Locale) {
+function getBucketStart(date: Date, unit: DateChartUnit) {
   switch (unit) {
     case 'week':
-      return startOfWeek(date, { locale: dateLocale });
+      // Match the ISO week keys and positions used by generateTimeSeries and the chart.
+      return startOfISOWeek(date);
     case 'month':
       return startOfMonth(date);
     case 'year':
@@ -157,7 +157,7 @@ export function PropertyDateChart({
     if (!exactDateRows.length) return [];
     const buckets = exactDateRows.reduce(
       (obj, row) => {
-        const bucketStart = getBucketStart(row.date, chartUnit, dateLocale);
+        const bucketStart = getBucketStart(row.date, chartUnit);
         const bucketKey = format(bucketStart, "yyyy-MM-dd'T'HH:mm:ss");
         obj[bucketKey] = {
           t: bucketKey,
@@ -170,7 +170,7 @@ export function PropertyDateChart({
     return Object.values(buckets).sort(
       (a, b) => (parseDateValue(a.t)?.getTime() ?? 0) - (parseDateValue(b.t)?.getTime() ?? 0),
     );
-  }, [chartUnit, dateLocale, exactDateRows]);
+  }, [chartUnit, exactDateRows]);
 
   const chartData: any = useMemo(() => {
     if (!minPropertyDate || !maxPropertyDate) {
