@@ -52,7 +52,7 @@ export function SharesTable({
         <ScrollableDialogContent
           showCloseButton={false}
           style={{
-            width: isMobile ? '100%' : '600px',
+            width: isMobile ? '100%' : 'min(800px, calc(100vw - 32px))',
             height: isMobile ? '100%' : undefined,
             maxWidth: isMobile ? '100%' : 'calc(100% - 2rem)',
             maxHeight: isMobile ? '100%' : 'min(80dvh, calc(100dvh - 40px))',
