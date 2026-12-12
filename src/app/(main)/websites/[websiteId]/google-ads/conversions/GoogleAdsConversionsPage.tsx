@@ -2,6 +2,7 @@
 import { Column, Heading } from '@umami/react-zen';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useGoogleAdsQuery } from '@/components/hooks';
 import type { GoogleAdsMetric } from '../format';
 import { GoogleAdsConversionsTable } from '../GoogleAdsConversionsTable';
 import {
@@ -21,6 +22,8 @@ const CONVERSION_METRICS: GoogleAdsMetric[] = [
   'roas',
 ];
 
+const BREAKDOWN_METRICS = new Set<GoogleAdsMetric>(['conversions', 'conversionsValue']);
+
 export function GoogleAdsConversionsPage({ websiteId }: { websiteId: string }) {
   return (
     <GoogleAdsGate>
@@ -33,7 +36,18 @@ function GoogleAdsConversionsReport({ websiteId }: { websiteId: string }) {
   const t = useTranslations('ads');
   const dateRange = useGoogleAdsDateRange();
   const { daily, previousRows, currency } = useGoogleAdsDailyQuery(websiteId, dateRange);
+  const conversionActionDaily = useGoogleAdsQuery(
+    {
+      websiteId,
+      startDate: dateRange.startDate,
+      endDate: dateRange.endDate,
+      dimension: 'conversion_action_date',
+      limit: 1000,
+    },
+    { enabled: !dateRange.isRangeTooLong },
+  );
   const [metric, setMetric] = useState<GoogleAdsMetric>('conversions');
+  const isBreakdownMetric = BREAKDOWN_METRICS.has(metric);
 
   return (
     <GoogleAdsShell
@@ -66,7 +80,8 @@ function GoogleAdsConversionsReport({ websiteId }: { websiteId: string }) {
           />
         }
         data={daily.data}
-        isLoading={daily.isLoading}
+        seriesRows={isBreakdownMetric ? conversionActionDaily.data?.rows : undefined}
+        isLoading={daily.isLoading || (isBreakdownMetric && conversionActionDaily.isLoading)}
         error={daily.error}
         metric={metric}
         currency={currency}

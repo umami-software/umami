@@ -12,7 +12,8 @@ export type GoogleAdsDimension =
   | 'ad_group'
   | 'keyword'
   | 'date'
-  | 'conversion_action';
+  | 'conversion_action'
+  | 'conversion_action_date';
 
 export interface GoogleAdsRow {
   /** A stable ID, or YYYY-MM-DD for the date dimension. */
