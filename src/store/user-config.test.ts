@@ -83,6 +83,27 @@ describe('loadUserConfig', () => {
     expect(savedBodies()).toEqual([{ currency: 'EUR' }]);
   });
 
+  test('does not move settings cached by another user of this browser into the new account', async () => {
+    // user-1 used this browser before; the cache holds their settings.
+    localStorage.setItem('umami.user-config.synced', JSON.stringify(['user-1']));
+    localStorage.setItem('umami.timezone', JSON.stringify('Asia/Tokyo'));
+    localStorage.setItem('umami.last-team', JSON.stringify('team-of-user-1'));
+    httpGet.mockResolvedValue({ ok: true, data: { locale: 'de-DE' } });
+    const { getUserConfig, loadUserConfig } = await loadStore();
+
+    await loadUserConfig('user-2');
+
+    expect(getUserConfig('umami.locale')).toBe('de-DE');
+    expect(getUserConfig('umami.timezone')).toBeUndefined();
+    expect(getUserConfig('umami.last-team')).toBeUndefined();
+    expect(localStorage.getItem('umami.timezone')).toBeNull();
+    expect(httpPost).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem('umami.user-config.synced'))).toEqual([
+      'user-1',
+      'user-2',
+    ]);
+  });
+
   test('treats the server as the source of truth after the first sign-in', async () => {
     localStorage.setItem('umami.user-config.synced', JSON.stringify(['user-1']));
     localStorage.setItem('umami.currency', JSON.stringify('EUR'));

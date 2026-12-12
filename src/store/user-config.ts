@@ -145,13 +145,16 @@ export function onUserConfigChange(key: UserConfigKey, callback: (value: any) =>
 /**
  * Loads the user's settings from the server and applies them.
  *
- * The first time a user signs in on this browser, settings saved only here are uploaded, so
- * nothing is lost when moving from localStorage. After that the server is the source of truth.
+ * The first time any user signs in on this browser, settings saved only here are uploaded, so
+ * nothing is lost when moving from localStorage. After that the server is the source of truth:
+ * the cache then holds the settings of whoever used this browser last, so it is never moved
+ * into another user's account.
  */
 export async function loadUserConfig(userId: string) {
   const data = await fetchConfig();
   const synced: string[] = getItem(SYNCED_USERS) || [];
   const isFirstSync = !synced.includes(userId);
+  const migrateLocal = isFirstSync && synced.length === 0;
   const local = store.getState().values;
   const values: UserConfigValues = {};
   const upload: Record<string, any> = {};
@@ -161,7 +164,7 @@ export async function loadUserConfig(userId: string) {
 
     if (data[type] != null) {
       values[key] = data[type];
-    } else if (isFirstSync && local[key] != null) {
+    } else if (migrateLocal && local[key] != null) {
       values[key] = local[key];
       upload[type] = local[key];
     }
