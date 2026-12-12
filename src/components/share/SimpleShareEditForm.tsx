@@ -5,12 +5,12 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  Loading,
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { BoardEntitySelect } from '@/app/(main)/boards/BoardEntitySelect';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
+import { ShareFormSkeleton } from '@/components/share/ShareFormSkeleton';
 import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 import { BOARD_ENTITY_TYPES, type BoardEntityType, getBoardEntityParamKey } from '@/lib/boards';
 
@@ -95,7 +95,14 @@ export function SimpleShareEditForm({
   };
 
   if (isLoading) {
-    return <Loading placement="absolute" />;
+    return (
+      <ShareFormSkeleton
+        fields={2}
+        showEntitySelect={!!entityType}
+        showCancel={!!onClose}
+        data-test="simple-share-edit-form-skeleton"
+      />
+    );
   }
 
   const defaultEntityId = paramKey ? (share?.parameters?.[paramKey] ?? '') : '';
@@ -129,7 +136,6 @@ export function SimpleShareEditForm({
                   entityType={entityType}
                   entityId={watch('entityId')}
                   teamId={teamId}
-                  width="100%"
                   onChange={value => setValue('entityId', value, { shouldDirty: true })}
                 />
               )}

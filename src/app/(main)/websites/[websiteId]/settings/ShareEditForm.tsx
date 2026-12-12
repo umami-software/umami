@@ -12,13 +12,14 @@ import {
   FormSubmitButton,
   Grid,
   ListSeparator,
-  Loading,
   Row,
+  Skeleton,
   Text,
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useId, useState } from 'react';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
+import { ShareFormSkeleton } from '@/components/share/ShareFormSkeleton';
 import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 import { SHARE_NAV_ITEMS } from './constants';
 
@@ -102,7 +103,29 @@ export function ShareEditForm({
   };
 
   if (isLoading) {
-    return <Loading placement="absolute" />;
+    return (
+      <ShareFormSkeleton fields={2} showCancel={!!onClose} data-test="share-edit-form-skeleton">
+        <ListSeparator />
+        <Column gap="4">
+          <Row alignItems="center" justifyContent="space-between" gap="3">
+            <Skeleton style={{ width: 48, height: 16 }} />
+            <Skeleton style={{ width: 80, height: 32 }} />
+          </Row>
+          <Grid columns={{ base: '1fr', sm: 'repeat(2, 1fr)' }} gapX="4" gapY="4">
+            {SHARE_NAV_ITEMS.map(section => (
+              <Column key={section.section} gap="2">
+                <Skeleton style={{ width: 64, height: 12 }} />
+                <Column gap="1.5">
+                  {section.items.map(item => (
+                    <Skeleton key={item.id} style={{ width: '100%', height: 34 }} />
+                  ))}
+                </Column>
+              </Column>
+            ))}
+          </Grid>
+        </Column>
+      </ShareFormSkeleton>
+    );
   }
 
   const url = isEditing ? getUrl(share?.slug || '') : null;

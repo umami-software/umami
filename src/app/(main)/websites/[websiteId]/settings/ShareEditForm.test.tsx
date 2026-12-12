@@ -24,6 +24,14 @@ vi.mock('@/components/hooks', () => ({
 }));
 
 describe('ShareEditForm', () => {
+  test('renders skeleton while loading an existing share', () => {
+    mockGet.mockReturnValueOnce(new Promise(() => {}));
+
+    const { container } = render(<ShareEditForm shareId="share-1" />);
+
+    expect(container.querySelector('[data-test="share-edit-form-skeleton"]')).toBeInTheDocument();
+  });
+
   test('renders settings rows, pages header, and all sections', () => {
     render(<ShareEditForm websiteId="website-1" />);
 
