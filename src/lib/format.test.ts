@@ -66,6 +66,13 @@ test('truncateString', () => {
   expect(format.truncateString(undefined, 3)).toBeUndefined();
 });
 
+// Postgres text can't hold U+0000, and a decoded %00 in a tracked url produces one.
+test('truncateString removes NUL characters before truncating', () => {
+  expect(format.truncateString('/file.php\u0000.jpg', 100)).toBe('/file.php.jpg');
+  expect(format.truncateString('\u0000\u0000abc', 2)).toBe('ab');
+  expect(format.truncateString('\u0000', 3)).toBe('');
+});
+
 test('decodePunycodeDomain', () => {
   expect(format.decodePunycodeDomain('xn--bcher-kva.example')).toBe('bücher.example');
   expect(format.decodePunycodeDomain('example.com')).toBe('example.com');
