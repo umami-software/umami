@@ -49,23 +49,20 @@ test('defaults the overview chart to bars and toggles between lines and bars', a
 
   expect(mocks.chartProps.chartType).toBe('bar');
 
-  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  await user.click(screen.getByRole('button', { name: 'Line' }));
   expect(mocks.chartProps.chartType).toBe('line');
   expect(getUserConfig(CHART_TYPE_CONFIG)).toBe('line');
 
-  await user.click(screen.getByRole('button', { name: 'Bar chart' }));
+  await user.click(screen.getByRole('button', { name: 'Bar' }));
   expect(mocks.chartProps.chartType).toBe('bar');
   expect(getUserConfig(CHART_TYPE_CONFIG)).toBe('bar');
 });
 
-test('restores the saved chart type from local storage', () => {
+test('restores the chart type saved in the user config', () => {
   setUserConfig(CHART_TYPE_CONFIG, 'line');
 
   render(<WebsitePage websiteId="website-1" />);
 
   expect(mocks.chartProps.chartType).toBe('line');
-  expect(screen.getByRole('button', { name: 'Line chart' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  expect(screen.getByRole('button', { name: 'Line' })).toHaveAttribute('aria-pressed', 'true');
 });

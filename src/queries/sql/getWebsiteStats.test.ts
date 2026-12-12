@@ -82,6 +82,19 @@ describe('getWebsiteStats default bounce path', () => {
     expect(query).toContain('has_custom_event');
     expect(query).not.toContain('left join (');
   });
+
+  // After a mid-hour reset the reset hour's rollup row falls before the range start, so the
+  // overview would show nothing from the reset until the next hour.
+  test('clickhouse reads raw events when the range starts at a mid-hour reset', async () => {
+    const { getWebsiteStats, clickhouseRawQuery } = await loadModule({ mode: 'clickhouse' });
+
+    await getWebsiteStats('website-1', { skipHourlyRollup: true });
+
+    const [query] = clickhouseRawQuery.mock.calls[0];
+
+    expect(query).not.toContain('website_event_stats_hourly');
+    expect(query).toMatch(/from website_event\b/);
+  });
 });
 
 describe('getWebsiteStats filtered bounce path', () => {

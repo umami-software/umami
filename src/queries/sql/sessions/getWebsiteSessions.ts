@@ -110,7 +110,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
 
   let sql = '';
 
-  if (EVENT_COLUMNS.some(item => Object.keys(filters).includes(item))) {
+  if (EVENT_COLUMNS.some(item => Object.keys(filters).includes(item)) || filters.skipHourlyRollup) {
     sql = `
     select
       session_id as id,

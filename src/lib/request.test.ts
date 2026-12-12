@@ -148,47 +148,6 @@ test('applies a saved cohort that has no filters array', async () => {
   expect(filters).toHaveProperty('cohort_startDate');
 });
 
-// The API accepts segments and cohorts without `filters` (e.g. created through the API or by
-// older versions), so applying one must not throw.
-test('applies a saved segment that has no filters array', async () => {
-  getWebsiteSegmentMock.mockResolvedValue({
-    parameters: {
-      sessionPropertyFilters: [{ propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' }],
-    },
-  } as any);
-
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      segment: 'segment-1',
-    },
-    'website-1',
-  );
-
-  expect(filters.sessionPropertyFilters).toEqual([
-    { propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' },
-  ]);
-});
-
-test('applies a saved cohort that has no filters array', async () => {
-  getWebsiteSegmentMock.mockResolvedValue({
-    parameters: { dateRange: '30day', action: { type: 'path', value: '/signup' } },
-  } as any);
-
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      cohort: 'cohort-1',
-    },
-    'website-1',
-  );
-
-  expect(filters).toMatchObject({ cohort_path: 'eq./signup' });
-  expect(filters).toHaveProperty('cohort_startDate');
-});
-
 test('parseRequest blocks a session pending required 2FA setup', async () => {
   // A password alone must not unlock the API for accounts that are required to use 2FA.
   checkAuthMock.mockResolvedValue({ user: { id: 'user-1' }, twoFactorSetupPending: true } as any);
@@ -232,4 +191,54 @@ test('parseRequest allows ordinary sessions on every route', async () => {
   const { error } = await parseRequest(new Request('http://localhost/api/websites'));
 
   expect(error).toBeUndefined();
+});
+
+async function getFiltersAfterReset(resetAt: string, now: string) {
+  fetchWebsiteMock.mockResolvedValue({ id: 'website-1', resetAt: new Date(resetAt) } as any);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(now));
+
+  try {
+    return await getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      },
+      'website-1',
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+// The reset hour's rollup row is stamped before the reset and also holds pre-reset events, so a
+// range clamped to a mid-hour reset can't use the rollup without hiding that hour's new data.
+test('skips the hourly rollup when the range is clamped to a mid-hour reset', async () => {
+  const filters = await getFiltersAfterReset(
+    '2026-09-01T14:23:00.000Z',
+    '2026-09-01T15:30:00.000Z',
+  );
+
+  expect(filters.startDate).toEqual(new Date('2026-09-01T14:23:00.000Z'));
+  expect(filters.skipHourlyRollup).toBe(true);
+});
+
+// Raw events cost more on long ranges. A day after the reset the missing hour is a small share
+// of the data, so every range goes back to the rollup.
+test('uses the hourly rollup again a day after a mid-hour reset', async () => {
+  const filters = await getFiltersAfterReset(
+    '2026-09-01T14:23:00.000Z',
+    '2026-09-02T14:23:00.000Z',
+  );
+
+  expect(filters.startDate).toEqual(new Date('2026-09-01T14:23:00.000Z'));
+  expect(filters.skipHourlyRollup).toBeUndefined();
+});
+
+test('keeps the hourly rollup when the reset is on the hour or before the range', async () => {
+  for (const resetAt of ['2026-09-01T14:00:00.000Z', '2026-08-31T23:23:00.000Z']) {
+    const filters = await getFiltersAfterReset(resetAt, '2026-09-01T15:30:00.000Z');
+
+    expect(filters.skipHourlyRollup).toBeUndefined();
+  }
 });
