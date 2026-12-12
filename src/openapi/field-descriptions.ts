@@ -180,6 +180,7 @@ const queryDescriptions: Record<string, string> = {
   type: 'Type of resource or analytics dimension to return.',
   metric: 'Numeric aggregation to calculate for the selected property.',
   path: 'Filter by page URL path.',
+  entry: 'Filter by visit entry page URL path.',
   referrer: 'Filter by referring URL.',
   title: 'Filter by page title.',
   query: 'Filter by page URL query string.',

@@ -143,6 +143,72 @@ function getSearchSQL(column: string, param: string = 'search'): string {
   return `and ${column} ilike {{${param}}}`;
 }
 
+function mapColumnFilter(columnExpr: string, operator: string, param: string, type: string = '') {
+  const value = `{{${param}${type ? `::${type}` : ''}}}`;
+
+  // Negative operators read NULL as '' to match ClickHouse, which stores missing values as ''.
+  switch (operator) {
+    case OPERATORS.equals:
+      return `${columnExpr} = ANY(${value})`;
+    case OPERATORS.notEquals:
+      return `coalesce(${columnExpr}, '') != ALL(${value})`;
+    case OPERATORS.contains:
+      return `${columnExpr} ilike ${value}`;
+    case OPERATORS.doesNotContain:
+      return `coalesce(${columnExpr}, '') not ilike ${value}`;
+    case OPERATORS.regex:
+      return `${columnExpr} ~* ${value}`;
+    case OPERATORS.notRegex:
+      return `coalesce(${columnExpr}, '') !~* ${value}`;
+    default:
+      return '';
+  }
+}
+
+function getEntryDateQuery(filters: Record<string, any>, isCohort?: boolean) {
+  if (isCohort) {
+    if (filters.cohort_startDate && filters.cohort_endDate) {
+      return 'and created_at between {{cohort_startDate}} and {{cohort_endDate}}';
+    }
+    if (filters.cohort_startDate) {
+      return 'and created_at >= {{cohort_startDate}}';
+    }
+    return '';
+  }
+
+  return getDateQuery(filters).replaceAll('website_event.created_at', 'created_at');
+}
+
+function mapEntryFilter(
+  operator: string,
+  name: string,
+  filters: Record<string, any>,
+  options: QueryOptions,
+  paramName?: string,
+) {
+  const condition = mapColumnFilter('entry_page.url_path', operator, paramName ?? name);
+  if (!condition) {
+    return '';
+  }
+
+  const dateQuery = getEntryDateQuery(filters, options.isCohort);
+
+  return `website_event.visit_id in (
+    select entry_page.visit_id
+    from (
+      select distinct on (visit_id)
+        visit_id,
+        url_path
+      from website_event
+      where website_id = {{websiteId::uuid}}
+        ${dateQuery}
+        and event_type NOT IN (2, 5)
+      order by visit_id, created_at asc
+    ) entry_page
+    where ${condition}
+  )`;
+}
+
 function mapFilter(
   column: string,
   operator: string,
@@ -151,7 +217,6 @@ function mapFilter(
   paramName?: string,
 ) {
   const param = paramName ?? name;
-  const value = `{{${param}${type ? `::${type}` : ''}}}`;
 
   if (name.startsWith('cohort_')) {
     name = name.slice('cohort_'.length);
@@ -159,23 +224,7 @@ function mapFilter(
 
   const table = SESSION_COLUMNS.includes(name) ? 'session' : 'website_event';
 
-  // Negative operators read NULL as '' to match ClickHouse, which stores missing values as ''.
-  switch (operator) {
-    case OPERATORS.equals:
-      return `${table}.${column} = ANY(${value})`;
-    case OPERATORS.notEquals:
-      return `coalesce(${table}.${column}, '') != ALL(${value})`;
-    case OPERATORS.contains:
-      return `${table}.${column} ilike ${value}`;
-    case OPERATORS.doesNotContain:
-      return `coalesce(${table}.${column}, '') not ilike ${value}`;
-    case OPERATORS.regex:
-      return `${table}.${column} ~* ${value}`;
-    case OPERATORS.notRegex:
-      return `coalesce(${table}.${column}, '') !~* ${value}`;
-    default:
-      return '';
-  }
+  return mapColumnFilter(`${table}.${column}`, operator, param, type);
 }
 
 function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}): string {
@@ -186,20 +235,39 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
 
   filtersObjectToArray(filters, options).forEach(
     ({ name, column, operator, prefix = '', paramName }) => {
+      const resolvedName = isCohort ? name.slice('cohort_'.length) : name;
+
       if (isCohort) {
-        column = FILTER_COLUMNS[name.slice('cohort_'.length)];
+        column = FILTER_COLUMNS[resolvedName];
+      }
+
+      if (resolvedName === 'entry') {
+        const clause = mapEntryFilter(operator, name, filters, options, paramName);
+
+        if (clause) {
+          if (isCohort && name === cohortActionName) {
+            andClauses.push(`and ${clause}`);
+          } else if (isOr) {
+            orClauses.push(clause);
+          } else {
+            andClauses.push(`and ${clause}`);
+          }
+        }
+        return;
       }
 
       if (column) {
         const clause = mapFilter(`${prefix}${column}`, operator, name, '', paramName);
         const isAlwaysAnd = name === 'eventType' || (isCohort && name === cohortActionName);
 
-        if (isAlwaysAnd) {
-          andClauses.push(`and ${clause}`);
-        } else if (isOr) {
-          orClauses.push(clause);
-        } else {
-          andClauses.push(`and ${clause}`);
+        if (clause) {
+          if (isAlwaysAnd) {
+            andClauses.push(`and ${clause}`);
+          } else if (isOr) {
+            orClauses.push(clause);
+          } else {
+            andClauses.push(`and ${clause}`);
+          }
         }
 
         if (name === 'referrer') {

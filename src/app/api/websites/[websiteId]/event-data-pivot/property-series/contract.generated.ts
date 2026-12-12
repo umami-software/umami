@@ -89,6 +89,15 @@ const operation1 = defineOperation({
         description: 'Filter by page URL path.',
       },
       {
+        name: 'entry',
+        in: 'query',
+        required: false,
+        schema: {
+          type: 'string',
+        },
+        description: 'Filter by visit entry page URL path.',
+      },
+      {
         name: 'referrer',
         in: 'query',
         required: false,

@@ -140,6 +140,59 @@ function mapFilter(
   }
 }
 
+function getEntryDateQuery(filters: Record<string, any>, isCohort?: boolean) {
+  if (isCohort) {
+    const { cohort_startDate, cohort_endDate, timezone } = filters;
+
+    if (cohort_startDate && cohort_endDate) {
+      if (timezone) {
+        return `and created_at between toTimezone({cohort_startDate:DateTime64},{timezone:String}) and toTimezone({cohort_endDate:DateTime64},{timezone:String})`;
+      }
+      return 'and created_at between {cohort_startDate:DateTime64} and {cohort_endDate:DateTime64}';
+    }
+
+    if (cohort_startDate) {
+      if (timezone) {
+        return `and created_at >= toTimezone({cohort_startDate:DateTime64},{timezone:String})`;
+      }
+      return 'and created_at >= {cohort_startDate:DateTime64}';
+    }
+
+    return '';
+  }
+
+  return getDateQuery(filters);
+}
+
+function mapEntryFilter(
+  operator: Operator,
+  name: string,
+  filters: Record<string, any>,
+  options: QueryOptions,
+  paramName?: string,
+) {
+  const condition = mapFilter('entry_url_path', operator, name, 'String', paramName);
+  if (!condition) {
+    return '';
+  }
+
+  const dateQuery = getEntryDateQuery(filters, options.isCohort);
+
+  return `website_event.visit_id in (
+    select visit_id
+    from (
+      select visit_id,
+        argMin(url_path, created_at) as entry_url_path
+      from website_event
+      where website_id = {websiteId:UUID}
+        ${dateQuery}
+        and event_type NOT IN (2, 5)
+      group by visit_id
+    )
+    where ${condition}
+  )`;
+}
+
 function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}) {
   const { isCohort, cohortMatch, cohortActionName } = options;
   const isOr = isCohort ? cohortMatch === 'any' : filters.match === 'any';
@@ -147,21 +200,45 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
   const andClauses: string[] = [];
 
   filtersObjectToArray(filters, options).forEach(({ name, column, operator, paramName }) => {
+    const resolvedName = isCohort ? name.slice('cohort_'.length) : name;
+
     if (isCohort) {
-      column = FILTER_COLUMNS[name.slice('cohort_'.length)];
+      column = FILTER_COLUMNS[resolvedName];
+    }
+
+    if (resolvedName === 'entry') {
+      const clause = mapEntryFilter(operator, name, filters, options, paramName);
+
+      if (clause) {
+        if (isCohort && name === cohortActionName) {
+          andClauses.push(`and ${clause}`);
+        } else if (isOr) {
+          orClauses.push(clause);
+        } else {
+          andClauses.push(`and ${clause}`);
+        }
+      }
+      return;
     }
 
     if (column) {
       const isAlwaysAnd = name === 'eventType' || (isCohort && name === cohortActionName);
+      const clause = mapFilter(
+        column,
+        operator,
+        name,
+        name === 'eventType' ? 'UInt32' : 'String',
+        paramName,
+      );
 
-      if (isAlwaysAnd) {
-        andClauses.push(
-          `and ${mapFilter(column, operator, name, name === 'eventType' ? 'UInt32' : 'String', paramName)}`,
-        );
-      } else if (isOr) {
-        orClauses.push(mapFilter(column, operator, name, 'String', paramName));
-      } else {
-        andClauses.push(`and ${mapFilter(column, operator, name, 'String', paramName)}`);
+      if (clause) {
+        if (isAlwaysAnd) {
+          andClauses.push(`and ${clause}`);
+        } else if (isOr) {
+          orClauses.push(clause);
+        } else {
+          andClauses.push(`and ${clause}`);
+        }
       }
 
       if (name === 'referrer') {
