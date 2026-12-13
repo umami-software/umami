@@ -98,7 +98,7 @@ test('renders metrics, chart type toggle, activity log, and breakdown sections',
   expect(screen.getByText('42')).toBeInTheDocument();
   expect(screen.getByTestId('realtime-chart')).toHaveTextContent('bar ready');
 
-  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  await user.click(screen.getByRole('button', { name: 'Line' }));
   expect(screen.getByTestId('realtime-chart')).toHaveTextContent('line ready');
 
   expect(screen.getByRole('heading', { name: 'Activity' })).toBeInTheDocument();

@@ -45,7 +45,7 @@ export function SessionPropertyBreakdown({
 }) {
   const [metric, setMetric] = useState<BreakdownMetric>('sessions');
   const [search, setSearch] = useState('');
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
   const { data, isLoading, isFetching, error } = useSessionDataActivityStatsQuery(
     websiteId,
     propertyName,
@@ -89,6 +89,11 @@ export function SessionPropertyBreakdown({
       isFetching={isFetching}
       error={error}
       minHeight="300px"
+      renderEmpty={() => (
+        <Panel height="300px">
+          <Empty />
+        </Panel>
+      )}
       renderLoading={() => (
         <Column gap="6">
           <Panel gap="4">
@@ -100,7 +105,9 @@ export function SessionPropertyBreakdown({
       )}
     >
       {rows.length === 0 ? (
-        <Empty />
+        <Panel height="300px">
+          <Empty />
+        </Panel>
       ) : (
         <Column gap="6" minWidth="0">
           <Panel gap="4">
@@ -126,7 +133,7 @@ export function SessionPropertyBreakdown({
                 stacked={false}
               />
             ) : (
-              <Empty />
+              <Empty height="300px" />
             )}
           </Panel>
           <Column gap="4" minWidth="0">
@@ -141,7 +148,7 @@ export function SessionPropertyBreakdown({
                 />
               </div>
             )}
-            <DataTable data={filteredRows} pageSize={20}>
+            <DataTable data={filteredRows} pageSize={20} emptyState={t(messages.noDataAvailable)}>
               <DataColumn id="label" label={propertyName} width="minmax(180px, 2fr)">
                 {(row: BreakdownRow) => (
                   <Row overflow="hidden" minWidth="0">

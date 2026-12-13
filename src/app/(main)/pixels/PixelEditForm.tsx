@@ -8,13 +8,13 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  Icon,
   Label,
   Loading,
   Row,
   TextField,
 } from '@umami/react-zen';
 import { useRef, useState } from 'react';
+import { IconLabel } from '@/components/common/IconLabel';
 import { useConfig, useMessages, usePixelQuery } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
 import { RefreshCw } from '@/components/icons';
@@ -114,9 +114,7 @@ export function PixelEditForm({
                   variant="outline"
                   onClick={() => setValue('slug', generateId(), { shouldDirty: true })}
                 >
-                  <Icon>
-                    <RefreshCw />
-                  </Icon>
+                  <IconLabel icon={<RefreshCw />} label={t(labels.regenerate)} />
                 </Button>
               </Row>
             </Column>

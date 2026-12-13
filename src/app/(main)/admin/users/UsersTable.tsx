@@ -1,23 +1,24 @@
 import {
+  Button,
   DataColumn,
   DataTable,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DropdownMenuItem,
   Icon,
   Row,
-  Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { DateDistance } from '@/components/common/DateDistance';
+import { LinkButton } from '@/components/common/LinkButton';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { TextLink } from '@/components/common/TextLink';
 import { useMessages } from '@/components/hooks';
 import { Edit, Trash } from '@/components/icons';
-import { MenuButton } from '@/components/input/MenuButton';
 import { ROLES } from '@/lib/constants';
 import { UserDeleteForm } from './UserDeleteForm';
 
@@ -30,7 +31,6 @@ export function UsersTable({
   showActions?: boolean;
 }) {
   const { t, labels } = useMessages();
-  const router = useRouter();
   const [deleteUser, setDeleteUser] = useState(null);
 
   return (
@@ -60,35 +60,42 @@ export function UsersTable({
           {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
         </DataColumn>
         {showActions && (
-          <DataColumn id="action" align="end" width="100px">
+          <DataColumn id="action" align="end" width="96px">
             {(row: any) => {
               const { id } = row;
 
               return (
-                <MenuButton>
-                  <DropdownMenuItem
-                    onClick={() => router.push(`/admin/users/${id}`)}
+                <Row justifyContent="flex-end">
+                  <LinkButton
+                    href={`/admin/users/${id}`}
+                    variant="ghost"
+                    aria-label={t(labels.edit)}
+                    tooltip={t(labels.edit)}
                     data-test="link-button-edit"
                   >
-                    <Row alignItems="center" gap>
-                      <Icon>
-                        <Edit />
-                      </Icon>
-                      <Text>{t(labels.edit)}</Text>
-                    </Row>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setDeleteUser(row)}
-                    data-test="link-button-delete"
-                  >
-                    <Row alignItems="center" gap>
+                    <Icon>
+                      <Edit />
+                    </Icon>
+                  </LinkButton>
+                  <Tooltip>
+                    <TooltipTrigger
+                      delay={0}
+                      render={
+                        <Button
+                          variant="ghost"
+                          aria-label={t(labels.delete)}
+                          data-test="link-button-delete"
+                          onClick={() => setDeleteUser(row)}
+                        />
+                      }
+                    >
                       <Icon>
                         <Trash />
                       </Icon>
-                      <Text>{t(labels.delete)}</Text>
-                    </Row>
-                  </DropdownMenuItem>
-                </MenuButton>
+                    </TooltipTrigger>
+                    <TooltipContent>{t(labels.delete)}</TooltipContent>
+                  </Tooltip>
+                </Row>
               );
             }}
           </DataColumn>

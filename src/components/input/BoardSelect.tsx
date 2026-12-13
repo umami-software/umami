@@ -1,5 +1,5 @@
-import { type Button, Icon, Row, SearchSelect, Text } from '@umami/react-zen';
-import { type ComponentProps, useEffect, useState } from 'react';
+import { type Button, Icon, Row, SearchSelect, Skeleton, Text } from '@umami/react-zen';
+import { type ComponentProps, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { useBoardQuery, useBoardsQuery, useMessages } from '@/components/hooks';
 import { LayoutDashboard } from '@/components/icons';
@@ -20,18 +20,23 @@ export function BoardSelect({
   onChange,
 }: BoardSelectProps) {
   const { t, labels, messages } = useMessages();
-  const { data: board } = useBoardQuery(boardId);
-  const [name, setName] = useState<string>(board?.name);
+  const {
+    data: board,
+    isLoading: isBoardLoading,
+    isFetching: isBoardFetching,
+  } = useBoardQuery(boardId);
   const [search, setSearch] = useState('');
   const { data, isLoading } = useBoardsQuery({ teamId }, { search, pageSize: 20 });
   const listItems: { id: string; name: string }[] = data?.data || [];
 
-  useEffect(() => {
-    setName(board?.name);
-  }, [board?.name]);
+  const selectedName = boardId
+    ? (board?.id === boardId ? board?.name : undefined) ||
+      listItems.find(item => item.id === boardId)?.name
+    : undefined;
+  const isResolvingSelection =
+    !!boardId && !selectedName && (isBoardLoading || isBoardFetching || isLoading);
 
   const handleChange = (id: string) => {
-    setName(listItems.find(item => item.id === id)?.name);
     onChange?.(id);
   };
 
@@ -41,11 +46,15 @@ export function BoardSelect({
     }
 
     return (
-      <Row alignItems="center" gap>
-        <Icon>
+      <Row alignItems="center" gap="1.5" minWidth="0">
+        <Icon className="shrink-0">
           <LayoutDashboard />
         </Icon>
-        <Text truncate>{name}</Text>
+        {isResolvingSelection ? (
+          <Skeleton className="h-3.5 w-24" />
+        ) : (
+          <Text truncate>{selectedName}</Text>
+        )}
       </Row>
     );
   };
@@ -65,11 +74,9 @@ export function BoardSelect({
       maxHeight={480}
       triggerProps={{
         ...buttonProps,
-        style: {
-          minHeight: 40,
-          justifyContent: isCollapsed ? 'start' : 'space-between',
-          ...buttonProps?.style,
-        },
+        style: isCollapsed
+          ? { justifyContent: 'start', ...buttonProps?.style }
+          : buttonProps?.style,
       }}
     />
   );

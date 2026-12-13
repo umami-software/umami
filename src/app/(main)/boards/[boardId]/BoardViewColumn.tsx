@@ -17,14 +17,14 @@ export function BoardViewColumn({
   component?: BoardComponentConfig;
   showEntityBadge?: boolean;
 }) {
-  const { board } = useBoard();
+  const { board, entityId: activeEntityId } = useBoard();
   const boardType = getBoardType(board);
   const definition = component ? getComponentDefinition(component.type) : undefined;
-  const { entityType, entityId } = getResolvedComponentEntity(board, component);
+  const { entityType, entityId } = getResolvedComponentEntity(board, component, activeEntityId);
   const entityBadge = useBoardEntityBadgeProps(entityType, entityId, showEntityBadge);
   const { isLoading, isUnavailable } = useBoardEntityAvailability(entityType, entityId);
 
-  if (!component || (!entityId && definition?.requiresWebsite !== false)) {
+  if (!component || (!entityId && !entityType && definition?.requiresWebsite !== false)) {
     return null;
   }
 
@@ -43,6 +43,14 @@ export function BoardViewColumn({
         (isUnavailable ? (
           <Panel width="100%" flexGrow={1} justifyContent="center">
             <Empty message="Selected item is no longer available." />
+          </Panel>
+        ) : !entityId && definition?.requiresWebsite !== false ? (
+          <Panel width="100%" flexGrow={1} justifyContent="center">
+            <BoardComponentRenderer
+              config={component}
+              websiteId={entityId}
+              entityType={entityType}
+            />
           </Panel>
         ) : (
           <BoardComponentSurface type={component.type}>

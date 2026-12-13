@@ -92,7 +92,7 @@ export function ConversionOverTime({
   });
 
   return (
-    <Column gap>
+    <Column gap flexGrow={1}>
       <Row justifyContent="flex-end" alignItems="center" gap="2" wrap="wrap">
         <DateFilter
           value={range.value}
@@ -162,6 +162,7 @@ function ConversionChart({
       data={data}
       isLoading={isLoading}
       error={error}
+      minHeight="320px"
       renderLoading={() => <BlockSkeleton height={320} />}
     >
       <BarChart

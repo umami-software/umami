@@ -157,6 +157,8 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
     />
   );
 
+  const searchDisabled = !isPending && !search.trim() && allRows.length === 0;
+
   return (
     <Column gap="4">
       <DataToolbar
@@ -168,6 +170,7 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
                 setSearch(value);
                 setPage(1);
               }}
+              disabled={searchDisabled}
               placeholder={t(labels.search)}
               className="w-full"
             />
@@ -246,7 +249,7 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
           </Column>
           <Panel minWidth="0" overflow="hidden">
             {!isPending && items.length === 0 ? (
-              <Empty />
+              <Empty height="320px" />
             ) : (
               <PieChart type="doughnut" chartData={chartData} loading={isPending} height="320px" />
             )}

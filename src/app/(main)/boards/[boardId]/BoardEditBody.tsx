@@ -2,14 +2,17 @@ import { Button, Column, Icon, Row, Text } from '@umami/react-zen';
 import { produce } from 'immer';
 import { useEffect, useRef } from 'react';
 import type { GroupImperativeHandle } from 'react-resizable-panels';
-import { v4 as uuid } from 'uuid';
+import { createEmptyBoardRow } from '@/app/(main)/boards/BoardProvider';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { useBoard } from '@/components/hooks';
 import { Plus } from '@/components/icons';
-import { getBoardEntity, getBoardType, requiresBoardEntity } from '@/lib/boards';
 import { BoardEditRow } from './BoardEditRow';
 
-export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWebsite?: boolean }) {
+export function BoardEditBody({
+  requiresBoardWebsite: _requiresBoardWebsite = true,
+}: {
+  requiresBoardWebsite?: boolean;
+} = {}) {
   const { board, updateBoard, registerLayoutGetter } = useBoard();
   const columnGroupRefs = useRef<Map<string, GroupImperativeHandle>>(new Map());
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -48,22 +51,32 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
     }
   };
 
+  useEffect(() => {
+    if (board && !board.parameters?.rows?.length) {
+      updateBoard({
+        parameters: produce(board.parameters ?? {}, draft => {
+          draft.rows = [createEmptyBoardRow()];
+        }),
+      });
+    }
+  }, [board, updateBoard]);
+
   const handleAddRow = () => {
     shouldScrollRef.current = true;
     updateBoard({
-      parameters: produce(board.parameters, draft => {
+      parameters: produce(board.parameters ?? {}, draft => {
         if (!draft.rows) {
           draft.rows = [];
         }
-        draft.rows.push({ id: uuid(), columns: [{ id: uuid(), component: null }] });
+        draft.rows.push(createEmptyBoardRow());
       }),
     });
   };
 
   const handleRemoveRow = (id: string) => {
     updateBoard({
-      parameters: produce(board.parameters, draft => {
-        if (!draft.rows) {
+      parameters: produce(board.parameters ?? {}, draft => {
+        if (!draft.rows || draft.rows.length <= 1) {
           return;
         }
 
@@ -102,9 +115,7 @@ export function BoardEditBody({ requiresBoardWebsite = true }: { requiresBoardWe
     });
   };
 
-  const boardType = getBoardType(board);
-  const { entityId } = getBoardEntity(board);
-  const canEdit = requiresBoardWebsite ? !requiresBoardEntity(boardType) || !!entityId : true;
+  const canEdit = true;
   const rows = board?.parameters?.rows ?? [];
 
   useEffect(() => {

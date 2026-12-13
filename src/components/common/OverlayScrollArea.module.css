@@ -26,17 +26,24 @@
 }
 
 .root > [data-orientation="vertical"] {
-  /* Zen sizes the bar with height: 100%, which the margin would push past the bottom edge.
-     It is pinned top and bottom, so auto height insets it by the margin instead. */
+  /* Zen sizes the bar with height: 100%, p-px, and a 1px transparent border for its wider default
+     bar; auto height lets the vertical margin inset it, and clearing padding/border keeps the
+     thumb from being squeezed to 1px inside the 4px track. */
   height: auto;
   width: 4px;
   margin: 16px var(--overlay-scrollbar-vertical-margin-right);
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
   background-color: var(--overlay-scrollbar-track);
 }
 
 .root > [data-orientation="horizontal"] {
   height: 4px;
   margin: 2px 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
   background-color: var(--overlay-scrollbar-track);
 }
 

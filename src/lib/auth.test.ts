@@ -619,6 +619,28 @@ describe('checkAuth board share tokens', () => {
     expect(await boardShareWebsiteIds(['site-a', 'site-b'])).toEqual(['site-b']);
   });
 
+  test('authorizes a scoped website board share from share.parameters.websiteId', async () => {
+    getShareMock.mockResolvedValue({
+      id: 'share-1',
+      shareType: 4,
+      entityId: 'board-1',
+      parameters: { websiteId: 'site-b' },
+    } as any);
+    prismaMocks.findBoard.mockResolvedValue({
+      type: 'website',
+      parameters: {},
+      userId: 'owner-1',
+      teamId: null,
+      user: { id: 'owner-1', role: 'user', deletedAt: null },
+    });
+    withWebsites([
+      { id: 'site-a', userId: 'owner-1', teamId: null },
+      { id: 'site-b', userId: 'owner-1', teamId: null },
+    ]);
+
+    expect(await boardShareWebsiteIds(['site-a', 'site-b'])).toEqual(['site-b']);
+  });
+
   test('drops a website transferred to another user while still on the board', async () => {
     prismaMocks.findBoard.mockResolvedValue(boardWith(['site-a', 'site-b'], { userId: 'owner-1' }));
     withWebsites([

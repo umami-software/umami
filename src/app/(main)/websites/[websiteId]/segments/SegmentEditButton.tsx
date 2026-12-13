@@ -16,7 +16,13 @@ export function SegmentEditButton({
   const { t, labels } = useMessages();
 
   return (
-    <DialogButton icon={<Edit />} title={t(labels.segment)} variant="ghost">
+    <DialogButton
+      icon={<Edit />}
+      title={t(labels.segment)}
+      aria-label={t(labels.edit)}
+      tooltip={t(labels.edit)}
+      variant="ghost"
+    >
       {({ close }) => {
         return (
           <SegmentEditForm

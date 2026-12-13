@@ -6,7 +6,7 @@ import {
   isApiKeyBlockedPath,
   isApiKeyEnabled,
 } from '@/lib/api-key';
-import { getBoardEntityIds } from '@/lib/boards';
+import { getShareBoardEntityIds } from '@/lib/boards';
 import {
   AUTH_SESSION_TTL,
   ENTITY_TYPE,
@@ -22,6 +22,7 @@ import { createSecureToken, parseSecureToken, parseToken } from '@/lib/jwt';
 import { hasDefaultPassword } from '@/lib/password';
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
+import type { ShareParameters } from '@/lib/types';
 import { ensureArray } from '@/lib/utils';
 import { getApiKeyByHash, updateApiKeyLastUsed } from '@/queries/prisma/apiKey';
 import { getShare } from '@/queries/prisma/share';
@@ -208,6 +209,7 @@ type BoardShareEntityIds = { websiteIds: string[]; pixelIds: string[]; linkIds: 
 async function getCurrentBoardShareEntityIds(
   boardId: string,
   token: Partial<BoardShareEntityIds>,
+  shareParameters?: ShareParameters | null,
 ): Promise<BoardShareEntityIds> {
   const none = { websiteIds: [], pixelIds: [], linkIds: [] };
   const board = await prisma.client.board.findUnique({
@@ -225,7 +227,10 @@ async function getCurrentBoardShareEntityIds(
     return none;
   }
 
-  const onBoard = getBoardEntityIds({ type: board.type, parameters: board.parameters as any });
+  const onBoard = getShareBoardEntityIds(
+    { type: board.type, parameters: board.parameters as any },
+    shareParameters,
+  );
   const websiteIds = (token.websiteIds ?? []).filter(id => onBoard.websiteIds.includes(id));
   const pixelIds = (token.pixelIds ?? []).filter(id => onBoard.pixelIds.includes(id));
   const linkIds = (token.linkIds ?? []).filter(id => onBoard.linkIds.includes(id));
@@ -315,7 +320,14 @@ export async function parseShareToken(request: Request) {
     const current = { ...token, parameters: share.parameters };
 
     if (share.shareType === ENTITY_TYPE.board) {
-      Object.assign(current, await getCurrentBoardShareEntityIds(share.entityId, token));
+      Object.assign(
+        current,
+        await getCurrentBoardShareEntityIds(
+          share.entityId,
+          token,
+          share.parameters as ShareParameters | null,
+        ),
+      );
     }
 
     // Deleting a pixel or link revokes its share tokens, including shares left from before

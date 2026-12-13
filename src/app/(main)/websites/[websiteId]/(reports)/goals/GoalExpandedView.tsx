@@ -192,7 +192,7 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
         The trend comes first: it answers whether conversion is getting better or worse. The gap
         below the tabs matches the gap between the modal's other sections.
       */}
-      <Tabs defaultValue="chart" className="gap-6">
+      <Tabs defaultValue="chart" className="flex-1 gap-6">
         <TabsList>
           <TabsTrigger value="chart">
             <ChartLine />
@@ -203,10 +203,10 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
             {t(labels.breakdown)}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="chart">
+        <TabsContent value="chart" className="flex-col [&:not([hidden])]:flex">
           <GoalChart websiteId={websiteId} id={id} range={chartRange} />
         </TabsContent>
-        <TabsContent value="breakdown">
+        <TabsContent value="breakdown" className="flex-col [&:not([hidden])]:flex">
           <GoalBreakdown websiteId={websiteId} id={id} />
         </TabsContent>
       </Tabs>

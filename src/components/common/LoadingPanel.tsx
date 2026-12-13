@@ -44,7 +44,11 @@ export function LoadingPanel({
 
   // Show empty state (once loaded)
   if (!error && !isLoading && !isFetching && empty) {
-    return renderEmpty();
+    return (
+      <Column position="relative" height="100%" width="100%" flexGrow={1} {...props}>
+        {renderEmpty()}
+      </Column>
+    );
   }
 
   // Show main content when data exists

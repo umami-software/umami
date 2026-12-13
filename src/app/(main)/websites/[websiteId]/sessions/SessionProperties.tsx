@@ -17,6 +17,7 @@ import { ComboBox } from '@/components/common/ComboBox';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { InputsSkeleton, TableSkeleton } from '@/components/common/LoadingSkeletons';
+import { Panel } from '@/components/common/Panel';
 import {
   useFilters,
   useMessages,
@@ -42,7 +43,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
   const [propertyName, setPropertyName] = useState('');
   const [tab, setTab] = useState<'values' | 'breakdown'>('values');
   const [search, setSearch] = useState('');
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
   const { router, updateParams, query } = useNavigation();
   const { sessionPropertyFilters } = useFilters();
   const share = useShare();
@@ -131,6 +132,11 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
       data={data}
       error={error}
       minHeight="300px"
+      renderEmpty={() => (
+        <Panel height="300px">
+          <Empty />
+        </Panel>
+      )}
       renderLoading={() => (
         <Column gap="4">
           <InputsSkeleton count={1} />
@@ -158,7 +164,9 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
         )}
         {!selectedProperty ? (
           properties.length === 0 ? (
-            <Empty />
+            <Panel height="300px">
+              <Empty />
+            </Panel>
           ) : (
             <Column gap="4" minWidth="0">
               {properties.length > 10 && (
@@ -175,6 +183,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
               <DataTable
                 data={filteredProperties.map(field => ({ ...field, id: field.propertyName }))}
                 pageSize={20}
+                emptyState={t(messages.noDataAvailable)}
               >
                 <DataColumn id="propertyName" label={t(labels.property)} width="minmax(180px, 2fr)">
                   {(row: SessionPropertyField) => (

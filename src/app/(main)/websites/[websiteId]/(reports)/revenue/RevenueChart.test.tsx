@@ -7,6 +7,7 @@ const { barChart } = vi.hoisted(() => ({ barChart: vi.fn(() => null) }));
 vi.mock('@/components/charts/BarChart', () => ({ BarChart: barChart }));
 vi.mock('@/components/hooks', () => ({
   useBarDrillDown: () => undefined,
+  useChartType: () => ['bar', () => {}],
   useLocale: () => ({ locale: 'en-US', dateLocale: 'en-US' }),
   useMessages: () => ({ t: (label: string) => label, labels: { revenue: 'Revenue' } }),
   useThemeColors: () => ({ colors: { theme: { primary: '#2680eb' } } }),

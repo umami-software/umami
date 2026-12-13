@@ -319,6 +319,7 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
   }, [countryNames, data, filter, formatValue, search]);
 
   const isFiltered = Boolean(search) || filter !== TYPE_ALL;
+  const searchDisabled = !loading && !search.trim() && (data?.events?.length ?? 0) === 0;
   const listHeight = Math.min(logs.length * ROW_HEIGHT, MAX_LIST_HEIGHT);
 
   return (
@@ -331,6 +332,7 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
               <SearchField
                 value={search}
                 onSearch={setSearch}
+                disabled={searchDisabled}
                 placeholder={t(labels.search)}
                 className="w-full"
               />

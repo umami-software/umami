@@ -27,4 +27,3 @@ interface CollectorOptions {
 export declare function createErrorCollector(options: CollectorOptions): {
   captureException: (error: unknown, config?: ErrorCaptureOptions) => Promise<void>;
 };
-export {};

@@ -77,7 +77,7 @@ export function ListTable({
   };
 
   return (
-    <Column gap>
+    <Column gap flexGrow={1}>
       <Grid
         alignItems="center"
         justifyContent="space-between"
@@ -91,7 +91,7 @@ export function ListTable({
           {metric}
         </Text>
       </Grid>
-      <Column gap="1">
+      <Column gap="1" flexGrow={1}>
         {loading ? (
           Array.from({ length: loadingRows }, (_, index) => (
             <SkeletonRow key={index} index={index} showPercentage={showPercentage} />

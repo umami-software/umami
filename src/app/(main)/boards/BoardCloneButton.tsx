@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { useLoginQuery, useNavigation } from '@/components/hooks';
 import { Copy } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
@@ -8,9 +9,11 @@ import { BoardCloneForm } from './BoardCloneForm';
 export function BoardCloneButton({
   boardId,
   showLabel = false,
+  variant,
 }: {
   boardId: string;
   showLabel?: boolean;
+  variant?: ComponentProps<typeof DialogButton>['variant'];
 }) {
   const { user } = useLoginQuery();
   const { router, renderUrl } = useNavigation();
@@ -29,7 +32,7 @@ export function BoardCloneButton({
       label={showLabel ? 'Clone' : undefined}
       title="Clone board"
       aria-label="Clone"
-      variant={showLabel ? undefined : 'ghost'}
+      variant={variant ?? (showLabel ? 'outline' : 'ghost')}
       width="600px"
     >
       {({ close }) => <BoardCloneForm boardId={boardId} onSave={handleSave} onClose={close} />}

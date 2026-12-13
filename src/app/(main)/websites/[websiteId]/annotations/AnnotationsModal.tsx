@@ -7,6 +7,9 @@ import {
   Heading,
   Row,
   Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { formatAnnotationDate } from '@/components/charts/ChartAnnotationMarkers';
@@ -124,7 +127,7 @@ export function AnnotationsModal({
           )}
         </Row>
       </Row>
-      <Column minHeight={`${TABLE_MIN_HEIGHT}px`}>
+      <Column flexGrow={1} minHeight={`${TABLE_MIN_HEIGHT}px`}>
         {!isPending && rows.length === 0 ? (
           <Empty />
         ) : (
@@ -147,12 +150,21 @@ export function AnnotationsModal({
               <DataColumn id="action" align="end" width="100px">
                 {(row: Annotation) => (
                   <Row>
-                    <Button
-                      variant="ghost"
-                      onClick={() => setView({ mode: 'edit', annotation: row })}
-                    >
-                      <IconLabel icon={<Edit />} />
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger
+                        delay={0}
+                        render={
+                          <Button
+                            variant="ghost"
+                            aria-label={t(labels.edit)}
+                            onClick={() => setView({ mode: 'edit', annotation: row })}
+                          />
+                        }
+                      >
+                        <IconLabel icon={<Edit />} />
+                      </TooltipTrigger>
+                      <TooltipContent>{t(labels.edit)}</TooltipContent>
+                    </Tooltip>
                     <AnnotationDeleteButton annotationId={row.id} websiteId={websiteId} />
                   </Row>
                 )}

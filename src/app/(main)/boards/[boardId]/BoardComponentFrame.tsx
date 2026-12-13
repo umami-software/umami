@@ -73,6 +73,7 @@ export function BoardComponentSurface({ type, children }: { type?: string; child
         paddingY="0"
         width="100%"
         flexGrow={1}
+        overflow="hidden"
         style={{ minWidth: 0, minHeight: 0 }}
       >
         {children}

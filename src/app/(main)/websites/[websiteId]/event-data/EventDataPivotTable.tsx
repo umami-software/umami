@@ -9,6 +9,7 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
+import { Panel } from '@/components/common/Panel';
 import {
   useEventDataPivotQuery,
   useEventDataPropertiesQuery,
@@ -98,7 +99,11 @@ export function EventDataPivotTable({
         isLoading={pivotQuery.isLoading}
         isFetching={pivotQuery.isFetching}
         error={pivotQuery.error}
-        renderEmpty={() => <Empty />}
+        renderEmpty={() => (
+          <Panel height="300px">
+            <Empty />
+          </Panel>
+        )}
         renderLoading={() => <TableSkeleton columns={5} rows={10} />}
       >
         <Column gap="4" minWidth="0" width="100%" maxWidth="100%">

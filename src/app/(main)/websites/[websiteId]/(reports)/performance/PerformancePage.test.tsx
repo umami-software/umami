@@ -132,7 +132,7 @@ test('switches percentiles via SegmentedControl, toggles chart type, and formats
   expect(screen.getByTestId('perf-chart')).toHaveTextContent('sample:0.080');
 
   // Toggle chart type to line
-  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  await user.click(screen.getByRole('button', { name: 'Line' }));
   expect(screen.getByTestId('perf-chart')).toHaveTextContent('line grouped:false ready');
 });
 

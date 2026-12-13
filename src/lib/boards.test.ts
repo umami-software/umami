@@ -4,7 +4,14 @@ import {
   BOARD_COMPONENT_COMPATIBILITY_MATRIX,
   getSupportedBoardComponentEntityTypes,
 } from './boardComponentCompatibility';
-import { BOARD_ENTITY_TYPES, isBoardComponentSupported } from './boards';
+import {
+  BOARD_ENTITY_TYPES,
+  BOARD_TYPES,
+  getResolvedComponentEntity,
+  getShareBoardEntity,
+  getShareBoardEntityIds,
+  isBoardComponentSupported,
+} from './boards';
 
 test('isBoardComponentSupported allows events chart on website boards', () => {
   expect(isBoardComponentSupported('EventsChart', BOARD_ENTITY_TYPES.website)).toBe(true);
@@ -32,8 +39,6 @@ test('board component compatibility matrix defines website-only components expli
   expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RealtimeActiveUsers).toEqual([
     BOARD_ENTITY_TYPES.website,
   ]);
-  expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RealtimeHeader).toEqual([BOARD_ENTITY_TYPES.website]);
-  expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RealtimeChart).toEqual([BOARD_ENTITY_TYPES.website]);
   expect(BOARD_COMPONENT_COMPATIBILITY_MATRIX.RevenueMetricsBar).toEqual([
     BOARD_ENTITY_TYPES.website,
   ]);
@@ -52,12 +57,6 @@ test('board component compatibility matrix defines website-only components expli
   expect(getSupportedBoardComponentEntityTypes('Funnel')).toEqual([BOARD_ENTITY_TYPES.website]);
   expect(getSupportedBoardComponentEntityTypes('Goal')).toEqual([BOARD_ENTITY_TYPES.website]);
   expect(getSupportedBoardComponentEntityTypes('RealtimeActiveUsers')).toEqual([
-    BOARD_ENTITY_TYPES.website,
-  ]);
-  expect(getSupportedBoardComponentEntityTypes('RealtimeHeader')).toEqual([
-    BOARD_ENTITY_TYPES.website,
-  ]);
-  expect(getSupportedBoardComponentEntityTypes('RealtimeChart')).toEqual([
     BOARD_ENTITY_TYPES.website,
   ]);
   expect(getSupportedBoardComponentEntityTypes('RevenueMetricsBar')).toEqual([
@@ -106,4 +105,64 @@ test('metrics table limits pixel and link boards to overview-page metric types',
     'os',
     'device',
   ]);
+});
+
+test('isBoardComponentSupported excludes Funnel and Goal on switchable website boards but allows them on multi-source boards', () => {
+  expect(isBoardComponentSupported('Funnel', BOARD_ENTITY_TYPES.website, BOARD_TYPES.website)).toBe(
+    false,
+  );
+  expect(isBoardComponentSupported('Goal', BOARD_ENTITY_TYPES.website, BOARD_TYPES.website)).toBe(
+    false,
+  );
+  expect(isBoardComponentSupported('Funnel', BOARD_ENTITY_TYPES.website, BOARD_TYPES.mixed)).toBe(
+    true,
+  );
+  expect(isBoardComponentSupported('Goal', BOARD_ENTITY_TYPES.website, BOARD_TYPES.mixed)).toBe(
+    true,
+  );
+  expect(
+    isBoardComponentSupported('WebsiteChart', BOARD_ENTITY_TYPES.website, BOARD_TYPES.website),
+  ).toBe(true);
+});
+
+test('getResolvedComponentEntity uses activeEntityId on scoped boards', () => {
+  expect(
+    getResolvedComponentEntity(
+      { type: BOARD_TYPES.website, parameters: { websiteId: 'legacy-site' } },
+      { type: 'WebsiteChart' },
+      'active-site',
+    ),
+  ).toEqual({
+    entityType: BOARD_ENTITY_TYPES.website,
+    entityId: 'active-site',
+  });
+
+  expect(
+    getResolvedComponentEntity(
+      { type: BOARD_TYPES.website, parameters: {} },
+      { type: 'WebsiteChart' },
+    ),
+  ).toEqual({
+    entityType: BOARD_ENTITY_TYPES.website,
+    entityId: undefined,
+  });
+});
+
+test('getShareBoardEntity and getShareBoardEntityIds resolve scoped share targets without leaking legacy entities', () => {
+  const board = { type: BOARD_TYPES.website, parameters: { websiteId: 'default-site' } };
+
+  expect(getShareBoardEntity(board, { websiteId: 'shared-site' })).toEqual({
+    entityType: BOARD_ENTITY_TYPES.website,
+    entityId: 'shared-site',
+  });
+  expect(getShareBoardEntityIds(board, { websiteId: 'shared-site' })).toEqual({
+    websiteIds: ['shared-site'],
+    pixelIds: [],
+    linkIds: [],
+  });
+  expect(getShareBoardEntityIds(board, {})).toEqual({
+    websiteIds: ['default-site'],
+    pixelIds: [],
+    linkIds: [],
+  });
 });

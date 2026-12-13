@@ -75,3 +75,16 @@ test('shows a full-height placeholder track for every hour while loading', () =>
   expect(tracks).toHaveLength(7 * 24);
   expect(tracks.every(track => track.classList.contains('h-full'))).toBe(true);
 });
+
+test('renders header labels and start, intermediate, and final hour labels on the x-axis', () => {
+  mocks.query = { data: week(() => 0), isLoading: false, isFetching: false, error: null };
+  render(<WeeklyTrafficChart websiteId="website-1" />);
+
+  expect(screen.getByText('Day')).toBeInTheDocument();
+  expect(screen.getByText('Visitors')).toBeInTheDocument();
+  expect(screen.getByText('12am')).toBeInTheDocument();
+  expect(screen.getByText('6am')).toBeInTheDocument();
+  expect(screen.getByText('12pm')).toBeInTheDocument();
+  expect(screen.getByText('6pm')).toBeInTheDocument();
+  expect(screen.getByText('11pm')).toBeInTheDocument();
+});

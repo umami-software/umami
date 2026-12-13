@@ -1,5 +1,5 @@
-import { type Button, Icon, Row, SearchSelect, Text } from '@umami/react-zen';
-import { type ComponentProps, useEffect, useState } from 'react';
+import { type Button, Icon, Row, SearchSelect, Skeleton, Text } from '@umami/react-zen';
+import { type ComponentProps, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import {
   useLoginQuery,
@@ -29,8 +29,11 @@ export function WebsiteSelect({
   onChange,
 }: WebsiteSelectProps) {
   const { t, labels, messages } = useMessages();
-  const { data: website } = useWebsiteQuery(websiteId);
-  const [name, setName] = useState<string>(website?.name);
+  const {
+    data: website,
+    isLoading: isWebsiteLoading,
+    isFetching: isWebsiteFetching,
+  } = useWebsiteQuery(websiteId);
   const [search, setSearch] = useState('');
   const { user } = useLoginQuery();
   const { data, isLoading } = useUserWebsitesQuery(
@@ -39,12 +42,14 @@ export function WebsiteSelect({
   );
   const listItems: { id: string; name: string }[] = data?.data || [];
 
-  useEffect(() => {
-    setName(website?.name);
-  }, [website?.name]);
+  const selectedName = websiteId
+    ? (website?.id === websiteId ? website?.name : undefined) ||
+      listItems.find(item => item.id === websiteId)?.name
+    : undefined;
+  const isResolvingSelection =
+    !!websiteId && !selectedName && (isWebsiteLoading || isWebsiteFetching || isLoading);
 
   const handleChange = (id: string) => {
-    setName(listItems.find(item => item.id === id)?.name);
     onChange?.(id);
   };
 
@@ -53,16 +58,20 @@ export function WebsiteSelect({
       return '';
     }
 
-    const value = name || placeholder || t(labels.selectWebsite);
+    const value = selectedName || placeholder || t(labels.selectWebsite);
 
     return (
-      <Row alignItems="center" gap>
-        <Icon>
+      <Row alignItems="center" gap="1.5" minWidth="0">
+        <Icon className="shrink-0">
           <Globe />
         </Icon>
-        <Text truncate color={name ? undefined : 'muted'}>
-          {value}
-        </Text>
+        {isResolvingSelection ? (
+          <Skeleton className="h-3.5 w-24" />
+        ) : (
+          <Text truncate color={selectedName ? undefined : 'muted'}>
+            {value}
+          </Text>
+        )}
       </Row>
     );
   };
@@ -82,11 +91,9 @@ export function WebsiteSelect({
       maxHeight={480}
       triggerProps={{
         ...buttonProps,
-        variant: 'ghost',
-        style: {
-          justifyContent: isCollapsed ? 'start' : 'space-between',
-          ...buttonProps?.style,
-        },
+        style: isCollapsed
+          ? { justifyContent: 'start', ...buttonProps?.style }
+          : buttonProps?.style,
       }}
     />
   );

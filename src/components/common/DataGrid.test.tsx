@@ -1,11 +1,17 @@
 import { act, fireEvent } from '@testing-library/react';
 import { DataColumn, DataTable } from '@umami/react-zen';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { DATAGRID_DISPLAY_MODE_CONFIG } from '@/lib/constants';
+import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { getTestRouter, setTestUrl } from '@/test/navigation';
 import { render, screen } from '@/test/render';
 import { DataGrid } from './DataGrid';
 
-const query: any = { data: { data: [], count: 0 }, isLoading: false, isFetching: false };
+const query: any = {
+  data: { data: [{ id: '1', name: 'Shop' }], count: 1 },
+  isLoading: false,
+  isFetching: false,
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -161,7 +167,7 @@ test('shows the empty message inside the table', () => {
 
 test('always shows a table, with no view toggle, when card view is off', () => {
   // A card view the user picked on another grid must not apply here.
-  localStorage.setItem('umami.datagrid.displayMode', JSON.stringify('cards'));
+  setUserConfig(DATAGRID_DISPLAY_MODE_CONFIG, 'cards');
   const data = { data: [{ id: '1', name: 'a' }], count: 1, page: 1, pageSize: 10 };
 
   try {
@@ -175,6 +181,28 @@ test('always shows a table, with no view toggle, when card view is off', () => {
     expect(container.querySelector('tbody tr')).toBeInTheDocument();
     expect(container.querySelector('[data-slot="toggle-group"]')).not.toBeInTheDocument();
   } finally {
-    localStorage.removeItem('umami.datagrid.displayMode');
+    removeUserConfig(DATAGRID_DISPLAY_MODE_CONFIG);
   }
+});
+
+test('disables search when there is no data and no active search, but keeps it enabled when searching', () => {
+  const emptyQuery: any = { data: { data: [], count: 0 }, isLoading: false, isFetching: false };
+  const { unmount } = render(
+    <DataGrid query={emptyQuery} allowSearch={true}>
+      {columns}
+    </DataGrid>,
+    { route: '/websites' },
+  );
+
+  expect(screen.getByRole('searchbox')).toBeDisabled();
+  unmount();
+
+  render(
+    <DataGrid query={emptyQuery} allowSearch={true}>
+      {columns}
+    </DataGrid>,
+    { route: '/websites?search=shop' },
+  );
+
+  expect(screen.getByRole('searchbox')).toBeEnabled();
 });

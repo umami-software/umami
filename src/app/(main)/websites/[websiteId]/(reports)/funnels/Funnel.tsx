@@ -58,7 +58,7 @@ export function Funnel({
   const times = preloadedTimes ?? fetchedTimes;
 
   return (
-    <Grid gap>
+    <Column gap flexGrow={1}>
       {/* Centred, so the title lines up with the 36px edit button beside it. */}
       <Grid columns="1fr auto" alignItems="center" gap>
         <Column gap>
@@ -105,6 +105,6 @@ export function Funnel({
       >
         {data && <FunnelSteps data={data} stepTimes={times?.steps} />}
       </LoadingPanel>
-    </Grid>
+    </Column>
   );
 }

@@ -55,6 +55,7 @@ test('shows the dashboard link outside a team', () => {
   renderMobileNav();
 
   expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
+  expect(screen.getByRole('link', { name: /umami/i })).toHaveAttribute('href', '/websites');
 });
 
 test('hides the dashboard link inside a team', () => {

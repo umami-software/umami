@@ -27,7 +27,14 @@ export function PixelDeleteButton({
   };
 
   return (
-    <DialogButton icon={<Trash />} variant="ghost" title={t(labels.confirm)} width="400px">
+    <DialogButton
+      icon={<Trash />}
+      variant="ghost"
+      title={t(labels.confirm)}
+      aria-label={t(labels.delete)}
+      tooltip={t(labels.delete)}
+      width="400px"
+    >
       {({ close }) => (
         <ConfirmationForm
           message={t.rich(messages.confirmRemove, {

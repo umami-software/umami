@@ -65,7 +65,7 @@ export function Goal({
   const ratio = total ? num / total : 0;
 
   return (
-    <Grid gap>
+    <Column gap flexGrow={1}>
       {/* Centred, so the title lines up with the 36px edit button beside it. */}
       <Grid columns="1fr auto" alignItems="center" gap>
         <Column gap>
@@ -138,6 +138,6 @@ export function Goal({
           <FunnelStepBar width={ratio} previousWidth={0} hasVisitors={num > 0} />
         </Column>
       </LoadingPanel>
-    </Grid>
+    </Column>
   );
 }

@@ -5,6 +5,7 @@ import { BarChart } from '@/components/charts/BarChart';
 import type { ChartType } from '@/components/charts/Chart';
 import {
   useBarDrillDown,
+  useChartType,
   useLocale,
   useMessages,
   useThemeColors,
@@ -18,6 +19,7 @@ export interface RevenueChartProps {
   data?: { x: string; t: string; y: number; count: number }[];
   mode?: 'period' | 'cumulative';
   chartType?: ChartType;
+  showChartToggle?: boolean;
   loading?: boolean;
   unit: string;
   minDate: Date;
@@ -29,7 +31,8 @@ export interface RevenueChartProps {
 export function RevenueChart({
   data,
   mode = 'period',
-  chartType = 'bar',
+  chartType,
+  showChartToggle,
   loading = false,
   unit,
   minDate,
@@ -42,7 +45,10 @@ export function RevenueChart({
   const { locale, dateLocale } = useLocale();
   const { timezone } = useTimezone();
   const { colors } = useThemeColors();
+  const [savedChartType] = useChartType();
   const isCumulative = mode === 'cumulative';
+  const showToggle = !isCumulative && (showChartToggle ?? chartType === undefined);
+  const activeChartType: ChartType = chartType ?? (showToggle ? savedChartType : 'bar');
 
   const chartData: any = useMemo(() => {
     if (!data?.length) return { datasets: [] };
@@ -115,7 +121,7 @@ export function RevenueChart({
       {} as Record<string, { x: string; y: number }[]>,
     );
 
-    const isLine = chartType === 'line';
+    const isLine = activeChartType === 'line';
 
     return {
       datasets: Object.keys(map).map((key, index) => {
@@ -140,7 +146,7 @@ export function RevenueChart({
     dateLocale,
     timezone,
     isCumulative,
-    chartType,
+    activeChartType,
     colors.theme.primary,
     t,
     labels.revenue,
@@ -151,7 +157,8 @@ export function RevenueChart({
   return (
     <BarChart
       chartData={chartData}
-      chartType={isCumulative ? undefined : chartType}
+      chartType={isCumulative ? undefined : activeChartType}
+      showChartToggle={showToggle}
       loading={loading}
       unit={unit}
       minDate={minDate}
