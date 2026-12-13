@@ -570,7 +570,7 @@ export function BoardComponentSelect({
                 {groupedDefinitions.map(({ group, definitions }) => (
                   <Column key={group} gap="1">
                     <Box paddingX="2" paddingY="1">
-                      <Text size="xs" color="muted" weight="semibold" transform="uppercase">
+                      <Text size="xs" color="muted" weight="semibold">
                         {group}
                       </Text>
                     </Box>
@@ -622,13 +622,7 @@ export function BoardComponentSelect({
         </Column>
 
         {/* Center Stage: Live Preview */}
-        <Column
-          border="left"
-          paddingLeft="4"
-          flexGrow={1}
-          height="100%"
-          style={{ minWidth: 0, minHeight: 0 }}
-        >
+        <Column flexGrow={1} height="100%" style={{ minWidth: 0, minHeight: 0 }}>
           {selectedDef && previewConfig ? (
             <Column
               border
@@ -670,12 +664,7 @@ export function BoardComponentSelect({
 
         {/* Right Rail: Settings Inspector */}
         {selectedDef && previewConfig && (
-          <Column
-            border="left"
-            paddingLeft="4"
-            height="100%"
-            style={{ width: 248, flexShrink: 0, minWidth: 0, minHeight: 0 }}
-          >
+          <Column height="100%" style={{ width: 248, flexShrink: 0, minWidth: 0, minHeight: 0 }}>
             <OverlayScrollArea showScrollIndicators style={{ flex: 1, minHeight: 0 }}>
               <Column gap="4" padding="1">
                 <Field className="min-w-0 gap-1.5">
