@@ -998,16 +998,23 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
   expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
 });
 
-async function sendPerformanceWithObserver(unsupportedTypes: string[]) {
+async function sendPerformanceWithObserver({
+  supportedTypes = ['layout-shift'],
+  pendingShifts = [],
+}: {
+  supportedTypes?: string[];
+  pendingShifts?: object[];
+} = {}) {
   class MockPerformanceObserver {
+    static supportedEntryTypes = supportedTypes;
+    type = '';
     observe({ type }: { type: string }) {
-      if (unsupportedTypes.includes(type)) {
-        throw new TypeError(`${type} is not supported`);
-      }
+      // Like Safari, ignore an unsupported entry type without throwing
+      this.type = type;
     }
     disconnect() {}
     takeRecords() {
-      return [];
+      return this.type === 'layout-shift' ? pendingShifts.splice(0) : [];
     }
   }
 
@@ -1046,13 +1053,21 @@ async function sendPerformanceWithObserver(unsupportedTypes: string[]) {
 }
 
 test('reports a CLS of 0 when layout shifts are observed but none occur', async () => {
-  const payload = await sendPerformanceWithObserver([]);
+  const payload = await sendPerformanceWithObserver();
 
   expect(payload.cls).toBe(0);
 });
 
 test('omits CLS when the browser cannot observe layout shifts', async () => {
-  const payload = await sendPerformanceWithObserver(['layout-shift']);
+  const payload = await sendPerformanceWithObserver({ supportedTypes: [] });
 
   expect(payload).not.toHaveProperty('cls');
+});
+
+test('counts layout shifts still pending when the report is sent', async () => {
+  const payload = await sendPerformanceWithObserver({
+    pendingShifts: [{ value: 0.25, startTime: 100, duration: 0, hadRecentInput: false }],
+  });
+
+  expect(payload.cls).toBe(0.25);
 });
