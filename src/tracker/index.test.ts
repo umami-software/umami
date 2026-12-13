@@ -997,3 +997,62 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
 
   expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
 });
+
+async function sendPerformanceWithObserver(unsupportedTypes: string[]) {
+  class MockPerformanceObserver {
+    observe({ type }: { type: string }) {
+      if (unsupportedTypes.includes(type)) {
+        throw new TypeError(`${type} is not supported`);
+      }
+    }
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  await vi.waitFor(() => {
+    expect(
+      fetchMock.mock.calls.some(([, init]) => JSON.parse(init.body).type === 'performance'),
+    ).toBe(true);
+  });
+
+  // Trackers from earlier tests are still listening and send first, so read the last request
+  return fetchMock.mock.calls
+    .map(([, init]) => JSON.parse(init.body))
+    .filter(r => r.type === 'performance')
+    .pop()?.payload;
+}
+
+test('reports a CLS of 0 when layout shifts are observed but none occur', async () => {
+  const payload = await sendPerformanceWithObserver([]);
+
+  expect(payload.cls).toBe(0);
+});
+
+test('omits CLS when the browser cannot observe layout shifts', async () => {
+  const payload = await sendPerformanceWithObserver(['layout-shift']);
+
+  expect(payload).not.toHaveProperty('cls');
+});
