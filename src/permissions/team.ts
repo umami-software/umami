@@ -52,6 +52,11 @@ export async function canUpdateTeam({ user }: Auth, teamId: string) {
     return true;
   }
 
+  // A team role never overrides a globally view-only user.
+  if (!hasPermission(user.role, PERMISSIONS.websiteUpdate)) {
+    return false;
+  }
+
   const teamUser = await getTeamUser(teamId, user.id);
 
   return (
@@ -68,6 +73,11 @@ export async function canDeleteTeam({ user }: Auth, teamId: string) {
 
   if (user.isAdmin) {
     return true;
+  }
+
+  // A team role never overrides a globally view-only user.
+  if (!hasPermission(user.role, PERMISSIONS.websiteDelete)) {
+    return false;
   }
 
   const teamUser = await getTeamUser(teamId, user.id);
@@ -92,6 +102,11 @@ export async function canDeleteTeamUser({ user }: Auth, teamId: string, removeUs
     return hasTeamBillingAccess(teamId);
   }
 
+  // A team role never overrides a globally view-only user.
+  if (!hasPermission(user.role, PERMISSIONS.websiteUpdate)) {
+    return false;
+  }
+
   const teamUser = await getTeamUser(teamId, user.id);
 
   return (
@@ -110,6 +125,12 @@ export async function canCreateTeamWebsite({ user }: Auth, teamId: string) {
     return true;
   }
 
+  // A team role never overrides a globally view-only user. Only the global role is
+  // checked here, not personal billing; team billing applies to team resources.
+  if (!hasPermission(user.role, PERMISSIONS.websiteCreate)) {
+    return false;
+  }
+
   const teamUser = await getTeamUser(teamId, user.id);
 
   return (
@@ -123,7 +144,7 @@ export async function canViewAllTeams({ user }: Auth) {
   return user?.isAdmin ?? false;
 }
 
-export async function canEnforceTwoFactorAuthForTeam({ user }: Auth, teamId: string) {
+export async function canEnforceTwoFactorAuthForTeam({ user }: Auth, _teamId: string) {
   if (!user) {
     return false;
   }

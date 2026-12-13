@@ -6,8 +6,10 @@ import {
   isApiKeyBlockedPath,
   isApiKeyEnabled,
 } from '@/lib/api-key';
+import { getShareBoardEntityIds } from '@/lib/boards';
 import {
   AUTH_SESSION_TTL,
+  ENTITY_TYPE,
   PARTIAL_AUTH_TOKEN_TYPE,
   ROLE_PERMISSIONS,
   ROLES,
@@ -17,7 +19,10 @@ import {
 } from '@/lib/constants';
 import { createAuthKey, hash, secret } from '@/lib/crypto';
 import { createSecureToken, parseSecureToken, parseToken } from '@/lib/jwt';
+import { hasDefaultPassword } from '@/lib/password';
+import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
+import type { ShareParameters } from '@/lib/types';
 import { ensureArray } from '@/lib/utils';
 import { getApiKeyByHash, updateApiKeyLastUsed } from '@/queries/prisma/apiKey';
 import { getShare } from '@/queries/prisma/share';
@@ -90,10 +95,12 @@ export async function checkAuth(request: Request) {
   const shareToken = await parseShareToken(request);
 
   let user = null;
+  let twoFactorSetup = false;
   const { userId, authKey } = payload || {};
 
   if (userId) {
     user = await getUser(userId, { includePassword: true });
+    twoFactorSetup = !!payload.twoFactorSetup;
 
     // Reject tokens issued before the current password.
     // Allow legacy stateless tokens that were minted without a password fingerprint.
@@ -105,6 +112,7 @@ export async function checkAuth(request: Request) {
 
     if (key?.userId) {
       user = await getUser(key.userId, { includePassword: true });
+      twoFactorSetup = !!key.twoFactorSetup;
 
       // Only enforce password-change invalidation for sessions that include a password fingerprint.
       if (user && key.pwd && hash(user.password) !== key.pwd) {
@@ -119,6 +127,15 @@ export async function checkAuth(request: Request) {
         await redis.client.expire(authKey, key.ttl).catch(e => log(e));
       }
     }
+  }
+
+  // A session issued while 2FA was required but not set up stays restricted until enrollment
+  // completes; after that the same token becomes a full session.
+  let twoFactorSetupPending = false;
+
+  if (user && twoFactorSetup) {
+    const twoFactor = await prisma.client.twoFactorAuth.findUnique({ where: { userId: user.id } });
+    twoFactorSetupPending = !twoFactor?.isEnabled;
   }
 
   log({
@@ -142,6 +159,8 @@ export async function checkAuth(request: Request) {
     }
   }
 
+  const passwordChangeRequired = hasDefaultPassword(user);
+
   if (user) {
     delete user.password;
     user.isAdmin = user.role === ROLES.admin;
@@ -153,6 +172,8 @@ export async function checkAuth(request: Request) {
     shareToken,
     user,
     authType: user ? ('session' as const) : ('share' as const),
+    twoFactorSetupPending,
+    passwordChangeRequired,
   };
 }
 
@@ -169,8 +190,104 @@ export async function saveAuth(data: any, expire = AUTH_SESSION_TTL) {
   return createSecureToken({ authKey }, secret());
 }
 
-export async function hasPermission(role: string, permission: string | string[]) {
+export async function createSessionToken(user: { id: string; role: string; password: string }) {
+  // Bind token to password hash so a password change invalidates old tokens.
+  const session = { userId: user.id, role: user.role, pwd: hash(user.password) };
+
+  return redis.enabled ? saveAuth(session) : createSecureToken(session, secret());
+}
+
+export function hasPermission(role: string, permission: string | string[]) {
   return ensureArray(permission).some(e => ROLE_PERMISSIONS[role]?.includes(e));
+}
+
+type BoardShareEntityIds = { websiteIds: string[]; pixelIds: string[]; linkIds: string[] };
+
+// Board share tokens embed the board's entity ids from when they were minted. Narrow them to
+// entities still on the board and still owned by the board's owner or team, matching what
+// /api/share/[slug] would mint now. Uses a fixed number of queries regardless of board size.
+async function getCurrentBoardShareEntityIds(
+  boardId: string,
+  token: Partial<BoardShareEntityIds>,
+  shareParameters?: ShareParameters | null,
+): Promise<BoardShareEntityIds> {
+  const none = { websiteIds: [], pixelIds: [], linkIds: [] };
+  const board = await prisma.client.board.findUnique({
+    where: { id: boardId },
+    select: {
+      type: true,
+      parameters: true,
+      userId: true,
+      teamId: true,
+      user: { select: { id: true, role: true, deletedAt: true } },
+    },
+  });
+
+  if (!board) {
+    return none;
+  }
+
+  const onBoard = getShareBoardEntityIds(
+    { type: board.type, parameters: board.parameters as any },
+    shareParameters,
+  );
+  const websiteIds = (token.websiteIds ?? []).filter(id => onBoard.websiteIds.includes(id));
+  const pixelIds = (token.pixelIds ?? []).filter(id => onBoard.pixelIds.includes(id));
+  const linkIds = (token.linkIds ?? []).filter(id => onBoard.linkIds.includes(id));
+
+  const select = { id: true, userId: true, teamId: true };
+  const [websites, pixels, links] = await Promise.all([
+    websiteIds.length
+      ? prisma.client.website.findMany({ where: { id: { in: websiteIds } }, select })
+      : [],
+    pixelIds.length
+      ? prisma.client.pixel.findMany({ where: { id: { in: pixelIds } }, select })
+      : [],
+    linkIds.length ? prisma.client.link.findMany({ where: { id: { in: linkIds } }, select }) : [],
+  ]);
+
+  type Owned = { id: string; userId: string | null; teamId: string | null };
+  let isShareable: (entity: Owned) => boolean;
+
+  if (board.teamId) {
+    // Team board shares only expose entities the team itself owns.
+    isShareable = entity => entity.teamId === board.teamId;
+  } else if (board.userId) {
+    const owner = board.user;
+
+    if (!owner || owner.deletedAt) {
+      return none;
+    }
+
+    if (owner.role === ROLES.admin) {
+      isShareable = () => true;
+    } else {
+      // Same rule as canViewWebsite/Pixel/Link for the board's owner.
+      const teamIds = [...websites, ...pixels, ...links]
+        .filter(entity => !entity.userId && entity.teamId)
+        .map(entity => entity.teamId as string);
+      const memberships = teamIds.length
+        ? await prisma.client.teamUser.findMany({
+            where: { userId: owner.id, teamId: { in: [...new Set(teamIds)] } },
+            select: { teamId: true },
+          })
+        : [];
+      const memberOf = new Set(memberships.map(({ teamId }) => teamId));
+
+      isShareable = entity =>
+        entity.userId ? entity.userId === owner.id : !!entity.teamId && memberOf.has(entity.teamId);
+    }
+  } else {
+    return none;
+  }
+
+  const shareable = (entities: Owned[]) => entities.filter(isShareable).map(({ id }) => id);
+
+  return {
+    websiteIds: shareable(websites),
+    pixelIds: shareable(pixels),
+    linkIds: shareable(links),
+  };
 }
 
 export async function parseShareToken(request: Request) {
@@ -200,7 +317,35 @@ export async function parseShareToken(request: Request) {
 
     // Use the current parameters rather than the ones captured at mint time, so
     // turning a section off takes effect for tokens that are already issued.
-    return { ...token, parameters: share.parameters };
+    const current = { ...token, parameters: share.parameters };
+
+    if (share.shareType === ENTITY_TYPE.board) {
+      Object.assign(
+        current,
+        await getCurrentBoardShareEntityIds(
+          share.entityId,
+          token,
+          share.parameters as ShareParameters | null,
+        ),
+      );
+    }
+
+    // Deleting a pixel or link revokes its share tokens, including shares left from before
+    // their deletion removed them.
+    if (share.shareType === ENTITY_TYPE.pixel || share.shareType === ENTITY_TYPE.link) {
+      const where = { id: share.entityId, deletedAt: null };
+      const entity =
+        share.shareType === ENTITY_TYPE.pixel
+          ? await prisma.client.pixel.findFirst({ where, select: { id: true } })
+          : await prisma.client.link.findFirst({ where, select: { id: true } });
+
+      if (!entity) {
+        log('Share token rejected: entity not found');
+        return null;
+      }
+    }
+
+    return current;
   } catch (e) {
     log(e);
     return null;

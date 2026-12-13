@@ -1,5 +1,5 @@
-import { Icon, ListItem, Row, Select, type SelectProps, Text } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
+import { type Button, Icon, Row, SearchSelect, Skeleton, Text } from '@umami/react-zen';
+import { type ComponentProps, useState } from 'react';
 import { Empty } from '@/components/common/Empty';
 import {
   useLoginQuery,
@@ -9,47 +9,48 @@ import {
 } from '@/components/hooks';
 import { Globe } from '@/components/icons';
 
-export function WebsiteSelect({
-  websiteId,
-  teamId,
-  onChange,
-  includeTeams,
-  isCollapsed,
-  buttonProps,
-  listProps,
-  ...props
-}: {
+export interface WebsiteSelectProps {
   websiteId?: string;
   teamId?: string;
   includeTeams?: boolean;
   isCollapsed?: boolean;
-} & SelectProps) {
+  placeholder?: string;
+  buttonProps?: Omit<ComponentProps<typeof Button>, 'children'>;
+  onChange?: (websiteId: string) => void;
+}
+
+export function WebsiteSelect({
+  websiteId,
+  teamId,
+  includeTeams,
+  isCollapsed,
+  placeholder,
+  buttonProps,
+  onChange,
+}: WebsiteSelectProps) {
   const { t, labels, messages } = useMessages();
-  const { data: website } = useWebsiteQuery(websiteId);
-  const [name, setName] = useState<string>(website?.name);
+  const {
+    data: website,
+    isLoading: isWebsiteLoading,
+    isFetching: isWebsiteFetching,
+  } = useWebsiteQuery(websiteId);
   const [search, setSearch] = useState('');
   const { user } = useLoginQuery();
   const { data, isLoading } = useUserWebsitesQuery(
     { userId: user?.id, teamId },
-    { search, pageSize: 100, includeTeams },
+    { search, pageSize: 100, includeTeams: includeTeams || undefined },
   );
   const listItems: { id: string; name: string }[] = data?.data || [];
 
-  useEffect(() => {
-    setName(website?.name);
-  }, [website?.name]);
-
-  const handleSearch = (value: string) => {
-    setSearch(value);
-  };
-
-  const handleOpenChange = () => {
-    setSearch('');
-  };
+  const selectedName = websiteId
+    ? (website?.id === websiteId ? website?.name : undefined) ||
+      listItems.find(item => item.id === websiteId)?.name
+    : undefined;
+  const isResolvingSelection =
+    !!websiteId && !selectedName && (isWebsiteLoading || isWebsiteFetching || isLoading);
 
   const handleChange = (id: string) => {
-    setName(listItems.find(item => item.id === id)?.name);
-    onChange(id);
+    onChange?.(id);
   };
 
   const renderValue = () => {
@@ -57,60 +58,43 @@ export function WebsiteSelect({
       return '';
     }
 
-    const value = name || props.placeholder || t(labels.selectWebsite);
+    const value = selectedName || placeholder || t(labels.selectWebsite);
 
     return (
-      <Row alignItems="center" gap>
-        <Icon>
+      <Row alignItems="center" gap="1.5" minWidth="0">
+        <Icon className="shrink-0">
           <Globe />
         </Icon>
-        <Text truncate color={name ? undefined : 'muted'}>
-          {value}
-        </Text>
+        {isResolvingSelection ? (
+          <Skeleton className="h-3.5 w-24" />
+        ) : (
+          <Text truncate color={selectedName ? undefined : 'muted'}>
+            {value}
+          </Text>
+        )}
       </Row>
     );
   };
 
   return (
-    <Select
-      {...props}
+    <SearchSelect
       value={websiteId ?? null}
+      items={listItems}
+      filter={null}
       isLoading={isLoading}
-      allowSearch={true}
-      onSearch={handleSearch}
-      onChange={value => handleChange(value as string)}
-      onOpenChange={handleOpenChange}
-      renderValue={renderValue}
-      buttonProps={{
-        ...buttonProps,
-        className: [
-          'border-transparent bg-transparent shadow-none hover:border-transparent hover:bg-interactive active:bg-interactive-hover',
-          buttonProps?.className,
-        ]
-          .filter(Boolean)
-          .join(' '),
-        style: {
-          gap: 0,
-          justifyContent: isCollapsed ? 'start' : undefined,
-          ...buttonProps?.style,
-        },
-      }}
+      onSearch={setSearch}
+      onValueChange={handleChange}
+      renderValue={renderValue()}
+      searchPlaceholder={t(labels.search)}
+      emptyMessage={<Empty message={t(messages.noResultsFound)} />}
+      contentProps={{ style: { width: 280 } }}
       maxHeight={480}
-      listProps={{
-        ...listProps,
-        renderEmptyState:
-          listProps?.renderEmptyState || (() => <Empty message={t(messages.noResultsFound)} />),
-        style: {
-          width: 280,
-          ...listProps?.style,
-        },
+      triggerProps={{
+        ...buttonProps,
+        style: isCollapsed
+          ? { justifyContent: 'start', ...buttonProps?.style }
+          : buttonProps?.style,
       }}
-    >
-      {listItems.map(({ id, name }) => (
-        <ListItem key={id} id={id}>
-          {name}
-        </ListItem>
-      ))}
-    </Select>
+    />
   );
 }

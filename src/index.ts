@@ -1,3 +1,5 @@
+export * from '@/app/(main)/settings/preferences/AccentColorSetting';
+export * from '@/app/(main)/settings/preferences/BaseColorSetting';
 export * from '@/app/(main)/settings/preferences/LanguageSetting';
 export * from '@/app/(main)/settings/preferences/PreferenceSettings';
 export * from '@/app/(main)/settings/preferences/PreferencesPage';
@@ -75,6 +77,7 @@ export * from '@/components/input/DownloadButton';
 export * from '@/components/input/ExportButton';
 export * from '@/components/input/FilterButtons';
 export * from '@/components/input/ProfileButton';
+export * from '@/components/input/SegmentedControl';
 export * from '@/components/input/TeamsButton';
 export * from '@/components/input/WebsiteSelect';
 export * from '@/components/metrics/ChangeLabel';

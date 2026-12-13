@@ -11,6 +11,7 @@ interface CollectorOptions {
   context: () => {
     website: string | null;
     id?: string;
+    salt?: string;
     url: string;
     screen: string;
     language: string;
@@ -26,4 +27,3 @@ interface CollectorOptions {
 export declare function createErrorCollector(options: CollectorOptions): {
   captureException: (error: unknown, config?: ErrorCaptureOptions) => Promise<void>;
 };
-export {};

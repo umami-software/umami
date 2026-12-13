@@ -44,6 +44,24 @@ export const websiteStatsSchema = websiteStatsValuesSchema
   })
   .meta({ id: 'WebsiteStats' });
 
+const statsSeriesSchema = z.object({
+  series: z.array(
+    websiteStatsValuesSchema.extend({
+      x: z.string().meta({ description: 'Bucket start (ISO date/time).' }),
+    }),
+  ),
+  startDate: z.iso.datetime(),
+  endDate: z.iso.datetime(),
+});
+
+export const websiteStatsSeriesSchema = statsSeriesSchema
+  .extend({
+    compare: statsSeriesSchema
+      .optional()
+      .meta({ description: 'Present when `compare` was requested.' }),
+  })
+  .meta({ id: 'WebsiteStatsSeries' });
+
 export const timeSeriesPointSchema = z
   .object({
     x: z.string().meta({ description: 'Bucket start (ISO date/time).' }),

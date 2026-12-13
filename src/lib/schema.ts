@@ -13,6 +13,9 @@ export const unitParam = z.string().refine(value => UNIT_TYPES.includes(value), 
   message: 'Invalid unit',
 });
 
+// Positive integer that fits a Postgres integer column; larger values make the query fail with a 500.
+export const int32Param = z.coerce.number().int().positive().max(2147483647);
+
 export const periodParam = z.enum(DATE_PERIODS);
 
 const periodDateRangeParams = {
@@ -76,7 +79,10 @@ export function withDateRange<T extends z.ZodRawShape>(shape?: T) {
       const hasTimestamps = data.startAt != null && data.endAt != null;
       const hasDates = data.startDate != null && data.endDate != null;
       const hasExplicitRange =
-        data.startAt != null || data.endAt != null || data.startDate != null || data.endDate != null;
+        data.startAt != null ||
+        data.endAt != null ||
+        data.startDate != null ||
+        data.endDate != null;
       const hasPeriod = data.period != null;
 
       if (!hasTimestamps && !hasDates && !hasPeriod) {
@@ -118,7 +124,7 @@ export const filterParams = {
   utmTerm: z.string().optional(),
   segment: z.uuid().optional(),
   cohort: z.uuid().optional(),
-  eventType: z.coerce.number().int().positive().optional(),
+  eventType: int32Param.optional(),
   excludeBounce: z.string().optional(),
   match: z.enum(['all', 'any']).optional(),
 };
@@ -138,9 +144,9 @@ export const annotationSchema = z.object({
 });
 
 export const pagingParams = {
-  page: z.coerce.number().int().positive().optional(),
-  pageSize: z.coerce.number().int().positive().optional(),
-  maxResults: z.coerce.number().int().positive().optional(),
+  page: int32Param.optional(),
+  pageSize: int32Param.optional(),
+  maxResults: int32Param.optional(),
 };
 
 export const sortingParams = {
@@ -176,6 +182,9 @@ export const urlOrPathParam = z.string().refine(
     message: 'Invalid URL.',
   },
 );
+
+// Unix seconds that fit Postgres integer columns and ClickHouse DateTime (1970 to 2038).
+export const unixTimestampParam = z.coerce.number().int().min(0).max(2147483647);
 
 export const fieldsParam = z.enum([
   'path',
@@ -237,7 +246,7 @@ export const goalReportSchema = z.object({
   parameters: z.object({
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
-    type: z.string(),
+    type: z.enum(['path', 'event']),
     value: z.string(),
   }),
 });
@@ -248,6 +257,7 @@ export const funnelReportSchema = z.object({
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
     window: z.coerce.number().positive(),
+    strict: z.boolean().optional(),
     steps: z
       .array(
         z.object({
@@ -277,7 +287,7 @@ export const journeyReportSchema = z.object({
     steps: z.coerce.number().min(2).max(7),
     startStep: z.string().optional(),
     endStep: z.string().optional(),
-    eventType: z.coerce.number().int().positive().optional(),
+    eventType: int32Param.optional(),
   }),
 });
 
@@ -413,7 +423,7 @@ export const segmentParamSchema = z.object({
   dateRange: z.string().optional(),
   action: z
     .object({
-      type: z.string(),
+      type: z.enum(['path', 'event']),
       value: z.string(),
     })
     .optional(),

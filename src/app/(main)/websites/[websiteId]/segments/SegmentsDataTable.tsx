@@ -16,6 +16,7 @@ export function SegmentsDataTable({ websiteId }: { websiteId?: string }) {
       allowSearch={true}
       autoFocus={false}
       allowPaging={true}
+      allowCardView={false}
       renderActions={renderActions}
     >
       {({ data }) => <SegmentsTable data={data} />}

@@ -12,7 +12,7 @@ export function RevenueSessionsDataTable({ websiteId, currency }: RevenueSession
   const queryResult = useRevenueSessionsQuery(websiteId, currency);
 
   return (
-    <DataGrid query={queryResult} allowPaging allowSearch>
+    <DataGrid query={queryResult} allowPaging allowSearch autoFocus={false}>
       {({ data }) => (
         <SessionsTable
           data={data}

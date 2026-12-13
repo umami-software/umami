@@ -1,45 +1,105 @@
-import { useMessages, useWebsite } from '@/components/hooks';
-import { ListTable } from '@/components/metrics/ListTable';
-import { percentFilter } from '@/lib/filters';
+import { Column, cn, DataColumn, DataTable, Row, Text } from '@umami/react-zen';
+import { useMemo } from 'react';
 import { firstBy } from 'thenby';
+import { Empty } from '@/components/common/Empty';
+import { Favicon } from '@/components/common/Favicon';
+import { PercentageProgress } from '@/components/common/PercentageBar';
+import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
+import { useMessages } from '@/components/hooks';
+import { percentFilter } from '@/lib/filters';
+import { decodePunycodeDomain, formatLongNumber } from '@/lib/format';
+import type { RealtimeData } from '@/lib/types';
 
-export function RealtimeReferrers({ data }: { data: any }) {
-  const website = useWebsite();
+const LIMIT = 15;
+const DEFAULT_LOADING_ROWS = 6;
+
+interface RealtimeReferrerRow {
+  id: string;
+  label: string;
+  count: number;
+  percent: number;
+}
+
+export function RealtimeReferrers({
+  data,
+  loading = false,
+}: {
+  data?: RealtimeData;
+  loading?: boolean;
+}) {
   const { t, labels } = useMessages();
-  const { referrers } = data || {};
-  const limit = 15;
 
-  const renderLink = ({ label: x }) => {
-    const domain = x.startsWith('/') ? website?.domain : '';
-    return (
-      <a href={`//${domain}${x}`} target="_blank" rel="noreferrer noopener">
-        {x}
-      </a>
-    );
-  };
+  const rows = useMemo<RealtimeReferrerRow[]>(() => {
+    const referrers = data?.referrers || {};
 
-  const domains = percentFilter(
-    Object.keys(referrers)
-      .map(key => {
-        return {
-          x: key,
-          y: referrers[key],
-        };
-      })
-      .sort(firstBy('y', -1))
-      .slice(0, limit),
-  );
+    return percentFilter(
+      Object.keys(referrers)
+        .map(key => ({ x: key, y: referrers[key] }))
+        .sort(firstBy('y', -1))
+        .slice(0, LIMIT),
+    ).map(({ x, y, z }, index) => ({
+      id: `${x}-${index}`,
+      label: x,
+      count: y,
+      percent: z,
+    }));
+  }, [data]);
 
   return (
-    <ListTable
-      title={t(labels.referrers)}
-      metric={t(labels.views)}
-      renderLabel={renderLink}
-      data={domains.map(({ x, y, z }: { x: string; y: number; z: number }) => ({
-        label: x,
-        count: y,
-        percent: z,
-      }))}
-    />
+    <Column
+      flexGrow="1"
+      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
+    >
+      <DataTable
+        data={rows}
+        loading={loading}
+        loadingRows={DEFAULT_LOADING_ROWS}
+        emptyState={<Empty />}
+        aria-busy={loading}
+        className="flex-1 content-start"
+      >
+        <DataColumn id="label" label={t(labels.referrer)} width="minmax(0, 1fr)">
+          {(row: RealtimeReferrerRow) => {
+            const domain = decodePunycodeDomain(row.label);
+            const href = /^https?:\/\//i.test(row.label) ? row.label : `https://${row.label}`;
+
+            return (
+              <Row alignItems="center" gap="2" overflow="hidden" minWidth="0">
+                <Favicon domain={row.label} />
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className={cn('inline-flex min-w-0 max-w-full', TEXT_LINK_CLASS)}
+                >
+                  <Text truncate title={domain}>
+                    {domain}
+                  </Text>
+                </a>
+              </Row>
+            );
+          }}
+        </DataColumn>
+        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
+          {(row: RealtimeReferrerRow) => <PercentageProgress value={row.percent} />}
+        </DataColumn>
+        <DataColumn id="count" label={t(labels.views)} align="end" width="88px">
+          {(row: RealtimeReferrerRow) => (
+            <Row
+              alignItems="center"
+              justifyContent="flex-end"
+              border="left"
+              borderColor="input"
+              paddingLeft="3"
+              width="100%"
+            >
+              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+                {formatLongNumber(row.count)}
+              </Text>
+            </Row>
+          )}
+        </DataColumn>
+      </DataTable>
+    </Column>
   );
 }

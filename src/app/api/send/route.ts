@@ -1,12 +1,12 @@
 import { isbot } from 'isbot';
 import clickhouse from '@/lib/clickhouse';
-import { type CollectionCache, resolveCollectionSession } from '@/lib/collection-session';
+import { type CollectionCache, resolveIdentifiedSession } from '@/lib/collection-session';
 import { CACHE_TOKEN_TYPE, COLLECTION_TYPE, EVENT_TYPE, FIELD_LENGTH } from '@/lib/constants';
 import { hash, secret } from '@/lib/crypto';
 import { getClientInfo, hasBlockedIp } from '@/lib/detect';
 import { truncateString } from '@/lib/format';
 import { createToken, parseToken } from '@/lib/jwt';
-import { fetchWebsite, isWebsiteCollectionBlocked } from '@/lib/load';
+import { fetchWebsite } from '@/lib/load';
 import { parseRequest } from '@/lib/request';
 import { badRequest, forbidden, json, serverError } from '@/lib/response';
 import { safeDecodeURI, safeDecodeURIComponent } from '@/lib/url';
@@ -15,6 +15,7 @@ import {
   saveEvent,
   saveSessionData,
   saveSessionLink,
+  tryClaimAnonymousSession,
   updateSession,
 } from '@/queries/sql';
 import { collectionSchema } from './request-schema';
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
       tag,
       timestamp,
       id,
+      salt,
       lcp,
       inp,
       cls,
@@ -72,16 +74,13 @@ export async function POST(request: Request) {
         }
       }
 
-      // Fetch even when the client supplied a cache token so account blocks
-      // take effect immediately for existing visitors.
-      const website = await fetchWebsite(websiteId);
+      // Find website. Account collection blocks are enforced by the cloud gateway.
+      if (!cache?.websiteId) {
+        const website = await fetchWebsite(websiteId);
 
-      if (!website) {
-        return badRequest({ message: 'Website not found.' });
-      }
-
-      if (process.env.CLOUD_MODE && (await isWebsiteCollectionBlocked(website))) {
-        return forbidden({ message: 'Collection blocked.' });
+        if (!website) {
+          return badRequest({ message: 'Website not found.' });
+        }
       }
     }
 
@@ -100,22 +99,26 @@ export async function POST(request: Request) {
     }
 
     // IP block
-    if (hasBlockedIp(ip)) {
+    if (await hasBlockedIp(ip)) {
       return forbidden();
     }
 
     const createdAt = timestamp !== undefined ? new Date(timestamp * 1000) : new Date();
     const distinctId = truncateString(id, FIELD_LENGTH.distinctId);
 
-    const { sessionId, visitId, iat, sessionDrift } = resolveCollectionSession({
+    const { sessionId, visitId, iat, sessionDrift } = await resolveIdentifiedSession({
+      websiteId,
       sourceId,
       ip,
       userAgent,
       distinctId,
+      salt,
       createdAt,
       cache,
       historical: timestamp !== undefined,
+      claimSession: tryClaimAnonymousSession,
     });
+
     const shouldEnsureSession = !clickhouse.enabled && sessionDrift;
 
     // Create a session if not found

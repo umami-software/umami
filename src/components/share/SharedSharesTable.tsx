@@ -1,11 +1,21 @@
-import { Icon, Row, Text } from '@umami/react-zen';
+import {
+  Button,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Icon,
+  Row,
+  Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import type { ReactNode } from 'react';
 import { CopyButton } from '@/components/common/CopyButton';
+import { Empty } from '@/components/common/Empty';
+import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
 import { useConfig, useMessages, useMobile } from '@/components/hooks';
 import { ExternalLink } from '@/components/icons';
-
-const desktopGridTemplateColumns = 'minmax(180px, 1fr) minmax(0, 2fr) auto';
-const rowBorder = '1px solid var(--zen-border)';
 
 export interface ShareRow {
   id: string;
@@ -13,13 +23,19 @@ export interface ShareRow {
   slug: string;
 }
 
+export interface SharedSharesTableProps
+  extends Omit<DataTableProps<ShareRow>, 'data' | 'children'> {
+  data?: ShareRow[];
+  renderActions: (row: ShareRow) => ReactNode;
+}
+
 export function SharedSharesTable({
   data = [],
   renderActions,
-}: {
-  data?: ShareRow[];
-  renderActions: (row: ShareRow) => ReactNode;
-}) {
+  emptyState,
+  displayMode,
+  ...props
+}: SharedSharesTableProps) {
   const { t, labels } = useMessages();
   const { cloudMode } = useConfig();
   const { isMobile } = useMobile();
@@ -35,90 +51,72 @@ export function SharedSharesTable({
   };
 
   return (
-    <div style={{ width: '100%' }}>
-      {!isMobile && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: desktopGridTemplateColumns,
-            gap: '16px',
-            alignItems: 'center',
-            padding: '0 0 12px',
-            borderBottom: rowBorder,
-          }}
-        >
-          <Text weight="bold">{t(labels.name)}</Text>
-          <Text weight="bold">{t(labels.shareUrl)}</Text>
-          <div />
-        </div>
-      )}
-      <div>
-        {data.map(row => {
+    <DataTable
+      {...props}
+      data={data}
+      displayMode={displayMode ?? (isMobile ? 'cards' : 'table')}
+      emptyState={emptyState ?? <Empty />}
+    >
+      <DataColumn
+        id="name"
+        label={t(labels.name)}
+        width="minmax(140px, 1fr)"
+        style={{ minWidth: 0 }}
+      >
+        {(row: ShareRow) => (
+          <Text truncate title={row.name} style={{ maxWidth: '100%' }}>
+            {row.name}
+          </Text>
+        )}
+      </DataColumn>
+      <DataColumn
+        id="url"
+        label={t(labels.shareUrl)}
+        width="minmax(0, 2fr)"
+        style={{ minWidth: 0 }}
+      >
+        {(row: ShareRow) => {
           const url = getUrl(row.slug);
 
-          if (isMobile) {
-            return (
-              <div
-                key={row.id}
-                style={{
-                  padding: '12px 0',
-                  borderBottom: rowBorder,
-                }}
-              >
-                <Text weight="bold">{row.name}</Text>
-                <div style={{ marginTop: '8px' }}>
-                  <ShareUrlCell url={url} value={row.slug} />
-                </div>
-                <Row justifyContent="flex-end" style={{ marginTop: '12px' }}>
-                  {renderActions(row)}
-                </Row>
-              </div>
-            );
-          }
-
-          return (
-            <div
-              key={row.id}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: desktopGridTemplateColumns,
-                gap: '16px',
-                alignItems: 'center',
-                minHeight: '56px',
-                padding: '12px 0',
-                borderBottom: rowBorder,
-              }}
-            >
-              <Text>{row.name}</Text>
-              <ShareUrlCell url={url} value={url} />
-              <Row justifyContent="flex-end">{renderActions(row)}</Row>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+          return <ShareUrlCell url={url} value={url} />;
+        }}
+      </DataColumn>
+      <DataColumn id="action" label=" " align="end" width="96px">
+        {(row: ShareRow) => <Row justifyContent="flex-end">{renderActions(row)}</Row>}
+      </DataColumn>
+    </DataTable>
   );
 }
 
 function ShareUrlCell({ url, value }: { url: string; value: string }) {
   return (
-    <Row alignItems="center" gap="1" minWidth="0" width="100%" overflow="hidden">
-      <Row alignItems="center" gap minWidth="0" style={{ flex: 1 }}>
-        <Text title={url} style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="underline decoration-edge underline-offset-4 hover:text-foreground-primary hover:decoration-primary"
+    <Row alignItems="center" minWidth="0" width="100%">
+      <Text title={url} truncate style={{ minWidth: 0, flex: 1 }}>
+        <a href={url} target="_blank" rel="noreferrer" className={TEXT_LINK_CLASS}>
+          {value}
+        </a>
+      </Text>
+      <Row style={{ flexShrink: 0 }}>
+        <Tooltip>
+          <TooltipTrigger
+            delay={0}
+            render={
+              <Button
+                variant="ghost"
+                nativeButton={false}
+                render={<a href={url} target="_blank" rel="noreferrer" />}
+                aria-label="Open URL"
+              />
+            }
           >
-            {value}
-          </a>
-        </Text>
-        <Icon size="sm" strokeColor="muted" style={{ flexShrink: 0 }}>
-          <ExternalLink />
-        </Icon>
+            <Icon size="sm">
+              <ExternalLink />
+            </Icon>
+          </TooltipTrigger>
+          <TooltipContent>Open URL</TooltipContent>
+        </Tooltip>
+        <CopyButton value={url} label="Copy URL" />
       </Row>
-      <CopyButton value={url} label="Copy URL" />
     </Row>
   );
 }

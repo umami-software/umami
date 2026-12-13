@@ -1,12 +1,17 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { checkAuth } from '@/lib/auth';
 import { fetchWebsite } from '@/lib/load';
 import { getWebsiteSegment } from '@/queries/prisma';
-import { getQueryFilters, resolvePeriodDateRange } from './request';
+import { getQueryFilters, parseRequest, resolvePeriodDateRange } from './request';
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
   delete process.env.DATABASE_REPLICA_URL;
 });
+
+vi.mock('@/lib/auth', () => ({
+  checkAuth: vi.fn(),
+}));
 
 vi.mock('@/lib/load', () => ({
   fetchAccount: vi.fn(),
@@ -17,10 +22,12 @@ vi.mock('@/queries/prisma', () => ({
   getWebsiteSegment: vi.fn(),
 }));
 
+const checkAuthMock = vi.mocked(checkAuth);
 const fetchWebsiteMock = vi.mocked(fetchWebsite);
 const getWebsiteSegmentMock = vi.mocked(getWebsiteSegment);
 
 beforeEach(() => {
+  checkAuthMock.mockReset();
   fetchWebsiteMock.mockReset();
   getWebsiteSegmentMock.mockReset();
   fetchWebsiteMock.mockResolvedValue({ id: 'website-1' } as any);
@@ -45,13 +52,11 @@ test('resolves a timezone-aware period into UTC timestamps', () => {
   });
 });
 
-test('combines a saved segment\'s session property filters with active filters', async () => {
+test("combines a saved segment's session property filters with active filters", async () => {
   getWebsiteSegmentMock.mockResolvedValue({
     parameters: {
       filters: [],
-      sessionPropertyFilters: [
-        { propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' },
-      ],
+      sessionPropertyFilters: [{ propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' }],
     },
   } as any);
 
@@ -73,6 +78,35 @@ test('combines a saved segment\'s session property filters with active filters',
   expect(filters.endDate).toEqual(new Date('2026-09-02T00:00:00.000Z'));
 });
 
+// Segment filter names are stored as free-form strings. A stored filter named after a query
+// option (e.g. timezone, which is interpolated into SQL) must not replace the validated value.
+test('ignores saved segment filters that are not filter columns', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: {
+      filters: [
+        { name: 'timezone', operator: 'eq', value: "UTC'; select 1; --" },
+        { name: 'unit', operator: 'eq', value: 'x' },
+        { name: 'browser', operator: 'eq', value: 'chrome' },
+      ],
+    },
+  } as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      timezone: 'America/New_York',
+      unit: 'day',
+      segment: 'segment-1',
+    },
+    'website-1',
+  );
+
+  expect(filters.timezone).toBe('America/New_York');
+  expect(filters.unit).toBe('day');
+  expect(filters.browser).toBe('eq.chrome');
+});
+
 // The API accepts segments and cohorts without `filters` (e.g. created through the API or by
 // older versions), so applying one must not throw.
 test('applies a saved segment that has no filters array', async () => {
@@ -114,43 +148,97 @@ test('applies a saved cohort that has no filters array', async () => {
   expect(filters).toHaveProperty('cohort_startDate');
 });
 
-// The API accepts segments and cohorts without `filters` (e.g. created through the API or by
-// older versions), so applying one must not throw.
-test('applies a saved segment that has no filters array', async () => {
-  getWebsiteSegmentMock.mockResolvedValue({
-    parameters: {
-      sessionPropertyFilters: [{ propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' }],
-    },
-  } as any);
+test('parseRequest blocks a session pending required 2FA setup', async () => {
+  // A password alone must not unlock the API for accounts that are required to use 2FA.
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' }, twoFactorSetupPending: true } as any);
 
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      segment: 'segment-1',
-    },
-    'website-1',
-  );
+  const { error } = await parseRequest(new Request('http://localhost/api/websites'));
+  const response = error();
 
-  expect(filters.sessionPropertyFilters).toEqual([
-    { propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' },
-  ]);
+  expect(response.status).toBe(403);
+  await expect(response.json()).resolves.toMatchObject({
+    error: { code: 'two-factor-error-setup-required' },
+  });
 });
 
-test('applies a saved cohort that has no filters array', async () => {
-  getWebsiteSegmentMock.mockResolvedValue({
-    parameters: { dateRange: '30day', action: { type: 'path', value: '/signup' } },
-  } as any);
+test('parseRequest lets a session pending required 2FA setup reach routes that opt in', async () => {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' }, twoFactorSetupPending: true } as any);
 
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      cohort: 'cohort-1',
-    },
-    'website-1',
+  const { auth, error } = await parseRequest(
+    new Request('http://localhost/api/2fa/setup/initiate'),
+    null,
+    { allowTwoFactorSetup: true },
   );
 
-  expect(filters).toMatchObject({ cohort_path: 'eq./signup' });
-  expect(filters).toHaveProperty('cohort_startDate');
+  expect(error).toBeUndefined();
+  expect(auth.user.id).toBe('user-1');
+});
+
+test('parseRequest does not block an account that still uses the default password', async () => {
+  // The password prompt is UI only. Existing API and MCP integrations owned by the seeded admin
+  // must keep working after an upgrade.
+  checkAuthMock.mockResolvedValue({ user: { id: 'admin-1' }, passwordChangeRequired: true } as any);
+
+  const { auth, error } = await parseRequest(new Request('http://localhost/api/websites'));
+
+  expect(error).toBeUndefined();
+  expect(auth.user.id).toBe('admin-1');
+});
+
+test('parseRequest allows ordinary sessions on every route', async () => {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' }, twoFactorSetupPending: false } as any);
+
+  const { error } = await parseRequest(new Request('http://localhost/api/websites'));
+
+  expect(error).toBeUndefined();
+});
+
+async function getFiltersAfterReset(resetAt: string, now: string) {
+  fetchWebsiteMock.mockResolvedValue({ id: 'website-1', resetAt: new Date(resetAt) } as any);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(now));
+
+  try {
+    return await getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      },
+      'website-1',
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+// The reset hour's rollup row is stamped before the reset and also holds pre-reset events, so a
+// range clamped to a mid-hour reset can't use the rollup without hiding that hour's new data.
+test('skips the hourly rollup when the range is clamped to a mid-hour reset', async () => {
+  const filters = await getFiltersAfterReset(
+    '2026-09-01T14:23:00.000Z',
+    '2026-09-01T15:30:00.000Z',
+  );
+
+  expect(filters.startDate).toEqual(new Date('2026-09-01T14:23:00.000Z'));
+  expect(filters.skipHourlyRollup).toBe(true);
+});
+
+// Raw events cost more on long ranges. A day after the reset the missing hour is a small share
+// of the data, so every range goes back to the rollup.
+test('uses the hourly rollup again a day after a mid-hour reset', async () => {
+  const filters = await getFiltersAfterReset(
+    '2026-09-01T14:23:00.000Z',
+    '2026-09-02T14:23:00.000Z',
+  );
+
+  expect(filters.startDate).toEqual(new Date('2026-09-01T14:23:00.000Z'));
+  expect(filters.skipHourlyRollup).toBeUndefined();
+});
+
+test('keeps the hourly rollup when the reset is on the hour or before the range', async () => {
+  for (const resetAt of ['2026-09-01T14:00:00.000Z', '2026-08-31T23:23:00.000Z']) {
+    const filters = await getFiltersAfterReset(resetAt, '2026-09-01T15:30:00.000Z');
+
+    expect(filters.skipHourlyRollup).toBeUndefined();
+  }
 });

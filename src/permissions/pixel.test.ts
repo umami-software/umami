@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { getBillingAccess, getEntityBillingScope } from '@/lib/load';
 import { getPixel, getTeamUser } from '@/queries/prisma';
 import { canDeletePixel, canUpdatePixel, canViewPixel } from './pixel';
 
 vi.mock('@/queries/prisma', () => ({
   getPixel: vi.fn(),
   getTeamUser: vi.fn(),
+}));
+
+vi.mock('@/lib/load', () => ({
+  getBillingAccess: vi.fn(),
+  getEntityBillingScope: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', async () => {
@@ -24,6 +30,8 @@ const normalUser = { id: 'user-1', username: 'user', role: 'user', isAdmin: fals
 beforeEach(() => {
   vi.mocked(getPixel).mockReset();
   vi.mocked(getTeamUser).mockReset();
+  vi.mocked(getBillingAccess).mockResolvedValue({ isPastDue: false, isOwner: false });
+  vi.mocked(getEntityBillingScope).mockResolvedValue({ accountId: 'user-1' });
 });
 
 describe('canViewPixel', () => {
@@ -150,4 +158,13 @@ describe('canDeletePixel', () => {
     vi.mocked(getTeamUser).mockResolvedValue({ role: 'team-view-only' } as any);
     await expect(canDeletePixel({ user: normalUser }, 'pixel-1')).resolves.toBe(false);
   });
+});
+
+// The global view-only role must win over ownership, even for the user's own pixel.
+test('denies a globally view-only owner from updating or deleting', async () => {
+  const viewOnlyUser = { id: 'user-1', username: 'viewer', role: 'view-only', isAdmin: false };
+  vi.mocked(getPixel).mockResolvedValue({ userId: 'user-1' } as any);
+
+  await expect(canUpdatePixel({ user: viewOnlyUser }, 'pixel-1')).resolves.toBe(false);
+  await expect(canDeletePixel({ user: viewOnlyUser }, 'pixel-1')).resolves.toBe(false);
 });

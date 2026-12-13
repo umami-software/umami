@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getEntity } from '@/lib/entity';
+import { getBillingAccess, getEntityBillingScope } from '@/lib/load';
 import { getTeamUser } from '@/queries/prisma';
 import { canDeleteEntity, canUpdateEntity, canViewEntity } from './entity';
 
 vi.mock('@/lib/entity', () => ({
   getEntity: vi.fn(),
+}));
+
+vi.mock('@/lib/load', () => ({
+  getBillingAccess: vi.fn(),
+  getEntityBillingScope: vi.fn(),
 }));
 
 vi.mock('@/queries/prisma', () => ({
@@ -28,6 +34,8 @@ const normalUser = { id: 'user-1', username: 'user', role: 'user', isAdmin: fals
 beforeEach(() => {
   vi.mocked(getEntity).mockReset();
   vi.mocked(getTeamUser).mockReset();
+  vi.mocked(getBillingAccess).mockResolvedValue({ isPastDue: false, isOwner: false });
+  vi.mocked(getEntityBillingScope).mockResolvedValue({ accountId: 'user-1' });
 });
 
 describe('canViewEntity', () => {
@@ -136,4 +144,13 @@ describe('canDeleteEntity', () => {
     vi.mocked(getTeamUser).mockResolvedValue({ role: 'team-view-only' } as any);
     await expect(canDeleteEntity({ user: normalUser }, 'entity-1')).resolves.toBe(false);
   });
+});
+
+// The global view-only role must win over ownership, even for the user's own entity.
+test('denies a globally view-only owner from updating or deleting', async () => {
+  const viewOnlyUser = { id: 'user-1', username: 'viewer', role: 'view-only', isAdmin: false };
+  vi.mocked(getEntity).mockResolvedValue({ userId: 'user-1' } as any);
+
+  await expect(canUpdateEntity({ user: viewOnlyUser }, 'entity-1')).resolves.toBe(false);
+  await expect(canDeleteEntity({ user: viewOnlyUser }, 'entity-1')).resolves.toBe(false);
 });

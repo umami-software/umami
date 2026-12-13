@@ -1,6 +1,12 @@
 import type { Session, Website } from '@/generated/prisma/client';
 import redis from '@/lib/redis';
-import { getWebsite } from '@/queries/prisma';
+import { getCloudWebsiteLimit } from '@/lib/subscription';
+import {
+  getTeamUserCount,
+  getTeamWebsiteCount,
+  getWebsite,
+  getWebsiteCount,
+} from '@/queries/prisma';
 import { getWebsiteSession } from '@/queries/sql';
 
 export async function fetchWebsite(websiteId: string): Promise<Website> {
@@ -54,7 +60,6 @@ export async function fetchTeam(teamId: string) {
 export type BillingScope = {
   accountId?: string | null;
   teamId?: string | null;
-  billingStatus?: string | null;
 };
 
 export async function getEntityBillingScope({
@@ -71,7 +76,7 @@ export async function getEntityBillingScope({
 
   const team = await fetchTeam(teamId);
 
-  return { accountId: team?.teamOwnerId, teamId, billingStatus: team?.billingStatus };
+  return { accountId: team?.teamOwnerId, teamId };
 }
 
 export const getWebsiteBillingScope = getEntityBillingScope;
@@ -83,7 +88,7 @@ export async function getTeamBillingScope(teamId: string): Promise<BillingScope>
 
   const team = await fetchTeam(teamId);
 
-  return { accountId: team?.teamOwnerId, teamId, billingStatus: team?.billingStatus };
+  return { accountId: team?.teamOwnerId, teamId };
 }
 
 export async function getBillingAccess(scope: BillingScope, userId?: string | null) {
@@ -91,8 +96,9 @@ export async function getBillingAccess(scope: BillingScope, userId?: string | nu
     return { isPastDue: false, isOwner: false };
   }
 
-  const billingStatus =
-    scope.billingStatus ?? (scope.accountId ? (await fetchAccount(scope.accountId))?.billingStatus : null);
+  const billingStatus = scope.accountId
+    ? (await fetchAccount(scope.accountId))?.billingStatus
+    : null;
 
   return {
     isPastDue: billingStatus === 'past_due',
@@ -106,15 +112,49 @@ export async function addTeamBillingStatus<T extends { id: string }>(teams: T[])
   }
 
   return Promise.all(
-    teams.map(async team => ({
-      ...team,
-      billingStatus: (await fetchTeam(team.id))?.billingStatus ?? null,
-    })),
+    teams.map(async team => {
+      const cachedTeam = await fetchTeam(team.id);
+      const account = cachedTeam?.teamOwnerId ? await fetchAccount(cachedTeam.teamOwnerId) : null;
+
+      return {
+        ...team,
+        billingStatus: account?.billingStatus ?? null,
+      };
+    }),
   );
 }
 
+// Each team and each personal account is counted separately against its own limit.
+export async function isWebsiteLimitReached(userId: string, teamId?: string | null) {
+  if (!process.env.CLOUD_MODE) {
+    return false;
+  }
+
+  const account = teamId ? await fetchTeam(teamId) : await fetchAccount(userId);
+  const websiteLimit = getCloudWebsiteLimit(account);
+
+  if (websiteLimit === null) {
+    return false;
+  }
+
+  const count = teamId ? await getTeamWebsiteCount(teamId) : await getWebsiteCount(userId);
+
+  return count >= websiteLimit;
+}
+
+export async function isTeamMemberLimitReached(teamId: string) {
+  if (!process.env.CLOUD_MODE) {
+    return false;
+  }
+
+  const limit = (await fetchTeam(teamId))?.teamMemberLimit;
+
+  // 0 means unlimited. Cache keys written before teamMemberLimit existed don't limit members.
+  return !!limit && (await getTeamUserCount(teamId)) >= limit;
+}
+
 export async function getCollectionBlockReason(accountId?: string | null) {
-  if (!redis.enabled || !accountId) {
+  if (!process.env.CLOUD_MODE || !redis.enabled || !accountId) {
     return null;
   }
 
@@ -126,6 +166,10 @@ export async function isCollectionBlocked(accountId?: string | null) {
 }
 
 export async function isWebsiteCollectionBlocked(website: Website) {
+  if (!process.env.CLOUD_MODE || !redis.enabled) {
+    return false;
+  }
+
   const accountId = website.teamId
     ? (await fetchTeam(website.teamId))?.teamOwnerId
     : website.userId;

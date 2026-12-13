@@ -2,7 +2,6 @@
 import { Column } from '@umami/react-zen';
 import { PageBody } from '@/components/common/PageBody';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Panel } from '@/components/common/Panel';
 import { useLoginQuery, useMessages, useNavigation, useTeamMembersQuery } from '@/components/hooks';
 import { ROLES } from '@/lib/constants';
 import { PixelAddButton } from './PixelAddButton';
@@ -24,11 +23,9 @@ export function PixelsPage() {
     <PageBody>
       <Column gap="6" margin="2">
         <PageHeader title={t(labels.pixels)}>
-          {showActions && <PixelAddButton teamId={teamId} />}
+          {showActions && user.role !== ROLES.viewOnly && <PixelAddButton teamId={teamId} />}
         </PageHeader>
-        <Panel>
-          <PixelsDataTable showActions={showActions} />
-        </Panel>
+        <PixelsDataTable showActions={showActions} />
       </Column>
     </PageBody>
   );

@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { isTeamMemberLimitReached } from '@/lib/load';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
 import { pagingParams, searchParams, teamRoleParam } from '@/lib/schema';
 import { canUpdateTeam, canViewTeam } from '@/permissions';
-import { createTeamUser, getTeamUser, getTeamUsers } from '@/queries/prisma';
+import { createTeamUser, getTeamUsers, TeamMembershipExistsError } from '@/queries/prisma';
 
 export async function GET(request: Request, { params }: { params: Promise<{ teamId: string }> }) {
   const schema = z.object({
@@ -69,15 +70,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ tea
     return unauthorized({ message: 'You must be the owner/manager of this team.' });
   }
 
-  const { userId, role } = body;
-
-  const teamUser = await getTeamUser(teamId, userId);
-
-  if (teamUser) {
-    return badRequest({ message: 'User is already a member of the Team.' });
+  if (!auth.user.isAdmin && (await isTeamMemberLimitReached(teamId))) {
+    return unauthorized({ message: 'Team member limit reached.' });
   }
 
-  const users = await createTeamUser(userId, teamId, role);
+  const { userId, role } = body;
 
-  return json(users);
+  try {
+    const users = await createTeamUser(userId, teamId, role);
+
+    return json(users);
+  } catch (e: unknown) {
+    if (e instanceof TeamMembershipExistsError) {
+      return badRequest({ message: 'User is already a member of the Team.' });
+    }
+
+    throw e;
+  }
 }

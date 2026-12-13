@@ -1,5 +1,7 @@
 import { Column, Text } from '@umami/react-zen';
 import { memo } from 'react';
+import { useMessages } from '@/components/hooks';
+import { BOARD_ENTITY_TYPES } from '@/lib/boards';
 import type { BoardComponentConfig } from '@/lib/types';
 import { getComponentDefinition } from '../boardComponentRegistry';
 
@@ -14,6 +16,7 @@ function BoardComponentRendererComponent({
   entityType?: string;
   isPreview?: boolean;
 }) {
+  const { t, labels } = useMessages();
   const definition = getComponentDefinition(config.type);
 
   if (!definition) {
@@ -28,9 +31,16 @@ function BoardComponentRendererComponent({
     (entityType && definition.componentByEntityType?.[entityType]) || definition.component;
 
   if (!websiteId && definition.requiresWebsite !== false) {
+    const emptyLabel =
+      entityType === BOARD_ENTITY_TYPES.pixel
+        ? t(labels.selectPixel)
+        : entityType === BOARD_ENTITY_TYPES.link
+          ? t(labels.selectLink)
+          : t(labels.selectWebsite);
+
     return (
       <Column alignItems="center" justifyContent="center" width="100%" height="100%">
-        <Text color="muted">Select a website</Text>
+        <Text color="muted">{emptyLabel}</Text>
       </Column>
     );
   }

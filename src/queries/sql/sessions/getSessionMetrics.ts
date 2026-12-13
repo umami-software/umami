@@ -91,7 +91,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (EVENT_COLUMNS.some(item => Object.keys(filters).includes(item))) {
+  if (EVENT_COLUMNS.some(item => Object.keys(filters).includes(item)) || filters.skipHourlyRollup) {
     sql = `
     select
       ${column} x,

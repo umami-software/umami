@@ -142,6 +142,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/installation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get installation totals
+     * @description Returns inventory totals by default or event and session table row counts when section is records. Requires a self-hosted administrator session or a signed-in user session when ENABLE_SETTINGS is enabled.
+     */
+    get: operations['getInstallation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/teams': {
     parameters: {
       query?: never;
@@ -670,6 +690,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/config': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get my settings
+     * @description Returns the current user's saved settings, such as locale, timezone and default date range, keyed by setting type.
+     */
+    get: operations['getMyConfig'];
+    put?: never;
+    /**
+     * Update my settings
+     * @description Saves one or more settings for the current user, keyed by setting type. A null value removes the setting so its default applies. Returns all saved settings.
+     */
+    post: operations['updateMyConfig'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/password': {
     parameters: {
       query?: never;
@@ -897,7 +941,7 @@ export interface paths {
     put?: never;
     /**
      * Send tracking data
-     * @description Collects a pageview, custom event, visitor identification, or performance payload and returns session information and a tracking cache token when accepted. Named website events can include structured payload.data.commerce, which is extracted into dedicated commerce tables.
+     * @description Collects a pageview, custom event, visitor identification, or performance payload and returns session information and a tracking cache token when accepted.
      */
     post: operations['send'];
     delete?: never;
@@ -1397,7 +1441,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website attribution */
+    /**
+     * Get website attribution
+     * @description Attributes conversions for a page path or custom event to referrers, paid ads, and UTM parameters using a first-click or last-click model.
+     */
     get: operations['getWebsiteAttribution'];
     put?: never;
     post?: never;
@@ -1414,7 +1461,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website breakdown */
+    /**
+     * Get website breakdown
+     * @description Returns pageviews, visitors, visits, bounces, and total time for the website, grouped by the requested fields, over the date range.
+     */
     get: operations['getWebsiteBreakdown'];
     put?: never;
     post?: never;
@@ -1451,7 +1501,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List website error issues */
+    /**
+     * List error issues
+     * @description Returns a paginated list of error issues for the website, with occurrence and affected visit counts for the selected date range.
+     */
     get: operations['getWebsiteErrors'];
     put?: never;
     post?: never;
@@ -1468,14 +1521,20 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get an error issue */
+    /**
+     * Get an error issue
+     * @description Returns an error issue with its status, occurrence counts, and first and last seen times for the selected date range.
+     */
     get: operations['getWebsiteErrorIssue'];
     put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
-    /** Change error issue status */
+    /**
+     * Update an error issue status
+     * @description Changes the status of an error issue to unresolved, resolved, or ignored. Changing the status does not discard new occurrences.
+     */
     patch: operations['updateWebsiteErrorIssue'];
     trace?: never;
   };
@@ -1486,7 +1545,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List issue occurrences */
+    /**
+     * List error occurrences
+     * @description Returns a paginated list of occurrences for an error issue, newest first.
+     */
     get: operations['getWebsiteErrorEvents'];
     put?: never;
     post?: never;
@@ -1503,7 +1565,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get an error occurrence */
+    /**
+     * Get an error occurrence
+     * @description Returns a single occurrence of an error issue, including its stack trace, tags, and session details.
+     */
     get: operations['getWebsiteErrorEvent'];
     put?: never;
     post?: never;
@@ -1520,27 +1585,12 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List distinct values of an error filter field for one issue */
+    /**
+     * Get error issue filter values
+     * @description Returns the distinct values and occurrence counts of an error field, such as release or browser, for one issue.
+     */
     get: operations['getWebsiteErrorIssueValues'];
     put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/websites/{websiteId}/errors/settings': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Get error tracking settings */
-    get: operations['getWebsiteErrorSettings'];
-    /** Configure error tracking */
-    put: operations['updateWebsiteErrorSettings'];
     post?: never;
     delete?: never;
     options?: never;
@@ -1555,7 +1605,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website error totals and trend */
+    /**
+     * Get error stats
+     * @description Returns the total number of error occurrences, issues, and affected visits for the selected date range, with a daily trend in UTC.
+     */
     get: operations['getWebsiteErrorStats'];
     put?: never;
     post?: never;
@@ -1572,7 +1625,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List distinct values of an error filter field */
+    /**
+     * Get error filter values
+     * @description Returns the distinct values and occurrence counts of an error field, such as release or browser, across all issues.
+     */
     get: operations['getWebsiteErrorValues'];
     put?: never;
     post?: never;
@@ -1929,10 +1985,16 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website funnels */
+    /**
+     * Get website funnels
+     * @description Returns a paginated list of the saved funnels for the website, optionally filtered by search text.
+     */
     get: operations['getWebsiteFunnels'];
     put?: never;
-    /** Create website funnel */
+    /**
+     * Create a website funnel
+     * @description Saves a named funnel for the website with an optional description, its ordered steps, and the conversion window.
+     */
     post: operations['createWebsiteFunnel'];
     delete?: never;
     options?: never;
@@ -1947,13 +2009,62 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website funnel */
+    /**
+     * Get a website funnel
+     * @description Returns a saved funnel for the website, including its name, description, steps, and conversion window.
+     */
     get: operations['getWebsiteFunnel'];
     put?: never;
-    /** Update website funnel */
+    /**
+     * Update a website funnel
+     * @description Updates the name, description, steps, or conversion window of a saved funnel for the website.
+     */
     post: operations['updateWebsiteFunnel'];
-    /** Delete website funnel */
+    /**
+     * Delete a website funnel
+     * @description Deletes the specified saved funnel from the website after checking the caller's permissions.
+     */
     delete: operations['deleteWebsiteFunnel'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/funnels/{funnelId}/breakdown': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get website saved funnel breakdown
+     * @description Returns visitor counts for each step of a saved funnel split by a session attribute (browser, os, device, or country), for the most common values.
+     */
+    get: operations['getWebsiteSavedFunnelBreakdown'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/funnels/{funnelId}/chart': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get website saved funnel chart
+     * @description Returns, for each time bucket, how many sessions entered a saved funnel and how many of them reached its last step, grouped by when they entered.
+     */
+    get: operations['getWebsiteSavedFunnelChart'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1966,8 +2077,48 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website saved funnel stats */
+    /**
+     * Get website saved funnel stats
+     * @description Returns visitor counts and drop-off for each step of a saved funnel over the selected date range, with optional filters.
+     */
     get: operations['getWebsiteSavedFunnelStats'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/funnels/{funnelId}/times': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get website saved funnel times
+     * @description Returns the median time in seconds between consecutive steps of a saved funnel, and from the first step to the last, for sessions that reached each step.
+     */
+    get: operations['getWebsiteSavedFunnelTimes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/funnels/overview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get website funnels with stats */
+    get: operations['getWebsiteFunnelsOverview'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1983,7 +2134,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website funnel stats */
+    /**
+     * Get website funnel stats
+     * @description Returns visitor counts and drop-off for each step of an ad-hoc funnel, given its steps and conversion window, over the date range.
+     */
     get: operations['getWebsiteFunnelStats'];
     put?: never;
     post?: never;
@@ -2000,10 +2154,16 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website goals */
+    /**
+     * Get website goals
+     * @description Returns a paginated list of the saved goals for the website, optionally filtered by search text.
+     */
     get: operations['getWebsiteGoals'];
     put?: never;
-    /** Create website goal */
+    /**
+     * Create a website goal
+     * @description Saves a named goal for the website with an optional description and the goal type and value to track.
+     */
     post: operations['createWebsiteGoal'];
     delete?: never;
     options?: never;
@@ -2018,13 +2178,62 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website goal */
+    /**
+     * Get a website goal
+     * @description Returns a saved goal for the website, including its name, description, and the type and value it tracks.
+     */
     get: operations['getWebsiteGoal'];
     put?: never;
-    /** Update website goal */
+    /**
+     * Update a website goal
+     * @description Updates the name, description, or the type and value tracked by a saved goal for the website.
+     */
     post: operations['updateWebsiteGoal'];
-    /** Delete website goal */
+    /**
+     * Delete a website goal
+     * @description Deletes the specified saved goal from the website after checking the caller's permissions.
+     */
     delete: operations['deleteWebsiteGoal'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/goals/{goalId}/breakdown': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get website saved goal breakdown
+     * @description Returns visitors and converted visitors for a saved goal split by a session attribute (browser, os, device, or country), for the most common values.
+     */
+    get: operations['getWebsiteSavedGoalBreakdown'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/goals/{goalId}/chart': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get website saved goal chart
+     * @description Returns, for each time bucket, how many sessions started and how many of them reached a saved goal, grouped by their first event.
+     */
+    get: operations['getWebsiteSavedGoalChart'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -2037,8 +2246,48 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website saved goal stats */
+    /**
+     * Get website saved goal stats
+     * @description Returns the number of conversions and the total for a saved goal over the selected date range, with optional filters.
+     */
     get: operations['getWebsiteSavedGoalStats'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/goals/{goalId}/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get website saved goal summary
+     * @description Returns the number of events that matched a saved goal, and the median time in seconds from a session start to its first match.
+     */
+    get: operations['getWebsiteSavedGoalSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/goals/overview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get website goals with stats */
+    get: operations['getWebsiteGoalsOverview'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2054,7 +2303,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website goal stats */
+    /**
+     * Get website goal stats
+     * @description Returns the number of conversions and the total for an ad-hoc goal, given its type and value, over the selected date range.
+     */
     get: operations['getWebsiteGoalStats'];
     put?: never;
     post?: never;
@@ -2071,7 +2323,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website heatmaps */
+    /**
+     * Get website heatmaps
+     * @description Returns click or scroll heatmap data for the website, optionally for a single page path, along with the pages that have recorded data.
+     */
     get: operations['getWebsiteHeatmaps'];
     put?: never;
     post?: never;
@@ -2088,7 +2343,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website journeys */
+    /**
+     * Get website journeys
+     * @description Returns the most common paths visitors take through the website, between 2 and 7 steps long, with optional start and end steps.
+     */
     get: operations['getWebsiteJourneys'];
     put?: never;
     post?: never;
@@ -2165,7 +2423,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website performance chart */
+    /**
+     * Get website performance chart
+     * @description Returns p50, p75, and p95 values over time for a Core Web Vitals metric such as LCP, INP, CLS, FCP, or TTFB.
+     */
     get: operations['getWebsitePerformanceChart'];
     put?: never;
     post?: never;
@@ -2182,7 +2443,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website performance metrics */
+    /**
+     * Get website performance metrics
+     * @description Ranks pages, titles, devices, or browsers by a Core Web Vitals metric, with p50, p75, and p95 values and a measurement count.
+     */
     get: operations['getWebsitePerformanceMetrics'];
     put?: never;
     post?: never;
@@ -2199,7 +2463,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website performance stats */
+    /**
+     * Get website performance stats
+     * @description Returns p50, p75, and p95 values for LCP, INP, CLS, FCP, and TTFB and the number of measurements in the date range.
+     */
     get: operations['getWebsitePerformanceStats'];
     put?: never;
     post?: never;
@@ -2340,7 +2607,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website retention */
+    /**
+     * Get website retention
+     * @description Returns daily retention for the website: for each first-visit date, how many visitors returned on later days and the percentage.
+     */
     get: operations['getWebsiteRetention'];
     put?: never;
     post?: never;
@@ -2795,7 +3065,7 @@ export interface paths {
     };
     /**
      * Get traffic by weekday and hour
-     * @description Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.
+     * @description Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.
      */
     get: operations['getWebsiteSessionsWeekly'];
     put?: never;
@@ -2850,6 +3120,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/websites/{websiteId}/stats/series': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get website summary stats as a time series
+     * @description Returns pageviews, unique visitors, visits, bounces and total time on site bucketed by `unit` in the given `timezone`. When `compare` is set the comparison period is included.
+     */
+    get: operations['getWebsiteStatsSeries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/websites/{websiteId}/transfer': {
     parameters: {
       query?: never;
@@ -2877,7 +3167,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get website utm metrics */
+    /**
+     * Get website UTM metrics
+     * @description Returns pageview counts grouped by a UTM parameter, such as source, medium, campaign, term, or content, for the selected date range.
+     */
     get: operations['getWebsiteUtmMetrics'];
     put?: never;
     post?: never;
@@ -3077,6 +3370,10 @@ export interface components {
       replayConfig?: components['schemas']['ReplayConfigInput'] | null;
       /** @description Identifier used to access a shared resource. */
       shareId?: string | null;
+    };
+    /** @description Saved settings keyed by setting type. */
+    UserConfig: {
+      [key: string]: unknown;
     };
     Website: {
       /** @description Date and time the record was created. */
@@ -3287,6 +3584,59 @@ export interface components {
       visitors: number;
       /** @description Visit counts for the selected period. */
       visits: number;
+    };
+    WebsiteStatsSeries: {
+      /** @description Present when `compare` was requested. */
+      compare?: {
+        /**
+         * Format: date-time
+         * @description End of the date range as an ISO 8601 date or date-time.
+         */
+        endDate: string;
+        series: {
+          /** @description Number of visits with only one pageview. */
+          bounces: number;
+          /** @description Pageview counts for the selected period. */
+          pageviews: number;
+          /** @description Total visit duration in seconds. */
+          totaltime: number;
+          /** @description Unique visitor counts for the selected period. */
+          visitors: number;
+          /** @description Visit counts for the selected period. */
+          visits: number;
+          /** @description Bucket start (ISO date/time). */
+          x: string;
+        }[];
+        /**
+         * Format: date-time
+         * @description Start of the date range as an ISO 8601 date or date-time.
+         */
+        startDate: string;
+      };
+      /**
+       * Format: date-time
+       * @description End of the date range as an ISO 8601 date or date-time.
+       */
+      endDate: string;
+      series: {
+        /** @description Number of visits with only one pageview. */
+        bounces: number;
+        /** @description Pageview counts for the selected period. */
+        pageviews: number;
+        /** @description Total visit duration in seconds. */
+        totaltime: number;
+        /** @description Unique visitor counts for the selected period. */
+        visitors: number;
+        /** @description Visit counts for the selected period. */
+        visits: number;
+        /** @description Bucket start (ISO date/time). */
+        x: string;
+      }[];
+      /**
+       * Format: date-time
+       * @description Start of the date range as an ISO 8601 date or date-time.
+       */
+      startDate: string;
     };
     WebsiteStatsValues: {
       /** @description Number of visits with only one pageview. */
@@ -3931,7 +4281,7 @@ export interface operations {
                 /** @description Whether two-factor authentication is required for this user. */
                 isRequired: boolean;
                 /** @description Reason two-factor authentication is required. */
-                requiredReason: string;
+                requiredReason: 'user' | 'team' | 'global';
               };
         };
       };
@@ -4008,6 +4358,7 @@ export interface operations {
                   id: string;
                   /** @description Whether the user has administrator privileges. */
                   isAdmin: boolean;
+                  passwordChangeRequired: boolean;
                   /** @description Permission role assigned to the user. */
                   role: string;
                   /** @description Teams associated with the user. */
@@ -4214,6 +4565,112 @@ export interface operations {
            *         "code": "service-unavailable",
            *         "message": "Service unavailable.",
            *         "status": 503
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getInstallation: {
+    parameters: {
+      query?: {
+        section?: 'inventory' | 'records';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Installation totals for the requested section. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | {
+                /** @description Number of teams in the installation. */
+                teams: number;
+                users: number;
+                websites: number;
+              }
+            | {
+                /** @description Number of rows in the PostgreSQL session table. */
+                sessions: number;
+                /** @description Number of rows in the website_event table. */
+                websiteEvents: number;
+              };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Forbidden. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "forbidden",
+           *         "message": "Forbidden.",
+           *         "status": 403
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
            *       }
            *     }
            */
@@ -5170,6 +5627,15 @@ export interface operations {
                 isNoBilling: boolean;
                 isPro: boolean;
                 unlimitedWebsites: boolean;
+              }
+            | {
+                billingStatus: string;
+                hasSubscription: boolean;
+                isBusiness: boolean;
+                isNoBilling: boolean;
+                isOwner: boolean;
+                isPro: boolean;
+                unlimitedWebsites: boolean;
               };
         };
       };
@@ -5227,6 +5693,7 @@ export interface operations {
         };
         content: {
           'application/json': {
+            passwordChangeRequired: boolean;
             /** @description Teams associated with the user. */
             teams: unknown;
           };
@@ -6661,6 +7128,24 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
+      /** @description Forbidden. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "forbidden",
+           *         "message": "Forbidden.",
+           *         "status": 403
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
     };
   };
   getLink: {
@@ -7277,6 +7762,7 @@ export interface operations {
               name: string;
             };
             authType?: 'session' | 'share' | 'api-key';
+            passwordChangeRequired?: boolean;
             shareToken?: {
               /** @description ID of the board. */
               boardId?: string;
@@ -7299,6 +7785,7 @@ export interface operations {
               websiteId?: string;
               websiteIds?: string[];
             };
+            twoFactorSetupPending?: boolean;
             /** @description User associated with the resource. */
             user?: {
               /** @description Unique identifier of the resource. */
@@ -7417,7 +7904,7 @@ export interface operations {
       content: {
         'application/json': {
           /** @description Display name of the resource. */
-          name: unknown;
+          name: string;
         };
       };
     };
@@ -7565,6 +8052,106 @@ export interface operations {
       };
     };
   };
+  getMyConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The current user's saved settings. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserConfig'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  updateMyConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description The current user's saved settings. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserConfig'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   updateMyPassword: {
     parameters: {
       query?: never;
@@ -7599,6 +8186,7 @@ export interface operations {
             id: string;
             /** @description Permission role assigned to the user. */
             role: string;
+            token: string;
             /** @description Username of the account. */
             username: string;
           };
@@ -7640,6 +8228,24 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
     };
   };
   getMyTeams: {
@@ -7672,9 +8278,7 @@ export interface operations {
             /** @description Number of matching records. */
             count: number;
             /** @description Data returned by the operation. */
-            data: {
-              /** @description Code used to join the team. */
-              accessCode: string;
+            data: ({
               /**
                * Format: date-time
                * @description Date and time the record was created.
@@ -7698,7 +8302,10 @@ export interface operations {
                * @description Date and time the record was last updated.
                */
               updatedAt: string;
-            }[];
+            } & {
+              /** @description Code used to join the team. */
+              accessCode?: string;
+            })[];
             /** @description Whether the results were truncated by the maximum result limit. */
             isCapped?: boolean;
             /** @description Field to sort the results by. */
@@ -9099,6 +9706,7 @@ export interface operations {
                 name: string;
                 /** @default  */
                 release?: string;
+                salt?: string;
                 /** @description Screen resolution of the visitor device. */
                 screen?: string;
                 /** @default  */
@@ -9149,6 +9757,7 @@ export interface operations {
                 pixel?: string;
                 /** @description URL of the referring page. */
                 referrer?: string;
+                salt?: string;
                 /** @description Screen resolution of the visitor device. */
                 screen?: string;
                 /** @description Tag attached to the tracked activity. */
@@ -9164,77 +9773,7 @@ export interface operations {
                 website?: string;
               };
               /** @enum {string} */
-              type: 'identify' | 'performance';
-            }
-          | {
-              payload: {
-                /** @description Browser used by the visitor. */
-                browser?: string;
-                cls?: number;
-                /** @description Data returned by the operation. */
-                data?: {
-                  commerce?: {
-                    cartId?: string;
-                    checkoutId?: string;
-                    /** @description Currency code used for revenue values. */
-                    currency: string;
-                    items: {
-                      category?: string;
-                      /** @description Display name of the resource. */
-                      name?: string;
-                      price: number;
-                      productId: string;
-                      quantity: number;
-                      variant?: string;
-                    }[];
-                    market?: string;
-                    orderId?: string;
-                    /** @default 0 */
-                    shipping?: number;
-                    /** @default 0 */
-                    tax?: number;
-                  };
-                } & {
-                  [key: string]: unknown;
-                };
-                /** @description Device category used by the visitor. */
-                device?: string;
-                fcp?: number;
-                /** @description Hostname on which the activity occurred. */
-                hostname?: string;
-                /** @description Unique identifier of the resource. */
-                id?: string;
-                inp?: number;
-                ip?: string;
-                /** @description Preferred language reported by the visitor browser. */
-                language?: string;
-                lcp?: number;
-                /** Format: uuid */
-                link?: string;
-                /** @description Display name of the resource. */
-                name?: string;
-                /** @description Operating system used by the visitor. */
-                os?: string;
-                /** Format: uuid */
-                pixel?: string;
-                /** @description URL of the referring page. */
-                referrer?: string;
-                /** @description Screen resolution of the visitor device. */
-                screen?: string;
-                /** @description Tag attached to the tracked activity. */
-                tag?: string;
-                timestamp?: number;
-                /** @description Title of the page. */
-                title?: string;
-                ttfb?: number;
-                /** @description URL associated with the resource. */
-                url?: string;
-                userAgent?: string;
-                /** Format: uuid */
-                website?: string;
-              };
-              /** @constant */
-              type: 'event';
+              type: 'event' | 'identify' | 'performance';
             };
       };
     };
@@ -9263,7 +9802,10 @@ export interface operations {
                  * @description ID of the event.
                  */
                 eventId: string;
-                /** Format: uuid */
+                /**
+                 * Format: uuid
+                 * @description ID of the error issue.
+                 */
                 issueId: string;
                 /**
                  * @description Whether the operation succeeded.
@@ -9278,7 +9820,7 @@ export interface operations {
                  */
                 ok: false;
                 /** @enum {string} */
-                reason: 'errors_disabled' | 'bot';
+                reason: 'bot';
               };
         };
       };
@@ -9445,6 +9987,24 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
+      /** @description Server error. */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "server-error",
+           *         "message": "Server error.",
+           *         "status": 500
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
     };
   };
   getShareBySlug: {
@@ -9564,6 +10124,24 @@ export interface operations {
            *         "code": "unauthorized",
            *         "message": "Unauthorized.",
            *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
            *       }
            *     }
            */
@@ -9701,6 +10279,24 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
+      /** @description Server error. */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "server-error",
+           *         "message": "Server error.",
+           *         "status": 500
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
     };
   };
   deleteShare: {
@@ -9748,6 +10344,24 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
     };
   };
   getTeams: {
@@ -9780,9 +10394,7 @@ export interface operations {
             /** @description Number of matching records. */
             count: number;
             /** @description Data returned by the operation. */
-            data: {
-              /** @description Code used to join the team. */
-              accessCode: string;
+            data: ({
               /**
                * Format: date-time
                * @description Date and time the record was created.
@@ -9806,7 +10418,10 @@ export interface operations {
                * @description Date and time the record was last updated.
                */
               updatedAt: string;
-            }[];
+            } & {
+              /** @description Code used to join the team. */
+              accessCode?: string;
+            })[];
             /** @description Whether the results were truncated by the maximum result limit. */
             isCapped?: boolean;
             /** @description Field to sort the results by. */
@@ -9991,33 +10606,59 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /** @description Code used to join the team. */
-            accessCode: string;
-            /**
-             * Format: date-time
-             * @description Date and time the record was created.
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description Date and time the record was deleted, if applicable.
-             */
-            deletedAt: string;
-            /** @description Unique identifier of the resource. */
-            id: string;
-            /** @description URL of the logo image. */
-            logoUrl: string;
-            /** @description Display name of the resource. */
-            name: string;
-            /** @description Whether two-factor authentication is required. */
-            twoFactorRequired: boolean;
-            /**
-             * Format: date-time
-             * @description Date and time the record was last updated.
-             */
-            updatedAt: string;
-          };
+          'application/json':
+            | {
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was created.
+                 */
+                createdAt: string;
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was deleted, if applicable.
+                 */
+                deletedAt: string;
+                /** @description Unique identifier of the resource. */
+                id: string;
+                /** @description URL of the logo image. */
+                logoUrl: string;
+                /** @description Display name of the resource. */
+                name: string;
+                /** @description Whether two-factor authentication is required. */
+                twoFactorRequired: boolean;
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was last updated.
+                 */
+                updatedAt: string;
+              }
+            | {
+                /** @description Code used to join the team. */
+                accessCode: string;
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was created.
+                 */
+                createdAt: string;
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was deleted, if applicable.
+                 */
+                deletedAt: string;
+                /** @description Unique identifier of the resource. */
+                id: string;
+                /** @description URL of the logo image. */
+                logoUrl: string;
+                /** @description Display name of the resource. */
+                name: string;
+                /** @description Whether two-factor authentication is required. */
+                twoFactorRequired: boolean;
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was last updated.
+                 */
+                updatedAt: string;
+              };
         };
       };
       /** @description Unauthorized. */
@@ -11363,6 +12004,7 @@ export interface operations {
               apiKeys: number;
               /** @description Boards associated with the user. */
               boards: number;
+              configs: number;
               /** @description ID of the user who created the resource. */
               createdBy: number;
               /** @description Tracked links associated with the user. */
@@ -11436,6 +12078,41 @@ export interface operations {
                   };
               /** @description ID of the associated team. */
               teamId: string;
+              type: string;
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              /** @description ID of the associated user. */
+              userId: string;
+            }[];
+            configs: {
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description Data returned by the operation. */
+              data:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
               type: string;
               /**
                * Format: date-time
@@ -11981,9 +12658,7 @@ export interface operations {
             /** @description Number of matching records. */
             count: number;
             /** @description Data returned by the operation. */
-            data: {
-              /** @description Code used to join the team. */
-              accessCode: string;
+            data: ({
               /**
                * Format: date-time
                * @description Date and time the record was created.
@@ -12007,7 +12682,10 @@ export interface operations {
                * @description Date and time the record was last updated.
                */
               updatedAt: string;
-            }[];
+            } & {
+              /** @description Code used to join the team. */
+              accessCode?: string;
+            })[];
             /** @description Whether the results were truncated by the maximum result limit. */
             isCapped?: boolean;
             /** @description Field to sort the results by. */
@@ -13450,18 +14128,21 @@ export interface operations {
         browser?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by environment, as set with `data-environment` or `captureException`. */
         environment?: string;
         /** @description Page number, starting at 1. */
         page?: number;
         /** @description Number of results per page. */
         pageSize?: number;
+        /** @description Filter by release, as set with `data-release` or `captureException`. */
         release?: string;
         /** @description Search text used to filter results. */
         search?: string;
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
+        /** @description Filter by issue status: `unresolved`, `resolved`, or `ignored`. */
         status?: 'unresolved' | 'resolved' | 'ignored';
-        /** @description Path portion of the page URL. */
+        /** @description Filter by the page path on which the error occurred. */
         urlPath?: string;
       };
       header?: never;
@@ -13552,22 +14233,26 @@ export interface operations {
         browser?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by environment, as set with `data-environment` or `captureException`. */
         environment?: string;
         /** @description Page number, starting at 1. */
         page?: number;
         /** @description Number of results per page. */
         pageSize?: number;
+        /** @description Filter by release, as set with `data-release` or `captureException`. */
         release?: string;
         /** @description Search text used to filter results. */
         search?: string;
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
+        /** @description Filter by issue status: `unresolved`, `resolved`, or `ignored`. */
         status?: 'unresolved' | 'resolved' | 'ignored';
-        /** @description Path portion of the page URL. */
+        /** @description Filter by the page path on which the error occurred. */
         urlPath?: string;
       };
       header?: never;
       path: {
+        /** @description ID of the error issue. */
         issueId: string;
         /** @description ID of the website. */
         websiteId: string;
@@ -13583,6 +14268,7 @@ export interface operations {
         };
         content: {
           'application/json': {
+            canUpdate: boolean;
             /** @description Date and time the record was created. */
             createdAt: string;
             fingerprint: string;
@@ -13649,6 +14335,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        /** @description ID of the error issue. */
         issueId: string;
         /** @description ID of the website. */
         websiteId: string;
@@ -13658,7 +14345,10 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
-          /** @enum {string} */
+          /**
+           * @description New status of the issue.
+           * @enum {string}
+           */
           status: 'unresolved' | 'resolved' | 'ignored';
         };
       };
@@ -13709,22 +14399,26 @@ export interface operations {
         browser?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by environment, as set with `data-environment` or `captureException`. */
         environment?: string;
         /** @description Page number, starting at 1. */
         page?: number;
         /** @description Number of results per page. */
         pageSize?: number;
+        /** @description Filter by release, as set with `data-release` or `captureException`. */
         release?: string;
         /** @description Search text used to filter results. */
         search?: string;
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
+        /** @description Filter by issue status: `unresolved`, `resolved`, or `ignored`. */
         status?: 'unresolved' | 'resolved' | 'ignored';
-        /** @description Path portion of the page URL. */
+        /** @description Filter by the page path on which the error occurred. */
         urlPath?: string;
       };
       header?: never;
       path: {
+        /** @description ID of the error issue. */
         issueId: string;
         /** @description ID of the website. */
         websiteId: string;
@@ -13820,6 +14514,7 @@ export interface operations {
       path: {
         /** @description ID of the event. */
         eventId: string;
+        /** @description ID of the error issue. */
         issueId: string;
         /** @description ID of the website. */
         websiteId: string;
@@ -13918,21 +14613,26 @@ export interface operations {
         browser?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by environment, as set with `data-environment` or `captureException`. */
         environment?: string;
+        /** @description Filter by release, as set with `data-release` or `captureException`. */
         release?: string;
         /** @description Search text used to filter results. */
         search?: string;
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
+        /** @description Filter by issue status: `unresolved`, `resolved`, or `ignored`. */
         status?: 'unresolved' | 'resolved' | 'ignored';
-        /** @description Type of resource or analytics dimension to return. */
+        /** @description Error field to return values for: `release`, `environment`, `browser`, or `urlPath`. */
         type: 'release' | 'environment' | 'browser' | 'urlPath';
-        /** @description Path portion of the page URL. */
+        /** @description Filter by the page path on which the error occurred. */
         urlPath?: string;
+        /** @description Search text used to filter the returned values. */
         value?: string;
       };
       header?: never;
       path: {
+        /** @description ID of the error issue. */
         issueId: string;
         /** @description ID of the website. */
         websiteId: string;
@@ -13983,117 +14683,6 @@ export interface operations {
       };
     };
   };
-  getWebsiteErrorSettings: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description ID of the website. */
-        websiteId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful response. */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            canManage: boolean;
-            enabled: boolean;
-            retentionDays: number;
-          };
-        };
-      };
-      /** @description Invalid request. */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiError'];
-        };
-      };
-      /** @description Authenticated website access required. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiError'];
-        };
-      };
-      /** @description Website, issue, or occurrence not found. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiError'];
-        };
-      };
-    };
-  };
-  updateWebsiteErrorSettings: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description ID of the website. */
-        websiteId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': {
-          enabled: boolean;
-          retentionDays: number;
-        };
-      };
-    };
-    responses: {
-      /** @description Successful response. */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Ok'];
-        };
-      };
-      /** @description Invalid request. */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiError'];
-        };
-      };
-      /** @description Authenticated website access required. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiError'];
-        };
-      };
-      /** @description Website, issue, or occurrence not found. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiError'];
-        };
-      };
-    };
-  };
   getWebsiteErrorStats: {
     parameters: {
       query: {
@@ -14101,18 +14690,21 @@ export interface operations {
         browser?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by environment, as set with `data-environment` or `captureException`. */
         environment?: string;
         /** @description Page number, starting at 1. */
         page?: number;
         /** @description Number of results per page. */
         pageSize?: number;
+        /** @description Filter by release, as set with `data-release` or `captureException`. */
         release?: string;
         /** @description Search text used to filter results. */
         search?: string;
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
+        /** @description Filter by issue status: `unresolved`, `resolved`, or `ignored`. */
         status?: 'unresolved' | 'resolved' | 'ignored';
-        /** @description Path portion of the page URL. */
+        /** @description Filter by the page path on which the error occurred. */
         urlPath?: string;
       };
       header?: never;
@@ -14180,17 +14772,21 @@ export interface operations {
         browser?: string;
         /** @description End of the date range as a Unix timestamp in milliseconds. */
         endAt: number;
+        /** @description Filter by environment, as set with `data-environment` or `captureException`. */
         environment?: string;
+        /** @description Filter by release, as set with `data-release` or `captureException`. */
         release?: string;
         /** @description Search text used to filter results. */
         search?: string;
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
+        /** @description Filter by issue status: `unresolved`, `resolved`, or `ignored`. */
         status?: 'unresolved' | 'resolved' | 'ignored';
-        /** @description Type of resource or analytics dimension to return. */
+        /** @description Error field to return values for: `release`, `environment`, `browser`, or `urlPath`. */
         type: 'release' | 'environment' | 'browser' | 'urlPath';
-        /** @description Path portion of the page URL. */
+        /** @description Filter by the page path on which the error occurred. */
         urlPath?: string;
+        /** @description Search text used to filter the returned values. */
         value?: string;
       };
       header?: never;
@@ -16013,6 +16609,7 @@ export interface operations {
         };
         content: {
           'application/json': {
+            grandTotal: number;
             total: number;
             value: string;
           }[];
@@ -16757,6 +17354,7 @@ export interface operations {
               type: 'path' | 'event';
               value: string;
             }[];
+            strict?: boolean;
             window: number;
           };
         };
@@ -16950,6 +17548,7 @@ export interface operations {
               type: 'path' | 'event';
               value: string;
             }[];
+            strict?: boolean;
             window: number;
           };
         };
@@ -17047,6 +17646,303 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Ok'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteSavedFunnelBreakdown: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        field:
+          | 'device'
+          | 'browser'
+          | 'os'
+          | 'screen'
+          | 'language'
+          | 'country'
+          | 'region'
+          | 'city'
+          | 'referrer'
+          | 'hostname'
+          | 'utmSource'
+          | 'utmMedium'
+          | 'utmCampaign';
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        funnelId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description Display name of the resource. */
+            name: string;
+            /** @description Unique visitor counts for the selected period. */
+            visitors: number[];
+          }[];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteSavedFunnelChart: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        funnelId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            converted: number;
+            entered: number;
+            t: string;
+          }[];
         };
       };
       /** @description Bad request. */
@@ -17257,6 +18153,364 @@ export interface operations {
       };
     };
   };
+  getWebsiteSavedFunnelTimes: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        funnelId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            steps: (number | null)[];
+            total: number | null;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteFunnelsOverview: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Maximum number of results to include. */
+        maxResults?: number;
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Page number, starting at 1. */
+        page?: number;
+        /** @description Number of results per page. */
+        pageSize?: number;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description Search text used to filter results. */
+        search?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description Number of matching records. */
+            count: number;
+            /** @description Data returned by the operation. */
+            data: {
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description Description of the resource. */
+              description: string;
+              /** @description Unique identifier of the resource. */
+              id: string;
+              /** @description Display name of the resource. */
+              name: string;
+              /** @description Configuration parameters for the resource. */
+              parameters: {
+                steps: {
+                  /** @description Filters applied to the analytics data. */
+                  filters?: {
+                    operator: string;
+                    property: string;
+                    value: string;
+                  }[];
+                  type: string;
+                  value: string;
+                }[];
+                strict?: boolean;
+                window: number;
+              };
+              stats:
+                | {
+                    dropoff: number;
+                    dropped: number;
+                    /** @description Filters applied to the analytics data. */
+                    filters?: {
+                      operator: string;
+                      property: string;
+                      value: string;
+                    }[];
+                    previous: number;
+                    remaining: number;
+                    type: string;
+                    value: string;
+                    /** @description Unique visitor counts for the selected period. */
+                    visitors: number;
+                  }[]
+                | null;
+              times: {
+                steps: (number | null)[];
+                total: number | null;
+              } | null;
+              type: string;
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              /** @description ID of the associated user. */
+              userId: string;
+              /** @description ID of the website. */
+              websiteId: string;
+            }[];
+            /** @description Field to sort the results by. */
+            orderBy?: string;
+            /** @description Page number, starting at 1. */
+            page: number;
+            /** @description Number of results per page. */
+            pageSize: number;
+            /** @description Search text used to filter results. */
+            search?: string;
+            /** @description Whether to sort results in descending order. */
+            sortDescending?: boolean;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   getWebsiteFunnelStats: {
     parameters: {
       query: {
@@ -17301,6 +18555,7 @@ export interface operations {
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt: number;
         steps: string;
+        strict?: string;
         /** @description Tag attached to the tracked activity. */
         tag?: string;
         /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
@@ -17581,7 +18836,8 @@ export interface operations {
           name: string;
           /** @description Configuration parameters for the resource. */
           parameters: {
-            type: string;
+            /** @enum {string} */
+            type: 'path' | 'event';
             value: string;
           };
         };
@@ -17763,7 +19019,8 @@ export interface operations {
           name: string;
           /** @description Configuration parameters for the resource. */
           parameters: {
-            type: string;
+            /** @enum {string} */
+            type: 'path' | 'event';
             value: string;
           };
         };
@@ -17861,6 +19118,304 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Ok'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteSavedGoalBreakdown: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        field:
+          | 'device'
+          | 'browser'
+          | 'os'
+          | 'screen'
+          | 'language'
+          | 'country'
+          | 'region'
+          | 'city'
+          | 'referrer'
+          | 'hostname'
+          | 'utmSource'
+          | 'utmMedium'
+          | 'utmCampaign';
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        goalId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            converted: number;
+            /** @description Display name of the resource. */
+            name: string;
+            /** @description Unique visitor counts for the selected period. */
+            visitors: number;
+          }[];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteSavedGoalChart: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        goalId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            converted: number;
+            entered: number;
+            t: string;
+          }[];
         };
       };
       /** @description Bad request. */
@@ -18059,6 +19614,337 @@ export interface operations {
       };
     };
   };
+  getWebsiteSavedGoalSummary: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        goalId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            completions: number;
+            /** @description Median of the numeric property values. */
+            median: number | null;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteGoalsOverview: {
+    parameters: {
+      query: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Maximum number of results to include. */
+        maxResults?: number;
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Page number, starting at 1. */
+        page?: number;
+        /** @description Number of results per page. */
+        pageSize?: number;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description Search text used to filter results. */
+        search?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description Number of matching records. */
+            count: number;
+            /** @description Data returned by the operation. */
+            data: {
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description Description of the resource. */
+              description: string;
+              /** @description Unique identifier of the resource. */
+              id: string;
+              /** @description Display name of the resource. */
+              name: string;
+              /** @description Configuration parameters for the resource. */
+              parameters: {
+                type?: string;
+                value?: string;
+              };
+              stats: {
+                num: number;
+                total: number;
+              } | null;
+              type: string;
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              /** @description ID of the associated user. */
+              userId: string;
+              /** @description ID of the website. */
+              websiteId: string;
+            }[];
+            /** @description Field to sort the results by. */
+            orderBy?: string;
+            /** @description Page number, starting at 1. */
+            page: number;
+            /** @description Number of results per page. */
+            pageSize: number;
+            /** @description Search text used to filter results. */
+            search?: string;
+            /** @description Whether to sort results in descending order. */
+            sortDescending?: boolean;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   getWebsiteGoalStats: {
     parameters: {
       query: {
@@ -18109,7 +19995,7 @@ export interface operations {
         /** @description Filter by page title. */
         title?: string;
         /** @description Type of resource or analytics dimension to return. */
-        type: string;
+        type: 'path' | 'event';
         /** @description Time interval used to group results: minute, hour, day, month, or year. */
         unit?: string;
         /** @description UTM campaign name. */
@@ -19593,6 +21479,7 @@ export interface operations {
               createdAt: string;
               /** @description Device category used by the visitor. */
               device: string;
+              distinctIds: string[];
               /** @description Replay duration in milliseconds. */
               duration: number;
               /** @description Date and time the recording ended. */
@@ -19761,6 +21648,7 @@ export interface operations {
                * @description Date and time the record was created.
                */
               createdAt: string;
+              distinctIds: string[];
               /** @description Unique identifier of the resource. */
               id: string;
               /** @description Display name of the resource. */
@@ -20532,6 +22420,8 @@ export interface operations {
               lastAt: string;
               /** @description Operating system used by the visitor. */
               os: string;
+              /** @description Domain of the referring page. */
+              referrerDomain: string;
               /** @description Region or subdivision of the visitor. */
               region: string;
               /** @description Screen resolution of the visitor device. */
@@ -22771,6 +24661,8 @@ export interface operations {
             lastAt: string;
             /** @description Operating system used by the visitor. */
             os: string | null;
+            /** @description Domain of the session's first external referrer. */
+            referrerDomain: string | null;
             /** @description Region or subdivision of the visitor. */
             region: string | null;
             /** @description Screen resolution of the visitor device. */
@@ -23399,6 +25291,8 @@ export interface operations {
         timezone: string;
         /** @description Filter by page title. */
         title?: string;
+        /** @description Type of resource or analytics dimension to return. */
+        type?: 'visitors' | 'views';
         /** @description UTM campaign name. */
         utmCampaign?: string;
         /** @description UTM campaign content. */
@@ -23851,6 +25745,146 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['WebsiteStats'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteStatsSeries: {
+    parameters: {
+      query?: {
+        /** @description Browser used by the visitor. */
+        browser?: string;
+        /** @description City of the visitor. */
+        city?: string;
+        /** @description ID of a saved cohort used to filter visitors. */
+        cohort?: string;
+        /** @description Comparison period: prev for the previous period or yoy for the same period last year. */
+        compare?: 'prev' | 'yoy';
+        /** @description Country code of the visitor. */
+        country?: string;
+        /** @description Device category used by the visitor. */
+        device?: string;
+        /** @description Custom identifier assigned to the visitor. */
+        distinctId?: string;
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt?: number;
+        /** @description End of the date range as an ISO 8601 date or date-time. */
+        endDate?: string;
+        /** @description Filter by custom event name. */
+        event?: string;
+        /** @description Event type: 1 for a pageview or 2 for a custom event. */
+        eventType?: number;
+        /** @description Set a non-empty value to exclude visits with only one pageview. */
+        excludeBounce?: string;
+        /** @description Hostname on which the activity occurred. */
+        hostname?: string;
+        /** @description Preferred language reported by the visitor browser. */
+        language?: string;
+        /** @description Whether records must match all filters or any filter. */
+        match?: 'all' | 'any';
+        /** @description Operating system used by the visitor. */
+        os?: string;
+        /** @description Filter by page URL path. */
+        path?: string;
+        /** @description Relative date range, for example 7d or 30day, used instead of an explicit startAt/endAt range. */
+        period?:
+          | 'today'
+          | '24h'
+          | '7d'
+          | '30d'
+          | '0day'
+          | '24hour'
+          | '0week'
+          | '7day'
+          | '0month'
+          | '30day'
+          | '90day'
+          | '0year'
+          | '6month'
+          | '12month';
+        /** @description Filter by page URL query string. */
+        query?: string;
+        /** @description Filter by referring URL. */
+        referrer?: string;
+        /** @description Region or subdivision of the visitor. */
+        region?: string;
+        /** @description ID of a saved segment used to filter results. */
+        segment?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt?: number;
+        /** @description Start of the date range as an ISO 8601 date or date-time. */
+        startDate?: string;
+        /** @description Tag attached to the tracked activity. */
+        tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Filter by page title. */
+        title?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+        /** @description UTM campaign name. */
+        utmCampaign?: string;
+        /** @description UTM campaign content. */
+        utmContent?: string;
+        /** @description UTM campaign medium. */
+        utmMedium?: string;
+        /** @description UTM campaign source. */
+        utmSource?: string;
+        /** @description UTM campaign search term. */
+        utmTerm?: string;
+      };
+      header?: never;
+      path: {
+        /** @description Website ID. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Time series. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WebsiteStatsSeries'];
         };
       };
       /** @description Bad request. */

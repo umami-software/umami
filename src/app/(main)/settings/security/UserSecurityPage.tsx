@@ -1,7 +1,17 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Column, Row, Switch, Text, Tooltip, TooltipTrigger } from '@umami/react-zen';
+import {
+  Column,
+  Row,
+  Switch,
+  Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { useState } from 'react';
+import { ActionForm } from '@/components/common/ActionForm';
+import { ActionList } from '@/components/common/ActionList';
 import { Badge } from '@/components/common/Badge';
 import { PageBody } from '@/components/common/PageBody';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -9,6 +19,7 @@ import { Panel } from '@/components/common/Panel';
 import { useMessages, useTwoFactorStatusQuery } from '@/components/hooks';
 import { TwoFactorDisableModal } from '@/components/modals/TwoFactorDisableModal';
 import { TwoFactorSetupModal } from '@/components/modals/TwoFactorSetupModal';
+import { PasswordChangeButton } from './PasswordChangeButton';
 
 export function UserSecurityPage() {
   const { t, labels, messages } = useMessages();
@@ -44,8 +55,13 @@ export function UserSecurityPage() {
 
   return (
     <PageBody>
+      <PageHeader title={t(labels.security)} />
       <Column gap="6">
-        <PageHeader title={t(labels.security)} />
+        <ActionList>
+          <ActionForm label={t(labels.password)} description={t(messages.passwordDescription)}>
+            <PasswordChangeButton />
+          </ActionForm>
+        </ActionList>
         <Panel>
           <Column gap="4">
             <Row alignItems="center" gap="3">
@@ -66,25 +82,25 @@ export function UserSecurityPage() {
             )}
 
             {isConfigured === true && isEnabled && isRequired ? (
-              <TooltipTrigger>
-                <Row alignItems="center" gap="3">
+              <Tooltip>
+                <TooltipTrigger render={<Row alignItems="center" gap="3" />}>
                   <Switch
-                    isSelected={isEnabled}
-                    isDisabled={isEnabled && isRequired}
-                    onChange={handleToggle}
+                    checked={isEnabled}
+                    disabled={isEnabled && isRequired}
+                    onCheckedChange={handleToggle}
                   />
                   <Text>{t(labels.twoFactorEnable)}</Text>
-                </Row>
-                  <Tooltip>{t(messages.twoFactorRequiredMessage)}</Tooltip>
-              </TooltipTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t(messages.twoFactorRequiredMessage)}</TooltipContent>
+              </Tooltip>
             ) : null}
 
             {isConfigured === true && !isEnabled ? (
               <Row alignItems="center" gap="3">
                 <Switch
-                  isSelected={isEnabled}
-                  isDisabled={isEnabled && isRequired}
-                  onChange={handleToggle}
+                  checked={isEnabled}
+                  disabled={isEnabled && isRequired}
+                  onCheckedChange={handleToggle}
                 />
                 <Text>{t(labels.twoFactorEnable)}</Text>
               </Row>
@@ -93,9 +109,9 @@ export function UserSecurityPage() {
             {isConfigured === true && isEnabled && !isRequired ? (
               <Row alignItems="center" gap="3">
                 <Switch
-                  isSelected={isEnabled}
-                  isDisabled={isEnabled && isRequired}
-                  onChange={handleToggle}
+                  checked={isEnabled}
+                  disabled={isEnabled && isRequired}
+                  onCheckedChange={handleToggle}
                 />
                 <Text>{t(labels.twoFactorEnable)}</Text>
               </Row>

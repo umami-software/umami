@@ -4,6 +4,7 @@ export interface SubscriptionAccount {
   isNoBilling?: boolean | null;
   hasSubscription?: boolean | null;
   unlimitedWebsites?: boolean | null;
+  websiteLimit?: number | null;
   billingStatus?: string | null;
 }
 
@@ -50,6 +51,11 @@ export function getCloudWebsiteLimit(account?: SubscriptionAccount | null): numb
     return CLOUD_FREE_WEBSITE_LIMIT;
   }
 
+  // 0 means unlimited. Cache keys written before websiteLimit existed use the plan flags below.
+  if (typeof account.websiteLimit === 'number') {
+    return account.websiteLimit || null;
+  }
+
   if (account.unlimitedWebsites) {
     return null;
   }
@@ -63,6 +69,11 @@ export function getCloudWebsiteLimit(account?: SubscriptionAccount | null): numb
   }
 
   return null;
+}
+
+// Matches the links feature in useSubscription: any paid plan, or an account with no billing.
+export function canCreateCloudLinks(account?: SubscriptionAccount | null): boolean {
+  return !!(account?.hasSubscription || account?.isNoBilling);
 }
 
 export function getCloudTeamLimit(account?: SubscriptionAccount | null): number | null {

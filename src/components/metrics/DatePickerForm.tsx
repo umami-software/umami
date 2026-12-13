@@ -1,7 +1,17 @@
-import { Button, Calendar, Column, Row, ToggleGroup, ToggleGroupItem } from '@umami/react-zen';
-import { endOfDay, isAfter, isBefore, isSameDay, startOfDay } from 'date-fns';
-import { useState } from 'react';
+import { Button, Calendar, Column, DialogFooter, Row } from '@umami/react-zen';
+import {
+  endOfDay,
+  isAfter,
+  isBefore,
+  isSameDay,
+  isValid,
+  min,
+  startOfDay,
+  subMonths,
+} from 'date-fns';
+import { type ReactNode, useState } from 'react';
 import { useMessages } from '@/components/hooks';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 const FILTER_DAY = 'filter-day';
 const FILTER_RANGE = 'filter-range';
@@ -11,64 +21,124 @@ export function DatePickerForm({
   endDate: defaultEndDate,
   minDate,
   maxDate,
+  title,
   onChange,
   onClose,
+}: {
+  title?: ReactNode;
+  startDate: Date;
+  endDate: Date;
+  minDate?: Date;
+  maxDate?: Date;
+  onChange: (value: string) => void;
+  onClose: () => void;
 }) {
-  const [selected, setSelected] = useState<any>([
-    isSameDay(defaultStartDate, defaultEndDate) ? FILTER_DAY : FILTER_RANGE,
-  ]);
-  const [date, setDate] = useState(defaultStartDate || new Date());
-  const [startDate, setStartDate] = useState(defaultStartDate || new Date());
-  const [endDate, setEndDate] = useState(defaultEndDate || new Date());
+  const [selected, setSelected] = useState<string>(
+    isValid(defaultStartDate) &&
+      isValid(defaultEndDate) &&
+      isSameDay(defaultStartDate, defaultEndDate)
+      ? FILTER_DAY
+      : FILTER_RANGE,
+  );
+  const [date, setDate] = useState(isValid(defaultStartDate) ? defaultStartDate : new Date());
+  const [startDate, setStartDate] = useState(
+    isValid(defaultStartDate) ? defaultStartDate : new Date(),
+  );
+  const [endDate, setEndDate] = useState(isValid(defaultEndDate) ? defaultEndDate : new Date());
   const { t, labels } = useMessages();
+  const rangeEndDate = endDate ?? startDate;
 
-  const disabled = selected.includes(FILTER_DAY)
-    ? isAfter(minDate, date) && isBefore(maxDate, date)
-    : isAfter(startDate, endDate);
+  const isInvalidDate = !date || !isValid(date);
+  const isInvalidRange =
+    !startDate ||
+    !rangeEndDate ||
+    !isValid(startDate) ||
+    !isValid(rangeEndDate) ||
+    isAfter(startDate, rangeEndDate);
+
+  const disabledDays = [
+    ...(minDate ? [{ before: minDate }] : []),
+    ...(maxDate ? [{ after: maxDate }] : []),
+  ];
+
+  const disabled =
+    selected === FILTER_DAY
+      ? isInvalidDate ||
+        Boolean(minDate && isBefore(startOfDay(date), startOfDay(minDate))) ||
+        Boolean(maxDate && isAfter(startOfDay(date), startOfDay(maxDate)))
+      : isInvalidRange ||
+        Boolean(minDate && isBefore(startOfDay(startDate), startOfDay(minDate))) ||
+        Boolean(maxDate && isAfter(startOfDay(rangeEndDate), startOfDay(maxDate)));
 
   const handleSave = () => {
-    if (selected.includes(FILTER_DAY)) {
+    if (disabled) {
+      return;
+    }
+
+    if (selected === FILTER_DAY) {
+      if (!isValid(date)) {
+        return;
+      }
       onChange(`range:${startOfDay(date).getTime()}:${endOfDay(date).getTime()}`);
     } else {
-      onChange(`range:${startOfDay(startDate).getTime()}:${endOfDay(endDate).getTime()}`);
+      if (!isValid(startDate) || !isValid(rangeEndDate)) {
+        return;
+      }
+      onChange(`range:${startOfDay(startDate).getTime()}:${endOfDay(rangeEndDate).getTime()}`);
     }
   };
 
   return (
-    <Column gap>
-      <Row justifyContent="center">
-        <ToggleGroup value={selected} onChange={setSelected}>
-          <ToggleGroupItem id={FILTER_DAY}>{t(labels.singleDay)}</ToggleGroupItem>
-          <ToggleGroupItem id={FILTER_RANGE}>{t(labels.dateRange)}</ToggleGroupItem>
-        </ToggleGroup>
-      </Row>
-      <Column>
-        {selected.includes(FILTER_DAY) && (
-          <Calendar value={date} minValue={minDate} maxValue={maxDate} onChange={setDate} />
-        )}
-        {selected.includes(FILTER_RANGE) && (
-          <Row gap wrap="wrap" style={{ margin: '0 auto' }}>
-            <Calendar
-              value={startDate}
-              minValue={minDate}
-              maxValue={endDate}
-              onChange={setStartDate}
-            />
-            <Calendar
-              value={endDate}
-              minValue={startDate}
-              maxValue={maxDate}
-              onChange={setEndDate}
-            />
-          </Row>
+    <>
+      <Column gap="6">
+        <Row alignItems="center" justifyContent="space-between" gap wrap="wrap">
+          {title}
+          <SegmentedControl
+            size="sm"
+            value={selected}
+            onChange={setSelected}
+            items={[
+              { value: FILTER_DAY, label: t(labels.singleDay) },
+              { value: FILTER_RANGE, label: t(labels.dateRange) },
+            ]}
+          />
+        </Row>
+        {selected === FILTER_DAY ? (
+          <Calendar
+            mode="single"
+            selected={date}
+            defaultMonth={date}
+            disabled={disabledDays}
+            onSelect={setDate}
+            required
+            style={{ margin: '0 auto' }}
+          />
+        ) : (
+          <Calendar
+            mode="range"
+            numberOfMonths={2}
+            resetOnSelect
+            selected={{ from: startDate, to: endDate }}
+            defaultMonth={subMonths(min([rangeEndDate, new Date()]), 1)}
+            showOutsideDays={false}
+            disabled={disabledDays}
+            onSelect={range => {
+              setStartDate(range?.from);
+              setEndDate(range?.to);
+            }}
+            required
+            style={{ margin: '0 auto' }}
+          />
         )}
       </Column>
-      <Row justifyContent="end" gap>
-        <Button onPress={onClose}>{t(labels.cancel)}</Button>
-        <Button variant="primary" onPress={handleSave} isDisabled={disabled}>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          {t(labels.cancel)}
+        </Button>
+        <Button onClick={handleSave} disabled={disabled}>
           {t(labels.apply)}
         </Button>
-      </Row>
-    </Column>
+      </DialogFooter>
+    </>
   );
 }

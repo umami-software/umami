@@ -1,44 +1,27 @@
-import { Button, Dialog, DialogTrigger, Grid, Icon, Popover, Text } from '@umami/react-zen';
-import { Globe } from 'lucide-react';
-import { useLocale } from '@/components/hooks';
-import { languages } from '@/lib/lang';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  Icon,
+} from '@umami/react-zen';
+import { useMessages } from '@/components/hooks';
+import { Globe } from '@/components/icons';
+import { LanguageMenu } from '@/components/input/LanguageMenu';
 
 export function LanguageButton() {
-  const { locale, saveLocale } = useLocale();
-  const items = Object.keys(languages).map(key => ({ ...languages[key], value: key }));
-
-  function handleSelect(value: string, close: () => void) {
-    saveLocale(value);
-    close();
-  }
+  const { t, labels } = useMessages();
 
   return (
-    <DialogTrigger key="language">
-      <Button variant="quiet">
-        <Icon color="primary">
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t(labels.language)} />}>
+        <Icon>
           <Globe />
         </Icon>
-      </Button>
-      <Popover side="bottom" align="end">
-        <Dialog>
-          {({ close }) => (
-            <Grid columns="repeat(3, minmax(200px, 1fr))" overflow="hidden">
-              {items.map(({ value, label }) => {
-                return (
-                  <Button key={value} variant="quiet" onPress={() => handleSelect(value, close)}>
-                    <Text
-                      weight={value === locale ? 'bold' : 'medium'}
-                      color={value === locale ? undefined : 'muted'}
-                    >
-                      {label}
-                    </Text>
-                  </Button>
-                );
-              })}
-            </Grid>
-          )}
-        </Dialog>
-      </Popover>
-    </DialogTrigger>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-auto">
+        <LanguageMenu />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

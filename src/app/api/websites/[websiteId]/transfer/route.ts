@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { isWebsiteLimitReached } from '@/lib/load';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
 import { canTransferWebsiteToTeam, canTransferWebsiteToUser } from '@/permissions';
-import { updateWebsite } from '@/queries/prisma';
+import { transferWebsite } from '@/queries/prisma';
 
 export async function POST(
   request: Request,
@@ -27,7 +28,11 @@ export async function POST(
       return unauthorized();
     }
 
-    const website = await updateWebsite(websiteId, {
+    if (!auth.user.isAdmin && (await isWebsiteLimitReached(userId))) {
+      return unauthorized({ message: 'Website limit reached.' });
+    }
+
+    const website = await transferWebsite(websiteId, {
       userId,
       teamId: null,
     });
@@ -38,7 +43,11 @@ export async function POST(
       return unauthorized();
     }
 
-    const website = await updateWebsite(websiteId, {
+    if (!auth.user.isAdmin && (await isWebsiteLimitReached(auth.user.id, teamId))) {
+      return unauthorized({ message: 'Website limit reached.' });
+    }
+
+    const website = await transferWebsite(websiteId, {
       userId: null,
       teamId,
     });

@@ -1,13 +1,24 @@
-import { DataColumn, DataTable, Dialog, Icon, MenuItem, Modal, Row, Text } from '@umami/react-zen';
-import { useRouter } from 'next/navigation';
+import {
+  Button,
+  DataColumn,
+  DataTable,
+  Dialog,
+  DialogContent,
+  Icon,
+  Row,
+  Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { useState } from 'react';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
 import { DateDistance } from '@/components/common/DateDistance';
-import Link from '@/components/common/Link';
+import { LinkButton } from '@/components/common/LinkButton';
 import { SortableLabel } from '@/components/common/SortableLabel';
+import { TextLink } from '@/components/common/TextLink';
 import { useMessages } from '@/components/hooks';
 import { Edit, Trash } from '@/components/icons';
-import { MenuButton } from '@/components/input/MenuButton';
+import { ROLES } from '@/lib/constants';
 import { TeamDeleteForm } from '../../teams/[teamId]/TeamDeleteForm';
 
 export function AdminTeamsTable({
@@ -19,7 +30,6 @@ export function AdminTeamsTable({
   showActions?: boolean;
 }) {
   const { t, labels } = useMessages();
-  const router = useRouter();
   const [deleteTeam, setDeleteTeam] = useState(null);
 
   return (
@@ -30,7 +40,7 @@ export function AdminTeamsTable({
           label={<SortableLabel label={t(labels.name)} sortKey="name" />}
           width="1fr"
         >
-          {(row: any) => <Link href={`/admin/teams/${row.id}`}>{row.name}</Link>}
+          {(row: any) => <TextLink href={`/admin/teams/${row.id}`}>{row.name}</TextLink>}
         </DataColumn>
         <DataColumn id="websites" label={t(labels.members)} width="140px">
           {(row: any) => row?._count?.members}
@@ -40,11 +50,11 @@ export function AdminTeamsTable({
         </DataColumn>
         <DataColumn id="owner" label={t(labels.owner)}>
           {(row: any) => {
-            const name = row?.members?.[0]?.user?.username;
+            const owner = row?.members?.find(({ role }) => role === ROLES.teamOwner)?.user;
 
             return (
-              <Text title={name} truncate>
-                <Link href={`/admin/users/${row?.members?.[0]?.user?.id}`}>{name}</Link>
+              <Text title={owner?.username} truncate>
+                {owner && <TextLink href={`/admin/users/${owner.id}`}>{owner.username}</TextLink>}
               </Text>
             );
           }}
@@ -59,48 +69,52 @@ export function AdminTeamsTable({
           {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
         </DataColumn>
         {showActions && (
-          <DataColumn id="action" align="end" width="50px">
+          <DataColumn id="action" align="end" width="96px">
             {(row: any) => {
               const { id } = row;
 
               return (
-                <MenuButton>
-                  <MenuItem
-                    onAction={() => router.push(`/admin/teams/${id}`)}
+                <Row justifyContent="flex-end">
+                  <LinkButton
+                    href={`/admin/teams/${id}`}
+                    variant="ghost"
+                    aria-label={t(labels.edit)}
+                    tooltip={t(labels.edit)}
                     data-test="link-button-edit"
                   >
-                    <Row alignItems="center" gap>
-                      <Icon>
-                        <Edit />
-                      </Icon>
-                      <Text>{t(labels.edit)}</Text>
-                    </Row>
-                  </MenuItem>
-                  <MenuItem
-                    id="delete"
-                    onAction={() => setDeleteTeam(id)}
-                    data-test="link-button-delete"
-                  >
-                    <Row alignItems="center" gap>
+                    <Icon>
+                      <Edit />
+                    </Icon>
+                  </LinkButton>
+                  <Tooltip>
+                    <TooltipTrigger
+                      delay={0}
+                      render={
+                        <Button
+                          variant="ghost"
+                          aria-label={t(labels.delete)}
+                          data-test="link-button-delete"
+                          onClick={() => setDeleteTeam(id)}
+                        />
+                      }
+                    >
                       <Icon>
                         <Trash />
                       </Icon>
-                      <Text>{t(labels.delete)}</Text>
-                    </Row>
-                  </MenuItem>
-                </MenuButton>
+                    </TooltipTrigger>
+                    <TooltipContent>{t(labels.delete)}</TooltipContent>
+                  </Tooltip>
+                </Row>
               );
             }}
           </DataColumn>
         )}
       </DataTable>
-      <ControlledDialog>
-        <Modal isOpen={!!deleteTeam}>
-          <Dialog style={{ width: 400 }}>
-            <TeamDeleteForm teamId={deleteTeam} onClose={() => setDeleteTeam(null)} />
-          </Dialog>
-        </Modal>
-      </ControlledDialog>
+      <Dialog open={!!deleteTeam} onOpenChange={open => !open && setDeleteTeam(null)}>
+        <DialogContent showCloseButton={false} style={{ width: 400 }}>
+          <TeamDeleteForm teamId={deleteTeam} onClose={() => setDeleteTeam(null)} />
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

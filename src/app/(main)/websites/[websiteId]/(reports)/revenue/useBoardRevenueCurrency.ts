@@ -1,6 +1,8 @@
 import { CURRENCY_CONFIG, DEFAULT_CURRENCY } from '@/lib/constants';
-import { getItem } from '@/lib/storage';
+import { useUserConfig } from '@/store/user-config';
 
 export function useBoardRevenueCurrency(currency?: string) {
-  return currency || getItem(CURRENCY_CONFIG) || process.env.defaultCurrency || DEFAULT_CURRENCY;
+  const savedCurrency = useUserConfig<string>(CURRENCY_CONFIG);
+
+  return currency || savedCurrency || process.env.defaultCurrency || DEFAULT_CURRENCY;
 }

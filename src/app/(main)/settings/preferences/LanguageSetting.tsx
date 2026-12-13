@@ -1,49 +1,35 @@
-import { Button, ListItem, Row, Select } from '@umami/react-zen';
-import { useState } from 'react';
+import { Button, Row, SearchSelect, type SearchSelectItem, Text } from '@umami/react-zen';
 import { useLocale, useMessages } from '@/components/hooks';
 import { DEFAULT_LOCALE } from '@/lib/constants';
 import { languages } from '@/lib/lang';
 
+const items = Object.keys(languages).map(id => ({ id, name: languages[id].label }));
+
+const filterLanguage = ({ id, name }: SearchSelectItem, search: string) =>
+  `${id} ${name}`.toLowerCase().includes(search.toLowerCase());
+
 export function LanguageSetting() {
-  const [search, setSearch] = useState('');
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
   const { locale, saveLocale } = useLocale();
-  const items = search
-    ? Object.keys(languages).filter(n => {
-        return (
-          n.toLowerCase().includes(search.toLowerCase()) ||
-          languages[n].label.toLowerCase().includes(search.toLowerCase())
-        );
-      })
-    : Object.keys(languages);
 
   const handleReset = () => saveLocale(DEFAULT_LOCALE);
 
-  const handleOpen = (isOpen: boolean) => {
-    if (isOpen) {
-      setSearch('');
-    }
-  };
-
   return (
-    <Row gap>
-      <Select
+    <Row gap wrap="wrap">
+      <SearchSelect
         value={locale}
-        onChange={val => saveLocale(val as string)}
-        allowSearch
-        onSearch={setSearch}
-        onOpenChange={handleOpen}
+        items={items}
+        filter={filterLanguage}
+        onValueChange={val => saveLocale(val)}
         maxHeight={480}
-        buttonProps={{ style: { minWidth: '250px' } }}
-      >
-        {items.map(item => (
-          <ListItem key={item} id={item}>
-            {languages[item].label}
-          </ListItem>
-        ))}
-        {!items.length && <ListItem></ListItem>}
-      </Select>
-      <Button onPress={handleReset}>{t(labels.reset)}</Button>
+        searchPlaceholder={t(labels.search)}
+        emptyMessage={t(messages.noResultsFound)}
+        renderValue={<Text truncate>{languages[locale]?.label ?? locale}</Text>}
+        triggerProps={{ className: 'justify-between', style: { minWidth: '250px' } }}
+      />
+      <Button variant="outline" onClick={handleReset}>
+        {t(labels.reset)}
+      </Button>
     </Row>
   );
 }

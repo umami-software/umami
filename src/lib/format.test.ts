@@ -16,9 +16,16 @@ test('formatTime', () => {
 });
 
 test('formatShortTime', () => {
-  expect(format.formatShortTime(3600 + 60 + 1)).toBe('1m1s');
+  expect(format.formatShortTime(60 + 1)).toBe('1m1s');
+  expect(format.formatShortTime(3600 + 60 + 1)).toBe('61m1s');
+  expect(format.formatShortTime(86400 + 3600 + 60 + 1, ['m', 's'], ' ')).toBe('1501m 1s ');
 
   expect(format.formatShortTime(3600 + 60 + 1, ['h', 'm', 's'])).toBe('1h1m1s');
+  expect(format.formatShortTime(86400 + 3600 + 60 + 1, ['h', 'm', 's'])).toBe('25h1m1s');
+  expect(format.formatShortTime(86400 + 3600 + 60 + 1, ['d', 'h', 'm', 's'])).toBe('1d1h1m1s');
+
+  expect(format.formatShortTime(0)).toBe('0s');
+  expect(format.formatShortTime(3600)).toBe('60m');
 });
 
 test('formatNumber', () => {
@@ -33,6 +40,20 @@ test('formatLongNumber', () => {
   expect(format.formatLongNumber(575000)).toBe('575k');
   expect(format.formatLongNumber(10500)).toBe('10.5k');
   expect(format.formatLongNumber(1200)).toBe('1.20k');
+});
+
+test('formatLongNumber moves values that round up to the next format', () => {
+  expect(format.formatLongNumber(999999999)).toBe('1.0b');
+  expect(format.formatLongNumber(999999)).toBe('1.0m');
+  expect(format.formatLongNumber(99999)).toBe('100k');
+  expect(format.formatLongNumber(9999)).toBe('10.0k');
+  expect(format.formatLongNumber(999.6)).toBe('1.00k');
+
+  expect(format.formatLongNumber(999949999)).toBe('999.9m');
+  expect(format.formatLongNumber(999499)).toBe('999k');
+  expect(format.formatLongNumber(99949)).toBe('99.9k');
+  expect(format.formatLongNumber(9994)).toBe('9.99k');
+  expect(format.formatLongNumber(999)).toBe('999');
 });
 
 test('stringToColor', () => {

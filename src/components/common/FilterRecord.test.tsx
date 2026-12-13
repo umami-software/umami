@@ -9,22 +9,22 @@ vi.mock('@umami/react-zen', () => ({
   Grid: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Icon: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Label: ({ children }: { children: ReactNode }) => <label>{children}</label>,
-  ListItem: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Loading: () => <div>Loading</div>,
+  SearchSelect: () => <div data-test="search-select" />,
   Select: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SelectContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SelectGroup: ({ children }: { children: ReactNode }) => <>{children}</>,
+  SelectItem: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SelectTrigger: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SelectValue: () => null,
   TextField: ({ value }: { value: string }) => (
     <input aria-label="Filter value" value={value} readOnly />
   ),
 }));
 
-vi.mock('@/components/common/Empty', () => ({ Empty: () => <div>Empty</div> }));
-vi.mock('@/components/common/MultiSelect', () => ({
-  MultiSelect: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  MultiSelectItem: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
 vi.mock('@/components/hooks', () => ({
   useFilters: () => ({ fields: [], operators: [] }),
   useFormat: () => ({ formatValue: (value: string) => value }),
+  useMessages: () => ({ t: (key: string) => key, labels: {}, messages: {} }),
   useWebsiteValuesQuery: () => ({ data: [], isLoading: false }),
 }));
 vi.mock('@/components/icons', () => ({ X: () => null }));

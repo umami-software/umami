@@ -23,6 +23,7 @@ import {
   isDate,
   isEqual,
   isSameDay,
+  isValid,
   max,
   min,
   startOfDay,
@@ -39,6 +40,7 @@ import {
   subYears,
 } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz';
+import { TIMEZONE_LEGACY } from '@/lib/constants';
 import { getDateLocale } from '@/lib/lang';
 import type { DateRange } from '@/lib/types';
 
@@ -124,12 +126,8 @@ export const DATE_FORMATS = {
   year: 'yyyy',
 };
 
-const TIMEZONE_MAPPINGS: Record<string, string> = {
-  'Asia/Calcutta': 'Asia/Kolkata',
-};
-
 export function normalizeTimezone(timezone: string): string {
-  return TIMEZONE_MAPPINGS[timezone] || timezone;
+  return TIMEZONE_LEGACY[timezone] || timezone;
 }
 
 export function getMaxSelectableDate(now = new Date()) {
@@ -201,8 +199,20 @@ export function parseDateRange(
   if (value.startsWith('range')) {
     const [, startTime, endTime] = value.split(':');
 
-    const startDate = new Date(+startTime);
-    const endDate = new Date(+endTime);
+    const startTimestamp = Number(startTime);
+    const endTimestamp = Number(endTime);
+
+    if (!startTime || !endTime || Number.isNaN(startTimestamp) || Number.isNaN(endTimestamp)) {
+      return null;
+    }
+
+    const startDate = new Date(startTimestamp);
+    const endDate = new Date(endTimestamp);
+
+    if (!isValid(startDate) || !isValid(endDate)) {
+      return null;
+    }
+
     const unit = getMinimumUnit(startDate, endDate, true);
 
     return {
@@ -217,7 +227,13 @@ export function parseDateRange(
   const date = nowValue;
   const now = timezone ? toZonedTime(date, timezone) : date;
   const dateLocale = getDateLocale(locale);
-  const { num = 1, unit } = parseDateValue(value);
+  const dateValue = parseDateValue(value);
+
+  if (!dateValue) {
+    return null;
+  }
+
+  const { num = 1, unit } = dateValue;
 
   switch (unit) {
     case 'hour':
@@ -301,7 +317,9 @@ export function getOffsetDateRange(dateRange: DateRange, offset: number) {
         ...dateRange,
         offset,
         startDate: addMonths(startDate, change),
-        endDate: addMonths(endDate, change),
+        // endDate is the end of a month, and addMonths keeps its day number
+        // (Sep 30 - 1 month = Aug 30), so re-anchor it to the end of the target month.
+        endDate: endOfMonth(addMonths(endDate, change)),
       };
     case 'year':
       return {
@@ -361,32 +379,111 @@ export function minDate(...args: any[]) {
 }
 
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
-export function getCompareDate(compare: string, startDate: Date, endDate: Date, now?: Date) {
+/**
+ * A date's wall-clock time in `timezone` (the runtime's zone when omitted), as milliseconds on a
+ * timeline with no daylight saving changes, where every day is exactly 24 hours long.
+ */
+function toWallTime(date: Date, timezone?: string) {
+  const d = timezone ? toZonedTime(date, timezone) : date;
+
+  return Date.UTC(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate(),
+    d.getHours(),
+    d.getMinutes(),
+    d.getSeconds(),
+    d.getMilliseconds(),
+  );
+}
+
+/** The inverse of `toWallTime`. */
+function fromWallTime(wallTime: number, timezone?: string) {
+  const w = new Date(wallTime);
+  const local = new Date(
+    w.getUTCFullYear(),
+    w.getUTCMonth(),
+    w.getUTCDate(),
+    w.getUTCHours(),
+    w.getUTCMinutes(),
+    w.getUTCSeconds(),
+    w.getUTCMilliseconds(),
+  );
+
+  return timezone ? fromZonedTime(local, timezone) : local;
+}
+
+/** Moves a wall time back one year, landing on Feb 28 from Feb 29 like `subYears`. */
+function subWallYear(wallTime: number) {
+  const d = new Date(wallTime);
+  const year = d.getUTCFullYear() - 1;
+  const month = d.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+  d.setUTCFullYear(year, month, Math.min(d.getUTCDate(), lastDay));
+
+  return +d;
+}
+
+/**
+ * The period to compare a range against: the one just before it (`prev`) or the same dates a year
+ * earlier (`yoy`).
+ *
+ * Pass the dates as real instants with the range's `timezone` (the server), or omit `timezone` when
+ * the dates already hold that zone's wall-clock time in the runtime's zone (the browser, via
+ * `toZonedTime`).
+ */
+export function getCompareDate(
+  compare: string,
+  startDate: Date,
+  endDate: Date,
+  now?: Date,
+  timezone?: string,
+) {
+  const tz = timezone && isValidTimezone(timezone) ? normalizeTimezone(timezone) : undefined;
+
+  // A range that starts at midnight covers whole days, weeks or months. It is measured in
+  // wall-clock time, so a daylight saving change inside it (a 23 or 25 hour day) can't move the
+  // previous period off midnight. Any other range, such as the last 24 hours, keeps its exact length.
+  const isCalendarRange = toWallTime(startDate, tz) % DAY_MS === 0;
+  const toTime = (date: Date) => (isCalendarRange ? toWallTime(date, tz) : +date);
+  const fromTime = (time: number) => (isCalendarRange ? fromWallTime(time, tz) : new Date(time));
+
+  const start = toTime(startDate);
   // Ranges include both ends, so a period is one millisecond longer than endDate - startDate.
-  const length = +endDate - +startDate + 1;
+  const length = toTime(endDate) - start + 1;
   // With `now`, compare only the elapsed part, in whole hours so that ClickHouse's hourly
   // rollups and relational raw events cover exactly the same window.
   const compared =
     now && now < endDate
-      ? Math.max(0, Math.floor((+now - +startDate) / HOUR_MS) * HOUR_MS)
+      ? Math.max(0, Math.floor((toTime(now) - start) / HOUR_MS) * HOUR_MS)
       : length;
 
   if (compare === 'yoy') {
+    if (!isCalendarRange) {
+      return {
+        compare,
+        startDate: subYears(startDate, 1),
+        endDate: subYears(new Date(+startDate + compared - 1), 1),
+      };
+    }
+
     return {
       compare,
-      startDate: subYears(startDate, 1),
-      endDate: subYears(new Date(+startDate + compared - 1), 1),
+      startDate: fromTime(subWallYear(start)),
+      endDate: fromTime(subWallYear(start + compared - 1)),
     };
   }
 
   if (compare === 'prev') {
-    const compareStartDate = new Date(+startDate - length);
+    const compareStart = start - length;
 
     return {
       compare,
-      startDate: compareStartDate,
-      endDate: new Date(+compareStartDate + compared - 1),
+      startDate: fromTime(compareStart),
+      endDate: fromTime(compareStart + compared - 1),
     };
   }
 

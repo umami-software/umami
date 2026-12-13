@@ -32,6 +32,20 @@ describe('getCloudWebsiteLimit', () => {
     expect(getCloudWebsiteLimit({ hasSubscription: true, isNoBilling: true })).toBeNull();
   });
 
+  test('uses the limit set by cloud, including website packs', () => {
+    const pro = { hasSubscription: true, isPro: true };
+
+    expect(getCloudWebsiteLimit({ ...pro, websiteLimit: 60 })).toBe(60);
+    expect(getCloudWebsiteLimit({ ...pro, websiteLimit: 0 })).toBeNull();
+  });
+
+  test('never treats a missing limit as unlimited', () => {
+    const pro = { hasSubscription: true, isPro: true };
+
+    expect(getCloudWebsiteLimit({ ...pro, websiteLimit: undefined })).toBe(CLOUD_PRO_WEBSITE_LIMIT);
+    expect(getCloudWebsiteLimit({ ...pro, websiteLimit: null })).toBe(CLOUD_PRO_WEBSITE_LIMIT);
+  });
+
   // Team-owned websites pass the team cache object (derived from the team owner's account)
   // through this same function, so members inherit the owner's unlimitedWebsites entitlement.
   test('does not limit teams that inherit unlimited websites from a subscribed owner', () => {

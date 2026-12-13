@@ -13,4 +13,12 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 
 node scripts/check-db.js
 node scripts/update-tracker.js
+
+# Next's standalone server binds to $HOSTNAME. Some runtimes (e.g. Podman pods)
+# overwrite it with the container hostname, which binds only to the pod IP and
+# breaks localhost healthchecks. Default to all interfaces in that case or when
+# unset, while preserving an explicitly configured bind address.
+if [ -z "$HOSTNAME" ] || [ "$HOSTNAME" = "$(hostname)" ]; then
+  export HOSTNAME=0.0.0.0
+fi
 exec node server.js

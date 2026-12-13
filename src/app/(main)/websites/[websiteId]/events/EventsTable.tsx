@@ -3,10 +3,10 @@ import {
   DataColumn,
   DataTable,
   type DataTableProps,
-  Dialog,
-  DialogTrigger,
   Icon,
   Popover,
+  PopoverContent,
+  PopoverTrigger,
   Row,
   Text,
 } from '@umami/react-zen';
@@ -43,7 +43,7 @@ export function EventsTable(props: DataTableProps) {
       <DataColumn id="event" label={t(labels.event)} width="2fr">
         {(row: any) => {
           return (
-            <Row alignItems="center" gap="2" flexWrap="nowrap" style={{ minWidth: 0 }}>
+            <Row alignItems="center" gap="2" wrap="nowrap" style={{ minWidth: 0 }}>
               <Row style={{ flexShrink: 0 }}>
                 <IconLabel
                   icon={row.eventName ? <Lightning /> : <Eye />}
@@ -51,7 +51,7 @@ export function EventsTable(props: DataTableProps) {
                   labelProps={{ wrap: 'nowrap' }}
                 />
               </Row>
-              <Row alignItems="center" gap flexWrap="nowrap" style={{ minWidth: 0 }}>
+              <Row alignItems="center" gap wrap="nowrap" style={{ minWidth: 0 }}>
                 <Text
                   weight="bold"
                   style={{ maxWidth: '300px' }}
@@ -105,19 +105,17 @@ export function EventsTable(props: DataTableProps) {
 
 const PropertiesButton = props => {
   return (
-    <DialogTrigger>
-      <Button variant="quiet">
+    <Popover>
+      <PopoverTrigger render={<Button variant="ghost" />}>
         <Row alignItems="center" gap>
           <Icon>
             <FileText />
           </Icon>
         </Row>
-      </Button>
-      <Popover side="right" sideOffset={8}>
-        <Dialog>
-          <EventData {...props} />
-        </Dialog>
-      </Popover>
-    </DialogTrigger>
+      </PopoverTrigger>
+      <PopoverContent side="right" sideOffset={8}>
+        <EventData {...props} />
+      </PopoverContent>
+    </Popover>
   );
 };

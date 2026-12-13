@@ -39,8 +39,8 @@ export function NavMenu({
           <Row
             padding
             borderRadius
-            hover={{ backgroundColor: 'surface-sunken' }}
-            backgroundColor={isSelected ? 'surface-sunken' : undefined}
+            hover={{ backgroundColor: 'muted' }}
+            backgroundColor={isSelected ? 'muted' : undefined}
           >
             <IconLabel icon={icon}>
               <Text weight={isSelected ? 'bold' : 'normal'}>{label}</Text>
@@ -60,17 +60,16 @@ export function NavMenu({
       )}
       <Column gap="3" {...props}>
         {items?.map(({ label, items }, index) => {
-          if (label) {
-            return (
-              <Column key={`${label}${index}`} gap="1" minHeight="40px">
+          return (
+            <Column key={`${label ?? ''}${index}`} gap="1" minHeight="40px">
+              {label && (
                 <Row paddingX="3" marginTop="2">
                   <Text weight="bold">{label}</Text>
                 </Row>
-                {renderItems(items)}
-              </Column>
-            );
-          }
-          return null;
+              )}
+              {renderItems(items)}
+            </Column>
+          );
         })}
       </Column>
     </Column>

@@ -261,6 +261,7 @@ export async function deleteUser(userId: string) {
     client.website.deleteMany({
       where: { id: { in: websiteIds } },
     }),
+    client.userConfig.deleteMany({ where: { userId } }),
     client.user.delete({
       where: {
         id: userId,

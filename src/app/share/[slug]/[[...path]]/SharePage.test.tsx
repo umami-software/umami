@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { render, screen } from '@/test/render';
-import { resetTestNavigation } from '@/test/navigation';
-import { setShareData } from '@/store/app';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ShareProvider } from '@/app/share/ShareProvider';
+import { setShareData } from '@/store/app';
+import { resetTestNavigation } from '@/test/navigation';
+import { render, screen } from '@/test/render';
 import { SharePage } from './SharePage';
 
 const mockShare = vi.hoisted(() => ({
@@ -14,6 +14,7 @@ const mockShare = vi.hoisted(() => ({
   token: 'share-token',
   parameters: {
     events: true,
+    sessions: true,
   },
 }));
 
@@ -100,12 +101,24 @@ vi.mock('@/app/(main)/websites/[websiteId]/events/EventsPage', () => ({
   EventsPage: () => <div>events page</div>,
 }));
 
+vi.mock('@/app/(main)/websites/[websiteId]/events/activity/EventsActivityPage', () => ({
+  EventsActivityPage: () => <div>events activity page</div>,
+}));
+
+vi.mock('@/app/(main)/websites/[websiteId]/events/properties/EventsPropertiesPage', () => ({
+  EventsPropertiesPage: () => <div>events properties page</div>,
+}));
+
 vi.mock('@/app/(main)/websites/[websiteId]/realtime/RealtimePage', () => ({
   RealtimePage: () => <div>realtime page</div>,
 }));
 
 vi.mock('@/app/(main)/websites/[websiteId]/sessions/SessionsPage', () => ({
   SessionsPage: () => <div>sessions page</div>,
+}));
+
+vi.mock('@/app/(main)/websites/[websiteId]/sessions/properties/SessionsPropertiesPage', () => ({
+  SessionsPropertiesPage: () => <div>sessions properties page</div>,
 }));
 
 vi.mock('@/app/(main)/websites/[websiteId]/WebsiteHeader', () => ({
@@ -125,9 +138,11 @@ vi.mock('@/components/common/PageBody', () => ({
 }));
 
 vi.mock('@/components/input/MobileMenuButton', () => ({
-  MobileMenuButton: ({ children }: { children: ReactNode | ((props: { close: () => void }) => ReactNode) }) => (
-    <div>{typeof children === 'function' ? children({ close: () => {} }) : children}</div>
-  ),
+  MobileMenuButton: ({
+    children,
+  }: {
+    children: ReactNode | ((props: { close: () => void }) => ReactNode);
+  }) => <div>{typeof children === 'function' ? children({ close: () => {} }) : children}</div>,
 }));
 
 vi.mock('./ShareFooter', () => ({
@@ -157,5 +172,21 @@ describe('SharePage', () => {
     expect(screen.getByText('website header')).toBeInTheDocument();
     expect(screen.getByText('events page')).toBeInTheDocument();
     expect(initTheme).toHaveBeenCalled();
+  });
+
+  test.each([
+    ['/share/slug/events/activity', 'events activity page'],
+    ['/share/slug/events/properties', 'events properties page'],
+    ['/share/slug/sessions', 'sessions page'],
+    ['/share/slug/sessions/properties', 'sessions properties page'],
+  ])('renders the sub-page at %s', (route, text) => {
+    render(
+      <ShareProvider slug="slug">
+        <SharePage />
+      </ShareProvider>,
+      { route },
+    );
+
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 });
