@@ -22,6 +22,7 @@ export function WebsiteReplaysDeleteForm({
       onSuccess: async () => {
         touch('replays');
         await queryClient.invalidateQueries({ queryKey: ['session-replays'] });
+        queryClient.removeQueries({ queryKey: ['replay', { websiteId }] });
 
         onSave?.();
         onClose?.();
