@@ -59,10 +59,39 @@ export async function createReplayChunk({
   });
 }
 
-export async function deleteReplaysByWebsite(websiteId: string) {
-  return prisma.client.sessionReplay.deleteMany({
-    where: { websiteId },
+export async function deleteReplay(websiteId: string, visitId: string): Promise<number> {
+  const { transaction } = prisma;
+
+  return transaction(async tx => {
+    await tx.sessionReplaySaved.deleteMany({
+      where: { websiteId, visitId },
+    });
+
+    const { count } = await tx.sessionReplay.deleteMany({
+      where: { websiteId, visitId },
+    });
+
+    return count;
   });
+}
+
+export async function deleteReplaysByWebsite(websiteId: string): Promise<number> {
+  const { transaction } = prisma;
+
+  return transaction(
+    async tx => {
+      await tx.sessionReplaySaved.deleteMany({
+        where: { websiteId },
+      });
+
+      const { count } = await tx.sessionReplay.deleteMany({
+        where: { websiteId },
+      });
+
+      return count;
+    },
+    { timeout: 30000 },
+  );
 }
 
 export async function getReplaySaved(websiteId: string, visitId: string): Promise<boolean> {

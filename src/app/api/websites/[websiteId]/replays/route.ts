@@ -1,5 +1,6 @@
+import { isRelationalOnly } from '@/lib/db';
 import { getQueryFilters, parseRequest } from '@/lib/request';
-import { json, unauthorized } from '@/lib/response';
+import { badRequest, json, ok, unauthorized } from '@/lib/response';
 import {
   filterParams,
   pagingParams,
@@ -7,7 +8,8 @@ import {
   searchParams,
   withDateRange,
 } from '@/lib/schema';
-import { canViewAuthenticatedWebsite } from '@/permissions';
+import { canDeleteWebsite, canViewAuthenticatedWebsite } from '@/permissions';
+import { deleteReplaysByWebsite } from '@/queries/prisma';
 import { getReplayDistinctIds, getSessionReplays } from '@/queries/sql';
 
 export async function GET(
@@ -45,4 +47,29 @@ export async function GET(
     ...data,
     data: data.data.map(row => ({ ...row, distinctIds: distinctIds[row.id] })),
   });
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ websiteId: string }> },
+) {
+  const { auth, error } = await parseRequest(request);
+
+  if (error) {
+    return error();
+  }
+
+  if (!isRelationalOnly()) {
+    return badRequest({ message: 'Replay deletion is only available with relational storage.' });
+  }
+
+  const { websiteId } = await params;
+
+  if (!(await canDeleteWebsite(auth, websiteId))) {
+    return unauthorized();
+  }
+
+  await deleteReplaysByWebsite(websiteId);
+
+  return ok();
 }

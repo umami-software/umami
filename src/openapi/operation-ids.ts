@@ -160,7 +160,9 @@ export const OPERATION_ID_OVERRIDES: Record<string, string> = {
 
   // Replays
   'GET /api/websites/{websiteId}/replays': 'getWebsiteReplays',
+  'DELETE /api/websites/{websiteId}/replays': 'deleteWebsiteReplays',
   'GET /api/websites/{websiteId}/replays/{replayId}': 'getWebsiteReplay',
+  'DELETE /api/websites/{websiteId}/replays/{replayId}': 'deleteWebsiteReplay',
   'GET /api/websites/{websiteId}/replays/saved': 'getWebsiteSavedReplays',
   'GET /api/websites/{websiteId}/replays/saved/{replayId}': 'getWebsiteReplaySaved',
   'POST /api/websites/{websiteId}/replays/saved/{replayId}': 'saveWebsiteReplay',
