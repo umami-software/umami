@@ -1,0 +1,54 @@
+name: Sync upstream Umami
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # lundi 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fusionner upstream dans la branche de sync
+        id: changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/umami-software/umami.git || git remote set-url upstream https://github.com/umami-software/umami.git
+          git fetch upstream master
+          git checkout -B sync/upstream-master origin/master
+          git merge upstream/master --no-edit
+          if git diff --quiet origin/master..sync/upstream-master; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pousser la branche et ouvrir la PR
+        if: steps.changes.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git push --force origin sync/upstream-master
+          pr_number=$(gh pr list --head sync/upstream-master --base master --json number --jq '.[0].number')
+          if [ -z "$pr_number" ]; then
+            pr_url=$(gh pr create --base master --head sync/upstream-master \
+              --title "Sync upstream Umami" \
+              --body $'Sync automatique depuis `umami-software/umami@master`.\n\n⚠️ Après merge : la RLS des nouvelles tables de `public` est appliquée automatiquement par l’event trigger `ensure_rls` (guide § 4.10). Le SQL manuel reste nécessaire pour les tables existantes.')
+          else
+            pr_url=$(gh pr view "$pr_number" --json url --jq '.url')
+          fi
+          gh pr merge --auto --merge "$pr_url" || echo "AVERTISSEMENT: auto-merge non active (deja actif ou reglages manquants) — voir le log Actions" >&2
