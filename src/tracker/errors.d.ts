@@ -6,6 +6,7 @@ export interface ErrorCaptureOptions {
 }
 interface CollectorOptions {
   endpoint: string;
+  credentials: RequestCredentials;
   enabled: boolean;
   disabled: () => boolean;
   context: () => {
