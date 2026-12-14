@@ -21,6 +21,7 @@ import { addCustomEvent, record } from 'rrweb';
 
   const website = config('website-id');
   const hostUrl = config('host-url');
+  const credentials = config('fetch-credentials') || 'omit';
 
   if (!website) return;
 
@@ -137,7 +138,7 @@ import { addCustomEvent, record } from 'rrweb';
         'Content-Type': 'application/json',
         'x-umami-cache': cache,
       },
-      credentials: 'omit',
+      credentials,
     }).catch(() => {});
   };
 
@@ -691,7 +692,7 @@ import { addCustomEvent, record } from 'rrweb';
 
   const bootstrap = async () => {
     try {
-      const response = await fetch(configEndpoint, { credentials: 'omit' });
+      const response = await fetch(configEndpoint, { credentials });
 
       if (!response.ok) return;
 
