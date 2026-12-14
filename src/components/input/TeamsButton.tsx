@@ -54,7 +54,7 @@ export function TeamsButton() {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1.5 max-w-[160px] sm:max-w-[220px] hover:bg-input dark:hover:bg-input"
+            className="gap-1.5 max-md:min-w-0 max-md:shrink max-w-[220px] hover:bg-input dark:hover:bg-input"
           />
         }
       >

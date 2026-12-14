@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render, screen } from '@/test/render';
+import { render, screen, within } from '@/test/render';
 import { TopNav } from './TopNav';
 
 const mockPush = vi.fn();
@@ -230,20 +230,41 @@ test('does not prefix settings or admin detail links with the detail team id', (
   expect(screen.queryByRole('button', { name: 'select website' })).not.toBeInTheDocument();
 });
 
-test('collapses middle breadcrumbs into an ellipsis menu on phone viewports', async () => {
+// Phones can't fit a long trail on one row, so it splits over two rows instead of hiding crumbs.
+test('shows the full trail over two rows on phone drill-down pages', () => {
   mockUseMobile.mockReturnValue({ breakpoint: 'base', isMobile: true, isPhone: true });
   setRoute('/websites/website-1/errors/issue-1', { websiteId: 'website-1' });
 
-  const { user } = render(<TopNav />);
+  render(<TopNav />);
 
-  expect(screen.queryByRole('link', { name: /websites/i })).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /errors/i })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /websites/i })).toHaveAttribute('href', '/websites');
+  expect(screen.getByRole('button', { name: 'select website' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /errors/i })).toHaveAttribute(
+    'href',
+    '/websites/website-1/errors',
+  );
   expect(screen.getByText(/^issue$/i).closest('[aria-current="page"]')).toBeInTheDocument();
+  expect(screen.getAllByRole('list')).toHaveLength(2);
+});
 
-  await user.click(screen.getByRole('button', { name: /more breadcrumbs/i }));
+// The website selector next to the Websites link overflowed a phone screen, so the selector
+// starts a second row and nothing is hidden.
+test('puts the website selector on a second row on a phone website page', () => {
+  mockUseMobile.mockReturnValue({ breakpoint: 'base', isMobile: true, isPhone: true });
 
-  expect(await screen.findByRole('menuitem', { name: /websites/i })).toHaveAttribute(
+  render(<TopNav />);
+
+  const [firstRow, secondRow] = screen.getAllByRole('list');
+
+  expect(within(firstRow).getByRole('link', { name: /websites/i })).toHaveAttribute(
     'href',
     '/websites',
   );
+  expect(within(secondRow).getByRole('button', { name: 'select website' })).toBeInTheDocument();
+});
+
+test('keeps the trail on one row on desktop', () => {
+  render(<TopNav />);
+
+  expect(screen.getAllByRole('list')).toHaveLength(1);
 });
