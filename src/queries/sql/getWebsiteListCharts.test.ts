@@ -2,8 +2,10 @@ import { fromZonedTime } from 'date-fns-tz';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getWebsiteListCharts } from './getWebsiteListCharts';
 
-const { rawQueryMock } = vi.hoisted(() => ({
+const { rawQueryMock, clickhouseRawQueryMock, dbMode } = vi.hoisted(() => ({
   rawQueryMock: vi.fn(),
+  clickhouseRawQueryMock: vi.fn(),
+  dbMode: { current: 'prisma' },
 }));
 
 vi.mock('@/lib/prisma', () => ({
@@ -13,13 +15,15 @@ vi.mock('@/lib/prisma', () => ({
 }));
 
 vi.mock('@/lib/clickhouse', () => ({
-  default: {},
+  default: {
+    rawQuery: clickhouseRawQueryMock,
+  },
 }));
 
 vi.mock('@/lib/db', () => ({
   PRISMA: 'prisma',
   CLICKHOUSE: 'clickhouse',
-  runQuery: (queries: Record<string, () => unknown>) => queries.prisma(),
+  runQuery: (queries: Record<string, () => unknown>) => queries[dbMode.current](),
 }));
 
 const websiteId = '00000000-0000-0000-0000-000000000001';
@@ -35,6 +39,8 @@ function getPoints(days: string[]) {
 describe('getWebsiteListCharts', () => {
   beforeEach(() => {
     rawQueryMock.mockReset();
+    clickhouseRawQueryMock.mockReset();
+    dbMode.current = 'prisma';
   });
 
   test('keeps buckets aligned when DST starts inside the range', async () => {
@@ -83,5 +89,47 @@ describe('getWebsiteListCharts', () => {
     });
 
     expect(charts[websiteId]).toEqual({ values: [3, 4], total: 6 });
+  });
+
+  // A website reset mid-range starts its query at the reset, but its sparkline keeps the same
+  // buckets as the other rows in the list, with zeros before the reset.
+  test('keeps every bucket from bucketStartDate when the query starts later', async () => {
+    rawQueryMock.mockResolvedValue([
+      { websiteId, x: '2026-10-02 12:00:00', y: 2 },
+      { websiteId, x: null, y: 2 },
+    ]);
+
+    const charts = await getWebsiteListCharts([websiteId], {
+      startDate: new Date('2026-10-02T14:23:00Z'),
+      endDate: new Date('2026-10-02T20:00:00Z'),
+      bucketStartDate: new Date('2026-10-01T00:00:00Z'),
+      timezone: 'UTC',
+    });
+
+    const [, params] = rawQueryMock.mock.calls[0];
+
+    expect(params.startDate).toEqual(new Date('2026-10-02T14:23:00Z'));
+    expect(charts[websiteId]).toEqual({ values: [0, 0, 0, 2], total: 2 });
+  });
+
+  test('clickhouse reads raw events instead of the hourly rollup when asked to', async () => {
+    dbMode.current = 'clickhouse';
+    clickhouseRawQueryMock.mockResolvedValue([]);
+
+    const range = {
+      startDate: new Date('2026-10-02T14:23:00Z'),
+      endDate: new Date('2026-10-02T20:00:00Z'),
+      timezone: 'UTC',
+    };
+
+    await getWebsiteListCharts([websiteId], range);
+    await getWebsiteListCharts([websiteId], { ...range, skipHourlyRollup: true });
+
+    const [rollupQuery] = clickhouseRawQueryMock.mock.calls[0];
+    const [rawQuery] = clickhouseRawQueryMock.mock.calls[1];
+
+    expect(rollupQuery).toContain('from website_event_stats_hourly as website_event');
+    expect(rawQuery).not.toContain('website_event_stats_hourly');
+    expect(rawQuery).toMatch(/from website_event\b/);
   });
 });
