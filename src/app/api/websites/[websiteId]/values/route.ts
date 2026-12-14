@@ -57,7 +57,7 @@ export async function GET(
     }));
   } else {
     const filters = await getQueryFilters(query, websiteId);
-    values = await getValues(websiteId, FILTER_COLUMNS[type], filters);
+    values = await getValues(websiteId, type === 'entry' ? 'entry' : FILTER_COLUMNS[type], filters);
   }
 
   return json(values.filter(n => n?.value != null).sort());
