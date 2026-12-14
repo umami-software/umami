@@ -28,6 +28,7 @@ export function ReplayDeleteButton({
 
         close();
         onDelete?.();
+        queryClient.removeQueries({ queryKey: ['replay', { websiteId, replayId }] });
       },
     });
   };
