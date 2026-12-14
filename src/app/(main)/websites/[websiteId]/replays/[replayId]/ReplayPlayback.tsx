@@ -18,6 +18,7 @@ import { SessionInfo } from '@/app/(main)/websites/[websiteId]/sessions/SessionI
 import { Avatar } from '@/components/common/Avatar';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import {
+  useConfig,
   useMessages,
   useMobile,
   useNavigation,
@@ -29,6 +30,7 @@ import {
 import { touch } from '@/components/hooks/useModified';
 import { getReplayViewport } from '@/lib/replay';
 import { type ReplaySource, useReplays } from '@/store/replays';
+import { ReplayDeleteButton } from './ReplayDeleteButton';
 import { ReplayPlayer } from './ReplayPlayer';
 import { ReplaySaveForm } from './ReplaySaveForm';
 
@@ -54,7 +56,8 @@ export function ReplayPlayback({
   const { data: session } = useWebsiteSessionQuery(websiteId, replay?.sessionId);
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
-  const { router, updateParams } = useNavigation();
+  const { router, pathname, updateParams, renderUrl } = useNavigation();
+  const config = useConfig();
   const [savedState, setSavedState] = useState<{ replayId: string; isSaved: boolean } | null>(null);
   const [showSave, setShowSave] = useState(false);
   const { mutate } = useUpdateQuery(`/websites/${websiteId}/replays/saved/${replayId}`);
@@ -83,6 +86,10 @@ export function ReplayPlayback({
     : replay
       ? 'landscape'
       : null;
+
+  const showDeleteButton = Boolean(
+    !pathname.includes('/share/') && config?.sessionDeletionEnabled && session?.canDelete,
+  );
 
   const saved =
     savedState?.replayId === replayId ? savedState.isSaved : (replaySaved?.isSaved ?? false);
@@ -121,6 +128,14 @@ export function ReplayPlayback({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [prevReplay, nextReplay, router, updateParams]);
+
+  const handleDelete = () => {
+    if (onClose) {
+      onClose();
+    } else {
+      router.push(renderUrl(`/websites/${websiteId}/replays`));
+    }
+  };
 
   const handleUnsave = () => {
     setSavedState({ replayId, isSaved: false });
@@ -202,6 +217,13 @@ export function ReplayPlayback({
                       />
                     </PopoverContent>
                   </Popover>
+                )}
+                {showDeleteButton && (
+                  <ReplayDeleteButton
+                    websiteId={websiteId}
+                    replayId={replayId}
+                    onDelete={handleDelete}
+                  />
                 )}
                 {onClose && (
                   <Button onClick={onClose} variant="ghost">

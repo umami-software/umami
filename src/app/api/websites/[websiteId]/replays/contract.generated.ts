@@ -4,6 +4,84 @@ import type { ZodOpenApiOperationObject } from 'zod-openapi';
 import { defineOperation } from '@/openapi/operation';
 
 const operation1 = defineOperation({
+  method: 'delete',
+  path: '/api/websites/{websiteId}/replays',
+  audience: 'public',
+  auth: 'bearer',
+  operation: {
+    operationId: 'deleteWebsiteReplays',
+    summary: 'Delete all website session replays',
+    description:
+      'Deletes every recorded replay for the website, including saved replays. Available on installations using only a relational database.',
+    tags: ['Websites'],
+    parameters: [
+      {
+        name: 'websiteId',
+        in: 'path',
+        required: true,
+        schema: {
+          type: 'string',
+        },
+        description: 'ID of the website.',
+      },
+    ],
+    responses: {
+      '200': {
+        description: 'The operation completed successfully.',
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                ok: {
+                  const: true,
+                  description: 'Whether the operation succeeded.',
+                },
+              },
+              required: ['ok'],
+            },
+          },
+        },
+      },
+      '400': {
+        description: 'Bad request.',
+        content: {
+          'application/json': {
+            example: {
+              error: {
+                message: 'Bad request.',
+                code: 'bad-request',
+                status: 400,
+              },
+            },
+            schema: {
+              $ref: '#/components/schemas/ApiError',
+            },
+          },
+        },
+      },
+      '401': {
+        description: 'Unauthorized.',
+        content: {
+          'application/json': {
+            example: {
+              error: {
+                message: 'Unauthorized.',
+                code: 'unauthorized',
+                status: 401,
+              },
+            },
+            schema: {
+              $ref: '#/components/schemas/ApiError',
+            },
+          },
+        },
+      },
+    },
+  } as ZodOpenApiOperationObject,
+});
+
+const operation2 = defineOperation({
   method: 'get',
   path: '/api/websites/{websiteId}/replays',
   audience: 'public',
@@ -563,4 +641,4 @@ const operation1 = defineOperation({
   } as ZodOpenApiOperationObject,
 });
 
-export const operations = [operation1] as const;
+export const operations = [operation1, operation2] as const;

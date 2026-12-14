@@ -745,10 +745,20 @@ export const operationDescriptions: Record<string, OperationDescription> = {
     description:
       'Returns public replay and heatmap settings, including sampling, masking, and duration limits. Returns disabled status when recording is unavailable.',
   },
+  'DELETE /api/websites/{websiteId}/replays': {
+    summary: 'Delete all website session replays',
+    description:
+      'Deletes every recorded replay for the website, including saved replays. Available on installations using only a relational database.',
+  },
   'GET /api/websites/{websiteId}/replays': {
     summary: 'List website session replays',
     description:
       'Returns a paginated list of recorded sessions for the website, applying date, replay, and search filters.',
+  },
+  'DELETE /api/websites/{websiteId}/replays/{replayId}': {
+    summary: 'Delete a session replay',
+    description:
+      'Deletes the recording for the specified replay and removes it from saved replays. Available on installations using only a relational database.',
   },
   'GET /api/websites/{websiteId}/replays/{replayId}': {
     summary: 'Get a session replay recording',

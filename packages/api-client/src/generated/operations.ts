@@ -282,6 +282,22 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
+  deleteWebsiteReplay: {
+    operationId: 'deleteWebsiteReplay',
+    method: 'delete',
+    path: '/api/websites/{websiteId}/replays/{replayId}',
+    pathParams: ['websiteId', 'replayId'],
+    queryParams: [],
+    hasBody: false,
+  },
+  deleteWebsiteReplays: {
+    operationId: 'deleteWebsiteReplays',
+    method: 'delete',
+    path: '/api/websites/{websiteId}/replays',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
+  },
   deleteWebsiteSegment: {
     operationId: 'deleteWebsiteSegment',
     method: 'delete',
@@ -4034,6 +4050,30 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'deleteWebsiteGoal'>> {
     return this.execute('deleteWebsiteGoal', input, options);
+  }
+
+  /**
+   * Delete a session replay
+   * Deletes the recording for the specified replay and removes it from saved replays. Available on installations using only a relational database.
+   * `DELETE /api/websites/{websiteId}/replays/{replayId}`
+   */
+  deleteWebsiteReplay(
+    input: OperationInput<'deleteWebsiteReplay'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'deleteWebsiteReplay'>> {
+    return this.execute('deleteWebsiteReplay', input, options);
+  }
+
+  /**
+   * Delete all website session replays
+   * Deletes every recorded replay for the website, including saved replays. Available on installations using only a relational database.
+   * `DELETE /api/websites/{websiteId}/replays`
+   */
+  deleteWebsiteReplays(
+    input: OperationInput<'deleteWebsiteReplays'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'deleteWebsiteReplays'>> {
+    return this.execute('deleteWebsiteReplays', input, options);
   }
 
   /**

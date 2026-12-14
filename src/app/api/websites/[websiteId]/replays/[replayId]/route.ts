@@ -1,7 +1,10 @@
+import { z } from 'zod';
+import { isRelationalOnly } from '@/lib/db';
 import { restoreReplayEventFragments } from '@/lib/replay';
 import { parseRequest } from '@/lib/request';
-import { json, unauthorized } from '@/lib/response';
-import { canViewAuthenticatedWebsite } from '@/permissions';
+import { badRequest, json, notFound, ok, unauthorized } from '@/lib/response';
+import { canDeleteWebsite, canViewAuthenticatedWebsite } from '@/permissions';
+import { deleteReplay } from '@/queries/prisma';
 import { getReplayChunks } from '@/queries/sql';
 
 function getEventTimestamp(event: any): number | null {
@@ -107,4 +110,37 @@ export async function GET(
     eventCount: allEvents.length,
     chunkCount: chunks.length,
   });
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ websiteId: string; replayId: string }> },
+) {
+  const { auth, error } = await parseRequest(request);
+
+  if (error) {
+    return error();
+  }
+
+  if (!isRelationalOnly()) {
+    return badRequest({ message: 'Replay deletion is only available with relational storage.' });
+  }
+
+  const { websiteId, replayId } = await params;
+
+  if (!z.uuid().safeParse(replayId).success) {
+    return badRequest({ message: 'Invalid replay id.' });
+  }
+
+  if (!(await canDeleteWebsite(auth, websiteId))) {
+    return unauthorized();
+  }
+
+  const deleted = await deleteReplay(websiteId, replayId);
+
+  if (!deleted) {
+    return notFound();
+  }
+
+  return ok();
 }
