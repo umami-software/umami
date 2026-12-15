@@ -1,6 +1,7 @@
 import clickhouse from '@/lib/clickhouse';
-import { EVENT_COLUMNS, EVENT_TYPE } from '@/lib/constants';
+import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
+import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 import type { WebsiteStatsData } from './getWebsiteStats';
@@ -89,7 +90,7 @@ async function clickhouseQuery(
   // The hourly rollup can't split an hour into minutes, and has no per-event columns to filter on.
   const useRawEvents =
     unit === 'minute' ||
-    EVENT_COLUMNS.some(item => Object.keys(filters).includes(item)) ||
+    hasEventColumnFilter(filters) ||
     !!filters.eventPropertyFilters?.length ||
     !!filters.skipHourlyRollup;
 

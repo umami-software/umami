@@ -1,6 +1,7 @@
 import clickhouse from '@/lib/clickhouse';
-import { EVENT_COLUMNS, EVENT_TYPE } from '@/lib/constants';
+import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
+import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
@@ -82,7 +83,7 @@ async function clickhouseQuery(
   let sql = '';
   const { excludeBounce } = filters;
   const hasEventFilters =
-    EVENT_COLUMNS.some(item => Object.keys(filters).includes(item)) ||
+    hasEventColumnFilter(filters) ||
     !!filters.eventPropertyFilters?.length ||
     !!filters.skipHourlyRollup;
   const bounceQuery = excludeBounce

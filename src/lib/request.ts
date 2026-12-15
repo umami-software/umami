@@ -12,6 +12,7 @@ import {
 import { fetchAccount, fetchWebsite } from '@/lib/load';
 import {
   filtersArrayToObject,
+  getFreeFilterKey,
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
 } from '@/lib/params';
@@ -182,7 +183,8 @@ export async function getQueryFilters(
   const eventPropertyFilters = parseUniversalEventPropertyFilters(resolvedParams);
   const sessionPropertyFilters = parseSessionPropertyFilters(resolvedParams);
 
-  let match = resolvedParams?.match;
+  const segmentKeys: string[] = [];
+  let segmentMatch: QueryFilters['segmentMatch'];
 
   if (websiteId) {
     await setWebsiteDate(websiteId, dateRange);
@@ -193,12 +195,18 @@ export async function getQueryFilters(
 
       // Stored filter names are free-form, so keep only real filter columns. Otherwise a filter
       // named e.g. "timezone" would replace the validated request value on its way into SQL.
-      Object.assign(filters, getRequestFilters(filtersArrayToObject(segmentParams.filters)));
-      sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
+      const segmentFilters = getRequestFilters(filtersArrayToObject(segmentParams.filters));
 
-      if (segmentParams.match) {
-        match = segmentParams.match;
+      // A segment can filter on the same field as the request, so give it the next free key.
+      for (const [name, value] of Object.entries(segmentFilters)) {
+        const key = getFreeFilterKey(filters, name);
+
+        filters[key] = value;
+        segmentKeys.push(key);
       }
+
+      segmentMatch = segmentParams.match;
+      sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
     }
 
     if (resolvedParams.cohort) {
@@ -240,7 +248,9 @@ export async function getQueryFilters(
   return {
     ...dateRange,
     ...filters,
-    match,
+    match: resolvedParams?.match,
+    segmentKeys,
+    segmentMatch,
     minDuration: resolvedParams?.minDuration,
     eventPropertyFilters,
     sessionPropertyFilters,

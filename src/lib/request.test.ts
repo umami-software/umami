@@ -78,6 +78,43 @@ test("combines a saved segment's session property filters with active filters", 
   expect(filters.endDate).toEqual(new Date('2026-09-02T00:00:00.000Z'));
 });
 
+// A segment narrows the data next to the active filters. It must not replace a filter on the same
+// field or change how the active filters are joined (#4869).
+test('keeps saved segment filters apart from active filters', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: {
+      filters: [
+        { name: 'path', operator: 'c', value: '/blog' },
+        { name: 'path', operator: 'eq', value: '/docs' },
+        { name: 'country', operator: 'eq', value: 'US' },
+      ],
+      match: 'any',
+    },
+  } as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      segment: 'segment-1',
+      path: 'eq./blog/post-1',
+      browser: 'eq.chrome',
+    },
+    'website-1',
+  );
+
+  expect(filters).toMatchObject({
+    path: 'eq./blog/post-1',
+    browser: 'eq.chrome',
+    path1: 'c./blog',
+    path2: 'eq./docs',
+    country: 'eq.US',
+    segmentKeys: ['path1', 'path2', 'country'],
+    segmentMatch: 'any',
+  });
+  expect(filters.match).toBeUndefined();
+});
+
 // Segment filter names are stored as free-form strings. A stored filter named after a query
 // option (e.g. timezone, which is interpolated into SQL) must not replace the validated value.
 test('ignores saved segment filters that are not filter columns', async () => {

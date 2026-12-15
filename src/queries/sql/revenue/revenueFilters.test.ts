@@ -227,6 +227,31 @@ test('ClickHouse revenue channels prefer the first event matching the traffic-so
   expect(query).not.toMatch(/tuple\(if\([^\n]*country_matches/);
 });
 
+// Without the segment's own match, its sources would all be required of one event, which no event
+// can meet, and the credit would fall back to the earliest visit (#4869).
+test('revenue referrers keep the saved segment group of the traffic-source filters', async () => {
+  rawQueryMock.mockResolvedValue([]);
+
+  await getRevenueMetrics(
+    'website-1',
+    parameters,
+    {
+      query: 'c.utm_source=google',
+      referrer: 'eq.google.com',
+      segmentKeys: ['query', 'referrer'],
+      segmentMatch: 'any',
+    },
+    'referrer',
+  );
+
+  expect(parseFiltersMock).toHaveBeenCalledWith({
+    query: 'c.utm_source=google',
+    referrer: 'eq.google.com',
+    segmentKeys: ['query', 'referrer'],
+    segmentMatch: 'any',
+  });
+});
+
 // Several events can share a session's first timestamp; joining back on it counted the
 // session's revenue once per tied event.
 test('revenue channels credit each session once', async () => {
