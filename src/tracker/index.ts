@@ -740,8 +740,8 @@ type MetricEntry = PerformanceEntry & {
       if (clsObserver) {
         // Count shifts still waiting for the observer callback
         (clsObserver.takeRecords() as MetricEntry[]).forEach(recordLayoutShift);
-        // No layout shift while observing is a measured CLS of 0, not a missing value
-        if (metrics.cls === undefined) metrics.cls = 0;
+        // No layout shift on a painted page is a measured CLS of 0; a tab never viewed has no CLS
+        if (metrics.cls === undefined && getEntriesByType('paint').length) metrics.cls = 0;
       }
       metrics.duration = Math.round(performance.now() - pageStartTime);
 

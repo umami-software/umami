@@ -1078,6 +1078,11 @@ async function sendPerformanceWithObserver({
 }
 
 test('reports a CLS of 0 when layout shifts are observed but none occur', async () => {
+  vi.spyOn(performance, 'getEntriesByType').mockImplementation(((type: string) =>
+    type === 'paint'
+      ? [{ name: 'first-contentful-paint', startTime: 100 }]
+      : []) as unknown as typeof performance.getEntriesByType);
+
   const payload = await sendPerformanceWithObserver();
 
   expect(payload.cls).toBe(0);
