@@ -129,3 +129,17 @@ test('requires the sessions share section', async () => {
   expect(canViewWebsiteSectionMock).toHaveBeenCalledWith(auth, 'website-1', 'sessions');
   expect(getSessionActivityMock).not.toHaveBeenCalled();
 });
+
+// distinctId picks whose linked sessions to show here. It isn't a filter, so a share with Filters
+// turned off must still receive it.
+test('keeps distinctId for shares with filters turned off', async () => {
+  parseRequestMock.mockResolvedValue({ error: () => new Response(null, { status: 400 }) });
+
+  await GET(new Request('http://localhost'), {
+    params: Promise.resolve({ websiteId: 'website-1', sessionId: 'session-1' }),
+  });
+
+  expect(parseRequestMock).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+    keepParams: ['distinctId'],
+  });
+});

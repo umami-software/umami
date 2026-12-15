@@ -193,6 +193,106 @@ test('parseRequest allows ordinary sessions on every route', async () => {
   expect(error).toBeUndefined();
 });
 
+const FILTERED_QUERY = {
+  startAt: '100',
+  endAt: '200',
+  type: 'path',
+  search: 'pricing',
+  eventType: '2',
+  path: 'eq./pricing',
+  country1: 'eq.FR',
+  distinctId: 'eq.user-1',
+  segment: 'segment-1',
+  cohort: 'cohort-1',
+  excludeBounce: 'true',
+  match: 'any',
+  epf0: '1.eq.plan.pro',
+  spf0: '1.eq.plan.pro',
+  pf_plan: '1.eq.pro',
+};
+
+function parseFilteredQuery(options?: { keepParams?: string[] }) {
+  return parseRequest(
+    new Request(`http://localhost/api/websites/1/stats?${new URLSearchParams(FILTERED_QUERY)}`),
+    undefined,
+    options,
+  );
+}
+
+// Turning Filters off on a share has to hold for direct API calls too, not only hide the controls.
+// What the share page itself still sends (dates, list search) must keep working.
+test('parseRequest drops filter parameters when the share has filters turned off', async () => {
+  checkAuthMock.mockResolvedValue({ shareToken: { parameters: { allowFilter: false } } } as any);
+
+  const { query, error } = await parseFilteredQuery();
+
+  expect(error).toBeUndefined();
+  expect(query).toEqual({
+    startAt: '100',
+    endAt: '200',
+    type: 'path',
+    search: 'pricing',
+  });
+});
+
+// The events and journeys tabs send eventType, and session activity sends distinctId to find the
+// visitor's linked sessions. Those routes opt in, so the share page keeps working.
+test('parseRequest keeps the filter parameters a route asks for', async () => {
+  checkAuthMock.mockResolvedValue({ shareToken: { parameters: { allowFilter: false } } } as any);
+
+  const { query } = await parseFilteredQuery({ keepParams: ['eventType'] });
+
+  expect(query.eventType).toBe('2');
+  expect(query).not.toHaveProperty('path');
+  expect(query).not.toHaveProperty('distinctId');
+});
+
+// Otherwise signing in to any account would be enough to get around the share's setting.
+test('parseRequest drops filter parameters for a signed-in user on such a share', async () => {
+  checkAuthMock.mockResolvedValue({
+    user: { id: 'user-1' },
+    shareToken: { parameters: { allowFilter: false } },
+  } as any);
+
+  const { query } = await parseFilteredQuery();
+
+  expect(query).not.toHaveProperty('path');
+  expect(query).not.toHaveProperty('distinctId');
+});
+
+test('parseRequest drops filters sent in the body when the share has filters turned off', async () => {
+  checkAuthMock.mockResolvedValue({ shareToken: { parameters: { allowFilter: false } } } as any);
+
+  const { body } = await parseRequest(
+    new Request('http://localhost/api/reports/goal', {
+      method: 'POST',
+      body: JSON.stringify({
+        websiteId: 'website-1',
+        parameters: { type: 'path', value: '/signup' },
+        filters: { country: 'eq.FR', segment: 'segment-1' },
+      }),
+    }),
+  );
+
+  expect(body).toEqual({
+    websiteId: 'website-1',
+    parameters: { type: 'path', value: '/signup' },
+    filters: {},
+  });
+});
+
+test('parseRequest keeps filters for shares that allow them and for signed-in users', async () => {
+  for (const auth of [
+    { shareToken: { parameters: { allowFilter: true } } },
+    { shareToken: { parameters: {} } },
+    { user: { id: 'user-1' }, shareToken: null },
+  ]) {
+    checkAuthMock.mockResolvedValue(auth as any);
+
+    expect((await parseFilteredQuery()).query).toEqual(FILTERED_QUERY);
+  }
+});
+
 async function getFiltersAfterReset(resetAt: string, now: string) {
   fetchWebsiteMock.mockResolvedValue({ id: 'website-1', resetAt: new Date(resetAt) } as any);
   vi.useFakeTimers({ toFake: ['Date'] });
