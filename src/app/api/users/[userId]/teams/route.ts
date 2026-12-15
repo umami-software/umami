@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
     return unauthorized();
   }
 
-  const teams = await getUserTeams(userId, query);
+  const teams = await getUserTeams(userId, auth.user.role, query);
 
   return json(teams);
 }
