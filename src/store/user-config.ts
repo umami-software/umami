@@ -25,7 +25,8 @@ interface UserConfigState {
 
 const KEYS = Object.keys(USER_CONFIG_TYPES) as UserConfigKey[];
 
-// The users whose settings this browser has already merged with the server.
+// The users whose settings this browser has already merged with the server. Once there is one, the
+// cached settings belong to a user and must not be uploaded to another user's account.
 const SYNCED_USERS = 'umami.user-config.synced';
 
 // react-zen keeps the theme here; it predates the user config.
@@ -145,13 +146,13 @@ export function onUserConfigChange(key: UserConfigKey, callback: (value: any) =>
 /**
  * Loads the user's settings from the server and applies them.
  *
- * The first time a user signs in on this browser, settings saved only here are uploaded, so
+ * The first time anyone signs in on this browser, settings saved only here are uploaded, so
  * nothing is lost when moving from localStorage. After that the server is the source of truth.
  */
 export async function loadUserConfig(userId: string) {
   const data = await fetchConfig();
   const synced: string[] = getItem(SYNCED_USERS) || [];
-  const isFirstSync = !synced.includes(userId);
+  const isFirstSync = synced.length === 0;
   const local = store.getState().values;
   const values: UserConfigValues = {};
   const upload: Record<string, any> = {};
@@ -177,7 +178,7 @@ export async function loadUserConfig(userId: string) {
         await saveConfig(upload);
       }
 
-      setItem(SYNCED_USERS, [...synced, userId]);
+      setItem(SYNCED_USERS, [userId]);
     } catch {
       // Not marked as synced, so the upload is retried on the next load.
     }
