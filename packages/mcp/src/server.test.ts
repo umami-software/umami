@@ -382,10 +382,11 @@ describe('createUmamiMcpServer', () => {
     if (path === `/api/websites/${WEBSITE_ID}/performance/stats`) {
       return {
         body: {
-          lcp: { p50: 1200, p75: 2100, p95: 4000 },
-          inp: { p50: 80, p75: 150, p95: 400 },
-          cls: { p50: 0.01, p75: 0.05, p95: 0.2 },
-          fcp: { p50: 900, p75: 1500, p95: 3000 },
+          lcp: { p50: 1200, p75: 2100, p95: 4000, count: 500 },
+          inp: { p50: 0, p75: 0, p95: 0, count: 0 },
+          cls: { p50: 0, p75: 0, p95: 0.2, count: 300 },
+          fcp: { p50: 900, p75: 1500, p95: 3000, count: 500 },
+          // As sent by servers without per-metric counts
           ttfb: { p50: 200, p75: 400, p95: 900 },
           count: 500,
         },
@@ -393,7 +394,14 @@ describe('createUmamiMcpServer', () => {
     }
 
     if (path === `/api/websites/${WEBSITE_ID}/performance/chart`) {
-      return { body: { chart: [{ t: '2024-01-01', p50: 1100, p75: 2000, p95: 3900 }] } };
+      return {
+        body: {
+          chart: [
+            { t: '2024-01-01', p50: 1100, p75: 2000, p95: 3900 },
+            { t: '2024-01-02', p50: null, p75: null, p95: null },
+          ],
+        },
+      };
     }
 
     if (path === `/api/websites/${WEBSITE_ID}/performance/metrics`) {
@@ -928,7 +936,7 @@ describe('createUmamiMcpServer', () => {
     expect(summary.isError).toBeFalsy();
     expect(summary.structuredContent).toMatchObject({
       measurements: 500,
-      vitals: { lcp: { p75: 2100 }, cls: { p75: 0.05 } },
+      vitals: { lcp: { p75: 2100, measurements: 500 } },
     });
     expect(summary.structuredContent).not.toHaveProperty('series');
     expect(harness.calls).toHaveLength(1);
@@ -942,7 +950,13 @@ describe('createUmamiMcpServer', () => {
 
     expect(detailed.isError).toBeFalsy();
     expect(detailed.structuredContent).toMatchObject({
-      series: { metric: 'lcp', points: [{ date: '2024-01-01', p75: 2000 }] },
+      series: {
+        metric: 'lcp',
+        points: [
+          { date: '2024-01-01', p75: 2000 },
+          { date: '2024-01-02', p75: null },
+        ],
+      },
       breakdown: {
         metric: 'lcp',
         type: 'path',
@@ -954,6 +968,18 @@ describe('createUmamiMcpServer', () => {
       `/api/websites/${WEBSITE_ID}/performance/metrics`,
       `/api/websites/${WEBSITE_ID}/performance/stats`,
     ]);
+  });
+
+  test('get_performance tells a measured 0 apart from a metric without data', async () => {
+    const result = await harness.client.callTool({
+      name: 'get_performance',
+      arguments: { websiteId: WEBSITE_ID, startAt: '2024-01-01' },
+    });
+    const { vitals } = result.structuredContent as { vitals: Record<string, unknown> };
+
+    expect(vitals.cls).toEqual({ measurements: 300, p50: 0, p75: 0, p95: 0.2 });
+    expect(vitals.inp).toEqual({ measurements: 0, p50: null, p75: null, p95: null });
+    expect(vitals.ttfb).toEqual({ p50: 200, p75: 400, p95: 900 });
   });
 
   test('run_funnel sends structured criteria with GET', async () => {
