@@ -242,6 +242,15 @@ describe('getFunnel postgres branch', () => {
     expect(query).toContain('join website_event we');
   });
 
+  test('a pageview matching two consecutive paths cannot convert by itself', async () => {
+    const steps = ['/products/*', '/products/42'].map(value => ({ type: 'path', value }));
+    await getFunnel('website-1', { ...baseParameters, steps }, {});
+
+    const [query] = prismaRawQuery.mock.calls[0];
+    expect(query).toContain('we.event_id != l.event_id');
+    expect(query).toContain('we.created_at between l.created_at and');
+  });
+
   // /page-1 -> /page-2 -> /contact must not count for /page-1 -> /contact in strict mode.
   test('strict steps must be the very next pageview or custom event in the session', async () => {
     await getFunnel('website-1', { ...baseParameters, strict: true }, {});
@@ -394,6 +403,15 @@ describe('getFunnel clickhouse branch', () => {
     const [query] = clickhouseRawQuery.mock.calls[0];
     expect(query).not.toContain('next_events');
     expect(query).toContain('join level0 y');
+  });
+
+  test('a pageview matching two consecutive paths cannot convert by itself', async () => {
+    const steps = ['/products/*', '/products/42'].map(value => ({ type: 'path', value }));
+    await getFunnel('website-1', { ...baseParameters, steps }, {});
+
+    const [query] = clickhouseRawQuery.mock.calls[0];
+    expect(query).toContain('y.event_id != x.event_id');
+    expect(query).toContain('y.created_at between x.created_at and');
   });
 
   // /page-1 -> /page-2 -> /contact must not count for /page-1 -> /contact in strict mode.
