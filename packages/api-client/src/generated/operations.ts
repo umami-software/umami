@@ -3061,7 +3061,7 @@ export const operations = {
     method: 'get',
     path: '/api/websites/{websiteId}/segments',
     pathParams: ['websiteId'],
-    queryParams: ['type', 'search'],
+    queryParams: ['type', 'search', 'page', 'pageSize', 'maxResults'],
     hasBody: false,
   },
   getWebsiteSession: {

@@ -270,12 +270,16 @@ describe('BoardComponentSelect', () => {
     });
   });
 
-  test('pins a saved segment to a website metrics bar on a mixed board', async () => {
+  test('pins a segment from a later page to a website metrics bar', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ data: [{ id: 'segment-1', name: 'Readers' }] }),
+      vi.fn().mockImplementation(async (url: string) => {
+        const page = Number(new URL(url, 'http://localhost').searchParams.get('page') || 1);
+        const data =
+          page === 1
+            ? Array.from({ length: 20 }, (_, i) => ({ id: String(i), name: `Audience ${i}` }))
+            : [{ id: 'segment-21', name: 'Readers' }];
+        return { ok: true, json: async () => ({ data, page, pageSize: 20, count: 21 }) };
       }),
     );
     const onSelect = vi.fn();
@@ -291,7 +295,7 @@ describe('BoardComponentSelect', () => {
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({
         entityId: 'site-1',
-        props: { segmentId: 'segment-1' },
+        props: { segmentId: 'segment-21' },
       }),
     );
   });

@@ -23,12 +23,7 @@ import {
 } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import {
-  useApi,
-  useEventDataPropertiesQuery,
-  useMessages,
-  useWebsiteSegmentsQuery,
-} from '@/components/hooks';
+import { useApi, useEventDataPropertiesQuery, useMessages } from '@/components/hooks';
 import { useModified } from '@/components/hooks/useModified';
 import { Globe, Grid2x2, LayoutGrid, Link } from '@/components/icons';
 import { LinkSelect } from '@/components/input/LinkSelect';
@@ -43,7 +38,7 @@ import {
   isBoardComponentSupported,
   isOpenBoardType,
 } from '@/lib/boards';
-import type { BoardComponentConfig } from '@/lib/types';
+import type { BoardComponentConfig, PageResult } from '@/lib/types';
 import { BoardEventPropertyField } from '../BoardEventPropertyField';
 import {
   type ComponentDefinition,
@@ -220,11 +215,24 @@ export function BoardComponentSelect({
     isOpenType &&
     selectedDef?.type === 'WebsiteMetricsBar' &&
     resolvedEntityType === BOARD_ENTITY_TYPES.website;
-  const { data: segments, isLoading: loadingSegments } = useWebsiteSegmentsQuery(
-    resolvedEntityId,
-    { type: 'segment', pageSize: '1000' },
-    { enabled: showSegment && !!resolvedEntityId, placeholderData: undefined },
-  );
+  const { modified: segmentsModified } = useModified('segments');
+  const { data: segments, isLoading: loadingSegments } = useQuery({
+    queryKey: ['board-segment-options', resolvedEntityId, segmentsModified],
+    enabled: showSegment && !!resolvedEntityId,
+    queryFn: async () => {
+      const items: { id: string; name: string }[] = [];
+      for (let page = 1; ; page++) {
+        const result: PageResult<typeof items> = await get(
+          `/websites/${resolvedEntityId}/segments`,
+          { type: 'segment', page, pageSize: 100 },
+        );
+        if (!result.data.length || result.page !== page) break;
+        items.push(...result.data.map(({ id, name }) => ({ id, name })));
+        if (items.length >= result.count) break;
+      }
+      return items;
+    },
+  });
 
   const reportFields = selectedDef?.configFields?.filter(
     field => field.type === 'report' && field.reportType,
@@ -711,7 +719,7 @@ export function BoardComponentSelect({
                   <Field>
                     <FieldLabel>{t(labels.segment)}</FieldLabel>
                     <SearchSelect
-                      items={[{ id: 'default', name: t(labels.none) }, ...(segments?.data ?? [])]}
+                      items={[{ id: 'default', name: t(labels.none) }, ...(segments ?? [])]}
                       value={configValues.segmentId || 'default'}
                       onValueChange={id =>
                         handleConfigChange('segmentId', id === 'default' ? undefined : id)
