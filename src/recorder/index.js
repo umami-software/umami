@@ -342,6 +342,87 @@ import { addCustomEvent, record } from 'rrweb';
     return Math.random() <= value;
   };
 
+  const MAX_MEASURED_TOP_LEVEL_CHILDREN = 64;
+  const INITIAL_SPA_SCROLL_DELAY = 400;
+
+  const isBlockedNode = (node, selector) => {
+    if (!node) return false;
+
+    const element = typeof node.closest === 'function' ? node : node.parentElement || null;
+
+    if (!element) return false;
+
+    try {
+      if (typeof element.matches === 'function' && element.matches(selector)) {
+        return true;
+      }
+
+      return typeof element.closest === 'function' && Boolean(element.closest(selector));
+    } catch {
+      return false;
+    }
+  };
+
+  const isBlockedEvent = (event, selector) => {
+    if (!selector || !event) return false;
+
+    if (typeof event.composedPath === 'function') {
+      const path = event.composedPath();
+
+      if (Array.isArray(path)) {
+        for (const node of path) {
+          if (isBlockedNode(node, selector)) {
+            return true;
+          }
+        }
+      }
+    }
+
+    return isBlockedNode(event.target, selector);
+  };
+
+  const urlChangeListeners = new Set();
+  let urlChangeTrackingInitialized = false;
+  let trackedUrl = location.href;
+
+  const notifyUrlChange = source => {
+    const nextUrl = location.href;
+
+    if (nextUrl === trackedUrl) return;
+
+    const prevUrl = trackedUrl;
+    trackedUrl = nextUrl;
+
+    for (const listener of urlChangeListeners) {
+      listener(nextUrl, prevUrl, source);
+    }
+  };
+
+  const subscribeUrlChange = listener => {
+    urlChangeListeners.add(listener);
+
+    if (urlChangeTrackingInitialized) {
+      return;
+    }
+
+    urlChangeTrackingInitialized = true;
+    trackedUrl = location.href;
+
+    const hookHistory = method => {
+      const original = history[method];
+
+      history[method] = function (...args) {
+        const result = original.apply(this, args);
+        notifyUrlChange(method);
+        return result;
+      };
+    };
+
+    hookHistory('pushState');
+    hookHistory('replaceState');
+    window.addEventListener('popstate', () => notifyUrlChange('popstate'));
+  };
+
   const measureElementWidth = element => {
     if (!element) return 0;
 
@@ -368,27 +449,23 @@ import { addCustomEvent, record } from 'rrweb';
     );
   };
 
-  const measureDocumentBounds = doc => {
+  const measureTopLevelBounds = (doc, scrollLeft, scrollTop) => {
     const body = doc?.body;
 
-    if (!body) {
+    if (!body?.children?.length || body.children.length > MAX_MEASURED_TOP_LEVEL_CHILDREN) {
       return { width: 0, height: 0 };
     }
 
     let maxRight = 0;
     let maxBottom = 0;
-    const walker = doc.createTreeWalker(body, NodeFilter.SHOW_ELEMENT);
-    let node = walker.currentNode;
 
-    while (node) {
-      const rect = node.getBoundingClientRect?.();
+    for (const child of body.children) {
+      const rect = child.getBoundingClientRect?.();
 
       if (rect && (rect.width > 0 || rect.height > 0)) {
-        maxRight = Math.max(maxRight, rect.right);
-        maxBottom = Math.max(maxBottom, rect.bottom);
+        maxRight = Math.max(maxRight, rect.right + scrollLeft);
+        maxBottom = Math.max(maxBottom, rect.bottom + scrollTop);
       }
-
-      node = walker.nextNode();
     }
 
     return {
@@ -401,23 +478,31 @@ import { addCustomEvent, record } from 'rrweb';
     const computePageMetrics = ({ includeBounds = false } = {}) => {
       const scrollingElement = document.scrollingElement || document.documentElement;
       const firstChild = document.body?.firstElementChild;
-      const bounds = includeBounds ? measureDocumentBounds(document) : null;
-      const pageW = Math.max(
-        bounds?.width || 0,
+      const basePageW = Math.max(
         measureElementWidth(scrollingElement),
         measureElementWidth(document.documentElement),
         measureElementWidth(document.body),
         measureElementWidth(firstChild),
       );
-      const pageH = Math.max(
-        bounds?.height || 0,
+      const basePageH = Math.max(
         measureElementHeight(scrollingElement),
         measureElementHeight(document.documentElement),
         measureElementHeight(document.body),
         measureElementHeight(firstChild),
       );
-      const scrollLeft = scrollingElement?.scrollLeft || window.scrollX || 0;
-      const scrollTop = scrollingElement?.scrollTop || window.scrollY || 0;
+      const rawScrollLeft = scrollingElement?.scrollLeft || window.scrollX || 0;
+      const rawScrollTop = scrollingElement?.scrollTop || window.scrollY || 0;
+      const scrollLeft = Math.max(0, rawScrollLeft);
+      const scrollTop = Math.max(0, rawScrollTop);
+      // Clamp overscroll bounce when converting viewport rects to document coordinates so
+      // fixed elements under body cannot inflate page dimensions during rubber-band scrolling.
+      const clampedScrollLeft = Math.min(scrollLeft, Math.max(0, basePageW - window.innerWidth));
+      const clampedScrollTop = Math.min(scrollTop, Math.max(0, basePageH - window.innerHeight));
+      const bounds = includeBounds
+        ? measureTopLevelBounds(document, clampedScrollLeft, clampedScrollTop)
+        : null;
+      const pageW = Math.max(bounds?.width || 0, basePageW);
+      const pageH = Math.max(bounds?.height || 0, basePageH);
 
       return {
         pageW,
@@ -447,6 +532,12 @@ import { addCustomEvent, record } from 'rrweb';
     replayStartTime = Date.now();
 
     replayFlushTimer = setInterval(() => flushReplay(), REPLAY_FLUSH_INTERVAL);
+
+    subscribeUrlChange(nextUrl => {
+      if (replayStopFn && !replayStopped) {
+        addCustomEvent('url-change', { url: nextUrl });
+      }
+    });
 
     replayStopFn = record({
       emit(event) {
@@ -524,9 +615,20 @@ import { addCustomEvent, record } from 'rrweb';
     let maxScrollPct = 0;
     let lastFlushedScrollPct = 0;
     let scrollTimer = null;
+    let initialScrollTimer = null;
+
+    const clearInitialScrollTimer = () => {
+      if (initialScrollTimer) {
+        clearTimeout(initialScrollTimer);
+        initialScrollTimer = null;
+      }
+    };
 
     const flushScroll = () => {
-      if (maxScrollPct <= 0 || maxScrollPct <= lastFlushedScrollPct) return;
+      if (maxScrollPct <= 0 || maxScrollPct <= lastFlushedScrollPct) {
+        maxScrollPct = 0;
+        return;
+      }
 
       const { pageW, pageH } = computePageMetrics({ includeBounds: true });
 
@@ -544,8 +646,40 @@ import { addCustomEvent, record } from 'rrweb';
       maxScrollPct = 0;
     };
 
+    const recordCurrentScroll = () => {
+      const { pct } = computeScrollPct();
+
+      if (pct > maxScrollPct) {
+        maxScrollPct = pct;
+      }
+
+      flushScroll();
+    };
+
+    const flushPendingScroll = () => {
+      if (scrollTimer) {
+        clearTimeout(scrollTimer);
+        scrollTimer = null;
+        recordCurrentScroll();
+        return;
+      }
+
+      if (initialScrollTimer) {
+        clearInitialScrollTimer();
+
+        if (location.href === scrollUrl && lastFlushedScrollPct === 0) {
+          recordCurrentScroll();
+        }
+
+        return;
+      }
+
+      flushScroll();
+    };
+
     const onClick = event => {
       if (!event.isTrusted || event.button !== 0) return;
+      if (isBlockedEvent(event, blockSelector)) return;
 
       const {
         pageW: rawPageW,
@@ -582,67 +716,65 @@ import { addCustomEvent, record } from 'rrweb';
     };
 
     const onScroll = () => {
+      clearInitialScrollTimer();
+
       if (scrollTimer) return;
 
       scrollTimer = setTimeout(() => {
-        const { pct } = computeScrollPct();
-
-        if (pct > maxScrollPct) {
-          maxScrollPct = pct;
-        }
-
-        flushScroll();
         scrollTimer = null;
+        recordCurrentScroll();
       }, 400);
     };
 
-    const onUrlChange = () => {
-      if (location.href === scrollUrl) return;
+    const onUrlChange = (nextUrl, _prevUrl, source) => {
+      if (nextUrl === scrollUrl) return;
 
-      flushScroll();
-      scrollUrl = location.href;
+      const hadInitialScrollTimer = Boolean(initialScrollTimer);
+      clearInitialScrollTimer();
+
+      if (scrollTimer) {
+        clearTimeout(scrollTimer);
+        scrollTimer = null;
+
+        if (source !== 'popstate') {
+          recordCurrentScroll();
+        } else {
+          flushScroll();
+        }
+      } else if (hadInitialScrollTimer && lastFlushedScrollPct === 0 && source !== 'popstate') {
+        recordCurrentScroll();
+      } else {
+        flushScroll();
+      }
+
+      scrollUrl = nextUrl;
+      maxScrollPct = 0;
       lastFlushedScrollPct = 0;
 
-      if (replayStopFn && !replayStopped) {
-        addCustomEvent('url-change', { url: scrollUrl });
-      }
+      initialScrollTimer = setTimeout(() => {
+        initialScrollTimer = null;
+
+        if (location.href !== scrollUrl || lastFlushedScrollPct > 0) return;
+
+        recordCurrentScroll();
+      }, INITIAL_SPA_SCROLL_DELAY);
     };
 
-    const hookHistory = method => {
-      const original = history[method];
-
-      history[method] = function (...args) {
-        const result = original.apply(this, args);
-        onUrlChange();
-        return result;
-      };
-    };
-
-    hookHistory('pushState');
-    hookHistory('replaceState');
-    window.addEventListener('popstate', onUrlChange);
+    subscribeUrlChange(onUrlChange);
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('click', onClick, { capture: true, passive: true });
 
-    {
-      const { pct } = computeScrollPct();
-
-      if (pct > maxScrollPct) {
-        maxScrollPct = pct;
-      }
-
-      flushScroll();
-    }
+    recordCurrentScroll();
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        flushScroll();
+        flushPendingScroll();
         flushHeatmap(true);
       }
     });
 
     window.addEventListener('beforeunload', () => {
-      flushScroll();
+      flushPendingScroll();
       flushHeatmap(true);
     });
   };
