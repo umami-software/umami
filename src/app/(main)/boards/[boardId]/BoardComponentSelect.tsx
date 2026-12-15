@@ -23,7 +23,12 @@ import {
 } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { useApi, useEventDataPropertiesQuery, useMessages } from '@/components/hooks';
+import {
+  useApi,
+  useEventDataPropertiesQuery,
+  useMessages,
+  useWebsiteSegmentsQuery,
+} from '@/components/hooks';
 import { useModified } from '@/components/hooks/useModified';
 import { Globe, Grid2x2, LayoutGrid, Link } from '@/components/icons';
 import { LinkSelect } from '@/components/input/LinkSelect';
@@ -175,7 +180,12 @@ export function BoardComponentSelect({
   // Only the website picker calls this. Loading a saved config sets the website from the effect
   // above, so a saved event, property and dataType are kept.
   const handleWebsiteChange = (value: string) => {
-    setConfigValues(prev => resetEventPropertyValues(prev, selectedEntityId, value));
+    setConfigValues(prev => {
+      const next = resetEventPropertyValues(prev, selectedEntityId, value);
+      if (selectedEntityId === value || !next.segmentId) return next;
+      const { segmentId: _segmentId, ...rest } = next;
+      return rest;
+    });
     setSelectedEntityId(value);
   };
 
@@ -205,6 +215,16 @@ export function BoardComponentSelect({
       ? selectedEntityId
       : boardEntityId
     : undefined;
+
+  const showSegment =
+    isOpenType &&
+    selectedDef?.type === 'WebsiteMetricsBar' &&
+    resolvedEntityType === BOARD_ENTITY_TYPES.website;
+  const { data: segments, isLoading: loadingSegments } = useWebsiteSegmentsQuery(
+    resolvedEntityId,
+    { type: 'segment', pageSize: '1000' },
+    { enabled: showSegment && !!resolvedEntityId, placeholderData: undefined },
+  );
 
   const reportFields = selectedDef?.configFields?.filter(
     field => field.type === 'report' && field.reportType,
@@ -687,6 +707,23 @@ export function BoardComponentSelect({
                     autoComplete="off"
                   />
                 </Field>
+                {showSegment && (
+                  <Field>
+                    <FieldLabel>{t(labels.segment)}</FieldLabel>
+                    <SearchSelect
+                      items={[{ id: 'default', name: t(labels.none) }, ...(segments?.data ?? [])]}
+                      value={configValues.segmentId || 'default'}
+                      onValueChange={id =>
+                        handleConfigChange('segmentId', id === 'default' ? undefined : id)
+                      }
+                      searchPlaceholder={t(labels.search)}
+                      emptyMessage={t(messages.noResultsFound)}
+                      isLoading={loadingSegments}
+                      disabled={!resolvedEntityId}
+                      triggerProps={{ className: 'w-full justify-between' }}
+                    />
+                  </Field>
+                )}
                 {configFields.length > 0 && (
                   <>
                     <ListSeparator />

@@ -270,6 +270,32 @@ describe('BoardComponentSelect', () => {
     });
   });
 
+  test('pins a saved segment to a website metrics bar on a mixed board', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [{ id: 'segment-1', name: 'Readers' }] }),
+      }),
+    );
+    const onSelect = vi.fn();
+    const { user } = render(
+      <BoardComponentSelect boardType={BOARD_TYPES.mixed} onSelect={onSelect} onClose={vi.fn()} />,
+    );
+
+    await user.click(screen.getByTestId('website-select'));
+    await user.click(screen.getByRole('button', { name: /^Metrics bar/i }));
+    await user.click(await screen.findByText('None'));
+    await user.click(await screen.findByText('Readers'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityId: 'site-1',
+        props: { segmentId: 'segment-1' },
+      }),
+    );
+  });
+
   test('renders standard field labels and shows empty saved-goal message inside the SearchSelect menu', async () => {
     vi.stubGlobal(
       'fetch',
