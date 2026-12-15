@@ -1022,3 +1022,82 @@ test('sends errors with data-fetch-credentials', async () => {
   expect(JSON.parse(init.body)).toMatchObject({ type: 'error' });
   expect(init.credentials).toBe('include');
 });
+
+async function sendPerformanceWithObserver({
+  supportedTypes = ['layout-shift'],
+  pendingShifts = [],
+}: {
+  supportedTypes?: string[];
+  pendingShifts?: object[];
+} = {}) {
+  class MockPerformanceObserver {
+    static supportedEntryTypes = supportedTypes;
+    type = '';
+    observe({ type }: { type: string }) {
+      // Like Safari, ignore an unsupported entry type without throwing
+      this.type = type;
+    }
+    disconnect() {}
+    takeRecords() {
+      return this.type === 'layout-shift' ? pendingShifts.splice(0) : [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  await vi.waitFor(() => {
+    expect(
+      fetchMock.mock.calls.some(([, init]) => JSON.parse(init.body).type === 'performance'),
+    ).toBe(true);
+  });
+
+  // Trackers from earlier tests are still listening and send first, so read the last request
+  return fetchMock.mock.calls
+    .map(([, init]) => JSON.parse(init.body))
+    .filter(r => r.type === 'performance')
+    .pop()?.payload;
+}
+
+test('reports a CLS of 0 when layout shifts are observed but none occur', async () => {
+  vi.spyOn(performance, 'getEntriesByType').mockImplementation(((type: string) =>
+    type === 'paint'
+      ? [{ name: 'first-contentful-paint', startTime: 100 }]
+      : []) as unknown as typeof performance.getEntriesByType);
+
+  const payload = await sendPerformanceWithObserver();
+
+  expect(payload.cls).toBe(0);
+});
+
+test('omits CLS when the browser cannot observe layout shifts', async () => {
+  const payload = await sendPerformanceWithObserver({ supportedTypes: [] });
+
+  expect(payload).not.toHaveProperty('cls');
+});
+
+test('counts layout shifts still pending when the report is sent', async () => {
+  const payload = await sendPerformanceWithObserver({
+    pendingShifts: [{ value: 0.25, startTime: 100, duration: 0, hadRecentInput: false }],
+  });
+
+  expect(payload.cls).toBe(0.25);
+});
