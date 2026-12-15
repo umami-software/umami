@@ -795,6 +795,7 @@ type MetricEntry = PerformanceEntry & {
   if (!window.umami) {
     const errors = createErrorCollector({
       endpoint,
+      credentials,
       enabled: config('errors') === _true,
       disabled: () => !!trackingDisabled(),
       context: getPayload,

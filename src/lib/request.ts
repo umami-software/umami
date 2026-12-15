@@ -16,13 +16,14 @@ import {
   parseUniversalEventPropertyFilters,
 } from '@/lib/params';
 import { badRequest, forbidden, unauthorized } from '@/lib/response';
+import { allowShareFilter, excludeShareFilterParam } from '@/lib/share';
 import type { QueryFilters } from '@/lib/types';
 import { getWebsiteSegment } from '@/queries/prisma';
 
 export async function parseRequest(
   request: Request,
   schema?: any,
-  options?: { skipAuth?: boolean; allowTwoFactorSetup?: boolean },
+  options?: { skipAuth?: boolean; allowTwoFactorSetup?: boolean; keepParams?: string[] },
 ): Promise<any> {
   const url = new URL(request.url);
   let query = Object.fromEntries(url.searchParams);
@@ -67,9 +68,24 @@ export async function parseRequest(
           message: 'Two-factor authentication setup is required',
         });
     }
+
+    if (auth?.shareToken && !allowShareFilter(auth.shareToken.parameters)) {
+      removeFilterParams(query, options?.keepParams);
+      removeFilterParams(body?.filters);
+    }
   }
 
   return { url, query, body, auth, error };
+}
+
+// Applies a share's disabled Filters setting to the request. Routes list in keepParams the
+// params they need for something other than filtering, such as the events page's view tabs.
+function removeFilterParams(params?: Record<string, any>, keepParams: string[] = []) {
+  for (const key of Object.keys(params ?? {})) {
+    if (excludeShareFilterParam(key) && !keepParams.includes(key)) {
+      delete params[key];
+    }
+  }
 }
 
 export async function getJsonBody(request: Request) {
