@@ -23,6 +23,36 @@ export interface AttributionResult {
   total: { pageviews: number; visitors: number; visits: number };
 }
 
+const CAMPAIGN_COLUMNS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_content',
+  'utm_term',
+  'gclid',
+  'fbclid',
+  'msclkid',
+  'ttclid',
+  'li_fat_id',
+  'twclid',
+];
+
+/**
+ * SQL conditions for the events that can be a session's last click: those with a source, which
+ * pages opened from within the site don't have. The converting event's own campaign counts. Its own
+ * referrer is only a fallback for sessions with no other source, so that returning from a payment
+ * page doesn't take the credit from the campaign or site that brought the visitor.
+ */
+function getLastClickConditions(siteDomain: string) {
+  const campaign = CAMPAIGN_COLUMNS.map(column => `we.${column} != ''`).join(' or ');
+  const referrer = `(we.referrer_domain != '' and we.referrer_domain != ${siteDomain})`;
+
+  return {
+    source: `(${campaign} or (${referrer} and we.created_at < e.max_dt))`,
+    fallback: referrer,
+  };
+}
+
 export async function getAttribution(
   ...args: [websiteId: string, parameters: AttributionParameters, filters: QueryFilters]
 ): Promise<AttributionResult> {
@@ -62,6 +92,8 @@ async function relationalQuery(
         group by 1),`;
 
   function getModelQuery(model: string) {
+    const { source, fallback } = getLastClickConditions(`regexp_replace(we.hostname, '^www.', '')`);
+
     return model === 'first-click'
       ? `\n
     model AS (select e.session_id,
@@ -74,13 +106,16 @@ async function relationalQuery(
     group by e.session_id)`
       : `\n
     model AS (select e.session_id,
-        max(we.created_at) created_at
+        coalesce(
+          max(we.created_at) filter (where ${source}),
+          max(we.created_at) filter (where ${fallback})
+        ) created_at
     from events e
     join website_event we
     on we.session_id = e.session_id
     where we.website_id = {{websiteId::uuid}}
           and we.created_at between {{startDate}} and {{endDate}}
-          and we.created_at < e.max_dt
+          and we.created_at <= e.max_dt
     group by e.session_id)`;
   }
 
@@ -243,9 +278,17 @@ async function clickhouseQuery(
       `;
     }
 
+    const { source, fallback } = getLastClickConditions(
+      `replaceRegexpOne(we.hostname, '^www.', '')`,
+    );
+
     return `
       model AS (select e.session_id,
-          max(we.created_at) created_at
+          if(
+            countIf(${source}) > 0,
+            maxIf(we.created_at, ${source}),
+            maxIf(we.created_at, ${fallback})
+          ) created_at
       from events e
       join (
         select *
@@ -254,7 +297,7 @@ async function clickhouseQuery(
           and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       ) we
       on we.session_id = e.session_id
-      where we.created_at < e.max_dt
+      where we.created_at <= e.max_dt
       group by e.session_id)
       `;
   }
