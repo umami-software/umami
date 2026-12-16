@@ -5,6 +5,7 @@ import {
   breakdownReportSchema,
   filterParams,
   funnelReportSchema,
+  funnelStepsSchema,
   goalReportSchema,
   heatmapReportSchema,
   journeyReportSchema,
@@ -67,10 +68,14 @@ export const goalParametersSchema = goalReportSchema.shape.parameters.omit({
   startDate: true,
   endDate: true,
 });
+// A path step has no event data, so filters on one would be silently ignored.
+export const funnelWriteParametersSchema = funnelParametersSchema.extend({
+  steps: funnelStepsSchema,
+});
 export const funnelQuerySchema = analyticsSchema({
   ...funnelParametersSchema.shape,
   strict: z.stringbool().optional(),
-  steps: jsonQuery(funnelParametersSchema.shape.steps),
+  steps: jsonQuery(funnelStepsSchema),
 });
 export const goalQuerySchema = analyticsSchema(goalParametersSchema.shape);
 export const savedStatsQuerySchema = analyticsSchema({});
@@ -91,7 +96,7 @@ export const funnelsOverviewQuerySchema = analyticsSchema({
 export const funnelDefinitionSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(500).optional(),
-  parameters: funnelParametersSchema,
+  parameters: funnelWriteParametersSchema,
 });
 export const goalDefinitionSchema = z.object({
   name: z.string().min(1).max(200),

@@ -4,6 +4,7 @@ import {
   attributionReportSchema,
   filterParams,
   funnelReportSchema,
+  funnelStepsSchema,
   goalReportSchema,
   pagingParams,
   reportBaseSchema,
@@ -277,6 +278,52 @@ describe('funnelReportSchema', () => {
         parameters: { ...valid.parameters, steps: [{ type: 'path', value: '/home' }] },
       }),
     ).toThrow();
+  });
+
+  // Per-step filters only match custom event data on event steps; a path step silently ignored them.
+  test('keeps loading a saved report that stored filters on a path step', () => {
+    const result = funnelReportSchema.parse({
+      ...valid,
+      parameters: {
+        ...valid.parameters,
+        steps: [
+          {
+            type: 'path',
+            value: '/home',
+            filters: [{ property: 'utmCampaign', operator: 'eq', value: 'campaign' }],
+          },
+          { type: 'event', value: 'purchase' },
+        ],
+      },
+    });
+    expect(result.parameters.steps[0].filters).toHaveLength(1);
+  });
+});
+
+describe('funnelStepsSchema', () => {
+  test('rejects filters on a path step', () => {
+    expect(() =>
+      funnelStepsSchema.parse([
+        {
+          type: 'path',
+          value: '/home',
+          filters: [{ property: 'utmCampaign', operator: 'eq', value: 'campaign' }],
+        },
+        { type: 'event', value: 'purchase' },
+      ]),
+    ).toThrow(/Filters are only supported on event steps/);
+  });
+
+  test('keeps filters on an event step and allows an empty list on a path step', () => {
+    const result = funnelStepsSchema.parse([
+      { type: 'path', value: '/home', filters: [] },
+      {
+        type: 'event',
+        value: 'purchase',
+        filters: [{ property: 'plan', operator: 'eq', value: 'pro' }],
+      },
+    ]);
+    expect(result[1].filters).toEqual([{ property: 'plan', operator: 'eq', value: 'pro' }]);
   });
 });
 

@@ -251,6 +251,31 @@ export const goalReportSchema = z.object({
   }),
 });
 
+export const funnelStepFilterSchema = z.object({
+  property: z.string().min(1),
+  operator: z.enum(['eq', 'neq', 'c', 'dnc']),
+  value: z.string(),
+});
+
+const funnelStepBaseSchema = z.object({
+  type: z.enum(['path', 'event']),
+  value: z.string(),
+  filters: z.array(funnelStepFilterSchema).optional(),
+});
+
+// Per-step filters only match custom event data, which only event steps carry.
+export const funnelStepSchema = funnelStepBaseSchema.superRefine((step, ctx) => {
+  if (step.type !== 'event' && step.filters?.length) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Filters are only supported on event steps.',
+      path: ['filters'],
+    });
+  }
+});
+
+export const funnelStepsSchema = z.array(funnelStepSchema).min(2).max(8);
+
 export const funnelReportSchema = z.object({
   type: z.literal('funnel'),
   parameters: z.object({
@@ -258,24 +283,8 @@ export const funnelReportSchema = z.object({
     endDate: z.coerce.date(),
     window: z.coerce.number().positive(),
     strict: z.boolean().optional(),
-    steps: z
-      .array(
-        z.object({
-          type: z.enum(['path', 'event']),
-          value: z.string(),
-          filters: z
-            .array(
-              z.object({
-                property: z.string().min(1),
-                operator: z.enum(['eq', 'neq', 'c', 'dnc']),
-                value: z.string(),
-              }),
-            )
-            .optional(),
-        }),
-      )
-      .min(2)
-      .max(8),
+    // Saved reports must keep loading even if they stored filters a path step ignores.
+    steps: z.array(funnelStepBaseSchema).min(2).max(8),
   }),
 });
 

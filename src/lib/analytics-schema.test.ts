@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   breakdownQuerySchema,
+  funnelDefinitionSchema,
   funnelQuerySchema,
   journeyQuerySchema,
   retentionQuerySchema,
@@ -51,5 +52,38 @@ describe('analytics GET schemas', () => {
     expect(funnelQuerySchema.parse({ ...funnel, strict: 'true' }).strict).toBe(true);
     expect(funnelQuerySchema.parse({ ...funnel, strict: 'false' }).strict).toBe(false);
     expect(funnelQuerySchema.parse(funnel).strict).toBeUndefined();
+  });
+  // A path step has no event data, so accepting a filter for it stores configuration that does nothing.
+  test('rejects funnel step filters on a path step', () => {
+    const definition = {
+      name: 'Funnel',
+      parameters: {
+        startDate: '2024-01-01',
+        endDate: '2024-01-31',
+        window: 60,
+        steps: [
+          {
+            type: 'path',
+            value: '/',
+            filters: [{ property: 'utmCampaign', operator: 'eq', value: 'campaign' }],
+          },
+          { type: 'event', value: 'purchase' },
+        ],
+      },
+    };
+
+    expect(funnelDefinitionSchema.safeParse(definition).success).toBe(false);
+    expect(
+      funnelDefinitionSchema.safeParse({
+        ...definition,
+        parameters: {
+          ...definition.parameters,
+          steps: [
+            { type: 'path', value: '/' },
+            { type: 'event', value: 'purchase' },
+          ],
+        },
+      }).success,
+    ).toBe(true);
   });
 });

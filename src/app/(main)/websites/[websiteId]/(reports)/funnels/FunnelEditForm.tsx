@@ -226,13 +226,25 @@ export function FunnelEditForm({
 
   const handleSubmit = async ({
     name,
+    steps,
     ...parameters
   }: {
     name: string;
+    steps?: Array<{ type: string; filters?: unknown[] }>;
     [key: string]: unknown;
   }) => {
     await mutateAsync(
-      { name, description: data?.description, parameters },
+      {
+        name,
+        description: data?.description,
+        parameters: {
+          ...parameters,
+          // Filters only match event data, so a path step never keeps them.
+          steps: (steps ?? []).map(({ filters, ...step }) =>
+            step.type === 'event' ? { ...step, filters } : step,
+          ),
+        },
+      },
       {
         onSuccess: async () => {
           touch('websites:funnels');
