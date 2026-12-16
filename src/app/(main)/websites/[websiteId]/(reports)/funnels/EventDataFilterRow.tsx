@@ -8,6 +8,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
   useDebounce,
@@ -18,6 +19,14 @@ import { ComboBox } from '@/components/common/ComboBox';
 import { useApi, useFields, useMessages, useMobile } from '@/components/hooks';
 import { X } from '@/components/icons';
 import { LookupField } from '@/components/input/LookupField';
+import { SESSION_COLUMNS } from '@/lib/constants';
+
+// Session fields are the same on every step, so they belong in the page filters. A step's own value
+// already picks its page or event, and page views have no event name.
+const EXCLUDED_FIELDS = {
+  path: [...SESSION_COLUMNS, 'event', 'path'],
+  event: [...SESSION_COLUMNS, 'event'],
+};
 
 export function getEventDataDateRange() {
   return {
@@ -153,6 +162,7 @@ function OperatorSelect({
 
 export interface EventDataFilterRowProps {
   isField: boolean;
+  stepType: 'path' | 'event';
   stepIndex: number;
   filterIndex: number;
   websiteId: string;
@@ -163,6 +173,7 @@ export interface EventDataFilterRowProps {
 
 export function EventDataFilterRow({
   isField,
+  stepType,
   stepIndex,
   filterIndex,
   websiteId,
@@ -173,16 +184,22 @@ export function EventDataFilterRow({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [propertyName, setPropertyName] = useState(initialProperty ?? '');
-  const { fields } = useFields();
-  const items = fields.map(({ name, filterLabel }) => ({ value: name, label: filterLabel }));
+  const { fields, groupLabels } = useFields();
+  // A filter saved with an excluded field still lists it, so it can be read and changed.
+  const availableFields = fields.filter(
+    ({ name }) => name === propertyName || !EXCLUDED_FIELDS[stepType].includes(name),
+  );
+  const fieldGroups = groupLabels
+    .map(group => ({ ...group, fields: availableFields.filter(f => f.group === group.key) }))
+    .filter(group => group.fields.length > 0);
   const prefix = `steps.${stepIndex}.filters.${filterIndex}`;
   const propertyInput = (
     <FormField name={`${prefix}.property`} rules={{ required: t(labels.required) }}>
       {isField ? (
         ({ field, context }) => (
           <Select
-            items={items}
-            value={field.value}
+            items={availableFields.map(({ name, label }) => ({ value: name, label }))}
+            value={field.value || null}
             onValueChange={value => {
               field.onChange(value);
               setPropertyName(String(value));
@@ -190,16 +207,19 @@ export function EventDataFilterRow({
             }}
           >
             <SelectTrigger className="w-full">
-              <SelectValue />
+              <SelectValue placeholder={t(labels.select)} />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              <SelectGroup>
-                {items.map(item => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
+              {fieldGroups.map(({ key, label, fields }) => (
+                <SelectGroup key={key}>
+                  <SelectLabel>{label}</SelectLabel>
+                  {fields.map(({ name, filterLabel }) => (
+                    <SelectItem key={name} value={name}>
+                      {filterLabel}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
             </SelectContent>
           </Select>
         )
@@ -213,7 +233,10 @@ export function EventDataFilterRow({
     </FormField>
   );
   const valueInput = (
-    <FormField name={`${prefix}.value`}>
+    <FormField
+      name={`${prefix}.value`}
+      rules={isField ? { required: t(labels.required) } : undefined}
+    >
       {isField ? (
         ({ field }) => (
           <LookupField

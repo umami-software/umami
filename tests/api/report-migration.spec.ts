@@ -70,6 +70,31 @@ for (const strict of [false, true]) {
   });
 }
 
+// Both personas from the launch campaign go on to /pricing, where the pageview has no campaign tag.
+for (const strict of [false, true]) {
+  test(`applies page filters to who enters a funnel, not to later steps (strict=${strict})`, async ({
+    admin,
+    seed,
+  }) => {
+    const steps = ['/', '/pricing'].map(value => ({ type: 'path', value }));
+    const day = 86_400_000;
+    const endAt = Math.floor(seed.range.endAt / day) * day;
+    const stats = await admin.get(`/api/websites/${seed.website.id}/funnels/stats`, {
+      params: serializeAnalyticsQuery({
+        startAt: endAt - day,
+        endAt: endAt - 1,
+        window: 60,
+        strict,
+        steps,
+        utmCampaign: 'eq.launch',
+      }),
+    });
+
+    expect(stats.status).toBe(200);
+    expect(stats.body.map(step => step.visitors)).toEqual([2, 2]);
+  });
+}
+
 // SQL rankings can have ties, so compare result content independently of tied row order.
 function canonical(value: any): any {
   if (Array.isArray(value))

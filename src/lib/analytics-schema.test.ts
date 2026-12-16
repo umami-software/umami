@@ -5,6 +5,7 @@ import {
   funnelQuerySchema,
   journeyQuerySchema,
   retentionQuerySchema,
+  savedFunnelParametersSchema,
 } from './analytics-schema';
 
 const range = { startAt: '1000', endAt: '2000' };
@@ -86,6 +87,32 @@ describe('analytics GET schemas', () => {
         funnelDefinitionSchema.safeParse({ name: 'RSVP', parameters: { window: 60, steps } })
           .success,
       ).toBe(false);
+    },
+  );
+
+  // Those filters never had any effect, so dropping them keeps the funnel's numbers as they were.
+  test('reads saved funnels that hold event properties on a path step', () => {
+    const campaign = { property: 'utmCampaign', operator: 'eq', value: 'invite' };
+    const plan = { property: 'plan', operator: 'eq', value: 'pro' };
+    const parameters = {
+      window: 60,
+      steps: [
+        { type: 'path', value: '/RSVP', filters: [plan, campaign] },
+        { type: 'event', value: 'rsvp_success', filters: [plan] },
+      ],
+    };
+
+    expect(savedFunnelParametersSchema.parse(parameters).steps.map(step => step.filters)).toEqual([
+      [campaign],
+      [plan],
+    ]);
+    expect(funnelDefinitionSchema.safeParse({ name: 'RSVP', parameters }).success).toBe(false);
+  });
+
+  test.each([null, {}, { window: 60, steps: [null, {}] }])(
+    'fails to parse malformed saved funnel parameters %j without throwing',
+    parameters => {
+      expect(savedFunnelParametersSchema.safeParse(parameters).success).toBe(false);
     },
   );
 

@@ -493,7 +493,6 @@ async function clickhouseQuery(
 
   // Pairs every pageview and custom event of the entering sessions with the one right after it,
   // before any filters, so a strict step must be the event right after the previous step.
-  // The matched next event must still pass the active filters, so each step also checks level0.
   // Distinct because rows can be duplicated. created_at is whole seconds here, and a click usually
   // lands in the same second as the page it opens, so on a tie custom events sort before pageviews.
   // ClickHouse recomputes a CTE at every reference, so each step joins this only once.
@@ -530,6 +529,20 @@ async function clickhouseQuery(
             where next_event_type != 0
           )`
     : '';
+
+  // The active filters decide who enters at step 1. Later steps follow those sessions unfiltered,
+  // as a landing page's referrer or UTM tags are not on the events after it.
+  const stepEventsQuery = strict
+    ? ''
+    : `
+          , step_events AS (
+            select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at
+            from website_event
+            where (${stepFilterQuery})
+              and website_id = {websiteId:UUID}
+              and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+              and session_id in (select session_id from level1)
+          )`;
 
   function buildEventDataFilters(
     stepIndex: number,
@@ -582,14 +595,13 @@ async function clickhouseQuery(
     const result = steps.reduce(
       (pv, cv, i) => {
         const levelNumber = i + 1;
-        const startFilter = i > 0 ? 'or' : '';
         const isURL = cv.type === 'path';
         const column = isURL ? 'url_path' : 'event_name';
         const eventType = stepEventType(cv);
 
         const { operator, value: paramValue } = getWildcardMatch(cv.value);
 
-        const eventAlias = levelNumber === 1 ? 'level0' : 'y';
+        const eventAlias = levelNumber === 1 ? 'website_event' : 'y';
         const { fields, properties } = splitStepFilters(cv, queryParams);
         let eventDataClause = buildEventDataFilters(i, properties, extraParams, eventAlias);
         if (Object.keys(fields).length) {
@@ -604,13 +616,18 @@ async function clickhouseQuery(
         }
 
         if (levelNumber === 1) {
-          pv.levelOneQuery = `\n
-          level1 AS (
-            select *, created_at as start_at
-            from level0
-            where event_type = ${eventType}
+          pv.levelOneQuery = `
+          WITH level1 AS (
+            select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at,
+              created_at as start_at
+            from website_event
+            ${cohortQuery}
+            where website_id = {websiteId:UUID}
+              and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+              and event_type = ${eventType}
               and ${column} ${operator} {param${i}:String}
-            ${eventDataClause}
+              ${filterQuery}
+              ${eventDataClause}
           )`;
         } else {
           pv.levelQuery += `\n
@@ -628,19 +645,19 @@ async function clickhouseQuery(
               strict
                 ? `join next_events y
             on y.prev_event_id = x.event_id`
-                : `join level0 y
+                : `join step_events y
             on x.session_id = y.session_id`
             }
             where y.created_at between x.created_at and x.created_at + interval ${window} minute
                 and y.event_type = ${eventType}
                 and y.${column} ${operator} {param${i}:String}
-                ${strict ? 'and y.event_id in (select event_id from level0)' : 'and y.event_id != x.event_id'}
+                ${strict ? '' : 'and y.event_id != x.event_id'}
                 ${eventDataClause}
             group by y.session_id, y.url_path, y.referrer_path, y.event_name, y.event_id, y.created_at
           )`;
+          pv.stepFilterQuery += `${i > 1 ? 'or ' : ''}(event_type = ${eventType} and ${column} ${operator} {param${i}:String}) `;
         }
 
-        pv.stepFilterQuery += `${startFilter} (event_type = ${eventType} and ${column} ${operator} {param${i}:String}) `;
         pv.params[`param${i}`] = paramValue;
 
         return pv;
@@ -658,16 +675,8 @@ async function clickhouseQuery(
 
   return rawQuery(
     `
-    WITH level0 AS (
-      select distinct event_id, session_id, url_path, referrer_path, event_name, event_type, created_at
-      from website_event
-      ${cohortQuery}
-      where (${stepFilterQuery})
-        and website_id = {websiteId:UUID}
-        and created_at between {startDate:DateTime64} and {endDate:DateTime64}
-       ${filterQuery}
-    ),
     ${levelOneQuery}
+    ${stepEventsQuery}
     ${nextEventsQuery}
     ${levelQuery}
     ${finalQuery(steps.length)}

@@ -26,6 +26,7 @@ import {
 import { Plus, X } from '@/components/icons';
 import { ActionToggle } from '@/components/input/ActionToggle';
 import { LookupField } from '@/components/input/LookupField';
+import { FUNNEL_FIELDS } from '@/lib/constants';
 import type { FunnelStep, FunnelStepFilter } from '@/queries/sql';
 import { EventDataFilterRow, getEventDataDateRange } from './EventDataFilterRow';
 
@@ -181,6 +182,7 @@ function StepRow({
                     <EventDataFilterRow
                       key={filterId}
                       isField={source === 'field'}
+                      stepType={stepType}
                       stepIndex={index}
                       filterIndex={filterIndex}
                       websiteId={websiteId}
@@ -194,7 +196,7 @@ function StepRow({
                 <Button
                   variant="ghost"
                   onClick={() =>
-                    appendFilter({ source: 'field', property: 'path', operator: 'eq', value: '' })
+                    appendFilter({ source: 'field', property: '', operator: 'eq', value: '' })
                   }
                 >
                   <Icon size="sm">
@@ -283,7 +285,9 @@ export function FunnelEditForm({
     steps: (data?.parameters?.steps || [{ type: 'path', value: '' }]).map(step => ({
       ...step,
       filters: (step.filters || []).map(filter =>
-        step.type === 'path' ? { ...filter, source: 'field' } : filter,
+        step.type === 'path' && FUNNEL_FIELDS.includes(filter.property)
+          ? { ...filter, source: 'field' }
+          : filter,
       ),
     })),
   };
