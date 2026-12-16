@@ -607,8 +607,10 @@ type MetricEntry = PerformanceEntry & {
           (list.getEntries() as MetricEntry[]).forEach(callback);
         });
         observer.observe({ type, buffered: true });
+        return observer;
       } catch {
         /* not supported */
+        return undefined;
       }
     };
 
@@ -639,7 +641,7 @@ type MetricEntry = PerformanceEntry & {
     // CLS - session windows algorithm (gap < 1s, max 5s duration; report worst window)
     let clsSessionValue = 0;
     let clsSessionEntries: MetricEntry[] = [];
-    observe('layout-shift', entry => {
+    const recordLayoutShift = (entry: MetricEntry) => {
       if (!entry.hadRecentInput) {
         const lastEntry = clsSessionEntries[clsSessionEntries.length - 1];
         const firstEntry = clsSessionEntries[0];
@@ -658,7 +660,16 @@ type MetricEntry = PerformanceEntry & {
           metrics.cls = clsSessionValue;
         }
       }
-    });
+    };
+    let clsObserver: PerformanceObserver | undefined;
+    try {
+      // Some browsers ignore an unsupported entry type instead of throwing
+      if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
+        clsObserver = observe('layout-shift', recordLayoutShift);
+      }
+    } catch {
+      /* not supported */
+    }
 
     // INP - group by interactionId, 98th percentile, 40ms threshold
     let interactions: Record<number, number> = {};
@@ -726,6 +737,12 @@ type MetricEntry = PerformanceEntry & {
 
       applyFallbackMetrics();
       computeInp();
+      if (clsObserver) {
+        // Count shifts still waiting for the observer callback
+        (clsObserver.takeRecords() as MetricEntry[]).forEach(recordLayoutShift);
+        // No layout shift on a painted page is a measured CLS of 0; a tab never viewed has no CLS
+        if (metrics.cls === undefined && getEntriesByType('paint').length) metrics.cls = 0;
+      }
       metrics.duration = Math.round(performance.now() - pageStartTime);
 
       sent = true;
@@ -778,6 +795,7 @@ type MetricEntry = PerformanceEntry & {
   if (!window.umami) {
     const errors = createErrorCollector({
       endpoint,
+      credentials,
       enabled: config('errors') === _true,
       disabled: () => !!trackingDisabled(),
       context: getPayload,

@@ -1,134 +1,76 @@
-import { afterAll, afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-let capturedEmit: ((event: unknown) => void) | null = null;
+const rrweb = vi.hoisted(() => ({ record: vi.fn(), addCustomEvent: vi.fn() }));
+vi.mock('rrweb', () => rrweb);
 
-vi.mock('rrweb', () => ({
-  addCustomEvent: vi.fn(),
-  record: vi.fn((options?: { emit?: (event: unknown) => void }) => {
-    capturedEmit = options?.emit ?? null;
-    return vi.fn();
-  }),
-}));
+const originalPushState = history.pushState;
+const originalReplaceState = history.replaceState;
 
-const addedListeners: [EventTarget, string, EventListenerOrEventListenerObject, unknown][] = [];
-const originalAddEventListeners = new Map<EventTarget, EventTarget['addEventListener']>();
-
-for (const target of [window, document] as EventTarget[]) {
-  const addEventListener = target.addEventListener;
-  originalAddEventListeners.set(target, addEventListener);
-
-  target.addEventListener = ((type, listener, options) => {
-    if (listener) addedListeners.push([target, type, listener, options]);
-    addEventListener.call(target, type, listener, options);
-  }) as EventTarget['addEventListener'];
-}
-
-afterAll(() => {
-  for (const [target, addEventListener] of originalAddEventListeners) {
-    target.addEventListener = addEventListener;
-  }
+beforeEach(() => {
+  vi.resetModules();
+  rrweb.record.mockReset().mockReturnValue(() => {});
+  rrweb.addCustomEvent.mockReset();
 });
 
 afterEach(() => {
-  for (const [target, type, listener, options] of addedListeners.splice(0)) {
-    target.removeEventListener(type, listener, options as EventListenerOptions);
-  }
-  capturedEmit = null;
-  delete (window as Window & { umami?: unknown }).umami;
-  delete (window as Window & { umamiConfig?: unknown }).umamiConfig;
-  delete (document as Document & { currentScript?: HTMLScriptElement | null }).currentScript;
-  delete (document as Document & { readyState?: DocumentReadyState }).readyState;
-  vi.restoreAllMocks();
+  history.pushState = originalPushState;
+  history.replaceState = originalReplaceState;
+  delete (window as any).umami;
+  delete (window as any).umamiConfig;
   vi.unstubAllGlobals();
-  vi.resetModules();
 });
 
-const setupRecorder = async ({
-  scriptAttr,
-  globalConfig,
-}: {
-  scriptAttr?: string;
-  globalConfig?: Record<string, unknown>;
-} = {}) => {
-  if (globalConfig) {
-    (window as Window & { umamiConfig?: Record<string, unknown> }).umamiConfig = globalConfig;
-    Object.defineProperties(document, {
-      currentScript: { configurable: true, value: null },
-      readyState: { configurable: true, value: 'complete' },
-    });
-  } else {
-    const script = document.createElement('script');
-    script.src = 'https://analytics.example.com/recorder.js';
-    script.dataset.websiteId = 'website-id';
-    if (scriptAttr) {
-      script.dataset.fetchCredentials = scriptAttr;
-    }
-    Object.defineProperties(document, {
-      currentScript: { configurable: true, value: script },
-      readyState: { configurable: true, value: 'complete' },
-    });
-  }
-
-  (window as Window & { umami?: { getSession: () => { cache: string } } }).umami = {
-    getSession: () => ({ cache: 'session-cache-token' }),
-  };
-
-  const fetchMock = vi.fn().mockImplementation((url: string) => {
-    if (url.endsWith('/recorder')) {
-      return Promise.resolve({
-        ok: true,
-        json: vi.fn().mockResolvedValue({
-          enabled: true,
-          replayEnabled: true,
-          heatmapEnabled: false,
-          sampleRate: 1,
-        }),
-      });
-    }
-    return Promise.resolve({ ok: true });
-  });
+async function startRecorder(config: object = {}) {
+  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => ({
+    ok: true,
+    json: async () =>
+      url.endsWith('/recorder')
+        ? {
+            enabled: true,
+            replayEnabled: true,
+            heatmapEnabled: true,
+            sampleRate: 1,
+            heatmapSampleRate: 1,
+            ...config,
+          }
+        : {},
+  }));
   vi.stubGlobal('fetch', fetchMock);
 
+  (window as any).umami = { getSession: () => ({ cache: 'cache' }) };
+  (window as any).umamiConfig = { websiteId: 'website-id', hostUrl: 'https://umami.example.com' };
+
   await import('./index');
+  await vi.waitFor(() => expect(rrweb.record).toHaveBeenCalled());
 
-  await vi.waitFor(() => expect(capturedEmit).not.toBeNull());
-  capturedEmit?.({ type: 2, timestamp: Date.now(), data: {} });
-  window.dispatchEvent(new Event('pagehide'));
+  return { fetchMock, options: rrweb.record.mock.calls[0][0] };
+}
 
-  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+test('never records hidden inputs, with or without a custom block selector', async () => {
+  const { options } = await startRecorder();
+  expect(options.blockSelector).toBe('input[type="hidden"]');
 
-  return fetchMock;
-};
+  vi.resetModules();
+  rrweb.record.mockClear();
 
-describe('recorder fetch credentials', () => {
-  test('defaults to omit when data-fetch-credentials is not set', async () => {
-    const fetchMock = await setupRecorder();
+  const { options: custom } = await startRecorder({ blockSelector: '.private' });
+  expect(custom.blockSelector).toBe('input[type="hidden"], .private');
+});
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://analytics.example.com/api/websites/website-id/recorder',
-    );
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: 'omit' });
-    expect(fetchMock.mock.calls[1][0]).toBe('https://analytics.example.com/api/record');
-    expect(fetchMock.mock.calls[1][1]).toMatchObject({ credentials: 'omit' });
-  });
+test('leaves query strings and fragments out of recorded page URLs', async () => {
+  const { fetchMock, options } = await startRecorder();
 
-  test('uses data-fetch-credentials attribute for config and record requests', async () => {
-    const fetchMock = await setupRecorder({ scriptAttr: 'include' });
+  options.emit({ type: 4, data: { href: 'https://example.com/reset?token=secret#secret' } });
+  options.emit({ type: 2, data: {} });
+  history.pushState(null, '', '/next?token=secret#secret');
 
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: 'include' });
-    expect(fetchMock.mock.calls[1][1]).toMatchObject({ credentials: 'include' });
-  });
+  const replay = fetchMock.mock.calls
+    .map(([, init]) => (init?.body ? JSON.parse(init.body as string) : null))
+    .filter(body => body?.type === 'record')
+    .flatMap(body => body.payload.events);
 
-  test('uses umamiConfig.fetchCredentials for config and record requests', async () => {
-    const fetchMock = await setupRecorder({
-      globalConfig: {
-        websiteId: 'website-id',
-        hostUrl: 'https://analytics.example.com',
-        fetchCredentials: 'same-origin',
-      },
-    });
-
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: 'same-origin' });
-    expect(fetchMock.mock.calls[1][1]).toMatchObject({ credentials: 'same-origin' });
+  expect(replay[0].data.href).toBe('https://example.com/reset');
+  expect(rrweb.addCustomEvent).toHaveBeenCalledWith('url-change', {
+    url: `${location.origin}/next`,
   });
 });

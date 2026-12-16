@@ -2,6 +2,7 @@ import { FILTER_COLUMNS } from './constants';
 import type { ShareParameters, ShareTheme } from './types';
 
 const FILTER_QUERY_PARAMS = new Set(['cohort', 'excludeBounce', 'match', 'segment']);
+const PROPERTY_FILTER_PARAM = /^(pf_|[es]pf\d+$)/;
 
 export function allowShareFilter(parameters?: ShareParameters | null) {
   return parameters?.allowFilter !== false;
@@ -16,5 +17,7 @@ export function getShareTheme(parameters?: ShareParameters | null): ShareTheme |
 export function excludeShareFilterParam(key: string) {
   const baseName = key.replace(/\d+$/, '');
 
-  return baseName in FILTER_COLUMNS || FILTER_QUERY_PARAMS.has(key);
+  return (
+    baseName in FILTER_COLUMNS || FILTER_QUERY_PARAMS.has(key) || PROPERTY_FILTER_PARAM.test(key)
+  );
 }

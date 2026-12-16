@@ -169,7 +169,7 @@ export function Performance({ websiteId, startDate, endDate, unit, controls }: P
               <MetricsBar aria-busy={isStatsPending}>
                 {METRICS.map(metric => {
                   const value = Number(stats.data?.[metric]?.[selectedPercentile] || 0);
-                  const hasValue = sampleCount > 0 && value > 0;
+                  const hasValue = Number(stats.data?.[metric]?.count || 0) > 0;
                   const rating = getRating(metric, value);
 
                   return (
@@ -326,14 +326,11 @@ function PerformanceMetricsTable({
 
   const rows = useMemo<PerformanceMetricRow[]>(
     () =>
-      (data ?? [])
-        .filter(row => Number(row[percentile]) > 0)
-        .slice(0, 20)
-        .map((row, index) => ({
-          id: `${row.name}-${index}`,
-          label: row.name,
-          count: Number(row[percentile]),
-        })),
+      (data ?? []).slice(0, 20).map((row, index) => ({
+        id: `${row.name}-${index}`,
+        label: row.name,
+        count: Number(row[percentile]),
+      })),
     [data, percentile],
   );
 

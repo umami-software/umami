@@ -58,9 +58,6 @@ importers:
       '@dicebear/styles':
         specifier: ^10.6.0
         version: 10.6.0
-      '@playwright/test':
-        specifier: ^1.65.1
-        version: 1.65.1
       '@prisma/adapter-pg':
         specifier: ^7.10.1
         version: 7.10.1
@@ -70,9 +67,6 @@ importers:
       '@prisma/extension-read-replicas':
         specifier: ^0.5.0
         version: 0.5.0(@prisma/client@7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3))
-      '@svgr/cli':
-        specifier: ^8.1.0
-        version: 8.1.0(supports-color@10.2.2)(typescript@6.0.3)
       '@tanstack/react-query':
         specifier: ^5.108.0
         version: 5.108.0(@types/react@19.3.0)(react@19.3.1)
@@ -236,6 +230,9 @@ importers:
       '@netlify/plugin-nextjs':
         specifier: ^5.16.8
         version: 5.16.8
+      '@playwright/test':
+        specifier: ^1.65.1
+        version: 1.65.1
       '@rollup/plugin-commonjs':
         specifier: ^29.0.3
         version: 29.0.3(rollup@4.68.5)
@@ -251,6 +248,9 @@ importers:
       '@rollup/plugin-typescript':
         specifier: ^12.3.1
         version: 12.3.1(rollup@4.68.5)(tslib@2.9.1)(typescript@6.0.3)
+      '@svgr/cli':
+        specifier: ^8.1.0
+        version: 8.1.0(supports-color@10.2.2)(typescript@6.0.3)
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5

@@ -23,6 +23,53 @@ const calculations = [
   ['goal', 'goals/stats', { type: 'path', value: '/' }],
 ] as const;
 
+for (const strict of [false, true]) {
+  test(`matches campaign and session fields on their individual steps (strict=${strict})`, async ({
+    admin,
+    seed,
+  }) => {
+    // Two personas arrive through the launch campaign. Only one has language en-US.
+    // Both visit /pricing immediately, but that pageview carries no campaign tag.
+    const parameters = {
+      window: 60,
+      strict,
+      steps: [
+        {
+          type: 'path',
+          value: '/',
+          filters: [{ property: 'utmCampaign', operator: 'eq', value: 'launch' }],
+        },
+        {
+          type: 'path',
+          value: '/pricing',
+          filters: [{ property: 'language', operator: 'eq', value: 'en-US' }],
+        },
+      ],
+    };
+    const base = `/api/websites/${seed.website.id}/funnels`;
+    // One UTC day keeps the expected visitor counts independent of session salt rotation.
+    const day = 86_400_000;
+    const endAt = Math.floor(seed.range.endAt / day) * day;
+    const range = { startAt: endAt - day, endAt: endAt - 1 };
+    const preview = await admin.get(`${base}/stats`, {
+      params: serializeAnalyticsQuery({ ...range, ...parameters }),
+    });
+    expect(preview.status).toBe(200);
+    expect(preview.body.map(step => step.visitors)).toEqual([2, 1]);
+
+    const created = await admin.post(base, { name: uniqueName('Campaign funnel'), parameters });
+    expect(created.status).toBe(200);
+    const url = `${base}/${created.body.id}`;
+    try {
+      const saved = await admin.get(`${url}/stats`, { params: range });
+      expect(saved.status).toBe(200);
+      expect(saved.body).toEqual(preview.body);
+    } finally {
+      await admin.del(url);
+    }
+  });
+}
+
 // SQL rankings can have ties, so compare result content independently of tied row order.
 function canonical(value: any): any {
   if (Array.isArray(value))

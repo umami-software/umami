@@ -73,6 +73,80 @@ beforeEach(() => {
   clickhouseRawQuery.mockResolvedValue([{ count: 100 }, { count: 40 }]);
 });
 
+describe.each(['prisma', 'clickhouse'] as const)('%s step fields', mode => {
+  test.each([false, true])(
+    'keeps global, step and custom filters separate (strict=%s)',
+    async strict => {
+      state.mode = mode;
+      const pg = mode === 'prisma';
+      // Load the real filter compiler without connecting to a database.
+      if (pg) vi.stubEnv('DATABASE_URL', 'postgresql://localhost/umami_test');
+      const db = pg
+        ? await vi.importActual<typeof import('@/lib/prisma')>('@/lib/prisma')
+        : await vi.importActual<typeof import('@/lib/clickhouse')>('@/lib/clickhouse');
+      (pg ? prismaParseFilters : clickhouseParseFilters).mockImplementation(
+        db.default.parseFilters,
+      );
+      vi.unstubAllEnvs();
+      const steps = [
+        {
+          type: 'path',
+          value: '/RSVP',
+          filters: [
+            { property: 'utmCampaign', operator: 'eq', value: 'invite' },
+            { property: 'query', operator: 'c', value: 'x=1' },
+          ],
+        },
+        {
+          type: 'event',
+          value: 'rsvp_success',
+          filters: [
+            { property: 'country', operator: 'eq', value: 'custom' },
+            { source: 'field' as const, property: 'country', operator: 'neq', value: 'US' },
+            {
+              source: 'field' as const,
+              property: 'utmCampaign',
+              operator: 'dnc',
+              value: 'reminder',
+            },
+          ],
+        },
+      ];
+      await getFunnel('website-1', { ...baseParameters, steps, strict }, { query: 'global' });
+      const [sql, params] = (pg ? prismaRawQuery : clickhouseRawQuery).mock.calls[0];
+      const [first, second] = sql.split('level2 AS');
+      expect(first).toContain(
+        pg
+          ? 'website_event.utm_campaign = ANY({{utmCampaign}})'
+          : 'utm_campaign IN {utmCampaign:Array(String)}',
+      );
+      expect(first).toContain(
+        pg
+          ? 'url_query ilike {{query1}}'
+          : 'positionCaseInsensitive(url_query, {query1:String}) > 0',
+      );
+      expect(second).toContain(pg ? 'we.event_id in' : 'y.event_id in');
+      expect(second).toContain(pg ? "coalesce(session.country, '') != ALL" : 'country NOT IN');
+      expect(second).toContain(
+        pg
+          ? "coalesce(website_event.utm_campaign, '') not ilike"
+          : 'positionCaseInsensitive(utm_campaign, {utmCampaign1:String}) = 0',
+      );
+      if (pg) expect(second).toContain('inner join session');
+      expect(second).toContain('from event_data');
+      expect(params).toMatchObject({
+        query: ['global'],
+        query1: pg ? '%x=1%' : 'x=1',
+        utmCampaign: ['invite'],
+        utmCampaign1: pg ? '%reminder%' : 'reminder',
+        country: ['US'],
+        f_1_0_k: 'country',
+        f_1_0_v: 'custom',
+      });
+    },
+  );
+});
+
 describe('getFunnel postgres branch', () => {
   test('emits an explicit report start bound for every subsequent step', async () => {
     await getFunnel(
@@ -242,6 +316,15 @@ describe('getFunnel postgres branch', () => {
     expect(query).toContain('join website_event we');
   });
 
+  test('a pageview matching two consecutive paths cannot convert by itself', async () => {
+    const steps = ['/products/*', '/products/42'].map(value => ({ type: 'path', value }));
+    await getFunnel('website-1', { ...baseParameters, steps }, {});
+
+    const [query] = prismaRawQuery.mock.calls[0];
+    expect(query).toContain('we.event_id != l.event_id');
+    expect(query).toContain('we.created_at between l.created_at and');
+  });
+
   // /page-1 -> /page-2 -> /contact must not count for /page-1 -> /contact in strict mode.
   test('strict steps must be the very next pageview or custom event in the session', async () => {
     await getFunnel('website-1', { ...baseParameters, strict: true }, {});
@@ -394,6 +477,15 @@ describe('getFunnel clickhouse branch', () => {
     const [query] = clickhouseRawQuery.mock.calls[0];
     expect(query).not.toContain('next_events');
     expect(query).toContain('join level0 y');
+  });
+
+  test('a pageview matching two consecutive paths cannot convert by itself', async () => {
+    const steps = ['/products/*', '/products/42'].map(value => ({ type: 'path', value }));
+    await getFunnel('website-1', { ...baseParameters, steps }, {});
+
+    const [query] = clickhouseRawQuery.mock.calls[0];
+    expect(query).toContain('y.event_id != x.event_id');
+    expect(query).toContain('y.created_at between x.created_at and');
   });
 
   // /page-1 -> /page-2 -> /contact must not count for /page-1 -> /contact in strict mode.
