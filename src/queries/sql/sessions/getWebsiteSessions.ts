@@ -1,7 +1,7 @@
 import clickhouse from '@/lib/clickhouse';
 import { EVENT_TYPE, FILTER_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
+import { hasEventFilters } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { PageResult, QueryFilters, WebsiteSession } from '@/lib/types';
 
@@ -111,7 +111,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
 
   let sql = '';
 
-  if (hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
+  if (hasEventFilters(filters) || filters.skipHourlyRollup) {
     sql = `
     select
       session_id as id,

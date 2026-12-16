@@ -1,6 +1,6 @@
 import clickhouse from '@/lib/clickhouse';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
+import { hasEventFilters } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
@@ -56,7 +56,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (hasEventColumnFilter(filters) || unit === 'minute' || filters.skipHourlyRollup) {
+  if (hasEventFilters(filters) || unit === 'minute' || filters.skipHourlyRollup) {
     sql = `
     select
       g.t as x,

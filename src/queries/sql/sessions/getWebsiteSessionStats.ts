@@ -1,7 +1,7 @@
 import clickhouse from '@/lib/clickhouse';
 import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
+import { hasEventFilters } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
@@ -65,7 +65,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
+  if (hasEventFilters(filters) || filters.skipHourlyRollup) {
     sql = `
     select
       sumIf(1, event_type = ${EVENT_TYPE.pageView}) as "pageviews",

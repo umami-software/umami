@@ -37,9 +37,28 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { segment, cohort, minDuration } = query;
   const isReplaysPath = pathname.endsWith('/replays');
   const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
-  const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
+  const {
+    filters,
+    lockedFilters,
+    lockedSegment,
+    eventPropertyFilters,
+    sessionPropertyFilters,
+    operatorLabels,
+  } = useFilters();
   const { data, isLoading } = useWebsiteSegmentQuery(websiteId, segment || cohort);
+  const { data: lockedSegmentData, isLoading: isLockedSegmentLoading } = useWebsiteSegmentQuery(
+    websiteId,
+    lockedSegment,
+  );
   const [showSaveSegment, setShowSaveSegment] = useState(false);
+  const hasRemovableFilters =
+    filters.length > 0 ||
+    eventPropertyFilters.length > 0 ||
+    sessionPropertyFilters.length > 0 ||
+    !!segment ||
+    !!cohort ||
+    !!replayMinDuration;
+  const hasLockedFilters = lockedFilters.length > 0 || !!lockedSegment;
   const canSaveSegment =
     !!websiteId &&
     (filters.length > 0 || sessionPropertyFilters.length > 0) &&
@@ -96,14 +115,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     router.push(updateParams({ [type]: undefined }));
   };
 
-  if (
-    !filters.length &&
-    !eventPropertyFilters.length &&
-    !sessionPropertyFilters.length &&
-    !segment &&
-    !cohort &&
-    !replayMinDuration
-  ) {
+  if (!hasRemovableFilters && !hasLockedFilters) {
     return null;
   }
 
@@ -116,6 +128,30 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         minWidth="0"
         width={{ base: '100%', md: 'auto' }}
       >
+        {lockedSegment && !isLockedSegmentLoading && (
+          <FilterItem
+            name="locked-segment"
+            label={t(labels.segment)}
+            value={[lockedSegmentData?.name || lockedSegment]}
+            operator={operatorLabels.eq}
+          />
+        )}
+        {lockedFilters.map((filter, index) => {
+          const { name, type, label, operator, value } = filter;
+          const paramValue = isSearchOperator(operator)
+            ? [String(value)]
+            : splitValues(value).map(v => formatValue(v, type || name));
+
+          return (
+            <FilterItem
+              key={`locked-${name}-${index}`}
+              name={name}
+              label={label}
+              operator={operatorLabels[operator]}
+              value={paramValue}
+            />
+          );
+        })}
         {segment && !isLoading && (
           <FilterItem
             name="segment"
@@ -242,26 +278,28 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             />
           </DialogContent>
         </Dialog>
-        <Tooltip>
-          <TooltipTrigger
-            delay={0}
-            render={
-              <Button
-                variant="ghost"
-                size="sm"
-                className="hover:bg-transparent"
-                onClick={handleResetFilter}
-              />
-            }
-          >
-            <Icon>
-              <X />
-            </Icon>
-          </TooltipTrigger>
-          <TooltipContent>
-            <Text>{t(labels.clearAll)}</Text>
-          </TooltipContent>
-        </Tooltip>
+        {hasRemovableFilters && (
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="hover:bg-transparent"
+                  onClick={handleResetFilter}
+                />
+              }
+            >
+              <Icon>
+                <X />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>
+              <Text>{t(labels.clearAll)}</Text>
+            </TooltipContent>
+          </Tooltip>
+        )}
       </Row>
     </FilterBarContainer>
   );
@@ -296,8 +334,8 @@ export interface FilterItemProps {
   label?: string;
   operator?: string;
   value?: string[];
-  removeLabel: string;
-  onRemove: (name: string) => void;
+  removeLabel?: string;
+  onRemove?: (name: string) => void;
 }
 
 export function FilterItem({
@@ -311,7 +349,9 @@ export function FilterItem({
   const values = value.filter(v => v !== undefined && v !== '');
 
   return (
-    <div className="inline-flex h-8 max-w-[min(500px,100%)] items-center gap-1.5 rounded-md border border-border bg-card pl-2.5 pr-1 text-sm shadow-xs">
+    <div
+      className={`inline-flex h-8 max-w-[min(500px,100%)] items-center gap-1.5 rounded-md border border-border bg-card pl-2.5 ${onRemove ? 'pr-1' : 'pr-2.5'} text-sm shadow-xs`}
+    >
       <span className="flex min-w-0 items-center gap-1.5">
         <span className="max-w-[220px] shrink-0 truncate text-foreground" title={label}>
           {label}
@@ -332,16 +372,18 @@ export function FilterItem({
           </span>
         )}
       </span>
-      <button
-        type="button"
-        onClick={() => onRemove(name)}
-        aria-label={`${removeLabel} ${label ?? name}`}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-      >
-        <Icon>
-          <X />
-        </Icon>
-      </button>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={() => onRemove(name)}
+          aria-label={`${removeLabel} ${label ?? name}`}
+          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <Icon>
+            <X />
+          </Icon>
+        </button>
+      )}
     </div>
   );
 }

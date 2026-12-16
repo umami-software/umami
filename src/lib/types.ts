@@ -46,13 +46,22 @@ export interface Auth {
 
 export type ShareTheme = 'light' | 'dark';
 
+export type ShareFilter = {
+  name: string;
+  operator: Operator;
+  value: string;
+};
+
 export interface ShareParameters {
   allowFilter?: boolean;
   theme?: ShareTheme;
   websiteId?: string;
   pixelId?: string;
   linkId?: string;
-  [key: string]: boolean | string | undefined;
+  segment?: string;
+  filters?: ShareFilter[];
+  match?: 'all' | 'any';
+  [key: string]: boolean | ShareTheme | string | ShareFilter[] | undefined;
 }
 
 export interface PropertyFilter {
@@ -129,9 +138,16 @@ export interface QueryOptions {
   columns?: Record<string, string>;
   limit?: number;
   prefix?: string;
+  paramPrefix?: string;
   isCohort?: boolean;
   cohortMatch?: string;
   cohortActionName?: string;
+}
+
+export interface LockedFilterGroup {
+  filters: Record<string, any>;
+  match?: 'all' | 'any';
+  sessionPropertyFilters?: SessionPropertyFilter[];
 }
 
 export interface QueryFilters
@@ -144,6 +160,7 @@ export interface QueryFilters
   cohortFilters?: QueryFilters;
   eventPropertyFilters?: EventPropertyFilter[];
   sessionPropertyFilters?: SessionPropertyFilter[];
+  lockedFilters?: LockedFilterGroup;
 }
 
 export interface DateParams {

@@ -1,6 +1,6 @@
 import clickhouse from '@/lib/clickhouse';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
+import { hasEventFilters } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
@@ -65,7 +65,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
+  if (hasEventFilters(filters) || filters.skipHourlyRollup) {
     sql = `
     select
       formatDateTime(toDateTime(created_at, '${timezone}'), '%w:%H') as time,

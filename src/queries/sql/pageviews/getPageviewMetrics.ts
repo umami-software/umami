@@ -1,7 +1,7 @@
 import clickhouse from '@/lib/clickhouse';
 import { FILTER_COLUMNS, SESSION_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
+import { hasEventFilters } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
@@ -130,7 +130,7 @@ async function clickhouseQuery(
 
   let sql = '';
   let excludeDomain = '';
-  if (type === 'fullPath' || hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
+  if (type === 'fullPath' || hasEventFilters(filters) || filters.skipHourlyRollup) {
     let entryExitQuery = '';
     let selectColumn = column;
 
