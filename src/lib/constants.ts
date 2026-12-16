@@ -181,6 +181,10 @@ export const FILTER_COLUMNS = {
   utmTerm: 'utm_term',
 };
 
+export const FUNNEL_FIELDS = Object.keys(FILTER_COLUMNS).filter(
+  name => !['entry', 'exit', 'domain', 'eventType'].includes(name),
+);
+
 export const COLLECTION_TYPE = {
   event: 'event',
   identify: 'identify',

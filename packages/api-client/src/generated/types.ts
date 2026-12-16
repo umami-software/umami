@@ -17348,6 +17348,8 @@ export interface operations {
                 /** @enum {string} */
                 operator: 'eq' | 'neq' | 'c' | 'dnc';
                 property: string;
+                /** @constant */
+                source?: 'field';
                 value: string;
               }[];
               /** @enum {string} */
@@ -17542,6 +17544,8 @@ export interface operations {
                 /** @enum {string} */
                 operator: 'eq' | 'neq' | 'c' | 'dnc';
                 property: string;
+                /** @constant */
+                source?: 'field';
                 value: string;
               }[];
               /** @enum {string} */
@@ -18086,6 +18090,8 @@ export interface operations {
             filters?: {
               operator: string;
               property: string;
+              /** @enum {string} */
+              source?: 'field';
               value: string;
             }[];
             previous: number;
@@ -18401,6 +18407,8 @@ export interface operations {
                   filters?: {
                     operator: string;
                     property: string;
+                    /** @constant */
+                    source?: 'field';
                     value: string;
                   }[];
                   type: string;
@@ -18417,6 +18425,8 @@ export interface operations {
                     filters?: {
                       operator: string;
                       property: string;
+                      /** @constant */
+                      source?: 'field';
                       value: string;
                     }[];
                     previous: number;
@@ -18598,6 +18608,8 @@ export interface operations {
             filters?: {
               operator: string;
               property: string;
+              /** @enum {string} */
+              source?: 'field';
               value: string;
             }[];
             previous: number;

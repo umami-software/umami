@@ -15,8 +15,9 @@ import {
 import { endOfDay, subMonths } from 'date-fns';
 import { useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
-import { useApi, useMessages, useMobile } from '@/components/hooks';
+import { useApi, useFields, useMessages, useMobile } from '@/components/hooks';
 import { X } from '@/components/icons';
+import { LookupField } from '@/components/input/LookupField';
 
 export function getEventDataDateRange() {
   return {
@@ -151,6 +152,7 @@ function OperatorSelect({
 }
 
 export interface EventDataFilterRowProps {
+  isField: boolean;
   stepIndex: number;
   filterIndex: number;
   websiteId: string;
@@ -160,6 +162,7 @@ export interface EventDataFilterRowProps {
 }
 
 export function EventDataFilterRow({
+  isField,
   stepIndex,
   filterIndex,
   websiteId,
@@ -170,27 +173,72 @@ export function EventDataFilterRow({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [propertyName, setPropertyName] = useState(initialProperty ?? '');
+  const { fields } = useFields();
+  const items = fields.map(({ name, filterLabel }) => ({ value: name, label: filterLabel }));
+  const prefix = `steps.${stepIndex}.filters.${filterIndex}`;
+  const propertyInput = (
+    <FormField name={`${prefix}.property`} rules={{ required: t(labels.required) }}>
+      {isField ? (
+        ({ field, context }) => (
+          <Select
+            items={items}
+            value={field.value}
+            onValueChange={value => {
+              field.onChange(value);
+              setPropertyName(String(value));
+              context.setValue(`${prefix}.value`, '');
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectGroup>
+                {items.map(item => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        )
+      ) : (
+        <PropertySelect
+          websiteId={websiteId}
+          eventName={eventName}
+          onPropertyChange={setPropertyName}
+        />
+      )}
+    </FormField>
+  );
+  const valueInput = (
+    <FormField name={`${prefix}.value`}>
+      {isField ? (
+        ({ field }) => (
+          <LookupField
+            key={propertyName}
+            websiteId={websiteId}
+            type={propertyName}
+            allowCustomValue
+            {...field}
+          />
+        )
+      ) : (
+        <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
+      )}
+    </FormField>
+  );
 
   if (isMobile) {
     return (
       <Grid columns="1fr auto" gap alignItems="start">
         <Column gap>
-          <FormField
-            name={`steps.${stepIndex}.filters.${filterIndex}.property`}
-            rules={{ required: t(labels.required) }}
-          >
-            <PropertySelect
-              websiteId={websiteId}
-              eventName={eventName}
-              onPropertyChange={v => setPropertyName(v)}
-            />
-          </FormField>
+          {propertyInput}
           <FormField name={`steps.${stepIndex}.filters.${filterIndex}.operator`}>
             <OperatorSelect />
           </FormField>
-          <FormField name={`steps.${stepIndex}.filters.${filterIndex}.value`}>
-            <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
-          </FormField>
+          {valueInput}
         </Column>
         <Button variant="outline" onClick={onRemove}>
           <Icon size="sm">
@@ -203,28 +251,13 @@ export function EventDataFilterRow({
 
   return (
     <Grid columns="1fr auto 1fr auto" gap>
-      <Column style={{ minWidth: 0 }}>
-        <FormField
-          name={`steps.${stepIndex}.filters.${filterIndex}.property`}
-          rules={{ required: t(labels.required) }}
-        >
-          <PropertySelect
-            websiteId={websiteId}
-            eventName={eventName}
-            onPropertyChange={v => setPropertyName(v)}
-          />
-        </FormField>
-      </Column>
+      <Column style={{ minWidth: 0 }}>{propertyInput}</Column>
       <Column style={{ minWidth: 0 }}>
         <FormField name={`steps.${stepIndex}.filters.${filterIndex}.operator`}>
           <OperatorSelect />
         </FormField>
       </Column>
-      <Column style={{ minWidth: 0, overflow: 'hidden' }}>
-        <FormField name={`steps.${stepIndex}.filters.${filterIndex}.value`}>
-          <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
-        </FormField>
-      </Column>
+      <Column style={{ minWidth: 0, overflow: 'hidden' }}>{valueInput}</Column>
       <Button variant="outline" onClick={onRemove}>
         <Icon size="sm">
           <X />

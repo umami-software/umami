@@ -73,6 +73,80 @@ beforeEach(() => {
   clickhouseRawQuery.mockResolvedValue([{ count: 100 }, { count: 40 }]);
 });
 
+describe.each(['prisma', 'clickhouse'] as const)('%s step fields', mode => {
+  test.each([false, true])(
+    'keeps global, step and custom filters separate (strict=%s)',
+    async strict => {
+      state.mode = mode;
+      const pg = mode === 'prisma';
+      // Load the real filter compiler without connecting to a database.
+      if (pg) vi.stubEnv('DATABASE_URL', 'postgresql://localhost/umami_test');
+      const db = pg
+        ? await vi.importActual<typeof import('@/lib/prisma')>('@/lib/prisma')
+        : await vi.importActual<typeof import('@/lib/clickhouse')>('@/lib/clickhouse');
+      (pg ? prismaParseFilters : clickhouseParseFilters).mockImplementation(
+        db.default.parseFilters,
+      );
+      vi.unstubAllEnvs();
+      const steps = [
+        {
+          type: 'path',
+          value: '/RSVP',
+          filters: [
+            { property: 'utmCampaign', operator: 'eq', value: 'invite' },
+            { property: 'query', operator: 'c', value: 'x=1' },
+          ],
+        },
+        {
+          type: 'event',
+          value: 'rsvp_success',
+          filters: [
+            { property: 'country', operator: 'eq', value: 'custom' },
+            { source: 'field' as const, property: 'country', operator: 'neq', value: 'US' },
+            {
+              source: 'field' as const,
+              property: 'utmCampaign',
+              operator: 'dnc',
+              value: 'reminder',
+            },
+          ],
+        },
+      ];
+      await getFunnel('website-1', { ...baseParameters, steps, strict }, { query: 'global' });
+      const [sql, params] = (pg ? prismaRawQuery : clickhouseRawQuery).mock.calls[0];
+      const [first, second] = sql.split('level2 AS');
+      expect(first).toContain(
+        pg
+          ? 'website_event.utm_campaign = ANY({{utmCampaign}})'
+          : 'utm_campaign IN {utmCampaign:Array(String)}',
+      );
+      expect(first).toContain(
+        pg
+          ? 'url_query ilike {{query1}}'
+          : 'positionCaseInsensitive(url_query, {query1:String}) > 0',
+      );
+      expect(second).toContain(pg ? 'we.event_id in' : 'y.event_id in');
+      expect(second).toContain(pg ? "coalesce(session.country, '') != ALL" : 'country NOT IN');
+      expect(second).toContain(
+        pg
+          ? "coalesce(website_event.utm_campaign, '') not ilike"
+          : 'positionCaseInsensitive(utm_campaign, {utmCampaign1:String}) = 0',
+      );
+      if (pg) expect(second).toContain('inner join session');
+      expect(second).toContain('from event_data');
+      expect(params).toMatchObject({
+        query: ['global'],
+        query1: pg ? '%x=1%' : 'x=1',
+        utmCampaign: ['invite'],
+        utmCampaign1: pg ? '%reminder%' : 'reminder',
+        country: ['US'],
+        f_1_0_k: 'country',
+        f_1_0_v: 'custom',
+      });
+    },
+  );
+});
+
 describe('getFunnel postgres branch', () => {
   test('emits an explicit report start bound for every subsequent step', async () => {
     await getFunnel(
