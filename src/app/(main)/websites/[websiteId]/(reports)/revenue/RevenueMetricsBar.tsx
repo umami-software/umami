@@ -6,14 +6,21 @@ import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { formatLongCurrency, formatLongNumber } from '@/lib/format';
 
+export type RevenueMetricId = 'sum' | 'average' | 'arpu' | 'count' | 'unique_count';
+
 export interface RevenueMetricsBarProps {
   data?: RevenueStatsData;
   currency: string;
   loading?: boolean;
   error?: unknown;
+  /** Highlights this metric's card. */
+  selectedMetric?: RevenueMetricId;
+  /** Makes the cards selectable, e.g. to choose which metric a chart shows. */
+  onMetricClick?: (id: RevenueMetricId) => void;
 }
 
 interface RevenueMetricItem {
+  id: RevenueMetricId;
   value: number;
   label: string;
   change: number;
@@ -26,6 +33,8 @@ export function RevenueMetricsBar({
   currency,
   loading = false,
   error,
+  selectedMetric,
+  onMetricClick,
 }: RevenueMetricsBarProps) {
   const { t, labels } = useMessages();
   const { timezone } = useTimezone();
@@ -39,12 +48,14 @@ export function RevenueMetricsBar({
 
   const metrics: RevenueMetricItem[] = [
     {
+      id: 'sum',
       value: sum,
       label: t(labels.total),
       change: comparison ? sum - comparison.sum : 0,
       formatValue: (n: number) => formatLongCurrency(n, currency),
     },
     {
+      id: 'average',
       value: average,
       label: t(labels.aov),
       tooltip: (
@@ -57,6 +68,7 @@ export function RevenueMetricsBar({
       formatValue: (n: number) => formatLongCurrency(n, currency),
     },
     {
+      id: 'arpu',
       value: arpu,
       label: t(labels.arpu),
       tooltip: (
@@ -69,12 +81,14 @@ export function RevenueMetricsBar({
       formatValue: (n: number) => formatLongCurrency(n, currency),
     },
     {
+      id: 'count',
       value: count,
       label: t(labels.orders),
       change: comparison ? count - comparison.count : 0,
       formatValue: formatLongNumber,
     },
     {
+      id: 'unique_count',
       value: unique_count,
       label: t(labels.uniqueCustomers),
       change: comparison ? unique_count - comparison.unique_count : 0,
@@ -84,10 +98,10 @@ export function RevenueMetricsBar({
 
   return (
     <MetricsBar aria-busy={loading}>
-      {metrics.map(({ label, value, change, formatValue, tooltip }) => {
+      {metrics.map(({ id, label, value, change, formatValue, tooltip }) => {
         return (
           <MetricCard
-            key={label}
+            key={id}
             value={value}
             label={label}
             tooltip={tooltip}
@@ -95,6 +109,8 @@ export function RevenueMetricsBar({
             formatValue={formatValue}
             showChange={!isAllTime && hasComparison}
             loading={loading}
+            onClick={onMetricClick ? () => onMetricClick(id) : undefined}
+            selected={!!onMetricClick && selectedMetric === id}
           />
         );
       })}

@@ -62,6 +62,27 @@ export const websiteStatsSeriesSchema = statsSeriesSchema
   })
   .meta({ id: 'WebsiteStatsSeries' });
 
+export const revenueQuerySchema = withDateRange({
+  currency: z.string(),
+  ...filterParams,
+}).meta({ id: 'RevenueQuery' });
+
+export const revenueStatsSeriesSchema = z
+  .object({
+    series: z.array(
+      z.object({
+        x: z.string().meta({ description: 'Bucket start (ISO date/time).' }),
+        sum: z.number().meta({ description: 'Revenue net of refunds.' }),
+        count: z.number().meta({ description: 'Orders.' }),
+        average: z.number().meta({ description: 'Revenue per order.' }),
+        unique_count: z.number().meta({ description: 'Sessions with revenue.' }),
+        arpu: z.number().meta({ description: 'Revenue per active session.' }),
+        total_sessions: z.number().meta({ description: 'Active sessions.' }),
+      }),
+    ),
+  })
+  .meta({ id: 'RevenueStatsSeries' });
+
 export const timeSeriesPointSchema = z
   .object({
     x: z.string().meta({ description: 'Bucket start (ISO date/time).' }),

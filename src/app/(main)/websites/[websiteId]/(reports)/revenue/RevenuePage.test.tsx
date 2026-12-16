@@ -77,17 +77,25 @@ vi.mock('../../sessions/SessionModal', () => ({
 
 vi.mock('./RevenueChart', () => ({
   RevenueChart: ({
+    metric,
     mode,
     chartType,
     loading,
   }: {
+    metric?: string;
     mode?: string;
     chartType?: string;
     loading?: boolean;
   }) => (
-    <div data-test="revenue-chart">
+    <div data-test="revenue-chart" data-metric={metric}>
       {mode} {chartType} {loading ? 'loading' : 'ready'}
     </div>
+  ),
+}));
+
+vi.mock('./RevenueStatsChart', () => ({
+  RevenueStatsChart: ({ metric }: { metric: string }) => (
+    <div data-test="revenue-stats-chart">{metric}</div>
   ),
 }));
 
@@ -182,4 +190,43 @@ test('BoardRevenueMetricsBar renders all 5 metric cards with inline loading skel
 
   expect(screen.getAllByTestId('metric-skeleton')).toHaveLength(5);
   expect(screen.getByText('Unique Customers')).toBeInTheDocument();
+});
+
+test('charts orders by event, with the cumulative mode, when its card is selected', async () => {
+  const user = userEvent.setup();
+
+  render(<RevenuePage websiteId="site-1" />, { route: '/?revenueChart=cumulative' });
+
+  expect(screen.getByRole('button', { name: /^Total/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByTestId('revenue-chart')).toHaveAttribute('data-metric', 'sum');
+
+  await user.click(screen.getByRole('button', { name: /^Orders/ }));
+
+  expect(screen.getByRole('button', { name: /^Orders/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /^Total/ })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByTestId('revenue-chart')).toHaveAttribute('data-metric', 'count');
+  expect(screen.getByTestId('revenue-chart')).toHaveTextContent('cumulative');
+});
+
+test.each([
+  [/^AOV/, 'average'],
+  [/^ARPU/, 'arpu'],
+  [/^Unique Customers/, 'unique_count'],
+])('charts %s on its own, without the cumulative mode', async (name, metric) => {
+  const user = userEvent.setup();
+
+  render(<RevenuePage websiteId="site-1" />, { route: '/?revenueChart=cumulative' });
+  await user.click(screen.getByRole('button', { name }));
+
+  expect(screen.getByTestId('revenue-stats-chart')).toHaveTextContent(metric);
+  expect(screen.queryByTestId('revenue-chart')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Cumulative' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Line' })).toBeInTheDocument();
+});
+
+test('BoardRevenueMetricsBar cards are not selectable', () => {
+  render(<BoardRevenueMetricsBar websiteId="site-1" currency="USD" />);
+
+  expect(screen.getByText('Orders')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Orders/ })).not.toBeInTheDocument();
 });

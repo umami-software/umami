@@ -258,4 +258,55 @@ test.describe('Revenue', () => {
     expect(missingCurrency.status).toBe(400);
     expect(missingRange.status).toBe(400);
   });
+
+  test('GET /api/websites/{websiteId}/revenue/stats/series returns the totals per bucket', async ({
+    admin,
+    share,
+    viewer,
+    seed,
+  }) => {
+    const params = dateRange(seed, {
+      currency: seed.data.currency,
+      unit: 'day',
+      timezone: TIMEZONE,
+    });
+    const url = `${base}/revenue/stats/series`;
+    const response = await admin.get(url, { params });
+    const stats = await admin.get(`${base}/revenue/stats`, { params });
+    const otherCurrency = await admin.get(url, { params: { ...params, currency: 'EUR' } });
+    const shared = await (await share()).get(url, { params });
+    const denied = await viewer.get(url, { params });
+    const missingCurrency = await admin.get(url, { params: dateRange(seed) });
+
+    expect(response.status).toBe(200);
+    expect(Object.keys(response.body)).toEqual(['series']);
+    // The same 3 customers buy on each of 3 days, so customers do not add up to the total of 3.
+    expect(response.body.series).toHaveLength(3);
+    for (const row of response.body.series) {
+      expect(row).toEqual({
+        x: expect.any(String),
+        sum: PURCHASE_TOTAL / 3,
+        count: 3,
+        average: 59.5,
+        unique_count: 3,
+        total_sessions: expect.any(Number),
+        arpu: expect.any(Number),
+      });
+      expect(row.total_sessions).toBeGreaterThanOrEqual(3);
+      expect(row.arpu).toBeCloseTo(row.sum / row.total_sessions, 5);
+    }
+
+    // Revenue and orders add up to the totals for the range.
+    const total = (key: string) =>
+      response.body.series.reduce((sum: number, row: any) => sum + row[key], 0);
+    expect(total('sum')).toBeCloseTo(Number(stats.body.sum), 5);
+    expect(total('count')).toBe(stats.body.count);
+
+    expect(otherCurrency.status).toBe(200);
+    expect(otherCurrency.body.series).toEqual([]);
+
+    expect(shared.status).toBe(200);
+    expect(denied.status).toBe(401);
+    expect(missingCurrency.status).toBe(400);
+  });
 });
