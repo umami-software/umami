@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { BoardContext } from '@/app/(main)/boards/BoardProvider';
+import { ShareContext, type ShareData } from '@/app/share/ShareProvider';
 import { BOARD_ENTITY_TYPES, BOARD_TYPES } from '@/lib/boards';
+import { ENTITY_TYPE } from '@/lib/constants';
 import type { Board } from '@/lib/types';
 import { render, screen } from '@/test/render';
 import { BoardViewBody } from './BoardViewBody';
@@ -25,7 +27,7 @@ vi.mock('../useBoardEntityBadgeProps', () => ({
   },
 }));
 
-function renderBoardView(board: Partial<Board>) {
+function renderBoardView(board: Partial<Board>, route = '/', share?: ShareData) {
   return render(
     <BoardContext.Provider
       value={{
@@ -37,12 +39,52 @@ function renderBoardView(board: Partial<Board>) {
         registerLayoutGetter: () => {},
       }}
     >
-      <BoardViewBody />
+      <ShareContext.Provider value={share}>
+        <BoardViewBody />
+      </ShareContext.Provider>
     </BoardContext.Provider>,
+    { route },
   );
 }
 
 describe('BoardViewBody', () => {
+  const mixedBoard: Partial<Board> = {
+    type: BOARD_TYPES.mixed,
+    parameters: {
+      rows: [
+        {
+          id: 'row-1',
+          columns: Object.values(BOARD_ENTITY_TYPES).map(entityType => ({
+            id: entityType,
+            component: { type: 'MetricsTable', entityType, entityId: entityType + '-1' },
+          })),
+        },
+      ],
+    },
+  };
+
+  test('links each badge to its own entity with the board team and date range', () => {
+    renderBoardView(mixedBoard, '/teams/abc/boards/def?date=7day');
+    for (const type of ['website', 'pixel', 'link']) {
+      const badge = screen.getByRole('link', { name: `Site ${type}-1` });
+      expect(badge).toHaveAttribute('data-slot', 'badge');
+      expect(badge).toHaveAttribute('href', `/teams/abc/${type}s/${type}-1?date=7day`);
+    }
+  });
+
+  test('keeps badges visible without links on shared boards', () => {
+    renderBoardView(mixedBoard, '/share/slug', {
+      shareId: 'share-1',
+      slug: 'slug',
+      shareType: ENTITY_TYPE.board,
+      boardId: 'board-1',
+      parameters: {},
+      token: 'token',
+    });
+    expect(screen.getAllByText(/^Site /)).toHaveLength(3);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   test('places title, badge, and description outside the card and avoids double-boxing self-framed components', () => {
     const board: Partial<Board> = {
       type: BOARD_TYPES.mixed,
@@ -122,6 +164,7 @@ describe('BoardViewBody', () => {
     }
     expect(screen.getByText('Key metrics summary').closest('.bg-card')).toBeNull();
     expect(screen.getAllByText('Site w1')[0].closest('.bg-card')).toBeNull();
+    expect(screen.getAllByText('Site w1')[0]).toHaveAttribute('href', '/websites/w1');
 
     // Self-framed components rest directly on the page (no outer Panel card)
     expect(screen.getByTestId('component-WebsiteMetricsBar').closest('.bg-card')).toBeNull();
@@ -167,6 +210,7 @@ describe('BoardViewBody', () => {
 
     renderBoardView(board);
 
+    expect(screen.getByText('Site missing-site').closest('a')).toBeNull();
     expect(
       screen.getByRole('heading', { name: 'Missing site table' }).closest('.bg-card'),
     ).toBeNull();

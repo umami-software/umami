@@ -1,7 +1,7 @@
 import { Column } from '@umami/react-zen';
 import { Empty } from '@/components/common/Empty';
 import { Panel } from '@/components/common/Panel';
-import { useBoard } from '@/components/hooks';
+import { useBoard, useNavigation, useShare } from '@/components/hooks';
 import { getBoardType, getResolvedComponentEntity, isOpenBoardType } from '@/lib/boards';
 import type { BoardComponentConfig } from '@/lib/types';
 import { getComponentDefinition } from '../boardComponentRegistry';
@@ -18,6 +18,8 @@ export function BoardViewColumn({
   showEntityBadge?: boolean;
 }) {
   const { board, entityId: activeEntityId } = useBoard();
+  const { renderUrl } = useNavigation();
+  const share = useShare();
   const boardType = getBoardType(board);
   const definition = component ? getComponentDefinition(component.type) : undefined;
   const { entityType, entityId } = getResolvedComponentEntity(board, component, activeEntityId);
@@ -31,6 +33,10 @@ export function BoardViewColumn({
   const title = component.title;
   const description = component.description;
   const showBadge = showEntityBadge && isOpenBoardType(boardType) && !!entityBadge;
+  const entityHref =
+    showBadge && !share && !isUnavailable && entityId
+      ? renderUrl(`/${entityBadge.type}s/${entityId}`)
+      : undefined;
 
   return (
     <Column gap="2" width="100%" height="100%" flexGrow={1} style={{ minWidth: 0, minHeight: 0 }}>
@@ -38,6 +44,7 @@ export function BoardViewColumn({
         title={title}
         description={description}
         entityBadge={showBadge ? entityBadge : null}
+        entityHref={entityHref}
       />
       {!isLoading &&
         (isUnavailable ? (
