@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { DATA_TYPE, OPERATORS } from './constants';
 
 process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
 delete process.env.DATABASE_REPLICA_URL;
@@ -313,4 +314,26 @@ describe('paged query concurrency', () => {
       delete (prisma.client as any).thing;
     }
   });
+});
+
+// A value that contains a comma must reach the query as one value (#4926).
+test('parseFilters keeps commas inside exact filter values', () => {
+  const property = {
+    propertyName: 'category',
+    dataType: DATA_TYPE.string,
+    operator: OPERATORS.equals,
+    value: 'Shoes\\, Bags,Hats',
+  } as const;
+  const { queryParams } = prisma.parseFilters({
+    title: 'eq.Shoes\\, Bags & More,Home',
+    eventPropertyFilters: [property],
+    sessionPropertyFilters: [property],
+  });
+
+  expect(queryParams).toMatchObject({ title: ['Shoes, Bags & More', 'Home'] });
+  expect(
+    Object.values(queryParams).filter(
+      value => Array.isArray(value) && value[0] === 'Shoes, Bags' && value[1] === 'Hats',
+    ),
+  ).toHaveLength(2);
 });

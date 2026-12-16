@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { FilterRecord } from './FilterRecord';
@@ -9,7 +9,11 @@ vi.mock('@umami/react-zen', () => ({
   Grid: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Icon: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Label: ({ children }: { children: ReactNode }) => <label>{children}</label>,
-  SearchSelect: () => <div data-test="search-select" />,
+  SearchSelect: ({ value, onValueChange }: any) => (
+    <button data-test="search-select" onClick={() => onValueChange([...value, 'Bags, Hats'])}>
+      {JSON.stringify(value)}
+    </button>
+  ),
   Select: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SelectContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SelectGroup: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -60,4 +64,26 @@ test('keeps commas when changing to a search operator', () => {
   rerender(<FilterRecord {...props} operator="re" />);
 
   expect(screen.getByLabelText('Filter value')).toHaveValue(value);
+});
+
+// Both values hold a comma: each must stay one value in the picker and in what it saves (#4926).
+test('keeps values that contain a comma whole', () => {
+  const onChange = vi.fn();
+
+  render(
+    <FilterRecord
+      type="title"
+      startDate={new Date('2026-08-01')}
+      endDate={new Date('2026-08-02')}
+      name="title"
+      operator="eq"
+      value={'Shoes\\, Socks'}
+      onChange={onChange}
+    />,
+  );
+
+  const picker = screen.getByText('["Shoes, Socks"]');
+  fireEvent.click(picker);
+
+  expect(onChange).toHaveBeenCalledWith('title', 'Shoes\\, Socks,Bags\\, Hats');
 });

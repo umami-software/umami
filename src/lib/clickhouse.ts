@@ -3,7 +3,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import debug from 'debug';
 import { CLICKHOUSE } from '@/lib/db';
 import { DATA_TYPE, DEFAULT_PAGE_SIZE, FILTER_COLUMNS, OPERATORS } from './constants';
-import { filtersObjectToArray } from './params';
+import { filtersObjectToArray, splitFilterValues } from './params';
 import type { Operator, PropertyFilter, QueryFilters, QueryOptions } from './types';
 
 export const CLICKHOUSE_DATE_FORMATS = {
@@ -385,7 +385,7 @@ function getPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
           if (!vals.length) return;
           params[valParam] = vals;
           condition = mapFilter(
@@ -506,7 +506,7 @@ function getEventPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
 
           if (!vals.length) return;
 
@@ -629,7 +629,7 @@ function getSessionPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
 
           if (!vals.length) return;
 

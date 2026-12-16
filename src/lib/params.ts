@@ -26,6 +26,25 @@ function resolveOperator(value?: string): Operator | undefined {
   return VALID_OPERATORS.find(operator => operator === value);
 }
 
+// Filters that match exact values hold a comma separated list, so commas inside a value are escaped.
+export function joinFilterValues(values: string[]) {
+  return values.map(value => String(value).replace(/[\\,]/g, '\\$&')).join(',');
+}
+
+export function splitFilterValues(value: string) {
+  const values = [''];
+
+  for (const token of value.match(/\\[\\,]|[\s\S]/g) ?? []) {
+    if (token === ',') {
+      values.push('');
+    } else {
+      values[values.length - 1] += token.length > 1 ? token[1] : token;
+    }
+  }
+
+  return values;
+}
+
 export function parseFilterValue(param: any) {
   if (typeof param === 'string') {
     const operatorValues = Object.values(OPERATORS).join('|');
@@ -38,7 +57,7 @@ export function parseFilterValue(param: any) {
     const resolvedValue = value ?? param;
 
     if (resolvedOperator === OPERATORS.equals || resolvedOperator === OPERATORS.notEquals) {
-      return { operator: resolvedOperator, value: resolvedValue.split(',') };
+      return { operator: resolvedOperator, value: splitFilterValues(resolvedValue) };
     }
 
     return { operator: resolvedOperator, value: resolvedValue };
@@ -133,9 +152,9 @@ export function addSearchFilter(filters: QueryFilters, name: string, search: str
 export function filtersArrayToObject(filters: Filter[] | null | undefined) {
   return (filters ?? []).reduce((obj, filter: Filter) => {
     const { name, operator, value } = filter;
+    const list = Array.isArray(value) && isEqualsOperator(operator);
 
-    obj[getFreeFilterKey(obj, name)] =
-      `${operator}.${Array.isArray(value) ? value.join(',') : value}`;
+    obj[getFreeFilterKey(obj, name)] = `${operator}.${list ? joinFilterValues(value) : value}`;
 
     return obj;
   }, {});

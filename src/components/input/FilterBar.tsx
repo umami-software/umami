@@ -27,6 +27,7 @@ import {
   isSearchOperator,
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
+  splitFilterValues,
 } from '@/lib/params';
 
 export function FilterBar({ websiteId }: { websiteId?: string }) {
@@ -285,8 +286,7 @@ export function FilterBarContainer({ children }: { children: ReactNode }) {
 }
 
 function splitValues(value: unknown): string[] {
-  return String(value ?? '')
-    .split(',')
+  return splitFilterValues(String(value ?? ''))
     .map(v => v.trim())
     .filter(Boolean);
 }
