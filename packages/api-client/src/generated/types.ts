@@ -21242,6 +21242,8 @@ export interface operations {
         content: {
           'application/json': {
             cls: {
+              /** @description Number of matching records. */
+              count: number;
               p50: number;
               p75: number;
               p95: number;
@@ -21249,21 +21251,29 @@ export interface operations {
             /** @description Number of matching records. */
             count: number;
             fcp: {
+              /** @description Number of matching records. */
+              count: number;
               p50: number;
               p75: number;
               p95: number;
             };
             inp: {
+              /** @description Number of matching records. */
+              count: number;
               p50: number;
               p75: number;
               p95: number;
             };
             lcp: {
+              /** @description Number of matching records. */
+              count: number;
               p50: number;
               p75: number;
               p95: number;
             };
             ttfb: {
+              /** @description Number of matching records. */
+              count: number;
               p50: number;
               p75: number;
               p95: number;

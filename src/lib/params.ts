@@ -106,15 +106,37 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
   }, []);
 }
 
+// Filters on the same field are keyed path, path1, path2...
+export function getFreeFilterKey(filters: Record<string, any>, name: string) {
+  const baseName = name.replace(/\d+$/, '');
+  let key = baseName;
+
+  for (let i = 1; filters[key] !== undefined; i++) {
+    key = `${baseName}${i}`;
+  }
+
+  return key;
+}
+
+// The hourly rollup in ClickHouse has no per-event columns, so these filters need raw events.
+export function hasEventColumnFilter(filters: Record<string, any>) {
+  return Object.keys(filters).some(key => EVENT_COLUMNS.includes(key.replace(/\d+$/, '')));
+}
+
+// A table search narrows the active filters, so it must not replace one or be joined by `or`.
+export function addSearchFilter(filters: QueryFilters, name: string, search: string) {
+  const key = getFreeFilterKey(filters, name);
+
+  filters[key] = `c.${search}`;
+  filters.searchKey = key;
+}
+
 export function filtersArrayToObject(filters: Filter[] | null | undefined) {
-  const nameCounts: Record<string, number> = {};
   return (filters ?? []).reduce((obj, filter: Filter) => {
     const { name, operator, value } = filter;
-    const count = nameCounts[name] ?? 0;
-    const key = count === 0 ? name : `${name}${count}`;
-    nameCounts[name] = count + 1;
 
-    obj[key] = `${operator}.${Array.isArray(value) ? value.join(',') : value}`;
+    obj[getFreeFilterKey(obj, name)] =
+      `${operator}.${Array.isArray(value) ? value.join(',') : value}`;
 
     return obj;
   }, {});

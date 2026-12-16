@@ -249,7 +249,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
 
   return (
     <Column gap>
-      <Row width="300px">
+      <Row width="200px">
         <Field>
           <FieldLabel>{t(labels.compare)}</FieldLabel>
           <Select
@@ -279,7 +279,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
         <Column gap="2">
           <Row alignItems="center" justifyContent="space-between">
             <Heading size="base">{t(labels.current)}</Heading>
-            <DateDisplay startDate={dateRange.startDate} endDate={dateRange.endDate} />
+            <DateDisplay startDate={dateRange.startDate} endDate={dateRange.endDate} muted />
           </Row>
           <MetricsTable
             websiteId={websiteId}
@@ -294,7 +294,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
         <Column gap="2">
           <Row alignItems="center" justifyContent="space-between">
             <Heading size="base">{t(labels.previous)}</Heading>
-            <DateDisplay startDate={startDate} endDate={endDate} />
+            <DateDisplay startDate={startDate} endDate={endDate} muted />
           </Row>
           <MetricsTable
             websiteId={websiteId}

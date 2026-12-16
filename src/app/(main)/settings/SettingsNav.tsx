@@ -6,12 +6,14 @@ import { ArrowLeft } from '@/components/icons';
 
 export function SettingsNav({ onItemClick }: { onItemClick?: () => void }) {
   const { t, labels } = useMessages();
-  const { renderUrl } = useNavigation();
+  const { pathname } = useNavigation();
   const { items, selectedKey } = useSettingsNavItems();
+  const workspaceTeamMatch = pathname.match(/^\/teams\/([^/]+)/);
+  const homeUrl = workspaceTeamMatch ? `/teams/${workspaceTeamMatch[1]}/websites` : '/websites';
 
   return (
     <Column gap="2">
-      <Link href={renderUrl('/websites', false)} role="button" onClick={onItemClick}>
+      <Link href={homeUrl} role="button" onClick={onItemClick}>
         <Row
           tabIndex={0}
           alignItems="center"
@@ -19,7 +21,7 @@ export function SettingsNav({ onItemClick }: { onItemClick?: () => void }) {
           borderRadius
           minHeight="9"
         >
-          <IconLabel icon={<ArrowLeft />} label={t(labels.back)} padding />
+          <IconLabel icon={<ArrowLeft />} label={t(labels.websites)} padding />
         </Row>
       </Link>
       {items.map(({ items: sectionItems }, index) => (

@@ -85,6 +85,43 @@ test("combines a saved segment's session property filters with active filters", 
   expect(filters.endDate).toEqual(new Date('2026-09-02T00:00:00.000Z'));
 });
 
+// A segment narrows the data next to the active filters. It must not replace a filter on the same
+// field or change how the active filters are joined (#4869).
+test('keeps saved segment filters apart from active filters', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: {
+      filters: [
+        { name: 'path', operator: 'c', value: '/blog' },
+        { name: 'path', operator: 'eq', value: '/docs' },
+        { name: 'country', operator: 'eq', value: 'US' },
+      ],
+      match: 'any',
+    },
+  } as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      segment: 'segment-1',
+      path: 'eq./blog/post-1',
+      browser: 'eq.chrome',
+    },
+    'website-1',
+  );
+
+  expect(filters).toMatchObject({
+    path: 'eq./blog/post-1',
+    browser: 'eq.chrome',
+    path1: 'c./blog',
+    path2: 'eq./docs',
+    country: 'eq.US',
+    segmentKeys: ['path1', 'path2', 'country'],
+    segmentMatch: 'any',
+  });
+  expect(filters.match).toBeUndefined();
+});
+
 // Segment filter names are stored as free-form strings. A stored filter named after a query
 // option (e.g. timezone, which is interpolated into SQL) must not replace the validated value.
 test('ignores saved segment filters that are not filter columns', async () => {
@@ -112,47 +149,6 @@ test('ignores saved segment filters that are not filter columns', async () => {
   expect(filters.timezone).toBe('America/New_York');
   expect(filters.unit).toBe('day');
   expect(filters.browser).toBe('eq.chrome');
-});
-
-// The API accepts segments and cohorts without `filters` (e.g. created through the API or by
-// older versions), so applying one must not throw.
-test('applies a saved segment that has no filters array', async () => {
-  getWebsiteSegmentMock.mockResolvedValue({
-    parameters: {
-      sessionPropertyFilters: [{ propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' }],
-    },
-  } as any);
-
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      segment: 'segment-1',
-    },
-    'website-1',
-  );
-
-  expect(filters.sessionPropertyFilters).toEqual([
-    { propertyName: 'plan', dataType: 1, operator: 'eq', value: 'pro' },
-  ]);
-});
-
-test('applies a saved cohort that has no filters array', async () => {
-  getWebsiteSegmentMock.mockResolvedValue({
-    parameters: { dateRange: '30day', action: { type: 'path', value: '/signup' } },
-  } as any);
-
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      cohort: 'cohort-1',
-    },
-    'website-1',
-  );
-
-  expect(filters).toMatchObject({ cohort_path: 'eq./signup' });
-  expect(filters).toHaveProperty('cohort_startDate');
 });
 
 // The API accepts segments and cohorts without `filters` (e.g. created through the API or by
@@ -455,6 +451,106 @@ test('getQueryFilters throws when a locked share segment has been deleted', asyn
       },
     ),
   ).rejects.toThrow('Share segment not found.');
+});
+
+const FILTERED_QUERY = {
+  startAt: '100',
+  endAt: '200',
+  type: 'path',
+  search: 'pricing',
+  eventType: '2',
+  path: 'eq./pricing',
+  country1: 'eq.FR',
+  distinctId: 'eq.user-1',
+  segment: 'segment-1',
+  cohort: 'cohort-1',
+  excludeBounce: 'true',
+  match: 'any',
+  epf0: '1.eq.plan.pro',
+  spf0: '1.eq.plan.pro',
+  pf_plan: '1.eq.pro',
+};
+
+function parseFilteredQuery(options?: { keepParams?: string[] }) {
+  return parseRequest(
+    new Request(`http://localhost/api/websites/1/stats?${new URLSearchParams(FILTERED_QUERY)}`),
+    undefined,
+    options,
+  );
+}
+
+// Turning Filters off on a share has to hold for direct API calls too, not only hide the controls.
+// What the share page itself still sends (dates, list search) must keep working.
+test('parseRequest drops filter parameters when the share has filters turned off', async () => {
+  checkAuthMock.mockResolvedValue({ shareToken: { parameters: { allowFilter: false } } } as any);
+
+  const { query, error } = await parseFilteredQuery();
+
+  expect(error).toBeUndefined();
+  expect(query).toEqual({
+    startAt: '100',
+    endAt: '200',
+    type: 'path',
+    search: 'pricing',
+  });
+});
+
+// The events and journeys tabs send eventType, and session activity sends distinctId to find the
+// visitor's linked sessions. Those routes opt in, so the share page keeps working.
+test('parseRequest keeps the filter parameters a route asks for', async () => {
+  checkAuthMock.mockResolvedValue({ shareToken: { parameters: { allowFilter: false } } } as any);
+
+  const { query } = await parseFilteredQuery({ keepParams: ['eventType'] });
+
+  expect(query.eventType).toBe('2');
+  expect(query).not.toHaveProperty('path');
+  expect(query).not.toHaveProperty('distinctId');
+});
+
+// Otherwise signing in to any account would be enough to get around the share's setting.
+test('parseRequest drops filter parameters for a signed-in user on such a share', async () => {
+  checkAuthMock.mockResolvedValue({
+    user: { id: 'user-1' },
+    shareToken: { parameters: { allowFilter: false } },
+  } as any);
+
+  const { query } = await parseFilteredQuery();
+
+  expect(query).not.toHaveProperty('path');
+  expect(query).not.toHaveProperty('distinctId');
+});
+
+test('parseRequest drops filters sent in the body when the share has filters turned off', async () => {
+  checkAuthMock.mockResolvedValue({ shareToken: { parameters: { allowFilter: false } } } as any);
+
+  const { body } = await parseRequest(
+    new Request('http://localhost/api/reports/goal', {
+      method: 'POST',
+      body: JSON.stringify({
+        websiteId: 'website-1',
+        parameters: { type: 'path', value: '/signup' },
+        filters: { country: 'eq.FR', segment: 'segment-1' },
+      }),
+    }),
+  );
+
+  expect(body).toEqual({
+    websiteId: 'website-1',
+    parameters: { type: 'path', value: '/signup' },
+    filters: {},
+  });
+});
+
+test('parseRequest keeps filters for shares that allow them and for signed-in users', async () => {
+  for (const auth of [
+    { shareToken: { parameters: { allowFilter: true } } },
+    { shareToken: { parameters: {} } },
+    { user: { id: 'user-1' }, shareToken: null },
+  ]) {
+    checkAuthMock.mockResolvedValue(auth as any);
+
+    expect((await parseFilteredQuery()).query).toEqual(FILTERED_QUERY);
+  }
 });
 
 async function getFiltersAfterReset(resetAt: string, now: string) {

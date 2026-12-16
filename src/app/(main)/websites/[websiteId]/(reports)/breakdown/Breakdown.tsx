@@ -1,5 +1,4 @@
 import { Column, DataColumn, DataTable, Text } from '@umami/react-zen';
-import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { useBreakdownQuery, useFields, useFormat, useMessages } from '@/components/hooks';
@@ -13,7 +12,7 @@ export interface BreakdownProps {
 }
 
 export function Breakdown({ websiteId, selectedFields = [], startDate, endDate }: BreakdownProps) {
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
   const { formatValue } = useFormat();
   const { fields } = useFields();
   const { data, error, isLoading } = useBreakdownQuery(
@@ -30,14 +29,15 @@ export function Breakdown({ websiteId, selectedFields = [], startDate, endDate }
     return <ErrorMessage />;
   }
 
-  if (!isLoading && Array.isArray(data) && data.length === 0) {
-    return <Empty />;
-  }
-
   return (
     <OverlayScrollArea orientation="horizontal">
       <Column>
-        <DataTable data={data ?? []} loading={isLoading} style={{ tableLayout: 'fixed' }}>
+        <DataTable
+          data={data ?? []}
+          loading={isLoading}
+          emptyState={t(messages.noDataAvailable)}
+          style={{ tableLayout: 'fixed' }}
+        >
           {selectedFields.map(field => {
             return (
               <DataColumn

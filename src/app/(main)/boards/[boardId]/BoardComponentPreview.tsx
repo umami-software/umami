@@ -1,6 +1,6 @@
 import { Box, Column, DataColumn, DataTable, Grid, Row, Text } from '@umami/react-zen';
 import { colord } from 'colord';
-import { addDays, addHours, addMinutes, format, startOfDay, subDays, subMinutes } from 'date-fns';
+import { addDays, addHours, format, startOfDay, subDays } from 'date-fns';
 import { useMemo } from 'react';
 import { TextBlock } from '@/app/(main)/boards/TextBlock';
 import { Funnel } from '@/app/(main)/websites/[websiteId]/(reports)/funnels/Funnel';
@@ -11,13 +11,11 @@ import {
   buildUtmChartData,
   getUtmDimension,
 } from '@/app/(main)/websites/[websiteId]/(reports)/utm/UTM';
-import { RealtimeHeader } from '@/app/(main)/websites/[websiteId]/realtime/RealtimeHeader';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
 import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { useLocale, useMessages, useThemeColors } from '@/components/hooks';
-import { ListTable } from '@/components/metrics/ListTable';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { METRIC_TYPE_LABEL_KEYS } from '@/components/metrics/MetricsTable';
@@ -72,6 +70,14 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '/about',
     '/contact?topic=sales',
     '/docs/install',
+    '/blog/privacy-first?utm_source=newsletter',
+    '/customers?industry=saas',
+    '/enterprise?plan=annual',
+    '/docs/events#custom',
+    '/status?region=us',
+    '/security#compliance',
+    '/terms?lang=en',
+    '/privacy',
   ],
   entry: [
     '/',
@@ -84,6 +90,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '/about',
     '/docs/api',
     '/signup',
+    '/blog/privacy-first',
+    '/docs/install',
+    '/customers',
+    '/enterprise',
+    '/docs/events',
+    '/contact',
+    '/security',
+    '/status',
+    '/terms',
+    '/privacy',
   ],
   exit: [
     '/signup',
@@ -96,6 +112,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '/contact',
     '/features',
     '/about',
+    '/docs/install',
+    '/changelog',
+    '/customers',
+    '/enterprise',
+    '/blog/privacy-first',
+    '/docs/events',
+    '/security',
+    '/status',
+    '/terms',
+    '/privacy',
   ],
   title: [
     'Home — Acme Analytics',
@@ -108,6 +134,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'API Reference — Docs',
     'Changelog',
     'About Us',
+    'Contact Sales — Acme Analytics',
+    'Installation — Docs',
+    'Why Privacy Matters — Blog',
+    'Customer Stories',
+    'Enterprise — Acme Analytics',
+    'Custom Events — Docs',
+    'System Status',
+    'Security & Compliance',
+    'Terms of Service',
+    'Privacy Policy',
   ],
   query: [
     'utm_source=newsletter',
@@ -120,6 +156,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'sort=popular',
     'filter=recent',
     'v=3',
+    'utm_medium=cpc',
+    'period=30d',
+    'view=summary',
+    'currency=usd',
+    'region=eu',
+    'source=docs',
+    'campaign=launch',
+    'format=csv',
+    'compare=prev',
+    'theme=dark',
   ],
   referrer: [
     'google.com',
@@ -134,6 +180,14 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'bing.com',
     'duckduckgo.com',
     'substack.com',
+    'medium.com',
+    'stackoverflow.com',
+    'indiehackers.com',
+    'lobste.rs',
+    'hashnode.dev',
+    'bluesky.app',
+    'threads.net',
+    'chatgpt.com',
   ],
   channel: [
     'Direct',
@@ -146,6 +200,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'Affiliate',
     'LLM',
     'Organic video',
+    'Paid video',
+    'Display',
+    'SMS',
+    'Audio',
+    'Organic shopping',
+    'Paid shopping',
+    'Cross-network',
+    'Mobile push',
+    'Paid other',
+    'Other',
   ],
   country: [
     'United States',
@@ -160,6 +224,14 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'India',
     'Spain',
     'Sweden',
+    'Italy',
+    'Poland',
+    'Switzerland',
+    'South Korea',
+    'Singapore',
+    'Ireland',
+    'Norway',
+    'Mexico',
   ],
   region: [
     'California',
@@ -172,6 +244,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'North Holland',
     'Tokyo',
     'New South Wales',
+    'Washington',
+    'Massachusetts',
+    'Berlin',
+    'Catalonia',
+    'Stockholm',
+    'British Columbia',
+    'Victoria',
+    'Illinois',
+    'São Paulo',
+    'Karnataka',
   ],
   city: [
     'San Francisco',
@@ -184,6 +266,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'Tokyo',
     'Austin',
     'Sydney',
+    'Seattle',
+    'Boston',
+    'Munich',
+    'Barcelona',
+    'Stockholm',
+    'Vancouver',
+    'Melbourne',
+    'Chicago',
+    'Singapore',
+    'Dublin',
   ],
   browser: [
     'Chrome',
@@ -195,6 +287,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'Opera',
     'Samsung Internet',
     'Vivaldi',
+    'DuckDuckGo',
+    'Yandex',
+    'UC Browser',
+    'Whale',
+    'Silk',
+    'Tor Browser',
+    'Orion',
+    'Kiwi',
+    'MIUI Browser',
+    'SeaMonkey',
     'Other',
   ],
   os: [
@@ -207,6 +309,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'iPadOS',
     'Windows 10',
     'Ubuntu',
+    'Fedora',
+    'Debian',
+    'Arch Linux',
+    'FreeBSD',
+    'Linux Mint',
+    'Pop!_OS',
+    'Manjaro',
+    'NixOS',
+    'openSUSE',
+    'OpenBSD',
     'Other',
   ],
   device: ['Desktop', 'Mobile', 'Laptop', 'Tablet', 'Other'],
@@ -221,6 +333,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'nl-NL',
     'zh-CN',
     'sv-SE',
+    'it-IT',
+    'pl-PL',
+    'ko-KR',
+    'en-CA',
+    'en-AU',
+    'es-MX',
+    'nb-NO',
+    'da-DK',
+    'fi-FI',
+    'tr-TR',
   ],
   screen: [
     '1920x1080',
@@ -233,6 +355,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     '430x932',
     '1280x800',
     '375x812',
+    '1680x1050',
+    '3840x2160',
+    '412x915',
+    '1536x864',
+    '1280x720',
+    '360x800',
+    '2560x1080',
+    '1600x900',
+    '820x1180',
+    '768x1024',
   ],
   utmSource: [
     'newsletter',
@@ -245,6 +377,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'partner',
     'youtube',
     'podcast',
+    'hackernews',
+    'substack',
+    'discord',
+    'slack',
+    'devto',
+    'bing',
+    'bluesky',
+    'threads',
+    'medium',
+    'referral',
   ],
   utmMedium: [
     'email',
@@ -257,6 +399,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'video',
     'display',
     'push',
+    'newsletter',
+    'sponsored',
+    'podcast',
+    'webinar',
+    'community',
+    'partner',
+    'sms',
+    'retargeting',
+    'native',
+    'print',
   ],
   utmCampaign: [
     'spring_launch',
@@ -269,6 +421,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'enterprise_q4',
     'webinar_oct',
     'retargeting',
+    'summer_sale',
+    'product_tour',
+    'changelog_nov',
+    'partner_spotlight',
+    'annual_upgrade',
+    'feature_boards',
+    'migration_guide',
+    'dev_summit',
+    'year_in_review',
+    'referral_bonus',
   ],
   utmContent: [
     'hero_cta',
@@ -281,6 +443,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'card_b',
     'video_thumb',
     'text_link',
+    'top_nav',
+    'modal_cta',
+    'announcement_bar',
+    'case_study',
+    'comparison_table',
+    'feature_grid',
+    'author_bio',
+    'code_snippet',
+    'changelog_item',
+    'social_card',
   ],
   utmTerm: [
     'web analytics',
@@ -293,6 +465,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'product analytics',
     'event tracking',
     'utm builder',
+    'cookie free analytics',
+    'self hosted analytics',
+    'gdpr analytics',
+    'traffic dashboard',
+    'conversion tracking',
+    'session replay',
+    'attribution model',
+    'revenue analytics',
+    'custom dashboards',
+    'marketing analytics',
   ],
   event: [
     'signup_click',
@@ -305,6 +487,16 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'export_csv',
     'demo_booked',
     'newsletter_join',
+    'filter_applied',
+    'report_created',
+    'team_invited',
+    'api_key_created',
+    'site_added',
+    'goal_saved',
+    'funnel_viewed',
+    'dark_mode_toggle',
+    'help_opened',
+    'feedback_sent',
   ],
   hostname: [
     'app.example.com',
@@ -313,6 +505,20 @@ const METRIC_LABELS_BY_TYPE: Record<string, string[]> = {
     'blog.example.com',
     'status.example.com',
     'cloud.example.com',
+    'api.example.com',
+    'community.example.com',
+    'changelog.example.com',
+    'pricing.example.com',
+    'help.example.com',
+    'eu.example.com',
+    'us.example.com',
+    'staging.example.com',
+    'demo.example.com',
+    'developers.example.com',
+    'partners.example.com',
+    'events.example.com',
+    'careers.example.com',
+    'shop.example.com',
   ],
 };
 
@@ -373,21 +579,6 @@ const MOCK_PAGEVIEW_SERIES = [
   { views: 2620, visitors: 1510 },
   { views: 2310, visitors: 1320 },
   { views: 2540, visitors: 1460 },
-];
-
-const MOCK_REALTIME_SERIES = [
-  { views: 18, visitors: 11 },
-  { views: 24, visitors: 14 },
-  { views: 21, visitors: 13 },
-  { views: 29, visitors: 18 },
-  { views: 34, visitors: 21 },
-  { views: 27, visitors: 16 },
-  { views: 31, visitors: 19 },
-  { views: 38, visitors: 23 },
-  { views: 35, visitors: 22 },
-  { views: 42, visitors: 26 },
-  { views: 39, visitors: 24 },
-  { views: 45, visitors: 28 },
 ];
 
 const MOCK_EVENT_SERIES = [
@@ -568,30 +759,10 @@ function MockEventsMetricsBarPreview() {
   );
 }
 
-function MockVisitorsChartPreview({ realtime = false }: { realtime?: boolean }) {
+function MockVisitorsChartPreview() {
   const { dateLocale } = useLocale();
   const { data, minDate, maxDate, unit } = useMemo(() => {
     const now = new Date();
-
-    if (realtime) {
-      const start = subMinutes(now, MOCK_REALTIME_SERIES.length - 1);
-      const pageviews = MOCK_REALTIME_SERIES.map((point, index) => ({
-        x: formatDate(addMinutes(start, index), DATE_FORMATS.minute, dateLocale),
-        y: point.views,
-      }));
-      const sessions = MOCK_REALTIME_SERIES.map((point, index) => ({
-        x: formatDate(addMinutes(start, index), DATE_FORMATS.minute, dateLocale),
-        y: point.visitors,
-      }));
-
-      return {
-        data: { pageviews, sessions },
-        minDate: start,
-        maxDate: now,
-        unit: 'minute',
-      };
-    }
-
     const start = startOfDay(subDays(now, MOCK_PAGEVIEW_SERIES.length - 1));
     const end = startOfDay(now);
     const pageviews = MOCK_PAGEVIEW_SERIES.map((point, index) => ({
@@ -609,7 +780,7 @@ function MockVisitorsChartPreview({ realtime = false }: { realtime?: boolean }) 
       maxDate: end,
       unit: 'day',
     };
-  }, [dateLocale, realtime]);
+  }, [dateLocale]);
 
   return (
     <PageviewsChart
@@ -667,72 +838,114 @@ function MockEventsChartPreview() {
 
 function MockWeeklyTrafficPreview() {
   const { dateLocale, timeFormat } = useLocale();
+  const { t, labels } = useMessages();
   const { weekStartsOn } = dateLocale.options;
   const daysOfWeek = Array(7)
     .fill(weekStartsOn)
     .map((d, i) => (d + i) % 7);
   const max = Math.max(...MOCK_WEEKLY_TRAFFIC.flat(), 1);
+  const formatHour = (hour: number) =>
+    format(addHours(startOfDay(new Date()), hour), timeFormat === TIME_FORMATS.h24 ? 'H' : 'haaa', {
+      locale: dateLocale,
+    });
+  const formatDay = (day: number) => format(getDayOfWeekAsDate(day), 'EEE', { locale: dateLocale });
 
   return (
-    <Grid columns="auto repeat(7, 1fr)" gap="2">
-      <Row>&nbsp;</Row>
-      {daysOfWeek.map(index => (
-        <Row key={index} alignItems="center" justifyContent="center">
-          <Text weight="bold" size="xs" align="center" wrap="nowrap">
-            {format(getDayOfWeekAsDate(index), 'EEE', { locale: dateLocale })}
+    <div className="flex h-full flex-col">
+      <div
+        className="grid h-10 items-center gap-x-3 border-b border-border bg-muted/50 px-4"
+        style={{ gridTemplateColumns: '40px minmax(0, 1fr) 64px' }}
+      >
+        <Row alignItems="center">
+          <Text size="sm" weight="medium" wrap="nowrap">
+            {t(labels.day)}
           </Text>
         </Row>
-      ))}
-      <Grid rows="repeat(24, 14px)" gap="1">
-        {Array.from({ length: 24 }, (_, hour) => {
-          const label = format(
-            addHours(startOfDay(new Date()), hour),
-            timeFormat === TIME_FORMATS.h24 ? 'H' : 'haaa',
-            { locale: dateLocale },
-          );
-          return (
-            <Row key={hour} justifyContent="flex-end" alignItems="center">
-              <Text color="muted" size="xs" wrap="nowrap">
-                {label}
+        <div />
+        <Row alignItems="center" justifyContent="flex-end">
+          <Text size="sm" weight="medium" wrap="nowrap">
+            {t(labels.visitors)}
+          </Text>
+        </Row>
+      </div>
+      {daysOfWeek.map(day => {
+        const hours = MOCK_WEEKLY_TRAFFIC[day];
+        const total = hours.reduce((sum, n) => sum + n, 0);
+
+        return (
+          <div
+            key={day}
+            className="grid flex-1 gap-x-3 border-b border-border px-4"
+            style={{
+              gridTemplateColumns: '40px minmax(0, 1fr) 64px',
+              paddingBlock: 12,
+              minHeight: 56,
+            }}
+          >
+            <Row alignItems="center">
+              <Text color="muted" size="sm" weight="semibold">
+                {formatDay(day)}
               </Text>
             </Row>
-          );
-        })}
-      </Grid>
-      {daysOfWeek.map(dayIndex => (
-        <Grid
-          key={dayIndex}
-          rows="repeat(24, 14px)"
-          justifyContent="center"
-          alignItems="center"
-          gap="1"
+            <div
+              className="grid items-end gap-[2px]"
+              style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+            >
+              {hours.map((count, hour) => (
+                <div
+                  key={hour}
+                  className="flex h-full items-end overflow-hidden rounded-[2px] bg-primary/10"
+                >
+                  {count > 0 && (
+                    <div
+                      className="w-full rounded-[2px] bg-primary opacity-70"
+                      style={{ height: `${(count / max) * 100}%`, minHeight: 2 }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+            <Row alignItems="center" justifyContent="flex-end">
+              <Text weight="bold" size="sm" className="tabular-nums">
+                {formatLongNumber(total)}
+              </Text>
+            </Row>
+          </div>
+        );
+      })}
+      <div
+        className="grid gap-x-3 px-4 py-2"
+        style={{ gridTemplateColumns: '40px minmax(0, 1fr) 64px' }}
+        aria-hidden="true"
+      >
+        <div />
+        <div
+          className="grid gap-[2px]"
+          style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
         >
-          {MOCK_WEEKLY_TRAFFIC[dayIndex].map((count, hour) => {
-            const pct = count / max;
-            return (
-              <Row
-                key={hour}
-                alignItems="center"
-                justifyContent="center"
-                backgroundColor="muted"
-                width="14px"
-                height="14px"
-                borderRadius="full"
-                style={{ margin: '0 auto' }}
-              >
-                <Row
-                  backgroundColor="primary"
-                  width="14px"
-                  height="14px"
-                  borderRadius="full"
-                  style={{ opacity: pct, transform: `scale(${pct})` }}
-                />
-              </Row>
-            );
-          })}
-        </Grid>
-      ))}
-    </Grid>
+          {[
+            { hour: 0, gridColumn: '1 / span 6' },
+            { hour: 6, gridColumn: '7 / span 6' },
+            { hour: 12, gridColumn: '13 / span 6' },
+            { hour: 18, gridColumn: '19 / span 3' },
+            { hour: 23, gridColumn: '22 / span 3', align: 'right' as const },
+          ].map(({ hour, gridColumn, align }) => (
+            <Text
+              key={hour}
+              color="muted"
+              size="xs"
+              align={align}
+              wrap="nowrap"
+              className={align === 'right' ? 'justify-self-end' : undefined}
+              style={{ gridColumn }}
+            >
+              {formatHour(hour)}
+            </Text>
+          ))}
+        </div>
+        <div />
+      </div>
+    </div>
   );
 }
 
@@ -769,7 +982,7 @@ function MockUTMPreview({
   const dimensionLabel = dimension ? t(labels[dimension.labelKey]) : param.replace(/^utm_/, '');
 
   return (
-    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="center">
+    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="start">
       <DataTable data={rows} getRowId={row => row.id}>
         <DataColumn id="label" label={dimensionLabel} width="minmax(0, 1fr)">
           {row => <Text truncate>{row.label}</Text>}
@@ -811,6 +1024,19 @@ function MockEventPropertiesPreview({
     'Team',
     'Annual',
     'Monthly',
+    'Business',
+    'Growth',
+    'Hobby',
+    'Agency',
+    'Scale',
+    'Education',
+    'Nonprofit',
+    'Custom',
+    'Add-on',
+    'Usage-based',
+    'Legacy',
+    'Beta',
+    'Partner',
   ];
   const rows = useMemo(
     () => buildMockMetricRows(sampleValues, Math.min(rowLimit, sampleValues.length)),
@@ -838,8 +1064,35 @@ function MockEventPropertiesPreview({
     : t(labels.property);
 
   return (
-    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="center">
-      <ListTable data={rows} title={tableTitle} metric={t(labels.count)} />
+    <Grid columns={{ base: '1fr', md: '1fr 220px' }} gap="4" alignItems="start">
+      <DataTable data={rows} getRowId={(row, index) => `${row.label}-${index}`}>
+        <DataColumn id="label" label={tableTitle} width="minmax(0, 1fr)">
+          {row => (
+            <Row alignItems="center" minWidth="0">
+              <Text truncate>{row.label}</Text>
+            </Row>
+          )}
+        </DataColumn>
+        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
+          {row => <PercentageProgress value={row.percent} />}
+        </DataColumn>
+        <DataColumn id="count" label={t(labels.count)} align="end" width="88px">
+          {row => (
+            <Row
+              alignItems="center"
+              justifyContent="flex-end"
+              border="left"
+              borderColor="input"
+              paddingLeft="3"
+              width="100%"
+            >
+              <Text weight="bold" className="tabular-nums">
+                {formatLongNumber(row.count)}
+              </Text>
+            </Row>
+          )}
+        </DataColumn>
+      </DataTable>
       <Panel minWidth="0" overflow="hidden" padding="4">
         <PieChart type="doughnut" chartData={chartData} height="210px" animationDuration={0} />
       </Panel>
@@ -946,22 +1199,6 @@ function MockComponentBody({
       );
     case 'UTM':
       return <MockUTMPreview param={props.param} limit={props.limit} />;
-    case 'RealtimeHeader':
-      return (
-        <RealtimeHeader
-          data={{
-            countries: {},
-            urls: {},
-            referrers: {},
-            events: [],
-            series: { views: [], visitors: [] },
-            totals: { views: 342, visitors: 128, events: 64, countries: 19 },
-            timestamp: Date.now(),
-          }}
-        />
-      );
-    case 'RealtimeChart':
-      return <MockVisitorsChartPreview realtime />;
     case 'RealtimeActiveUsers':
       return (
         <Column alignItems="center" justifyContent="center" paddingY="8" gap="2">
@@ -1047,7 +1284,7 @@ export function BoardComponentPreview({
   const displayTitle = title?.trim() || fallbackTitle;
 
   return (
-    <Column padding="6" gap="2" width="100%" style={{ minWidth: 0 }}>
+    <Column padding="4" gap="2" width="100%" style={{ minWidth: 0 }}>
       <BoardColumnHeader
         title={displayTitle}
         titleColor={title?.trim() ? undefined : 'muted'}

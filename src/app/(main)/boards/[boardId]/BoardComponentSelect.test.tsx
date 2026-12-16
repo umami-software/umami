@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { BOARD_ENTITY_TYPES, BOARD_TYPES } from '@/lib/boards';
 import { render, screen } from '@/test/render';
@@ -70,6 +71,42 @@ describe('BoardComponentPreview', () => {
 
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  test('renders EventProperties preview with DataTable and without an outer panel container', () => {
+    const { container } = render(
+      <BoardComponentPreview
+        config={{ type: 'EventProperties', props: { limit: 10 } }}
+        title="Event properties"
+        fallbackTitle="Event properties"
+        entityType={BOARD_ENTITY_TYPES.website}
+      />,
+    );
+
+    const table = container.querySelector('[data-slot="table-container"]') as HTMLElement;
+    expect(table).toBeInTheDocument();
+    expect(table.parentElement).toHaveClass('items-start');
+    // Surface is 'none', so no outer card container wraps the DataTable.
+    expect(table.parentElement?.closest('.bg-card')).toBeNull();
+    expect(within(table).getByText('Pro plan')).toBeInTheDocument();
+    expect(within(table).getByText('37%')).toBeInTheDocument();
+    expect(within(table).getByText('1.78k')).toBeInTheDocument();
+  });
+
+  test('renders 20 rows when limit is 20 for MetricsTable, UTM, and EventProperties previews', () => {
+    for (const type of ['MetricsTable', 'UTM', 'EventProperties'] as const) {
+      const { container, unmount } = render(
+        <BoardComponentPreview
+          config={{ type, props: { limit: 20 } }}
+          title={type}
+          fallbackTitle={type}
+          entityType={BOARD_ENTITY_TYPES.website}
+        />,
+      );
+
+      expect(container.querySelectorAll('tbody [data-slot="table-row"]')).toHaveLength(20);
+      unmount();
+    }
+  });
 });
 
 describe('BoardComponentSelect', () => {
@@ -109,8 +146,9 @@ describe('BoardComponentSelect', () => {
     expect(screen.getByRole('heading', { name: 'Top pages' })).toBeInTheDocument();
 
     const descInput = screen.getByPlaceholderText('Add description');
+    expect(descInput.tagName).toBe('TEXTAREA');
     await user.type(descInput, 'Most visited routes');
-    expect(screen.getByText('Most visited routes')).toBeInTheDocument();
+    expect(screen.getAllByText('Most visited routes').length).toBeGreaterThanOrEqual(1);
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -135,7 +173,9 @@ describe('BoardComponentSelect', () => {
 
     expect(screen.getByText('No source required')).toBeInTheDocument();
 
-    const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
+    const textarea = document.querySelector(
+      'textarea:not([placeholder="Add description"])',
+    ) as HTMLTextAreaElement;
     expect(textarea).toBeTruthy();
     await user.type(textarea, 'Board notes');
 
@@ -200,6 +240,36 @@ describe('BoardComponentSelect', () => {
     });
   });
 
+  test('excludes Funnel and Goal on switchable website boards and allows saving without an active website', async () => {
+    const onSelect = vi.fn();
+    const onClose = vi.fn();
+
+    const { user } = render(
+      <BoardComponentSelect
+        boardType={BOARD_TYPES.website}
+        boardEntityType={BOARD_ENTITY_TYPES.website}
+        onSelect={onSelect}
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: /^Funnel/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Goal/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Metrics table/i }));
+
+    const saveButton = screen.getByRole('button', { name: 'Save' });
+    expect(saveButton).toBeEnabled();
+    await user.click(saveButton);
+
+    expect(onSelect).toHaveBeenCalledWith({
+      type: 'MetricsTable',
+      title: 'Metrics table',
+      description: '',
+      props: { type: 'path', limit: 10 },
+    });
+  });
+
   test('renders standard field labels and shows empty saved-goal message inside the SearchSelect menu', async () => {
     vi.stubGlobal(
       'fetch',
@@ -210,15 +280,10 @@ describe('BoardComponentSelect', () => {
     );
 
     const { user } = render(
-      <BoardComponentSelect
-        boardType={BOARD_TYPES.website}
-        boardEntityType={BOARD_ENTITY_TYPES.website}
-        boardEntityId="site-1"
-        onSelect={vi.fn()}
-        onClose={vi.fn()}
-      />,
+      <BoardComponentSelect boardType={BOARD_TYPES.mixed} onSelect={vi.fn()} onClose={vi.fn()} />,
     );
 
+    await user.click(screen.getByTestId('website-select'));
     await user.click(screen.getByRole('button', { name: /^Goal/i }));
 
     // Config fields and Title/Description use standard FieldLabel
@@ -233,5 +298,35 @@ describe('BoardComponentSelect', () => {
     // Opening the SearchSelect menu shows the empty message inside the menu
     await user.click(screen.getByText('Select'));
     expect(await screen.findByText('No results found.')).toBeInTheDocument();
+  });
+
+  test('switches Metrics table row count via the Rows segmented control', async () => {
+    const onSelect = vi.fn();
+
+    const { user } = render(
+      <BoardComponentSelect
+        boardType={BOARD_TYPES.website}
+        boardEntityType={BOARD_ENTITY_TYPES.website}
+        boardEntityId="site-1"
+        onSelect={onSelect}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Metrics table/i }));
+
+    expect(screen.getByRole('button', { name: '10' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: '20' }));
+    expect(screen.getByRole('button', { name: '20' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSelect).toHaveBeenCalledWith({
+      type: 'MetricsTable',
+      title: 'Metrics table',
+      description: '',
+      props: { type: 'path', limit: '20' },
+    });
   });
 });

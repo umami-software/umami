@@ -35,6 +35,7 @@
   --section-gap: 28px;
   gap: var(--section-gap);
   padding: 32px;
+  min-height: 100%;
 }
 
 .sidebarContent > *,
@@ -93,7 +94,13 @@
 }
 
 .tabs {
+  flex-grow: 1;
   gap: var(--section-gap);
+}
+
+.tabs [data-slot="tabs-content"]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
 }
 
 .tabBadge {

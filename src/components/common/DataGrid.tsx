@@ -16,6 +16,7 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
+import { Panel } from '@/components/common/Panel';
 import { useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { DATAGRID_DISPLAY_MODE_CONFIG } from '@/lib/constants';
@@ -135,6 +136,8 @@ export function DataGrid({
   // While loading, render the table with an empty page so it can show its own placeholder rows.
   const pageData = data ?? { data: [], count: 0, page: 1, pageSize: 0 };
   const rowCount = Array.isArray(data?.data) ? data.data.length : 0;
+  const hasSearch = Boolean(search.trim() || queryParams?.search);
+  const searchDisabled = !isPending && !hasSearch && rowCount === 0;
   const child = typeof children === 'function' ? children(pageData) : children;
 
   const renderContent = () => {
@@ -146,9 +149,15 @@ export function DataGrid({
       return null;
     }
 
-    // Without a table to hold it, show the empty message on its own.
+    // Without a table to hold it, show the empty message inside a fixed-height container.
     if (!isPending && !rowCount && !isValidElement(child)) {
-      return renderEmpty ? renderEmpty() : <Empty />;
+      return renderEmpty ? (
+        renderEmpty()
+      ) : (
+        <Panel height="300px">
+          <Empty />
+        </Panel>
+      );
     }
 
     return (
@@ -181,7 +190,8 @@ export function DataGrid({
                 value={search}
                 onSearch={handleSearch}
                 delay={0}
-                autoFocus={autoFocus}
+                autoFocus={autoFocus && !searchDisabled}
+                disabled={searchDisabled}
                 placeholder={t(labels.search)}
                 className="w-full"
               />

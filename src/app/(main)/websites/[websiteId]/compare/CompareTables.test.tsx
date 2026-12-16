@@ -73,6 +73,7 @@ describe('change badges', () => {
 
     const { renderChange } = metricsTableProps.find(props => props.renderChange);
 
+    // biome-ignore lint/complexity/noUselessFragments: render() takes an element and renderChange can return null
     return render(<>{renderChange(row, 0)}</>);
   };
 

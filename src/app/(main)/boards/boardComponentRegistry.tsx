@@ -11,12 +11,9 @@ import { BoardUTM } from '@/app/(main)/websites/[websiteId]/(reports)/utm/BoardU
 import { BoardEventProperties } from '@/app/(main)/websites/[websiteId]/events/BoardEventProperties';
 import { EventsMetricsBar } from '@/app/(main)/websites/[websiteId]/events/EventsMetricsBar';
 import { BoardRealtimeActiveUsers } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeActiveUsers';
-import { BoardRealtimeChart } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeChart';
-import { BoardRealtimeMetricsBar } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeMetricsBar';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
 import { WebsiteMetricsBar } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
 import {
-  Activity,
   Calendar,
   ChartColumnBig,
   ChartPie,
@@ -30,14 +27,22 @@ import {
 } from '@/components/icons';
 import { EventsChart } from '@/components/metrics/EventsChart';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
-import { WeeklyTraffic } from '@/components/metrics/WeeklyTraffic';
+import { WeeklyTrafficChart } from '@/components/metrics/WeeklyTrafficChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/lib/constants';
 
 export interface ConfigField {
   name: string;
   label: string;
-  type: 'select' | 'number' | 'text' | 'textarea' | 'report' | 'event' | 'eventProperty';
+  type:
+    | 'select'
+    | 'segmented'
+    | 'number'
+    | 'text'
+    | 'textarea'
+    | 'report'
+    | 'event'
+    | 'eventProperty';
   options?: { label: string; value: string }[];
   optionsByEntityType?: Record<string, { label: string; value: string }[]>;
   defaultValue?: any;
@@ -224,30 +229,11 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
     ],
-  },
-  {
-    type: 'RealtimeHeader',
-    name: 'Realtime metrics bar',
-    description: 'Live views, visitors, events, and countries',
-    category: 'overview',
-    group: 'Realtime',
-    icon: PanelTop,
-    component: BoardRealtimeMetricsBar,
-    surface: 'none',
-  },
-  {
-    type: 'RealtimeChart',
-    name: 'Realtime chart',
-    description: 'Live visitors and page views by minute',
-    category: 'visualization',
-    group: 'Realtime',
-    icon: Activity,
-    component: BoardRealtimeChart,
   },
   {
     type: 'RealtimeActiveUsers',
@@ -350,7 +336,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
@@ -371,11 +357,12 @@ const componentDefinitions: ComponentDefinition[] = [
   {
     type: 'WeeklyTraffic',
     name: 'Weekly traffic',
-    description: 'Traffic heatmap by day and hour',
+    description: 'Traffic by day and hour',
     category: 'visualization',
     group: 'Traffic',
     icon: Calendar,
-    component: WeeklyTraffic,
+    component: WeeklyTrafficChart,
+    surface: 'panel-flush',
   },
   {
     type: 'EventsChart',
@@ -394,6 +381,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Events',
     icon: ChartPie,
     component: BoardEventProperties,
+    surface: 'none',
     defaultProps: { limit: 10 },
     configFields: [
       {
@@ -411,7 +399,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },

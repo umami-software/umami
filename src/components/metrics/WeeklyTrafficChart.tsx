@@ -12,8 +12,14 @@ const MIN_BAR_HEIGHT = 32;
 // Vertical padding of each row, so the bars clear the borders above and below them.
 const ROW_PADDING_Y = 12;
 // Hours labelled on the shared axis under the rows.
-const AXIS_HOURS = [0, 6, 12, 18];
-const GRID_COLUMNS = '40px minmax(0, 1fr) 48px';
+const AXIS_TICKS = [
+  { hour: 0, gridColumn: '1 / span 6' },
+  { hour: 6, gridColumn: '7 / span 6' },
+  { hour: 12, gridColumn: '13 / span 6' },
+  { hour: 18, gridColumn: '19 / span 3' },
+  { hour: 23, gridColumn: '22 / span 3', align: 'right' as const },
+];
+const GRID_COLUMNS = '40px minmax(0, 1fr) 64px';
 
 export interface WeeklyTrafficChartProps {
   websiteId: string;
@@ -51,6 +57,22 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
     // Rows run edge to edge with their own padding, like data table rows, so their borders reach
     // the sides of the container.
     <div className="flex h-full flex-col" aria-busy={isPending}>
+      <div
+        className="grid h-10 items-center gap-x-3 border-b border-border bg-muted/50 px-4"
+        style={{ gridTemplateColumns: GRID_COLUMNS }}
+      >
+        <Row alignItems="center">
+          <Text size="sm" weight="medium" wrap="nowrap">
+            {t(labels.day)}
+          </Text>
+        </Row>
+        <div />
+        <Row alignItems="center" justifyContent="flex-end">
+          <Text size="sm" weight="medium" wrap="nowrap">
+            {metricLabel}
+          </Text>
+        </Row>
+      </div>
       {daysOfWeek.map(day => {
         const hours = days[day];
         const total = hours?.reduce((sum, n) => sum + n, 0) ?? 0;
@@ -128,14 +150,19 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
         aria-hidden="true"
       >
         <div />
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${HOURS}, minmax(0, 1fr))` }}>
-          {AXIS_HOURS.map(hour => (
+        <div
+          className="grid gap-[2px]"
+          style={{ gridTemplateColumns: `repeat(${HOURS}, minmax(0, 1fr))` }}
+        >
+          {AXIS_TICKS.map(({ hour, gridColumn, align }) => (
             <Text
               key={hour}
               color="muted"
               size="xs"
+              align={align}
               wrap="nowrap"
-              style={{ gridColumn: `${hour + 1} / span 6` }}
+              className={align === 'right' ? 'justify-self-end' : undefined}
+              style={{ gridColumn }}
             >
               {formatHour(hour)}
             </Text>

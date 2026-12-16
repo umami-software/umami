@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { DATA_TYPE, OPERATORS } from './constants';
 import {
+  addSearchFilter,
+  filtersArrayToObject,
   filtersObjectToArray,
+  hasEventColumnFilter,
   hasEventFilters,
   parsePropertyFilters,
   parseSessionPropertyFilters,
@@ -191,5 +194,35 @@ describe('property filter params', () => {
     const params = serializePropertyFilters([filter('plan'), filter('plan'), filter('plan')]);
 
     expect(Object.keys(params)).toEqual(['pf_plan', 'pf_plan1', 'pf_plan2']);
+  });
+});
+
+// Filters on the same field are keyed path, path1, path2... The key must never hide a filter.
+describe('numbered filter keys', () => {
+  const pathFilter = (name: string, value: string) =>
+    ({ name, operator: OPERATORS.equals, value }) as any;
+
+  test('keeps every filter when one is added to filters that are already numbered', () => {
+    expect(
+      filtersArrayToObject([
+        pathFilter('path', '/a'),
+        pathFilter('path1', '/b'),
+        pathFilter('path', '/c'),
+      ]),
+    ).toEqual({ path: 'eq./a', path1: 'eq./b', path2: 'eq./c' });
+  });
+
+  // Removing the first of two path filters leaves only path1 in the URL.
+  test('recognizes an event column filter by its numbered key', () => {
+    expect(hasEventColumnFilter({ path1: 'eq./a' })).toBe(true);
+    expect(hasEventColumnFilter({ country1: 'eq.US', startDate: new Date() })).toBe(false);
+  });
+
+  test('adds a table search without replacing the filter on that field', () => {
+    const filters = { path: 'eq./pricing' } as any;
+
+    addSearchFilter(filters, 'path', 'blog');
+
+    expect(filters).toEqual({ path: 'eq./pricing', path1: 'c.blog', searchKey: 'path1' });
   });
 });

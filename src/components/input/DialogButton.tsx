@@ -1,4 +1,13 @@
-import { Button, Dialog, DialogHeader, DialogTitle, DialogTrigger } from '@umami/react-zen';
+import {
+  Button,
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { type ComponentProps, type CSSProperties, type ReactNode, useState } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
 import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
@@ -14,6 +23,7 @@ export interface DialogButtonProps
   icon?: ReactNode;
   label?: ReactNode;
   title?: ReactNode;
+  tooltip?: ReactNode;
   width?: string;
   height?: string;
   minWidth?: string;
@@ -28,6 +38,7 @@ export function DialogButton({
   icon,
   label,
   title,
+  tooltip,
   width,
   height,
   minWidth,
@@ -74,13 +85,22 @@ export function DialogButton({
 
   const dialogTitle = title === undefined ? label : title;
 
+  const triggerButton = <Button {...props} variant={variant} />;
+  const triggerContent = <IconLabel icon={icon} label={label} />;
+
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
-      {!isControlled && (
-        <DialogTrigger render={<Button {...props} variant={variant} />}>
-          <IconLabel icon={icon} label={label} />
-        </DialogTrigger>
-      )}
+      {!isControlled &&
+        (tooltip ? (
+          <Tooltip>
+            <DialogTrigger render={<TooltipTrigger delay={0} render={triggerButton} />}>
+              {triggerContent}
+            </DialogTrigger>
+            <TooltipContent>{tooltip}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <DialogTrigger render={triggerButton}>{triggerContent}</DialogTrigger>
+        ))}
       <ScrollableDialogContent
         showCloseButton={false}
         className={[styles.dialog, dialogClassName].filter(Boolean).join(' ')}

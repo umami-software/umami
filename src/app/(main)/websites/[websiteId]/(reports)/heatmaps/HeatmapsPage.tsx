@@ -62,6 +62,9 @@ export function HeatmapsPage({ websiteId }: { websiteId: string }) {
     );
   }
 
+  const isPending = isLoading || isFetching;
+  const searchDisabled = !isPending && !search.trim() && pages.length === 0;
+
   return (
     <Column gap minWidth="0" width="100%">
       <WebsiteControls websiteId={websiteId} />
@@ -71,6 +74,7 @@ export function HeatmapsPage({ websiteId }: { websiteId: string }) {
             value={search}
             onSearch={setSearch}
             delay={0}
+            disabled={searchDisabled}
             placeholder={t(labels.search)}
             className="w-full max-w-[280px]"
           />

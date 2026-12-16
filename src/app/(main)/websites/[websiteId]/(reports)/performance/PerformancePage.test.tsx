@@ -89,11 +89,11 @@ beforeEach(() => {
   mocks.stats = {
     data: {
       count: 1200,
-      lcp: { p50: 1400, p75: 2100, p95: 4200 },
-      inp: { p50: 90, p75: 150, p95: 320 },
-      cls: { p50: 0.02, p75: 0.08, p95: 0.25 },
-      fcp: { p50: 800, p75: 1200, p95: 2500 },
-      ttfb: { p50: 200, p75: 400, p95: 900 },
+      lcp: { p50: 1400, p75: 2100, p95: 4200, count: 1200 },
+      inp: { p50: 90, p75: 150, p95: 320, count: 1200 },
+      cls: { p50: 0.02, p75: 0.08, p95: 0.25, count: 1200 },
+      fcp: { p50: 800, p75: 1200, p95: 2500, count: 1200 },
+      ttfb: { p50: 200, p75: 400, p95: 900, count: 1200 },
     },
     isLoading: false,
     isFetching: false,
@@ -132,7 +132,7 @@ test('switches percentiles via SegmentedControl, toggles chart type, and formats
   expect(screen.getByTestId('perf-chart')).toHaveTextContent('sample:0.080');
 
   // Toggle chart type to line
-  await user.click(screen.getByRole('button', { name: 'Line chart' }));
+  await user.click(screen.getByRole('button', { name: 'Line' }));
   expect(screen.getByTestId('perf-chart')).toHaveTextContent('line grouped:false ready');
 });
 
@@ -160,11 +160,11 @@ test('shows inline metric skeletons while stats load and hides Good badge on zer
   mocks.stats = {
     data: {
       count: 0,
-      lcp: { p50: 0, p75: 0, p95: 0 },
-      inp: { p50: 0, p75: 0, p95: 0 },
-      cls: { p50: 0, p75: 0, p95: 0 },
-      fcp: { p50: 0, p75: 0, p95: 0 },
-      ttfb: { p50: 0, p75: 0, p95: 0 },
+      lcp: { p50: 0, p75: 0, p95: 0, count: 0 },
+      inp: { p50: 0, p75: 0, p95: 0, count: 0 },
+      cls: { p50: 0, p75: 0, p95: 0, count: 0 },
+      fcp: { p50: 0, p75: 0, p95: 0, count: 0 },
+      ttfb: { p50: 0, p75: 0, p95: 0, count: 0 },
     },
     isLoading: false,
     isFetching: false,
@@ -173,4 +173,16 @@ test('shows inline metric skeletons while stats load and hides Good badge on zer
 
   rerender(<PerformancePage websiteId="site-1" />);
   expect(screen.queryByText('Good')).not.toBeInTheDocument();
+});
+
+test('treats a measured CLS of 0 as a good score, but not a metric without samples', () => {
+  mocks.stats.data.cls = { p50: 0, p75: 0, p95: 0, count: 1200 };
+  mocks.stats.data.inp = { p50: 0, p75: 0, p95: 0, count: 0 };
+  mocks.metricsByType.path = [{ name: '/stable', p50: 0, p75: 0, p95: 0 }];
+
+  render(<PerformancePage websiteId="site-1" />);
+
+  expect(screen.getByRole('button', { name: /CLS/ })).toHaveTextContent('Good');
+  expect(screen.getByRole('button', { name: /INP/ })).not.toHaveTextContent('Good');
+  expect(screen.getByRole('link', { name: '/stable' })).toBeInTheDocument();
 });

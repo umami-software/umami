@@ -80,7 +80,7 @@ function SessionPropertyValueList({
   onSelectValue?: (value: string) => void;
 }) {
   const [search, setSearch] = useState('');
-  const { t, labels } = useMessages();
+  const { t, labels, messages } = useMessages();
   const { data, isLoading, isFetching, error } = useSessionDataActivityStatsQuery(
     websiteId,
     propertyName,
@@ -145,10 +145,17 @@ function SessionPropertyValueList({
       isFetching={isFetching}
       error={error}
       minHeight="300px"
+      renderEmpty={() => (
+        <Panel height="300px">
+          <Empty />
+        </Panel>
+      )}
       renderLoading={() => <TableSkeleton columns={3} rows={8} />}
     >
       {rows.length === 0 ? (
-        <Empty />
+        <Panel height="300px">
+          <Empty />
+        </Panel>
       ) : (
         <Grid
           columns={{ base: '1fr', lg: showChart ? '3fr 2fr' : '1fr' }}
@@ -167,7 +174,7 @@ function SessionPropertyValueList({
                 />
               </div>
             )}
-            <DataTable data={filteredRows} pageSize={20}>
+            <DataTable data={filteredRows} pageSize={20} emptyState={t(messages.noDataAvailable)}>
               <DataColumn id="label" label={propertyName} width="minmax(160px, 2fr)">
                 {(row: ValueRow) => (
                   <Row overflow="hidden" minWidth="0">

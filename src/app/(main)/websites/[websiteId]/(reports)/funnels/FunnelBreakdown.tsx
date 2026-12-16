@@ -33,6 +33,7 @@ export function FunnelBreakdown({
         data={data}
         isLoading={isLoading}
         error={error}
+        minHeight="300px"
         renderLoading={() => <TableSkeleton columns={4} />}
       >
         {data && (

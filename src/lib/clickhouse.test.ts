@@ -82,3 +82,55 @@ describe('parseFilters lockedFilters isolation', () => {
     });
   });
 });
+
+// Adding a filter next to a segment must never widen the result (#4869).
+describe('parseFilters segment group', () => {
+  const getFilterQuery = (filters: Record<string, any>) =>
+    clickhouse.parseFilters(filters).filterQuery.replace(/\s+/g, ' ').trim();
+
+  test('joins a match-any segment to the active filters by and', () => {
+    expect(
+      getFilterQuery({
+        browser: 'eq.chrome',
+        path: 'eq./pricing',
+        path1: 'eq./signup',
+        segmentKeys: ['path', 'path1'],
+        segmentMatch: 'any',
+      }),
+    ).toBe(
+      'and ( url_path IN {path:Array(String)} or url_path IN {path1:Array(String)} ) ' +
+        'and browser IN {browser:Array(String)}',
+    );
+  });
+
+  test('keeps a match-all segment required when the active filters match any', () => {
+    expect(
+      getFilterQuery({
+        browser: 'eq.chrome',
+        os: 'eq.Linux',
+        path: 'eq./pricing',
+        match: 'any',
+        segmentKeys: ['path'],
+      }),
+    ).toBe(
+      'and ( browser IN {browser:Array(String)} or os IN {os:Array(String)} ) ' +
+        'and url_path IN {path:Array(String)}',
+    );
+  });
+});
+
+// A table search lists only matching rows, whatever the active filters match on.
+test('parseFilters joins a table search by and when the active filters match any', () => {
+  const { filterQuery } = clickhouse.parseFilters({
+    path: 'eq./pricing',
+    country: 'eq.US',
+    path1: 'c.blog',
+    match: 'any',
+    searchKey: 'path1',
+  });
+
+  expect(filterQuery.replace(/\s+/g, ' ').trim()).toBe(
+    'and ( url_path IN {path:Array(String)} or country IN {country:Array(String)} ) ' +
+      'and positionCaseInsensitive(url_path, {path1:String}) > 0',
+  );
+});

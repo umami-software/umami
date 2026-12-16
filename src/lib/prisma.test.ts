@@ -133,6 +133,61 @@ describe('getFilterQuery null handling', () => {
   });
 });
 
+// Adding a filter next to a segment must never widen the result (#4869).
+describe('getFilterQuery segment group', () => {
+  const normalize = (query: string) => query.replace(/\s+/g, ' ').trim();
+
+  test('joins a match-any segment to the active filters by and', () => {
+    expect(
+      normalize(
+        prisma.getFilterQuery({
+          browser: 'eq.chrome',
+          path: 'eq./pricing',
+          path1: 'eq./signup',
+          segmentKeys: ['path', 'path1'],
+          segmentMatch: 'any',
+        }),
+      ),
+    ).toBe(
+      'and ( website_event.url_path = ANY({{path}}) or website_event.url_path = ANY({{path1}}) ) ' +
+        'and session.browser = ANY({{browser}})',
+    );
+  });
+
+  test('keeps a match-all segment required when the active filters match any', () => {
+    expect(
+      normalize(
+        prisma.getFilterQuery({
+          browser: 'eq.chrome',
+          os: 'eq.Linux',
+          path: 'eq./pricing',
+          match: 'any',
+          segmentKeys: ['path'],
+        }),
+      ),
+    ).toBe(
+      'and ( session.browser = ANY({{browser}}) or session.os = ANY({{os}}) ) ' +
+        'and website_event.url_path = ANY({{path}})',
+    );
+  });
+});
+
+// A table search lists only matching rows, whatever the active filters match on.
+test('getFilterQuery joins a table search by and when the active filters match any', () => {
+  const query = prisma.getFilterQuery({
+    path: 'eq./pricing',
+    country: 'eq.US',
+    path1: 'c.blog',
+    match: 'any',
+    searchKey: 'path1',
+  });
+
+  expect(query.replace(/\s+/g, ' ').trim()).toBe(
+    'and ( website_event.url_path = ANY({{path}}) or session.country = ANY({{country}}) ) ' +
+      'and website_event.url_path ilike {{path1}}',
+  );
+});
+
 describe('getDateWeeklySQL timezone formatting', () => {
   test('falls back to UTC instead of producing invalid SQL when no timezone is given', () => {
     // Regression test: this used to interpolate `undefined` straight into `at time zone`.

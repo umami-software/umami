@@ -26,6 +26,7 @@ import {
   Target,
   Type,
 } from '@/components/icons';
+import { labels as messageLabels } from '@/components/messages';
 import { Lightning } from '@/components/svg';
 import { ENTITY_TYPE } from '@/lib/constants';
 import { buildPath } from '@/lib/url';
@@ -44,6 +45,41 @@ const ENTITY_EXCLUDED_IDS = [
   'screen',
   'event',
 ];
+
+const METRIC_LABEL_KEYS: Record<string, string> = {
+  path: messageLabels.path,
+  fullPath: messageLabels.url,
+  entry: messageLabels.entry,
+  exit: messageLabels.exit,
+  title: messageLabels.title,
+  query: messageLabels.query,
+  referrer: messageLabels.referrer,
+  channel: messageLabels.channel,
+  domain: messageLabels.domain,
+  country: messageLabels.country,
+  region: messageLabels.region,
+  city: messageLabels.city,
+  browser: messageLabels.browser,
+  os: messageLabels.os,
+  device: messageLabels.device,
+  language: messageLabels.language,
+  screen: messageLabels.screen,
+  utmSource: messageLabels.source,
+  utmMedium: messageLabels.medium,
+  utmCampaign: messageLabels.campaign,
+  utmContent: messageLabels.content,
+  utmTerm: messageLabels.term,
+  event: messageLabels.event,
+  hostname: messageLabels.hostname,
+  distinctId: messageLabels.distinctId,
+  tag: messageLabels.tag,
+};
+
+/** Returns the i18n label key for a metrics view parameter without building nav items. */
+export function getMetricLabelKey(view: string | undefined, isEntity: boolean) {
+  const key = view || (isEntity ? 'referrer' : 'path');
+  return METRIC_LABEL_KEYS[key];
+}
 
 /** Whether the path is a website, link, pixel or share metrics page. */
 export function isMetricsPath(pathname: string) {
@@ -73,7 +109,14 @@ export function useMetricsNavItems() {
         { view: undefined },
       );
 
-  const backItem = { id: 'back', label: t(labels.back), path: backPath, icon: <ArrowLeft /> };
+  const backLabel =
+    linkId || share?.shareType === ENTITY_TYPE.link
+      ? t(labels.link)
+      : pixelId || share?.shareType === ENTITY_TYPE.pixel
+        ? t(labels.pixel)
+        : t(labels.overview);
+
+  const backItem = { id: 'back', label: backLabel, path: backPath, icon: <ArrowLeft /> };
 
   const filterExcluded = (item: { id: string }) => !excludedIds.includes(item.id);
 

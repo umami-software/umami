@@ -42,9 +42,12 @@ import { addCustomEvent, record } from 'rrweb';
   const REPLAY_FRAGMENT_TOTAL_PLACEHOLDER = 999999999;
   const RRWEB_EVENT_TYPE = {
     FullSnapshot: 2,
+    Meta: 4,
   };
   const HEATMAP_FLUSH_EVENT_COUNT = 20;
   const HEATMAP_FLUSH_INTERVAL = 5000;
+  // rrweb's maskAllInputs skips hidden inputs, which often hold tokens or user data
+  const HIDDEN_INPUT_SELECTOR = 'input[type="hidden"]';
 
   let replayEnabled = false;
   let heatmapEnabled = false;
@@ -321,6 +324,9 @@ import { addCustomEvent, record } from 'rrweb';
     }
   };
 
+  // Query strings and fragments can hold tokens or personal data, and only the path is used
+  const stripUrl = url => url.split(/[?#]/)[0];
+
   const getMaskConfig = level => {
     switch (level) {
       case 'strict':
@@ -457,6 +463,10 @@ import { addCustomEvent, record } from 'rrweb';
           return;
         }
 
+        if (event.type === RRWEB_EVENT_TYPE.Meta) {
+          event.data.href = stripUrl(event.data.href);
+        }
+
         if (isReplayFullSnapshot(event)) {
           flushReplay();
           sendReplayEvents([event], getReplayChunkIndex());
@@ -505,7 +515,9 @@ import { addCustomEvent, record } from 'rrweb';
       recordCanvas: false,
       recordCrossOriginIframes: false,
       checkoutEveryNms: 30000,
-      ...(blockSelector && { blockSelector }),
+      blockSelector: blockSelector
+        ? `${HIDDEN_INPUT_SELECTOR}, ${blockSelector}`
+        : HIDDEN_INPUT_SELECTOR,
     });
 
     if (replayStopped && replayStopFn) {
@@ -532,7 +544,7 @@ import { addCustomEvent, record } from 'rrweb';
 
       queueHeatmapEvent({
         type: 'scroll',
-        url: scrollUrl,
+        url: stripUrl(scrollUrl),
         scrollPct: maxScrollPct,
         viewportW: window.innerWidth,
         viewportH: window.innerHeight,
@@ -569,7 +581,7 @@ import { addCustomEvent, record } from 'rrweb';
 
       queueHeatmapEvent({
         type: 'click',
-        url: location.href,
+        url: stripUrl(location.href),
         x: Math.round(event.clientX),
         y: Math.round(event.clientY),
         pageX: Math.round(pageX),
@@ -604,7 +616,7 @@ import { addCustomEvent, record } from 'rrweb';
       lastFlushedScrollPct = 0;
 
       if (replayStopFn && !replayStopped) {
-        addCustomEvent('url-change', { url: scrollUrl });
+        addCustomEvent('url-change', { url: stripUrl(scrollUrl) });
       }
     };
 

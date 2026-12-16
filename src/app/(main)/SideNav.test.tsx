@@ -72,10 +72,25 @@ test('shows settings navigation with a way back and no footer Settings shortcut'
 
   renderSideNav('/settings/security');
 
-  expect(screen.getByRole('link', { name: /back/i })).toHaveAttribute('href', '/websites');
+  expect(screen.getByRole('link', { name: /^websites$/i })).toHaveAttribute('href', '/websites');
   expect(screen.getByRole('link', { name: /security/i })).toHaveAttribute('data-active');
   expect(screen.queryByRole('link', { name: /^profile$/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /^settings$/i })).not.toBeInTheDocument();
+});
+
+test('links the logo back to the workspace websites list', () => {
+  renderSideNav();
+  expect(screen.getByRole('link', { name: /umami/i })).toHaveAttribute('href', '/websites');
+});
+
+test('keeps admin navigation active on admin website detail routes', () => {
+  const websiteId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  navigateTo(`/admin/websites/${websiteId}`, { websiteId });
+
+  renderSideNav(`/admin/websites/${websiteId}`);
+
+  expect(screen.getByRole('link', { name: /^users$/i })).toHaveAttribute('href', '/admin/users');
+  expect(screen.queryByRole('link', { name: /^funnels$/i })).not.toBeInTheDocument();
 });
 
 test('shows Installation under admin navigation instead of settings navigation', () => {
@@ -155,12 +170,12 @@ test('shows the metrics, with a way back to the overview, on the metrics page', 
   renderSideNav(`${path}?view=browser&date=24h`);
 
   // Back keeps the date but drops the metric.
-  expect(screen.getByRole('link', { name: /back/i })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /^overview$/i })).toHaveAttribute(
     'href',
     `/websites/${websiteId}?date=24h`,
   );
   expect(screen.getByRole('link', { name: /browser/i })).toHaveAttribute('data-active');
-  expect(screen.queryByRole('link', { name: /overview/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /funnels/i })).not.toBeInTheDocument();
 });
 
 test('expands Sessions in the sidebar to reveal Activity and Properties links', async () => {
@@ -237,4 +252,65 @@ test.each([
 
   const matchingLinks = screen.getAllByRole('link', { name: activeLabel });
   expect(matchingLinks.some(link => link.hasAttribute('data-active'))).toBe(true);
+});
+
+test('highlights Teams in settings sidebar on team detail subpages', () => {
+  const teamId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  const path = `/settings/teams/${teamId}`;
+
+  navigateTo(path);
+  renderSideNav(path);
+
+  const teamsLink = screen.getByRole('link', { name: /^teams$/i });
+  expect(teamsLink).toHaveAttribute('href', '/settings/teams');
+  expect(teamsLink).toHaveAttribute('data-active');
+});
+
+test('highlights Teams in admin sidebar on admin team detail subpages', () => {
+  const teamId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  const path = `/admin/teams/${teamId}`;
+
+  navigateTo(path);
+  renderSideNav(path);
+
+  expect(screen.getByRole('link', { name: /^teams$/i })).toHaveAttribute('data-active');
+});
+
+test.each([
+  { suffix: '/errors/issue-1', activeLabel: /^errors$/i },
+  { suffix: '/replays/replay-1', activeLabel: /^replays$/i },
+  { suffix: '/sessions/session-1', activeLabel: /^activity$/i },
+])('highlights the parent item on website detail subpage $suffix', ({ suffix, activeLabel }) => {
+  const websiteId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  const path = `/websites/${websiteId}${suffix}`;
+
+  navigateTo(path, { websiteId });
+  renderSideNav(path);
+
+  expect(screen.getByRole('link', { name: activeLabel })).toHaveAttribute('data-active');
+});
+
+test('does not highlight Overview on website settings subpage', () => {
+  const websiteId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  const path = `/websites/${websiteId}/settings`;
+
+  navigateTo(path, { websiteId });
+  renderSideNav(path);
+
+  expect(screen.getByRole('link', { name: /^overview$/i })).not.toHaveAttribute('data-active');
+});
+
+test('highlights a collapsed nav group button when one of its children is active', async () => {
+  const websiteId = '0f9a3c2e-1b4d-4e8a-9c7f-2d6b5a4e3f10';
+  const path = `/websites/${websiteId}/sessions/session-1`;
+
+  navigateTo(path, { websiteId });
+  const { user } = renderSideNav(path);
+
+  const sessionsButton = screen.getByRole('button', { name: /^sessions$/i });
+  expect(sessionsButton).not.toHaveAttribute('data-active');
+
+  await user.click(sessionsButton);
+
+  expect(sessionsButton).toHaveAttribute('data-active');
 });

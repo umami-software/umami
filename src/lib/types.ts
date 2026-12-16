@@ -46,15 +46,18 @@ export interface Auth {
 
 export type ShareTheme = 'light' | 'dark';
 
-export interface ShareFilter {
+export type ShareFilter = {
   name: string;
   operator: Operator;
   value: string;
-}
+};
 
 export interface ShareParameters {
   allowFilter?: boolean;
   theme?: ShareTheme;
+  websiteId?: string;
+  pixelId?: string;
+  linkId?: string;
   segment?: string;
   filters?: ShareFilter[];
   match?: 'all' | 'any';
@@ -191,6 +194,11 @@ export interface FilterParams {
   compare?: string;
   excludeBounce?: boolean;
   match?: 'all' | 'any';
+  /** Keys of the filters that come from the saved segment. They are joined by segmentMatch. */
+  segmentKeys?: string[];
+  segmentMatch?: 'all' | 'any';
+  /** Key of the filter that comes from a table search. It is always joined by `and`. */
+  searchKey?: string;
 }
 
 export interface SortParams {

@@ -15,7 +15,6 @@ import Link from '@/components/common/Link';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import {
   isMetricsPath,
-  type NavItem,
   type NavSection,
   useMessages,
   useMetricsNavItems,
@@ -27,7 +26,7 @@ import { LanguageButton } from '@/components/input/LanguageButton';
 import { PreferencesButton } from '@/components/input/PreferencesButton';
 import { Funnel, Gauge, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
 import { allowShareFilter, excludeShareFilterParam, getShareTheme } from '@/lib/share';
-import { buildPath } from '@/lib/url';
+import { buildPath, findSelectedNavKey } from '@/lib/url';
 import { ShareBranding } from './ShareBranding';
 
 export function ShareNav({
@@ -68,7 +67,13 @@ export function ShareNav({
       section: 'traffic',
       label: t(labels.traffic),
       items: [
-        { id: 'overview', label: t(labels.overview), icon: <Eye />, path: renderPath('') },
+        {
+          id: 'overview',
+          label: t(labels.overview),
+          icon: <Eye />,
+          path: renderPath(''),
+          exact: true,
+        },
         {
           id: 'events',
           label: t(labels.events),
@@ -187,10 +192,10 @@ export function ShareNav({
   // Sub-items come before their parent so they win when they share its path.
   const selectedKey = isMetrics
     ? metrics.selectedKey
-    : items
-        .flatMap(e => e.items)
-        .flatMap((item: NavItem) => [...(item.children ?? []), item])
-        .find(({ path }) => path && pathname.endsWith(path.split('?')[0]))?.id;
+    : findSelectedNavKey(
+        items.flatMap(e => e.items),
+        pathname,
+      );
 
   const isMobile = !!onItemClick;
 

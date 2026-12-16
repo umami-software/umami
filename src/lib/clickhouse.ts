@@ -142,8 +142,8 @@ function mapFilter(
 
 function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}) {
   const { isCohort, cohortMatch, cohortActionName } = options;
-  const isOr = isCohort ? cohortMatch === 'any' : filters.match === 'any';
   const orClauses: string[] = [];
+  const segmentOrClauses: string[] = [];
   const andClauses: string[] = [];
 
   filtersObjectToArray(filters, options).forEach(({ name, column, operator, paramName }) => {
@@ -152,14 +152,22 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
     }
 
     if (column) {
-      const isAlwaysAnd = name === 'eventType' || (isCohort && name === cohortActionName);
+      const key = paramName ?? name;
+      const isAlwaysAnd =
+        name === 'eventType' ||
+        key === filters.searchKey ||
+        (isCohort && name === cohortActionName);
+      const isSegment = filters.segmentKeys?.includes(key);
+      const match = isCohort ? cohortMatch : isSegment ? filters.segmentMatch : filters.match;
 
       if (isAlwaysAnd) {
         andClauses.push(
           `and ${mapFilter(column, operator, name, name === 'eventType' ? 'UInt32' : 'String', paramName)}`,
         );
-      } else if (isOr) {
-        orClauses.push(mapFilter(column, operator, name, 'String', paramName));
+      } else if (match === 'any') {
+        (isSegment ? segmentOrClauses : orClauses).push(
+          mapFilter(column, operator, name, 'String', paramName),
+        );
       } else {
         andClauses.push(`and ${mapFilter(column, operator, name, 'String', paramName)}`);
       }
@@ -172,8 +180,10 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
 
   const parts: string[] = [];
 
-  if (orClauses.length > 0) {
-    parts.push(`and (\n  ${orClauses.join('\n  or ')}\n)`);
+  for (const clauses of [orClauses, segmentOrClauses]) {
+    if (clauses.length > 0) {
+      parts.push(`and (\n  ${clauses.join('\n  or ')}\n)`);
+    }
   }
 
   parts.push(...andClauses);

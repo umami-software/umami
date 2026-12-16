@@ -13,12 +13,16 @@ const metricInput = z
   );
 
 interface Percentiles {
-  p50?: number;
-  p75?: number;
-  p95?: number;
+  p50?: number | null;
+  p75?: number | null;
+  p95?: number | null;
 }
 
-interface Summary extends Partial<Record<(typeof METRICS)[number], Percentiles>> {
+interface Vital extends Percentiles {
+  count?: number;
+}
+
+interface Summary extends Partial<Record<(typeof METRICS)[number], Vital>> {
   count?: number;
 }
 
@@ -31,12 +35,25 @@ interface MetricRow extends Percentiles {
   count?: number;
 }
 
+// Keep null for "no data": 0 is a real score, e.g. a CLS of 0 on a stable page.
+function toScore(value: number | null | undefined) {
+  return value == null ? null : Number(value);
+}
+
 function percentiles(value: Percentiles | undefined) {
   return {
-    p50: Number(value?.p50 ?? 0),
-    p75: Number(value?.p75 ?? 0),
-    p95: Number(value?.p95 ?? 0),
+    p50: toScore(value?.p50),
+    p75: toScore(value?.p75),
+    p95: toScore(value?.p95),
   };
+}
+
+function vital(value: Vital | undefined) {
+  // Older servers don't send a count per metric.
+  if (value?.count === undefined) return percentiles(value);
+
+  const measurements = Number(value.count);
+  return { measurements, ...percentiles(measurements > 0 ? value : undefined) };
 }
 
 export const getPerformance = defineTool({
@@ -44,7 +61,7 @@ export const getPerformance = defineTool({
   title: 'Get web vitals performance',
   description:
     'Returns Core Web Vitals collected from real visitors over a time range: p50/p75/p95 for LCP, INP, CLS, FCP and TTFB ' +
-    'plus the number of measurements. Google treats p75 as the score to judge by (good LCP ≤ 2500ms, INP ≤ 200ms, CLS ≤ 0.1). ' +
+    'plus the number of measurements. A null value means there were no measurements, while 0 is a real score. Google treats p75 as the score to judge by (good LCP ≤ 2500ms, INP ≤ 200ms, CLS ≤ 0.1). ' +
     'Set "metric" to also get that metric as a time series, and "breakdown" to rank pages, devices or browsers by that metric ' +
     'to find what is slow. Requires a websiteId from list_websites.',
   inputSchema: z.object({
@@ -108,7 +125,7 @@ export const getPerformance = defineTool({
         endAt: new Date(range.endAt).toISOString(),
       },
       measurements: Number(summary?.count ?? 0),
-      vitals: Object.fromEntries(METRICS.map(name => [name, percentiles(summary?.[name])])),
+      vitals: Object.fromEntries(METRICS.map(name => [name, vital(summary?.[name])])),
       ...(metric && chart
         ? {
             series: {

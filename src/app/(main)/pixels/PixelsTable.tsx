@@ -79,7 +79,7 @@ export function PixelsTable({
             const { id, name } = row;
 
             return (
-              <Row gap="2">
+              <Row justifyContent="flex-end">
                 <PixelEditButton pixelId={id} />
                 <PixelDeleteButton pixelId={id} name={name} />
               </Row>
