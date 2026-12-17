@@ -269,6 +269,7 @@ export const labels: Record<string, string> = {
   perVisitor: 'label.per-visitor',
   referrer: 'label.referrer',
   hostname: 'label.hostname',
+  hostPath: 'label.host-path',
   country: 'label.country',
   region: 'label.region',
   city: 'label.city',

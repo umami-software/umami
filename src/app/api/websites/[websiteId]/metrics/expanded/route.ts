@@ -49,7 +49,7 @@ export async function GET(
     return json(data);
   }
 
-  if (EVENT_COLUMNS.includes(type)) {
+  if (EVENT_COLUMNS.includes(type) || type === 'hostPath') {
     if (type === 'event') {
       filters.eventType = EVENT_TYPE.customEvent;
       return json(await getEventExpandedMetrics(websiteId, { type, limit, offset }, filters));
