@@ -10,6 +10,7 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Panel } from '@/components/common/Panel';
 import {
   type SearchConsoleError,
+  useApi,
   useDateRange,
   useMessages,
   useSearchConsoleQuery,
@@ -21,6 +22,7 @@ import { Search } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { formatLongNumber } from '@/lib/format';
+import { GscConnectButton } from './GscConnectButton';
 import { SearchConsoleChart } from './SearchConsoleChart';
 import { SearchConsoleTable } from './SearchConsoleTable';
 
@@ -39,7 +41,58 @@ export function SearchConsolePage({ websiteId }: { websiteId: string }) {
     return <UpgradePlaceholder />;
   }
 
+  if (!cloudMode) {
+    return <SearchConsoleSetup websiteId={websiteId} />;
+  }
+
   return <SearchConsoleReport websiteId={websiteId} />;
+}
+
+function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
+  const t = useTranslations('searchConsole');
+  const { get, useQuery } = useApi();
+  const { data, isLoading, error } = useQuery<{
+    connected: boolean;
+    googleEmail: string | null;
+    propertyUrl: string | null;
+  }>({
+    queryKey: ['search-console:connection', websiteId],
+    queryFn: () => get(`/websites/${websiteId}/search-console/connection`),
+    enabled: !!websiteId,
+    staleTime: 30_000,
+  });
+
+  return (
+    <Column gap>
+      <WebsiteControls websiteId={websiteId} allowFilter={false} />
+      <Panel>
+        {isLoading ? (
+          <Loading placement="absolute" />
+        ) : data?.connected ? (
+          <Column gap>
+            <Heading size="2xl">Google Search Console connected</Heading>
+            <p>Connected Google account: {data.googleEmail}</p>
+            {data.propertyUrl ? (
+              <p>Selected Search Console property: {data.propertyUrl}</p>
+            ) : (
+              <p>
+                Your Google account is connected. The next step is to select a Search Console
+                property for this Umami website.
+              </p>
+            )}
+          </Column>
+        ) : (
+          <EmptyPlaceholder
+            icon={<Search />}
+            title={error ? 'Unable to check Google connection' : t('notConnected')}
+            description={error?.message || t('notConnectedDescription')}
+          >
+            <GscConnectButton websiteId={websiteId} />
+          </EmptyPlaceholder>
+        )}
+      </Panel>
+    </Column>
+  );
 }
 
 function UpgradePlaceholder() {
