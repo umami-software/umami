@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { getTestRouter } from '@/test/navigation';
 import { render, screen, userEvent } from '@/test/render';
 import { BoardRevenueMetricsBar } from './BoardRevenueMetricsBar';
+import { RevenueMetricsBar } from './RevenueMetricsBar';
 import { RevenuePage } from './RevenuePage';
 
 const mocks = vi.hoisted(() => ({
@@ -157,6 +158,18 @@ test('renders all 5 revenue metric cards, chart controls, breakdown tabs, and cu
   await user.click(screen.getByRole('button', { name: 'Channels' }));
   expect(await screen.findByText('$600.00')).toBeInTheDocument();
 });
+
+test.each([null, '0.0000'])(
+  'shows no change on any card when total revenue is %s in both periods',
+  sum => {
+    const data = { sum, count: 0, average: 0, unique_count: 0, arpu: 0 };
+
+    render(<RevenueMetricsBar data={{ ...data, comparison: data } as any} currency="USD" />);
+
+    expect(screen.getAllByText('0%')).toHaveLength(5);
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+  },
+);
 
 test('hides ChartTypeToggle when cumulative mode is active', () => {
   render(<RevenuePage websiteId="site-1" />, { route: '/?revenueChart=cumulative' });
