@@ -13,13 +13,14 @@ import {
 } from '@umami/react-zen';
 import { useId, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { useFilters, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { useBoard, useFilters, useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { ChartPie, ListFilter, User, UserPlus, Video } from '@/components/icons';
 import { FieldFilters } from '@/components/input/FieldFilters';
 import { SegmentFilters } from '@/components/input/SegmentFilters';
 import { useFilterFormLayout } from '@/components/input/useFilterFormLayout';
 import { PropertyFilters } from '@/components/property-data/PropertyFilters';
 import { Lightning } from '@/components/svg';
+import { getBoardEntityIds, getBoardType, isOpenBoardType } from '@/lib/boards';
 import type { EventPropertyFilter, SessionPropertyFilter } from '@/lib/types';
 import { isEventsPagePath } from '@/lib/url';
 
@@ -72,6 +73,15 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
   );
   const { isMobile } = useMobile();
   const isPixelLink = !websiteId || pathname.includes('/pixels') || pathname.includes('/links');
+  const board = useBoard()?.board;
+  // A segment or cohort belongs to one website, so on a mixed board that covers several sources it
+  // would break the panels of all the others.
+  const showSegments =
+    !isPixelLink &&
+    !(
+      isOpenBoardType(getBoardType(board)) &&
+      Object.values(getBoardEntityIds(board)).flat().length > 1
+    );
   const isEventsPath = isEventsPagePath(pathname);
   const isReplaysPath = pathname.endsWith('/replays');
   const excludeEvent =
@@ -164,7 +174,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
             <ListFilter />
             {t(labels.fields)}
           </TabsTrigger>
-          {!isPixelLink && (
+          {showSegments && (
             <>
               <TabsTrigger value="segments" style={mobileTabStyle}>
                 <ChartPie />
@@ -174,6 +184,10 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                 <UserPlus />
                 {t(labels.cohorts)}
               </TabsTrigger>
+            </>
+          )}
+          {!isPixelLink && (
+            <>
               {websiteId && isEventsPath && (
                 <TabsTrigger value="event-properties" style={mobileTabStyle}>
                   <Lightning />
@@ -206,7 +220,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
             exclude={excludedFields}
           />
         </TabsContent>
-        {!isPixelLink && websiteId && (
+        {showSegments && websiteId && (
           <TabsContent value="segments" style={panelStyle}>
             <OverlayScrollArea>
               <div style={panelBodyStyle}>
@@ -219,7 +233,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
             </OverlayScrollArea>
           </TabsContent>
         )}
-        {!isPixelLink && websiteId && (
+        {showSegments && websiteId && (
           <TabsContent value="cohorts" style={panelStyle}>
             <OverlayScrollArea>
               <div style={panelBodyStyle}>
