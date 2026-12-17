@@ -28,14 +28,17 @@ export async function GET(
 
   const filters = await getQueryFilters(query, websiteId);
 
+  const { page = 1, pageSize: limit = 500 } = query;
+  const offset = (page - 1) * limit;
+
   const [events, pages, referrers, browsers, os, devices, countries] = await Promise.all([
-    getEventMetrics(websiteId, { type: 'event' }, filters),
-    getPageviewMetrics(websiteId, { type: 'path' }, filters),
-    getPageviewMetrics(websiteId, { type: 'referrer' }, filters),
-    getSessionMetrics(websiteId, { type: 'browser' }, filters),
-    getSessionMetrics(websiteId, { type: 'os' }, filters),
-    getSessionMetrics(websiteId, { type: 'device' }, filters),
-    getSessionMetrics(websiteId, { type: 'country' }, filters),
+    getEventMetrics(websiteId, { type: 'event', limit, offset }, filters),
+    getPageviewMetrics(websiteId, { type: 'path', limit, offset }, filters),
+    getPageviewMetrics(websiteId, { type: 'referrer', limit, offset }, filters),
+    getSessionMetrics(websiteId, { type: 'browser', limit, offset }, filters),
+    getSessionMetrics(websiteId, { type: 'os', limit, offset }, filters),
+    getSessionMetrics(websiteId, { type: 'device', limit, offset }, filters),
+    getSessionMetrics(websiteId, { type: 'country', limit, offset }, filters),
   ]);
 
   const zip = new JSZip();

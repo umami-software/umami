@@ -8,8 +8,8 @@ const FUNCTION_NAME = 'getEventMetrics';
 
 export interface EventMetricParameters {
   type: string;
-  limit?: string;
-  offset?: string;
+  limit?: number | string;
+  offset?: number | string;
 }
 
 export interface EventMetricData {
