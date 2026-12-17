@@ -37,7 +37,8 @@ export function BoardFunnel({
     );
   }
 
-  if (data && (data.type !== 'funnel' || data.websiteId !== websiteId)) {
+  // A saved funnel belongs to one website, so the API returns 404 once the board switches to another.
+  if ((error as { status?: number } | null)?.status === 404) {
     return (
       <EmptyPlaceholder
         title="Funnel unavailable"
