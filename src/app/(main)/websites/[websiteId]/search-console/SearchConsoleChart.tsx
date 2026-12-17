@@ -7,78 +7,118 @@ import type { SearchConsoleRow } from '@/components/hooks';
 import { useLocale } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
+import { formatLongNumber } from '@/lib/format';
 import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
 
-type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions'>;
+export type SearchConsoleMetric = 'clicks' | 'impressions' | 'ctr' | 'position';
+type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions' | 'ctr' | 'position'>;
 
 export interface SearchConsoleChartProps {
   /** One row per day, keyed by YYYY-MM-DD. */
   rows: DailyRow[];
   minDate: Date;
   maxDate: Date;
-  unit: string;
+  unit: 'day' | 'week' | 'month';
+  metrics: SearchConsoleMetric[];
 }
 
-/** Sums daily rows into the chart's unit. Google has no data finer than a day. */
-function bucket(rows: DailyRow[], unit: string, metric: 'clicks' | 'impressions') {
+/** Aggregate daily GSC rows without averaging already-averaged metrics. */
+function bucket(rows: DailyRow[], unit: 'day' | 'week' | 'month', metric: SearchConsoleMetric) {
   const start = DATE_FUNCTIONS[unit].start;
-  const totals = new Map<string, number>();
+  const totals = new Map<string, { clicks: number; impressions: number; weightedPosition: number }>();
 
   for (const row of rows) {
-    // Parsed as local midnight, so the day does not shift with the viewer's UTC offset.
     const x = format(start(new Date(`${row.key}T00:00:00`)), "yyyy-MM-dd'T'HH:mm:ss");
-    totals.set(x, (totals.get(x) || 0) + row[metric]);
+    const current = totals.get(x) || { clicks: 0, impressions: 0, weightedPosition: 0 };
+    current.clicks += row.clicks;
+    current.impressions += row.impressions;
+    current.weightedPosition += row.position * row.impressions;
+    totals.set(x, current);
   }
 
-  return [...totals].map(([x, y]) => ({ x, y }));
+  return [...totals].map(([x, total]) => {
+    let y = 0;
+    if (metric === 'clicks') y = total.clicks;
+    if (metric === 'impressions') y = total.impressions;
+    if (metric === 'ctr') y = total.impressions ? total.clicks / total.impressions : 0;
+    if (metric === 'position') y = total.impressions ? total.weightedPosition / total.impressions : 0;
+    return { x, y };
+  });
 }
 
-export function SearchConsoleChart({ rows, minDate, maxDate, unit }: SearchConsoleChartProps) {
+const metricColors = {
+  clicks: '#4285F4',
+  impressions: '#673AB7',
+  ctr: '#00897B',
+  position: '#E37400',
+} as const;
+
+export function SearchConsoleChart({
+  rows,
+  minDate,
+  maxDate,
+  unit,
+  metrics,
+}: SearchConsoleChartProps) {
   const t = useTranslations('searchConsole');
   const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
   const { colors } = useMemo(() => getThemeColors(theme), [theme]);
-  const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
+  const chartUnit = unit;
 
   const chartData: any = useMemo(
     () => ({
       __id: Date.now(),
-      datasets: [
-        {
-          type: 'bar',
-          label: t('clicks'),
+      datasets: metrics.map(metric => {
+        const color = metricColors[metric];
+
+        return {
+          type: 'line',
+          label: t(metric === 'position' ? 'averagePosition' : metric),
           data: generateTimeSeries(
-            bucket(rows, chartUnit, 'clicks'),
+            bucket(rows, chartUnit, metric),
             minDate,
             maxDate,
             chartUnit,
             dateLocale,
           ),
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
-          ...colors.chart.visitors,
-          order: 1,
-        },
-        {
-          type: 'bar',
-          label: t('impressions'),
-          data: generateTimeSeries(
-            bucket(rows, chartUnit, 'impressions'),
-            minDate,
-            maxDate,
-            chartUnit,
-            dateLocale,
-          ),
-          borderWidth: 1,
-          barPercentage: 0.9,
-          categoryPercentage: 0.9,
-          ...colors.chart.views,
-          order: 2,
-        },
-      ],
+          yAxisID:
+            metric === 'ctr' ? 'y1' :
+              metric === 'position' ? 'y2' : 'y',
+          borderColor: color,
+          backgroundColor: color,
+          borderWidth: 2.5,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.25,
+          fill: false,
+        };
+      }),
     }),
-    [rows, chartUnit, minDate, maxDate, dateLocale, colors, t],
+    [rows, chartUnit, minDate, maxDate, dateLocale, colors, metrics, t],
+  );
+
+  const additionalScales = useMemo(
+    () => ({
+      y1: {
+        type: 'linear',
+        display: metrics.includes('ctr'),
+        position: 'right',
+        min: 0,
+        max: 1,
+        grid: { drawOnChartArea: false },
+        ticks: { color: colors.chart.text, callback: (value: number) => `${Math.round(value * 100)}%` },
+      },
+      y2: {
+        type: 'linear',
+        display: false,
+        position: 'right',
+        min: 0,
+        max: Math.max(10, ...rows.map(row => row.position)) * 1.1,
+        grid: { drawOnChartArea: false },
+      },
+    }),
+    [metrics, colors, rows],
   );
 
   const renderXLabel = useCallback(renderDateLabels(chartUnit, locale), [chartUnit, locale]);
@@ -86,11 +126,13 @@ export function SearchConsoleChart({ rows, minDate, maxDate, unit }: SearchConso
   return (
     <BarChart
       chartData={chartData}
+      additionalScales={additionalScales}
       unit={chartUnit}
       fitSinglePeriod
       minDate={minDate}
       maxDate={maxDate}
       renderXLabel={renderXLabel}
+      formatValue={formatLongNumber}
       height="400px"
     />
   );

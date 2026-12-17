@@ -5,13 +5,15 @@ import {
   Heading,
   ListItem,
   Loading,
+  Row,
   Select,
   Tab,
   TabList,
   TabPanel,
   Tabs,
+  Text,
 } from '@umami/react-zen';
-import { format } from 'date-fns';
+import { format, subDays, subMonths } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
@@ -22,11 +24,9 @@ import { Panel } from '@/components/common/Panel';
 import {
   type SearchConsoleError,
   useApi,
-  useDateRange,
   useMessages,
   useSearchConsoleQuery,
   useSubscription,
-  useTimezone,
   useWebsite,
 } from '@/components/hooks';
 import { Search } from '@/components/icons';
@@ -107,7 +107,7 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
         <Panel>
           <Column gap>
             <p>Connected Search Console property: {data.selectedProperty}</p>
-            <Button variant="secondary" onPress={() => setChangingProperty(true)}>
+            <Button variant="outline" onPress={() => setChangingProperty(true)}>
               Change Search Console property
             </Button>
           </Column>
@@ -211,17 +211,27 @@ function SearchConsoleReport({
 }) {
   const t = useTranslations('searchConsole');
   const { t: tm, labels } = useMessages();
-  const { timezone } = useTimezone();
-  const {
-    dateRange: { startDate: rangeStart, endDate: rangeEnd, unit },
-  } = useDateRange({ timezone });
-
-  // Google reports whole days, so the page works in calendar days. useDateRange returns new
-  // Date objects on every render (and relative ranges move with the clock), so keying the
-  // dates on the day keeps the chart from redrawing on unrelated re-renders, such as the
-  // subscription refetch that runs when the window regains focus.
-  const startDay = format(rangeStart, 'yyyy-MM-dd');
-  const endDay = format(rangeEnd, 'yyyy-MM-dd');
+  // Search Console has its own date range. Umami's all-time range is based on the first
+  // recorded pageview and can be much newer than the property's first Google impression.
+  const [datePreset, setDatePreset] = useState('all');
+  const [granularity, setGranularity] = useState<'day' | 'week' | 'month'>('day');
+  const [metrics, setMetrics] = useState<('clicks' | 'impressions' | 'ctr' | 'position')[]>([
+    'clicks',
+    'impressions',
+  ]);
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const startDay = useMemo(() => {
+    const end = new Date(`${today}T00:00:00`);
+    const start =
+      datePreset === '7d' ? subDays(end, 6)
+        : datePreset === '28d' ? subDays(end, 27)
+          : datePreset === '3m' ? subMonths(end, 3)
+            : datePreset === '6m' ? subMonths(end, 6)
+              : datePreset === '12m' ? subMonths(end, 12)
+                : subMonths(end, 16);
+    return format(start, 'yyyy-MM-dd');
+  }, [datePreset, today]);
+  const endDay = today;
   const startDate = useMemo(() => new Date(`${startDay}T00:00:00`), [startDay]);
   const endDate = useMemo(() => new Date(`${endDay}T23:59:59.999`), [endDay]);
 
@@ -242,34 +252,57 @@ function SearchConsoleReport({
       <UpgradePlaceholder />
     ) : (
       setupProblem &&
-        (cloudMode ? (
-          <SearchConsolePlaceholder problem={setupProblem} />
-        ) : (
-          <Panel>
-            <EmptyPlaceholder
-              icon={<Search />}
-              title={
-                setupProblem === 'reconnect'
-                  ? 'Reconnect Google Search Console'
-                  : setupProblem === 'propertyNotSet'
-                    ? 'Select a Search Console property'
-                    : 'Connect Google Search Console'
-              }
-              description={
-                setupProblem === 'reconnect'
-                  ? 'The Google authorization is no longer valid. Reconnect your Google account to continue.'
-                  : 'Complete the Search Console connection for this website to view search performance.'
-              }
-            >
-              <GscConnectButton websiteId={websiteId} />
-            </EmptyPlaceholder>
-          </Panel>
-        ))
+      (cloudMode ? (
+        <SearchConsolePlaceholder problem={setupProblem} />
+      ) : (
+        <Panel>
+          <EmptyPlaceholder
+            icon={<Search />}
+            title={
+              setupProblem === 'reconnect'
+                ? 'Reconnect Google Search Console'
+                : setupProblem === 'propertyNotSet'
+                  ? 'Select a Search Console property'
+                  : 'Connect Google Search Console'
+            }
+            description={
+              setupProblem === 'reconnect'
+                ? 'The Google authorization is no longer valid. Reconnect your Google account to continue.'
+                : 'Complete the Search Console connection for this website to view search performance.'
+            }
+          >
+            <GscConnectButton websiteId={websiteId} />
+          </EmptyPlaceholder>
+        </Panel>
+      ))
     );
 
   return (
     <Column gap>
-      <WebsiteControls websiteId={websiteId} allowFilter={false} />
+      <WebsiteControls websiteId={websiteId} allowFilter={false} allowDateFilter={false} />
+      <Panel>
+        <Row gap="3" wrap="wrap" alignItems="center" justifyContent="space-between">
+          <Row gap="2" alignItems="center">
+            <Text>Search Console date range</Text>
+            <Select value={datePreset} onChange={value => setDatePreset(value as string)}>
+              <ListItem id="7d">Last 7 days</ListItem>
+              <ListItem id="28d">Last 28 days</ListItem>
+              <ListItem id="3m">Last 3 months</ListItem>
+              <ListItem id="6m">Last 6 months</ListItem>
+              <ListItem id="12m">Last 12 months</ListItem>
+              <ListItem id="all">All available (up to 16 months)</ListItem>
+            </Select>
+          </Row>
+          <Row gap="2" alignItems="center">
+            <Text>Group by</Text>
+            <Select value={granularity} onChange={value => setGranularity(value as 'day' | 'week' | 'month')}>
+              <ListItem id="day">Daily</ListItem>
+              <ListItem id="week">Weekly</ListItem>
+              <ListItem id="month">Monthly</ListItem>
+            </Select>
+          </Row>
+        </Row>
+      </Panel>
       {placeholder || (
         <>
           <LoadingPanel
@@ -278,7 +311,13 @@ function SearchConsoleReport({
             error={daily.error}
             minHeight="120px"
           >
-            {daily.data && <SearchConsoleMetrics rows={daily.data.rows} />}
+            {daily.data && (
+              <SearchConsoleMetrics
+                rows={daily.data.rows}
+                metrics={metrics}
+                onMetricsChange={setMetrics}
+              />
+            )}
           </LoadingPanel>
           <Panel>
             <LoadingPanel
@@ -290,9 +329,28 @@ function SearchConsoleReport({
               {daily.data && (
                 <SearchConsoleChart
                   rows={daily.data.rows}
-                  minDate={startDate}
-                  maxDate={endDate}
-                  unit={unit}
+                  minDate={
+                    daily.data.rows.length
+                      ? new Date(
+                        `${daily.data.rows.reduce(
+                          (min, row) => (row.key < min ? row.key : min),
+                          daily.data.rows[0].key,
+                        )}T00:00:00`,
+                      )
+                      : startDate
+                  }
+                  maxDate={
+                    daily.data.rows.length
+                      ? new Date(
+                        `${daily.data.rows.reduce(
+                          (max, row) => (row.key > max ? row.key : max),
+                          daily.data.rows[0].key,
+                        )}T00:00:00`,
+                      )
+                      : endDate
+                  }
+                  unit={granularity}
+                  metrics={metrics}
                 />
               )}
             </LoadingPanel>
@@ -359,37 +417,121 @@ function SearchConsoleReport({
   );
 }
 
+
 function SearchConsoleMetrics({
   rows,
+  metrics,
+  onMetricsChange,
 }: {
   rows: { clicks: number; impressions: number; position: number }[];
+  metrics: ('clicks' | 'impressions' | 'ctr' | 'position')[];
+  onMetricsChange: (
+    metrics: ('clicks' | 'impressions' | 'ctr' | 'position')[]
+  ) => void;
 }) {
   const t = useTranslations('searchConsole');
+
   const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
   const impressions = rows.reduce((sum, row) => sum + row.impressions, 0);
-  // Google's average position is weighted by impressions.
+
   const position = impressions
-    ? rows.reduce((sum, row) => sum + row.position * row.impressions, 0) / impressions
+    ? rows.reduce(
+      (sum, row) => sum + row.position * row.impressions,
+      0,
+    ) / impressions
     : 0;
+
   const ctr = impressions ? clicks / impressions : 0;
+
+  const toggleMetric = (
+    metric: 'clicks' | 'impressions' | 'ctr' | 'position',
+  ) => {
+    const next = metrics.includes(metric)
+      ? metrics.filter(item => item !== metric)
+      : [...metrics, metric];
+
+    // Keep at least one metric selected.
+    if (next.length > 0) {
+      onMetricsChange(next);
+    }
+  };
+
+  const renderMetric = (
+    metric: 'clicks' | 'impressions' | 'ctr' | 'position',
+    value: number,
+    label: string,
+    formatValue: (value: number) => string,
+  ) => {
+    const selected = metrics.includes(metric);
+    const metricColors = {
+      clicks: '#4285F4',
+      impressions: '#673AB7',
+      ctr: '#00897B',
+      position: '#E37400',
+    } as const;
+
+    return (
+      <button
+        key={metric}
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${label}: ${selected ? 'visible' : 'hidden'}`}
+        onClick={() => toggleMetric(metric)}
+        style={{
+          display: 'block',
+          flex: 1,
+          minWidth: 0,
+          width: '100%',
+          padding: 0,
+          backgroundColor: selected ? metricColors[metric] : 'transparent',
+          color: selected ? '#FFFFFF' : 'inherit',
+          textAlign: 'left',
+          cursor: 'pointer',
+          transition: 'background-color 150ms ease, border-color 150ms ease',
+        }}
+      >
+        <MetricCard
+          value={value}
+          label={label}
+          formatValue={formatValue}
+        />
+      </button>
+    );
+  };
 
   return (
     <MetricsBar>
-      <MetricCard value={clicks} label={t('clicks')} formatValue={formatLongNumber} />
-      <MetricCard value={impressions} label={t('impressions')} formatValue={formatLongNumber} />
-      <MetricCard
-        value={ctr}
-        label={t('ctr')}
-        formatValue={(n: number) => `${(n * 100).toFixed(1)}%`}
-      />
-      <MetricCard
-        value={position}
-        label={t('averagePosition')}
-        formatValue={(n: number) => (n ? n.toFixed(1) : '-')}
-      />
+      {renderMetric(
+        'clicks',
+        clicks,
+        t('clicks'),
+        formatLongNumber,
+      )}
+
+      {renderMetric(
+        'impressions',
+        impressions,
+        t('impressions'),
+        formatLongNumber,
+      )}
+
+      {renderMetric(
+        'ctr',
+        ctr,
+        t('ctr'),
+        (n) => `${(n * 100).toFixed(1)}%`,
+      )}
+
+      {renderMetric(
+        'position',
+        position,
+        t('averagePosition'),
+        (n) => n.toFixed(1),
+      )}
     </MetricsBar>
   );
 }
+
 
 type SetupProblem = 'notConnected' | 'propertyNotSet' | 'reconnect';
 

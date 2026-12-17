@@ -30,6 +30,7 @@ export interface ChartProps extends BoxProps {
   annotations?: ChartAnnotation[];
   onAnnotationClick?: (annotations: ChartAnnotation[]) => void;
   onAnnotationMoreClick?: (annotations: ChartAnnotation[]) => void;
+  additionalScales?: Record<string, any>;
 }
 
 function isSameMarkers(a: AnnotationMarker[], b: AnnotationMarker[]) {
@@ -52,6 +53,7 @@ export function Chart({
   updateMode,
   onTooltip,
   chartOptions,
+  additionalScales,
   hiddenLabels,
   onLegendClick,
   legendActions,
@@ -119,17 +121,11 @@ export function Chart({
       maintainAspectRatio: false,
       animation: {
         duration: animationDuration,
-        resize: {
-          duration: 0,
-        },
-        active: {
-          duration: 0,
-        },
+        resize: { duration: 0 },
+        active: { duration: 0 },
       },
       plugins: {
-        legend: {
-          display: false,
-        },
+        legend: { display: false },
         tooltip: {
           enabled: false,
           intersect: true,
@@ -137,8 +133,12 @@ export function Chart({
         },
       },
       ...chartOptions,
+      scales: {
+        ...chartOptions?.scales,
+        ...additionalScales,
+      },
     };
-  }, [chartOptions]);
+  }, [chartOptions, additionalScales, animationDuration, onTooltip]);
 
   const handleLegendClick = (item: LegendItem) => {
     if (onLegendClick && type === 'bar') {
