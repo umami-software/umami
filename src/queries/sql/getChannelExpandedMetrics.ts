@@ -1,17 +1,9 @@
 import clickhouse from '@/lib/clickhouse';
-import {
-  EMAIL_DOMAINS,
-  EVENT_TYPE,
-  LLM_DOMAINS,
-  PAID_AD_PARAMS,
-  SEARCH_DOMAINS,
-  SHOPPING_DOMAINS,
-  SOCIAL_DOMAINS,
-  VIDEO_DOMAINS,
-} from '@/lib/constants';
+import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
+import { channelCase, channelPrefix } from '@/queries/sql/channel';
 
 const FUNCTION_NAME = 'getChannelExpandedMetrics';
 
@@ -56,10 +48,7 @@ async function relationalQuery(
   return rawQuery(
     `
       WITH prefix AS (
-        select case when website_event.utm_medium LIKE 'p%' OR
-            website_event.utm_medium LIKE '%ppc%' OR
-            website_event.utm_medium LIKE '%retargeting%' OR
-            website_event.utm_medium LIKE '%paid%' then 'paid' else 'organic' end prefix,
+        select ${channelPrefix('postgres', 'website_event.utm_medium')} as prefix,
             website_event.referrer_domain,
             website_event.url_query,
             website_event.utm_medium,
@@ -80,20 +69,7 @@ async function relationalQuery(
           ${filterQuery}),
   
       channels as (
-        select case
-            when referrer_domain = '' and url_query = '' then 'direct'
-            when ${toPostgresPositionClause('url_query', PAID_AD_PARAMS)} then 'paidAds'
-            when ${toPostgresPositionClause('utm_medium', ['referral', 'app', 'link'])} then 'referral'
-            when utm_medium ilike '%affiliate%' then 'affiliate'
-            when utm_medium ilike '%sms%' or utm_source ilike '%sms%' then 'sms'
-            when ${toPostgresPositionClause('referrer_domain', LLM_DOMAINS)} then 'llm'
-            when ${toPostgresPositionClause('referrer_domain', SEARCH_DOMAINS)} or utm_medium ilike '%organic%' then concat(prefix, 'Search')
-            when ${toPostgresPositionClause('referrer_domain', SOCIAL_DOMAINS)} then concat(prefix, 'Social')
-            when ${toPostgresPositionClause('referrer_domain', EMAIL_DOMAINS)} or utm_medium ilike '%mail%' then 'email'
-            when ${toPostgresPositionClause('referrer_domain', SHOPPING_DOMAINS)} or utm_medium ilike '%shop%' then concat(prefix, 'Shopping')
-            when ${toPostgresPositionClause('referrer_domain', VIDEO_DOMAINS)} or utm_medium ilike '%video%' then concat(prefix, 'Video')
-            when referrer_domain != regexp_replace(hostname, '^www.', '') and referrer_domain != '' then 'referral'
-            else '' end as "name",
+        select ${channelCase('postgres')} as "name",
             session_id,
             visit_id,
             event_id,
@@ -185,35 +161,8 @@ async function clickhouseQuery(
         max(if(event_type = ${EVENT_TYPE.customEvent}, 1, 0)) has_custom_event
       from (
         select
-        case when multiSearchAny(lower(utm_medium), ['cp', 'ppc', 'retargeting', 'paid']) != 0 then 'paid' else 'organic' end prefix,
-        case
-          when referrer_domain = '' and url_query = '' then 'direct'
-          when multiSearchAny(lower(url_query), [${toClickHouseStringArray(
-            PAID_AD_PARAMS,
-          )}]) != 0 then 'paidAds'
-          when multiSearchAny(lower(utm_medium), ['referral', 'app','link']) != 0 then 'referral'
-          when position(lower(utm_medium), 'affiliate') > 0 then 'affiliate'
-          when position(lower(utm_medium), 'sms') > 0 or position(lower(utm_source), 'sms') > 0 then 'sms'
-          when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
-            LLM_DOMAINS,
-          )}]) != 0 then 'llm'
-          when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
-            SEARCH_DOMAINS,
-          )}]) != 0 or position(lower(utm_medium), 'organic') > 0 then concat(prefix, 'Search')
-          when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
-            SOCIAL_DOMAINS,
-          )}]) != 0 then concat(prefix, 'Social')
-          when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
-            EMAIL_DOMAINS,
-          )}]) != 0 or position(lower(utm_medium), 'mail') > 0 then 'email'
-          when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
-            SHOPPING_DOMAINS,
-          )}]) != 0 or position(lower(utm_medium), 'shop') > 0 then concat(prefix, 'Shopping')
-          when multiSearchAny(lower(referrer_domain), [${toClickHouseStringArray(
-            VIDEO_DOMAINS,
-          )}]) != 0 or position(lower(utm_medium), 'video') > 0 then concat(prefix, 'Video')
-          when referrer_domain != hostname and referrer_domain != '' then 'referral'
-        else '' end AS "name",
+        ${channelPrefix('clickhouse')} as prefix,
+        ${channelCase('clickhouse')} AS "name",
         session_id,
         visit_id,
         event_id,
@@ -236,19 +185,4 @@ async function clickhouseQuery(
     queryParams,
     FUNCTION_NAME,
   );
-}
-
-function toClickHouseStringArray(arr: string[]): string {
-  // Escape backslashes first, then single quotes, for ClickHouse string literals.
-  return arr.map(p => `'${p.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`).join(', ');
-}
-
-function escapePostgresLikeValue(val: string) {
-  // Escape LIKE wildcards/backslashes so the value is matched literally, then
-  // escape single quotes for the surrounding SQL string literal.
-  return val.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_').replace(/'/g, "''");
-}
-
-function toPostgresPositionClause(column: string, arr: string[]) {
-  return arr.map(val => `${column} ilike '%${escapePostgresLikeValue(val)}%'`).join(' OR\n  ');
 }

@@ -1562,6 +1562,53 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
+  getWebsiteAiRequests: {
+    operationId: 'getWebsiteAiRequests',
+    method: 'get',
+    path: '/api/websites/{websiteId}/ai-requests',
+    pathParams: ['websiteId'],
+    queryParams: ['startAt', 'endAt'],
+    hasBody: false,
+  },
+  getWebsiteAiTraffic: {
+    operationId: 'getWebsiteAiTraffic',
+    method: 'get',
+    path: '/api/websites/{websiteId}/ai-traffic',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'conversion',
+    ],
+    hasBody: false,
+  },
   getWebsiteAnnotation: {
     operationId: 'getWebsiteAnnotation',
     method: 'get',
@@ -3446,6 +3493,14 @@ export const operations = {
     queryParams: [],
     hasBody: true,
   },
+  sendAiRequest: {
+    operationId: 'sendAiRequest',
+    method: 'post',
+    path: '/api/websites/{websiteId}/ai-requests',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: true,
+  },
   sso: {
     operationId: 'sso',
     method: 'post',
@@ -4757,6 +4812,28 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get automated document requests grouped by provider and verification
+   * `GET /api/websites/{websiteId}/ai-requests`
+   */
+  getWebsiteAiRequests(
+    input: OperationInput<'getWebsiteAiRequests'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteAiRequests'>> {
+    return this.execute('getWebsiteAiRequests', input, options);
+  }
+
+  /**
+   * Get AI traffic, engagement and referral breakdowns
+   * `GET /api/websites/{websiteId}/ai-traffic`
+   */
+  getWebsiteAiTraffic(
+    input: OperationInput<'getWebsiteAiTraffic'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteAiTraffic'>> {
+    return this.execute('getWebsiteAiTraffic', input, options);
+  }
+
+  /**
    * Get a website annotation
    * Returns the date, all-day setting, and note for a specific website annotation.
    * `GET /api/websites/{websiteId}/annotations/{annotationId}`
@@ -5613,6 +5690,18 @@ export abstract class GeneratedUmamiClient {
    */
   send(input: OperationInput<'send'>, options?: RequestOptions): Promise<OperationOutput<'send'>> {
     return this.execute('send', input, options);
+  }
+
+  /**
+   * Report an automated document request from a trusted server
+   * Requires the website-specific AI_AGENT_KEYS bearer secret. Only pass verifiedSigner after an edge service has verified the request signature.
+   * `POST /api/websites/{websiteId}/ai-requests`
+   */
+  sendAiRequest(
+    input: OperationInput<'sendAiRequest'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'sendAiRequest'>> {
+    return this.execute('sendAiRequest', input, options);
   }
 
   /**
