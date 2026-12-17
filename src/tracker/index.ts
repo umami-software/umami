@@ -377,9 +377,7 @@ type MetricEntry = PerformanceEntry & {
 
   /* Event handlers */
 
-  const trackUrlChange = (url?: string | URL | null) => {
-    if (!url) return;
-
+  const trackUrlChange = (url: string) => {
     const normalized = normalize(url);
 
     // The URL may already have been handled by the pushState/replaceState hook
@@ -400,8 +398,9 @@ type MetricEntry = PerformanceEntry & {
     }
   };
 
-  const handlePush = (_state: unknown, _title: string, url?: string | URL | null) =>
-    trackUrlChange(url);
+  const handlePush = (_state: unknown, _title: string, url?: string | URL | null) => {
+    if (url) trackUrlChange(location.href);
+  };
 
   // Back/Forward navigations fire `popstate` without touching pushState or
   // replaceState, so they need their own listener. `location.href` is read at
