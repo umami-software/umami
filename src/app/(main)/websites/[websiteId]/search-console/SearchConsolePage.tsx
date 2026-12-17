@@ -56,13 +56,14 @@ export function SearchConsolePage({ websiteId }: { websiteId: string }) {
     return <SearchConsoleSetup websiteId={websiteId} />;
   }
 
-  return <SearchConsoleReport websiteId={websiteId} />;
+  return <SearchConsoleReport websiteId={websiteId} cloudMode />;
 }
 
 function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
   const t = useTranslations('searchConsole');
   const { get, post, useQuery, useMutation } = useApi();
   const [selectedProperty, setSelectedProperty] = useState('');
+  const [changingProperty, setChangingProperty] = useState(false);
   const { data, isLoading, error, refetch } = useQuery<{
     googleEmail: string;
     properties: { siteUrl: string; permissionLevel: string }[];
@@ -89,12 +90,31 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
       post(`/websites/${websiteId}/search-console/properties`, {
         propertyUrl: selectedProperty,
       }),
-    onSuccess: () => refetch(),
+    onSuccess: async () => {
+      await refetch();
+      setChangingProperty(false);
+    },
   });
 
   const selectedIsValid = !!data?.properties.some(
     property => property.siteUrl === selectedProperty,
   );
+
+  if (data?.selectedProperty && !changingProperty) {
+    return (
+      <Column gap>
+        <SearchConsoleReport websiteId={websiteId} cloudMode={false} />
+        <Panel>
+          <Column gap>
+            <p>Connected Search Console property: {data.selectedProperty}</p>
+            <Button variant="secondary" onPress={() => setChangingProperty(true)}>
+              Change Search Console property
+            </Button>
+          </Column>
+        </Panel>
+      </Column>
+    );
+  }
 
   return (
     <Column gap>
@@ -182,7 +202,13 @@ function UpgradePlaceholder() {
   );
 }
 
-function SearchConsoleReport({ websiteId }: { websiteId: string }) {
+function SearchConsoleReport({
+  websiteId,
+  cloudMode,
+}: {
+  websiteId: string;
+  cloudMode: boolean;
+}) {
   const t = useTranslations('searchConsole');
   const { t: tm, labels } = useMessages();
   const { timezone } = useTimezone();
@@ -206,6 +232,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
     endDate,
     dimension: 'date',
     limit: 1000,
+    cloudMode,
   });
 
   const setupProblem = getSetupProblem(daily.error);
@@ -214,7 +241,30 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
     daily.error?.code === 'subscription_required' ? (
       <UpgradePlaceholder />
     ) : (
-      setupProblem && <SearchConsolePlaceholder problem={setupProblem} />
+      setupProblem &&
+        (cloudMode ? (
+          <SearchConsolePlaceholder problem={setupProblem} />
+        ) : (
+          <Panel>
+            <EmptyPlaceholder
+              icon={<Search />}
+              title={
+                setupProblem === 'reconnect'
+                  ? 'Reconnect Google Search Console'
+                  : setupProblem === 'propertyNotSet'
+                    ? 'Select a Search Console property'
+                    : 'Connect Google Search Console'
+              }
+              description={
+                setupProblem === 'reconnect'
+                  ? 'The Google authorization is no longer valid. Reconnect your Google account to continue.'
+                  : 'Complete the Search Console connection for this website to view search performance.'
+              }
+            >
+              <GscConnectButton websiteId={websiteId} />
+            </EmptyPlaceholder>
+          </Panel>
+        ))
     );
 
   return (
@@ -261,6 +311,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
                     startDate={startDate}
                     endDate={endDate}
                     dimension="query"
+                    cloudMode={cloudMode}
                   />
                 </TabPanel>
                 <TabPanel id="page">
@@ -269,6 +320,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
                     startDate={startDate}
                     endDate={endDate}
                     dimension="page"
+                    cloudMode={cloudMode}
                   />
                 </TabPanel>
               </Tabs>
@@ -286,6 +338,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
                     startDate={startDate}
                     endDate={endDate}
                     dimension="country"
+                    cloudMode={cloudMode}
                   />
                 </TabPanel>
                 <TabPanel id="device">
@@ -294,6 +347,7 @@ function SearchConsoleReport({ websiteId }: { websiteId: string }) {
                     startDate={startDate}
                     endDate={endDate}
                     dimension="device"
+                    cloudMode={cloudMode}
                   />
                 </TabPanel>
               </Tabs>

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { httpGet } from '@/lib/fetch';
+import { useApi } from '../useApi';
 
 export type SearchConsoleDimension = 'query' | 'page' | 'country' | 'device' | 'date';
 
@@ -22,13 +22,14 @@ export interface SearchConsoleError extends Error {
   code?: string;
 }
 
-// Search Console is a Cloud integration: the data is read live from Google by the Cloud app,
-// which serves the dashboard on the same origin and authenticates the request with its session.
-function getQueryUrl() {
-  const base =
-    process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
+// Self-hosted Umami proxies Search Analytics requests through its authenticated API.
+function getQueryUrl(websiteId: string, cloudMode: boolean) {
+  if (cloudMode) {
+    const base = process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
+    return `${base.replace(/\/+$/, '')}/api/integrations/google-search-console/query`;
+  }
 
-  return `${base.replace(/\/+$/, '')}/api/integrations/google-search-console/query`;
+  return `/websites/${websiteId}/search-console/query`;
 }
 
 export function useSearchConsoleQuery(
@@ -38,37 +39,33 @@ export function useSearchConsoleQuery(
     endDate,
     dimension,
     limit = 10,
+    cloudMode = false,
   }: {
     websiteId: string;
     startDate: Date;
     endDate: Date;
     dimension: SearchConsoleDimension;
     limit?: number;
+    cloudMode?: boolean;
   },
   options?: { enabled?: boolean },
 ) {
+  const { get } = useApi();
+
   // Google reports whole days, so the range is sent as calendar dates in the viewer's timezone.
   const start = format(startDate, 'yyyy-MM-dd');
   const end = format(endDate, 'yyyy-MM-dd');
 
   return useQuery<SearchConsoleData, SearchConsoleError>({
-    queryKey: ['search-console', { websiteId, start, end, dimension, limit }],
+    queryKey: ['search-console', { websiteId, start, end, dimension, limit, cloudMode }],
     queryFn: async () => {
-      const res = await httpGet(getQueryUrl(), {
+      return get(getQueryUrl(websiteId, cloudMode), {
         websiteId,
         startDate: start,
         endDate: end,
         dimension,
         limit,
       });
-
-      if (!res.ok) {
-        const { message, code, status } = res.data?.error || {};
-
-        throw Object.assign(new Error(message), { code, status: status ?? res.status });
-      }
-
-      return res.data;
     },
     enabled: !!websiteId && (options?.enabled ?? true),
     placeholderData: keepPreviousData,
