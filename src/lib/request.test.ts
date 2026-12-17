@@ -1,8 +1,14 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { checkAuth } from '@/lib/auth';
 import { fetchWebsite } from '@/lib/load';
+import { canViewSharedWebsiteFilters } from '@/permissions/share';
 import { getWebsiteSegment } from '@/queries/prisma';
-import { getQueryFilters, parseRequest, resolvePeriodDateRange } from './request';
+import {
+  getQueryFilters,
+  parseRequest,
+  resolvePeriodDateRange,
+  SegmentNotFoundError,
+} from './request';
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
@@ -22,14 +28,24 @@ vi.mock('@/queries/prisma', () => ({
   getWebsiteSegment: vi.fn(),
 }));
 
+vi.mock('@/permissions/share', () => ({
+  canViewSharedWebsiteFilters: vi.fn(),
+}));
+
 const checkAuthMock = vi.mocked(checkAuth);
 const fetchWebsiteMock = vi.mocked(fetchWebsite);
 const getWebsiteSegmentMock = vi.mocked(getWebsiteSegment);
+const canViewSharedWebsiteFiltersMock = vi.mocked(canViewSharedWebsiteFilters);
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
   checkAuthMock.mockReset();
   fetchWebsiteMock.mockReset();
-  getWebsiteSegmentMock.mockReset();
+  getWebsiteSegmentMock.mockReset().mockResolvedValue({ parameters: {} } as any);
+  canViewSharedWebsiteFiltersMock.mockReset().mockResolvedValue(true);
   fetchWebsiteMock.mockResolvedValue({ id: 'website-1' } as any);
 });
 
@@ -203,74 +219,189 @@ test('keeps a comma in the action of a saved cohort', async () => {
   expect(filters).toMatchObject({ cohort_event: 'eq.Signup\\, Pro' });
 });
 
-// A bookmark or shared link can outlive the segment it points at. The dashboard must load
-// without the missing segment instead of failing every panel (#4929).
-test('ignores a segment that no longer exists', async () => {
+// A bookmark or shared link can outlive the segment it points at. The API must say so with a
+// 404 instead of returning unfiltered numbers that look filtered (#4929).
+test('rejects a segment that no longer exists', async () => {
   getWebsiteSegmentMock.mockResolvedValue(null as any);
 
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      segment: 'deleted-segment',
-      path: 'eq./blog',
-      browser: 'eq.chrome',
-    },
-    'website-1',
-  );
-
-  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-segment');
-  expect(filters).toMatchObject({
-    path: 'eq./blog',
-    browser: 'eq.chrome',
-    segmentKeys: [],
+  await expect(
+    getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+        segment: 'deleted-segment',
+        path: 'eq./blog',
+      },
+      'website-1',
+    ),
+  ).rejects.toMatchObject({
+    name: 'SegmentNotFoundError',
+    message: 'Segment not found',
+    code: 'segment-not-found',
+    status: 404,
+    type: 'segment',
   });
-  expect(filters.segmentMatch).toBeUndefined();
-  expect(filters.startDate).toEqual(new Date('2026-09-01T00:00:00.000Z'));
-  expect(filters.endDate).toEqual(new Date('2026-09-02T00:00:00.000Z'));
+  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-segment');
 });
 
-test('ignores a cohort that no longer exists', async () => {
+test('rejects a cohort that no longer exists', async () => {
   getWebsiteSegmentMock.mockResolvedValue(null as any);
 
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      cohort: 'deleted-cohort',
-      path: 'eq./blog',
-    },
-    'website-1',
-  );
-
+  await expect(
+    getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+        cohort: 'deleted-cohort',
+        path: 'eq./blog',
+      },
+      'website-1',
+    ),
+  ).rejects.toBeInstanceOf(SegmentNotFoundError);
+  await expect(
+    getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+        cohort: 'deleted-cohort',
+      },
+      'website-1',
+    ),
+  ).rejects.toMatchObject({
+    message: 'Cohort not found',
+    code: 'cohort-not-found',
+    status: 404,
+    type: 'cohort',
+  });
   expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-cohort');
-  expect(filters).toMatchObject({ path: 'eq./blog' });
-  expect(filters).not.toHaveProperty('cohort_startDate');
-  expect(filters).not.toHaveProperty('cohort_endDate');
-  expect(filters.startDate).toEqual(new Date('2026-09-01T00:00:00.000Z'));
-  expect(filters.endDate).toEqual(new Date('2026-09-02T00:00:00.000Z'));
 });
 
-test('ignores a segment and cohort that no longer exist', async () => {
+test('parseRequest returns 404 for a missing segment', async () => {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' } } as any);
   getWebsiteSegmentMock.mockResolvedValue(null as any);
 
-  const filters = await getQueryFilters(
-    {
-      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
-      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
-      segment: 'deleted-segment',
-      cohort: 'deleted-cohort',
-      country: 'eq.US',
-    },
+  const { error } = await parseRequest(
+    new Request('http://localhost/api/websites/website-1/stats?segment=deleted-segment'),
+  );
+  const response = error();
+
+  expect(response.status).toBe(404);
+  await expect(response.json()).resolves.toEqual({
+    error: { message: 'Segment not found', code: 'segment-not-found', status: 404 },
+  });
+  expect(canViewSharedWebsiteFiltersMock).toHaveBeenCalledWith(
+    { user: { id: 'user-1' } },
     'website-1',
   );
-
-  expect(getWebsiteSegmentMock).toHaveBeenCalledTimes(2);
-  expect(filters).toMatchObject({ country: 'eq.US', segmentKeys: [] });
-  expect(filters).not.toHaveProperty('cohort_startDate');
+  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-segment');
 });
 
-test('ignores a segment and cohort with no stored parameters', async () => {
+test('parseRequest returns 404 for a missing cohort', async () => {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' } } as any);
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const { error } = await parseRequest(
+    new Request('http://localhost/api/websites/website-1/stats?cohort=deleted-cohort'),
+  );
+  const response = error();
+
+  expect(response.status).toBe(404);
+  await expect(response.json()).resolves.toEqual({
+    error: { message: 'Cohort not found', code: 'cohort-not-found', status: 404 },
+  });
+});
+
+// getWebsiteSegment looks up by websiteId and segment id together, so a segment or cohort that
+// belongs to another website must be treated exactly like a deleted one.
+test.each([
+  ['segment', 'segment-from-website-2', 'Segment not found'],
+  ['cohort', 'cohort-from-website-2', 'Cohort not found'],
+])('parseRequest returns 404 for a %s ID from another website', async (type, id, message) => {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' } } as any);
+  const rows = {
+    'segment-from-website-2': { id: 'segment-from-website-2', websiteId: 'website-2' },
+    'cohort-from-website-2': { id: 'cohort-from-website-2', websiteId: 'website-2' },
+  };
+  getWebsiteSegmentMock.mockImplementation(async (websiteId: string, segmentId: string) => {
+    const row = rows[segmentId];
+    return row?.websiteId === websiteId ? (row as any) : null;
+  });
+
+  const { error } = await parseRequest(
+    new Request(`http://localhost/api/websites/website-1/stats?${type}=${id}`),
+  );
+  const response = error();
+
+  expect(response.status).toBe(404);
+  await expect(response.json()).resolves.toMatchObject({ error: { message, status: 404 } });
+  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', id);
+});
+
+test('parseRequest returns 404 for a missing cohort in compat report filters', async () => {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' } } as any);
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const { error } = await parseRequest(
+    new Request('http://localhost/api/reports/breakdown', {
+      method: 'POST',
+      body: JSON.stringify({
+        websiteId: 'website-1',
+        parameters: {},
+        filters: { cohort: 'deleted-cohort' },
+      }),
+    }),
+  );
+  const response = error();
+
+  expect(response.status).toBe(404);
+  await expect(response.json()).resolves.toMatchObject({
+    error: { message: 'Cohort not found', status: 404 },
+  });
+});
+
+test('parseRequest returns 404 under BASE_PATH and a team workspace prefix', async () => {
+  vi.stubEnv('basePath', '/umami');
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' } } as any);
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const { error } = await parseRequest(
+    new Request(
+      'http://localhost/umami/teams/team-1/api/websites/website-1/stats?segment=deleted-segment',
+    ),
+  );
+
+  expect(error().status).toBe(404);
+  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-segment');
+});
+
+test('parseRequest returns 404 under a relative API_URL prefix', async () => {
+  vi.stubEnv('API_URL', '/analytics');
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' } } as any);
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const { error } = await parseRequest(
+    new Request('http://localhost/analytics/websites/website-1/stats?cohort=deleted-cohort'),
+  );
+
+  expect(error().status).toBe(404);
+  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-cohort');
+});
+
+test('parseRequest does not reveal a missing segment to a caller without filter access', async () => {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-2' } } as any);
+  canViewSharedWebsiteFiltersMock.mockResolvedValue(false);
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const { error } = await parseRequest(
+    new Request('http://localhost/api/websites/website-1/stats?segment=deleted-segment'),
+  );
+
+  // The route's own permission check returns unauthorized for this caller.
+  expect(error).toBeUndefined();
+  expect(getWebsiteSegmentMock).not.toHaveBeenCalled();
+});
+
+test('applies a segment with no stored parameters as an empty segment', async () => {
   getWebsiteSegmentMock.mockResolvedValue({ parameters: null } as any);
 
   const filters = await getQueryFilters(
@@ -278,14 +409,27 @@ test('ignores a segment and cohort with no stored parameters', async () => {
       startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
       endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
       segment: 'segment-1',
-      cohort: 'cohort-1',
       country: 'eq.US',
     },
     'website-1',
   );
 
   expect(filters).toMatchObject({ country: 'eq.US', segmentKeys: [] });
-  expect(filters).not.toHaveProperty('cohort_startDate');
+});
+
+test('rejects a cohort with no stored parameters instead of returning unfiltered data', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({ parameters: null } as any);
+
+  await expect(
+    getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+        cohort: 'cohort-1',
+      },
+      'website-1',
+    ),
+  ).rejects.toThrow('This cohort uses a retired action and must be updated.');
 });
 
 test('parseRequest blocks a session pending required 2FA setup', async () => {

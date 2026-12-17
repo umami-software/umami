@@ -11,7 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { SegmentEditForm } from '@/app/(main)/websites/[websiteId]/segments/SegmentEditForm';
 import {
   useFilters,
@@ -42,9 +42,43 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const segmentQuery = useWebsiteSegmentQuery(websiteId, segment);
   const cohortQuery = useWebsiteSegmentQuery(websiteId, cohort);
   // A deleted segment or cohort fails its lookup. Hide its chip instead of showing the raw ID
-  // from a stale bookmark or shared link.
+  // from a stale bookmark or shared link, then remove the stale parameter below.
   const showSegment = !!segment && !segmentQuery.isLoading && !segmentQuery.isError;
   const showCohort = !!cohort && !cohortQuery.isLoading && !cohortQuery.isError;
+  const missingSegment =
+    !!segment &&
+    segmentQuery.isError &&
+    (segmentQuery.error as { status?: number } | null)?.status === 404;
+  const missingCohort =
+    !!cohort &&
+    cohortQuery.isError &&
+    (cohortQuery.error as { status?: number } | null)?.status === 404;
+  const removedStaleParams = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!missingSegment && !missingCohort) {
+      return;
+    }
+
+    const staleParams = `${pathname}?segment=${missingSegment ? segment : ''}&cohort=${
+      missingCohort ? cohort : ''
+    }`;
+
+    // Replace only once for a given stale URL so a failed navigation cannot loop. Other
+    // parameters are preserved by updateParams, including on share pages.
+    if (removedStaleParams.current === staleParams) {
+      return;
+    }
+    removedStaleParams.current = staleParams;
+
+    router.replace(
+      updateParams({
+        ...(missingSegment && { segment: undefined }),
+        ...(missingCohort && { cohort: undefined }),
+      }),
+    );
+  }, [cohort, missingCohort, missingSegment, pathname, router, segment, updateParams]);
+
   const [showSaveSegment, setShowSaveSegment] = useState(false);
   const canSaveSegment =
     !!websiteId &&
