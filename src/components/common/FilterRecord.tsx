@@ -16,7 +16,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useFilters, useFormat, useMessages, useWebsiteValuesQuery } from '@/components/hooks';
 import { X } from '@/components/icons';
-import { isSearchOperator } from '@/lib/params';
+import { isSearchOperator, joinFilterValues, splitFilterValues } from '@/lib/params';
 
 export interface FilterRecordProps {
   websiteId?: string;
@@ -34,7 +34,7 @@ export interface FilterRecordProps {
 function getSelectedValues(value: string | string[], operator: string) {
   if (Array.isArray(value)) return value;
   if (!value) return [];
-  return isSearchOperator(operator) ? [value] : value.split(',');
+  return isSearchOperator(operator) ? [value] : splitFilterValues(value);
 }
 
 export function FilterRecord({
@@ -92,7 +92,7 @@ export function FilterRecord({
 
   const handleMultiSelectValue = (values: string[]) => {
     setSelected(values);
-    onChange?.(name, values.join(','));
+    onChange?.(name, joinFilterValues(values));
   };
 
   return (

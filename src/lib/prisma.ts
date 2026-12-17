@@ -9,7 +9,7 @@ import {
   OPERATORS,
   SESSION_COLUMNS,
 } from './constants';
-import { filtersObjectToArray } from './params';
+import { filtersObjectToArray, splitFilterValues } from './params';
 import { escapeLikeValue } from './search';
 import type { Operator, PropertyFilter, QueryFilters, QueryOptions } from './types';
 
@@ -430,7 +430,7 @@ function getPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
           if (!vals.length) return;
           params[valParam] = vals;
           condition =
@@ -555,7 +555,7 @@ function getEventPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
 
           if (!vals.length) return;
 
@@ -681,7 +681,7 @@ function getSessionPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
 
           if (!vals.length) return;
 

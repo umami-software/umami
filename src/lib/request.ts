@@ -226,7 +226,7 @@ export async function getQueryFilters(
       cohortFilters.push({
         name: `cohort_${cohortParams.action.type}`,
         operator: OPERATORS.equals,
-        value: cohortParams.action.value,
+        value: [cohortParams.action.value],
       });
 
       Object.assign(filters, {

@@ -16,11 +16,13 @@ export function BoardColumnHeader({
   titleColor,
   description,
   entityBadge,
+  entityHref,
 }: {
   title?: string;
   titleColor?: 'muted';
   description?: string;
   entityBadge?: BoardEntityBadgeData | null;
+  entityHref?: string;
 }) {
   const hasTitleRow = Boolean(title || entityBadge);
 
@@ -43,7 +45,7 @@ export function BoardColumnHeader({
               {title}
             </Heading>
           )}
-          {entityBadge && <BoardEntityBadge {...entityBadge} />}
+          {entityBadge && <BoardEntityBadge {...entityBadge} href={entityHref} />}
         </Row>
       )}
       {description && (

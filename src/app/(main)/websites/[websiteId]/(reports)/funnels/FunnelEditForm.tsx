@@ -26,6 +26,8 @@ import {
 import { Plus, X } from '@/components/icons';
 import { ActionToggle } from '@/components/input/ActionToggle';
 import { LookupField } from '@/components/input/LookupField';
+import { FUNNEL_FIELDS } from '@/lib/constants';
+import type { FunnelStep, FunnelStepFilter } from '@/queries/sql';
 import { EventDataFilterRow, getEventDataDateRange } from './EventDataFilterRow';
 
 const FUNNEL_STEPS_MAX = 8;
@@ -165,28 +167,44 @@ function StepRow({
         {({ fields: filterFields, append: appendFilter, remove: removeFilter, watch }) => {
           const stepType = watch(`steps.${index}.type`);
 
-          if (stepType !== 'event') return null;
-
           return (
             <Grid gap>
               {filterFields.map(
                 (
-                  { id: filterId, property: initialProperty }: { id: string; property?: string },
+                  {
+                    id: filterId,
+                    property: initialProperty,
+                    source,
+                  }: { id: string } & Partial<FunnelStepFilter>,
                   filterIndex: number,
-                ) => (
-                  <EventDataFilterRow
-                    key={filterId}
-                    stepIndex={index}
-                    filterIndex={filterIndex}
-                    websiteId={websiteId}
-                    eventName={eventName}
-                    initialProperty={initialProperty}
-                    onRemove={() => removeFilter(filterIndex)}
-                  />
-                ),
+                ) =>
+                  stepType === 'path' && source !== 'field' ? null : (
+                    <EventDataFilterRow
+                      key={filterId}
+                      isField={source === 'field'}
+                      stepType={stepType}
+                      stepIndex={index}
+                      filterIndex={filterIndex}
+                      websiteId={websiteId}
+                      eventName={eventName}
+                      initialProperty={initialProperty}
+                      onRemove={() => removeFilter(filterIndex)}
+                    />
+                  ),
               )}
-              {hasEventData && (
-                <Row>
+              <Row gap>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    appendFilter({ source: 'field', property: '', operator: 'eq', value: '' })
+                  }
+                >
+                  <Icon size="sm">
+                    <Plus />
+                  </Icon>
+                  <Text>{t(labels.filter)}</Text>
+                </Button>
+                {stepType === 'event' && hasEventData && (
                   <Button
                     variant="ghost"
                     onClick={() => appendFilter({ property: '', operator: 'eq', value: '' })}
@@ -194,10 +212,10 @@ function StepRow({
                     <Icon size="sm">
                       <Plus />
                     </Icon>
-                    <Text>{t(labels.filter)}</Text>
+                    <Text>{t(labels.property)}</Text>
                   </Button>
-                </Row>
-              )}
+                )}
+              </Row>
             </Grid>
           );
         }}
@@ -226,13 +244,26 @@ export function FunnelEditForm({
 
   const handleSubmit = async ({
     name,
+    steps,
     ...parameters
   }: {
     name: string;
+    steps: FunnelStep[];
     [key: string]: unknown;
   }) => {
     await mutateAsync(
-      { name, description: data?.description, parameters },
+      {
+        name,
+        description: data?.description,
+        parameters: {
+          ...parameters,
+          steps: steps.map(step =>
+            step.type === 'path'
+              ? { ...step, filters: step.filters?.filter(filter => filter.source === 'field') }
+              : step,
+          ),
+        },
+      },
       {
         onSuccess: async () => {
           touch('websites:funnels');
@@ -253,7 +284,11 @@ export function FunnelEditForm({
     strict: data?.parameters?.strict ?? false,
     steps: (data?.parameters?.steps || [{ type: 'path', value: '' }]).map(step => ({
       ...step,
-      filters: step.filters || [],
+      filters: (step.filters || []).map(filter =>
+        step.type === 'path' && FUNNEL_FIELDS.includes(filter.property)
+          ? { ...filter, source: 'field' }
+          : filter,
+      ),
     })),
   };
 

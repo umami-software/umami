@@ -73,6 +73,105 @@ beforeEach(() => {
   clickhouseRawQuery.mockResolvedValue([{ count: 100 }, { count: 40 }]);
 });
 
+describe.each(['prisma', 'clickhouse'] as const)('%s step fields', mode => {
+  test.each([false, true])(
+    'keeps global, step and custom filters separate (strict=%s)',
+    async strict => {
+      state.mode = mode;
+      const pg = mode === 'prisma';
+      // Load the real filter compiler without connecting to a database.
+      if (pg) vi.stubEnv('DATABASE_URL', 'postgresql://localhost/umami_test');
+      const db = pg
+        ? await vi.importActual<typeof import('@/lib/prisma')>('@/lib/prisma')
+        : await vi.importActual<typeof import('@/lib/clickhouse')>('@/lib/clickhouse');
+      (pg ? prismaParseFilters : clickhouseParseFilters).mockImplementation(
+        db.default.parseFilters,
+      );
+      vi.unstubAllEnvs();
+      const steps = [
+        {
+          type: 'path',
+          value: '/RSVP',
+          filters: [
+            { property: 'utmCampaign', operator: 'eq', value: 'invite' },
+            { property: 'query', operator: 'c', value: 'x=1' },
+          ],
+        },
+        {
+          type: 'event',
+          value: 'rsvp_success',
+          filters: [
+            { property: 'country', operator: 'eq', value: 'custom' },
+            { source: 'field' as const, property: 'country', operator: 'neq', value: 'US' },
+            {
+              source: 'field' as const,
+              property: 'utmCampaign',
+              operator: 'dnc',
+              value: 'reminder',
+            },
+          ],
+        },
+      ];
+      await getFunnel('website-1', { ...baseParameters, steps, strict }, { query: 'global' });
+      const [sql, params] = (pg ? prismaRawQuery : clickhouseRawQuery).mock.calls[0];
+      const [first, second] = sql.split('level2 AS');
+      expect(first).toContain(
+        pg
+          ? 'website_event.utm_campaign = ANY({{utmCampaign}})'
+          : 'utm_campaign IN {utmCampaign:Array(String)}',
+      );
+      expect(first).toContain(
+        pg
+          ? 'url_query ilike {{query1}}'
+          : 'positionCaseInsensitive(url_query, {query1:String}) > 0',
+      );
+      expect(second).toContain(pg ? 'we.event_id in' : 'y.event_id in');
+      expect(second).toContain(pg ? "coalesce(session.country, '') != ALL" : 'country NOT IN');
+      expect(second).toContain(
+        pg
+          ? "coalesce(website_event.utm_campaign, '') not ilike"
+          : 'positionCaseInsensitive(utm_campaign, {utmCampaign1:String}) = 0',
+      );
+      if (pg) expect(second).toContain('inner join session');
+      expect(second).toContain('from event_data');
+      expect(params).toMatchObject({
+        query: ['global'],
+        query1: pg ? '%x=1%' : 'x=1',
+        utmCampaign: ['invite'],
+        utmCampaign1: pg ? '%reminder%' : 'reminder',
+        country: ['US'],
+        f_1_0_k: 'country',
+        f_1_0_v: 'custom',
+      });
+    },
+  );
+});
+
+// A landing page's referrer or UTM tags are not on the events after it, so checking the active
+// filters on later steps would show a drop-off that never happened.
+describe.each([
+  ['prisma', prismaRawQuery],
+  ['clickhouse', clickhouseRawQuery],
+] as const)('%s active filters', (mode, rawQuery) => {
+  test.each([false, true])('only decide who enters at step 1 (strict=%s)', async strict => {
+    state.mode = mode;
+    await getFunnel('website-1', { ...baseParameters, strict }, {});
+
+    const [query] = rawQuery.mock.calls[0];
+    const { filterQuery, cohortQuery } = parseFiltersResult;
+    const levelOne = query.match(/WITH level1 AS \(([\s\S]*?)\n {10}\)/)[1];
+
+    for (const clause of [filterQuery, cohortQuery]) {
+      expect(levelOne).toContain(clause);
+      expect(query.split(clause)).toHaveLength(2);
+    }
+    // Later steps only read the sessions that entered.
+    expect(query).toMatch(
+      strict || mode === 'clickhouse' ? /in \(select session_id from level1\)/ : /from level1 l/,
+    );
+  });
+});
+
 describe('getFunnel postgres branch', () => {
   test('emits an explicit report start bound for every subsequent step', async () => {
     await getFunnel(
@@ -294,15 +393,15 @@ describe('getFunnel clickhouse branch', () => {
     state.mode = 'clickhouse';
   });
 
-  test('builds level0 base CTE, step filter predicate and UNION ALL sum query', async () => {
+  test('builds level CTEs, step filter predicate and UNION ALL sum query', async () => {
     await getFunnel('website-1', baseParameters, {});
 
     expect(clickhouseRawQuery).toHaveBeenCalledTimes(1);
     expect(prismaRawQuery).not.toHaveBeenCalled();
     const [query, params] = clickhouseRawQuery.mock.calls[0];
 
-    expect(query).toContain('WITH level0 AS');
-    expect(query).toContain('level1 AS');
+    expect(query).toContain('WITH level1 AS');
+    expect(query).toContain(', step_events AS');
     expect(query).toContain(', level2 AS');
     expect(query).toContain('union all ');
     expect(query).toContain('and website_id = {websiteId:UUID}');
@@ -368,8 +467,8 @@ describe('getFunnel clickhouse branch', () => {
     );
 
     const [query, params] = clickhouseRawQuery.mock.calls[0];
-    // first step uses level0 alias for event_id
-    expect(query).toContain('and level0.event_id in (');
+    // first step reads website_event directly
+    expect(query).toContain('and website_event.event_id in (');
     expect(query).toContain('data_key = {f_0_0_k:String}');
     expect(query).toContain('like {f_0_0_v:String}');
     expect(params).toMatchObject({ f_0_0_k: 'plan', f_0_0_v: '%pro%' });
@@ -390,10 +489,8 @@ describe('getFunnel clickhouse branch', () => {
     );
 
     const [query] = clickhouseRawQuery.mock.calls[0];
-    expect(query).toContain(
-      '(event_type = 1 and url_path = {param0:String}) or (event_type = 2 and event_name = {param1:String})',
-    );
-    expect(query).toMatch(/where event_type = 1\s+and url_path = \{param0:String}/);
+    expect(query).toMatch(/and event_type = 1\s+and url_path = \{param0:String}/);
+    expect(query).toContain('where ((event_type = 2 and event_name = {param1:String}) )');
     expect(query).toContain('and y.event_type = 2');
   });
 
@@ -402,7 +499,7 @@ describe('getFunnel clickhouse branch', () => {
 
     const [query] = clickhouseRawQuery.mock.calls[0];
     expect(query).not.toContain('next_events');
-    expect(query).toContain('join level0 y');
+    expect(query).toContain('join step_events y');
   });
 
   test('a pageview matching two consecutive paths cannot convert by itself', async () => {
@@ -439,10 +536,8 @@ describe('getFunnel clickhouse branch', () => {
 
     // ClickHouse recomputes a CTE at every reference, so each step joins it only once.
     expect(query.match(/join next_events y\s+on y\.prev_event_id = x\.event_id/g)).toHaveLength(1);
-    expect(query).not.toContain('join level0 y');
+    expect(query).not.toContain('step_events');
     expect(query).toContain('x.created_at + interval 30 minute');
-    // The next event must still pass the active filters, which only level0 applies.
-    expect(query).toContain('and y.event_id in (select event_id from level0)');
   });
 });
 

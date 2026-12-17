@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DATE_PERIODS, isValidTimezone, normalizeTimezone } from '@/lib/date';
-import { DATA_TYPE, FIELD_LENGTH, UNIT_TYPES } from './constants';
+import { DATA_TYPE, FIELD_LENGTH, FUNNEL_FIELDS, UNIT_TYPES } from './constants';
 
 export const timezoneParam = z
   .string()
@@ -260,19 +260,35 @@ export const funnelReportSchema = z.object({
     strict: z.boolean().optional(),
     steps: z
       .array(
-        z.object({
-          type: z.enum(['path', 'event']),
-          value: z.string(),
-          filters: z
-            .array(
-              z.object({
-                property: z.string().min(1),
-                operator: z.enum(['eq', 'neq', 'c', 'dnc']),
-                value: z.string(),
-              }),
-            )
-            .optional(),
-        }),
+        z
+          .object({
+            type: z.enum(['path', 'event']),
+            value: z.string(),
+            filters: z
+              .array(
+                z.object({
+                  source: z.literal('field').optional(),
+                  property: z.string().min(1),
+                  operator: z.enum(['eq', 'neq', 'c', 'dnc']),
+                  value: z.string(),
+                }),
+              )
+              .optional(),
+          })
+          .superRefine((step, ctx) => {
+            step.filters?.forEach(({ source, property }, index) => {
+              if (
+                (step.type === 'path' || source === 'field') &&
+                !FUNNEL_FIELDS.includes(property)
+              ) {
+                ctx.addIssue({
+                  code: 'custom',
+                  message: 'Unsupported funnel field',
+                  path: ['filters', index, 'property'],
+                });
+              }
+            });
+          }),
       )
       .min(2)
       .max(8),

@@ -185,6 +185,24 @@ test('applies a saved cohort that has no filters array', async () => {
   expect(filters).toHaveProperty('cohort_startDate');
 });
 
+// The action is one event or path, so a comma in its name must not turn it into two (#4926).
+test('keeps a comma in the action of a saved cohort', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: { dateRange: '30day', action: { type: 'event', value: 'Signup, Pro' } },
+  } as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      cohort: 'cohort-1',
+    },
+    'website-1',
+  );
+
+  expect(filters).toMatchObject({ cohort_event: 'eq.Signup\\, Pro' });
+});
+
 test('parseRequest blocks a session pending required 2FA setup', async () => {
   // A password alone must not unlock the API for accounts that are required to use 2FA.
   checkAuthMock.mockResolvedValue({ user: { id: 'user-1' }, twoFactorSetupPending: true } as any);

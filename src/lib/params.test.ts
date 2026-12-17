@@ -5,12 +5,14 @@ import {
   filtersArrayToObject,
   filtersObjectToArray,
   hasEventColumnFilter,
+  joinFilterValues,
   parsePropertyFilters,
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
   serializePropertyFilters,
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
+  splitFilterValues,
 } from './params';
 
 describe('session property filter params', () => {
@@ -201,5 +203,40 @@ describe('numbered filter keys', () => {
     addSearchFilter(filters, 'path', 'blog');
 
     expect(filters).toEqual({ path: 'eq./pricing', path1: 'c.blog', searchKey: 'path1' });
+  });
+});
+
+// A page title such as "Shoes, Bags & More" is one value, not two (#4926).
+describe('filter value lists', () => {
+  test.each([
+    [['Shoes, Bags & More']],
+    [['Shoes, Bags & More', 'Home']],
+    [['C:\\temp', 'ends with \\', ',', '\\,']],
+    [['']],
+  ])('keeps every value intact: %j', values => {
+    expect(splitFilterValues(joinFilterValues(values))).toEqual(values);
+  });
+
+  test('reads lists from links and segments saved before commas were escaped', () => {
+    expect(splitFilterValues('chrome,firefox')).toEqual(['chrome', 'firefox']);
+    expect(splitFilterValues('C:\\temp,/home')).toEqual(['C:\\temp', '/home']);
+  });
+
+  test('keeps a value with a comma whole when a segment is turned into query params', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+  });
+
+  test('does not unescape text searches, so regex escapes survive', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.regex, value: 'a\\,b\\\\{1,2}' },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([{ value: 'a\\,b\\\\{1,2}' }]);
   });
 });
