@@ -2,18 +2,33 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { useApi } from '../useApi';
 
-export type SearchConsoleDimension = 'query' | 'page' | 'country' | 'device' | 'date';
+export type SearchConsoleDimension =
+  | 'query'
+  | 'page'
+  | 'country'
+  | 'device'
+  | 'date';
+
+export type SearchConsoleType =
+  | 'web'
+  | 'image'
+  | 'video'
+  | 'news'
+  | 'discover'
+  | 'googleNews'
+  | 'webMultimodal';
 
 export interface SearchConsoleRow {
   key: string;
   clicks: number;
   impressions: number;
   ctr: number;
-  position: number;
+  position: number | null;
 }
 
 export interface SearchConsoleData {
   dimension: SearchConsoleDimension;
+  type: SearchConsoleType;
   rows: SearchConsoleRow[];
 }
 
@@ -22,10 +37,12 @@ export interface SearchConsoleError extends Error {
   code?: string;
 }
 
-// Self-hosted Umami proxies Search Analytics requests through its authenticated API.
 function getQueryUrl(websiteId: string, cloudMode: boolean) {
   if (cloudMode) {
-    const base = process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
+    const base =
+      process.env.cloudUrl ||
+      (typeof window !== 'undefined' ? window.location.origin : '');
+
     return `${base.replace(/\/+$/, '')}/api/integrations/google-search-console/query`;
   }
 
@@ -38,6 +55,7 @@ export function useSearchConsoleQuery(
     startDate,
     endDate,
     dimension,
+    type = 'web',
     limit = 10,
     cloudMode = false,
   }: {
@@ -45,6 +63,7 @@ export function useSearchConsoleQuery(
     startDate: Date;
     endDate: Date;
     dimension: SearchConsoleDimension;
+    type?: SearchConsoleType;
     limit?: number;
     cloudMode?: boolean;
   },
@@ -52,24 +71,25 @@ export function useSearchConsoleQuery(
 ) {
   const { get } = useApi();
 
-  // Google reports whole days, so the range is sent as calendar dates in the viewer's timezone.
   const start = format(startDate, 'yyyy-MM-dd');
   const end = format(endDate, 'yyyy-MM-dd');
 
   return useQuery<SearchConsoleData, SearchConsoleError>({
-    queryKey: ['search-console', { websiteId, start, end, dimension, limit, cloudMode }],
-    queryFn: async () => {
-      return get(getQueryUrl(websiteId, cloudMode), {
+    queryKey: [
+      'search-console',
+      { websiteId, start, end, dimension, type, limit, cloudMode },
+    ],
+    queryFn: () =>
+      get(getQueryUrl(websiteId, cloudMode), {
         websiteId,
         startDate: start,
         endDate: end,
         dimension,
+        type,
         limit,
-      });
-    },
+      }),
     enabled: !!websiteId && (options?.enabled ?? true),
     placeholderData: keepPreviousData,
-    // Errors such as a missing connection are not transient; do not hammer Google on retry.
     retry: false,
     staleTime: 5 * 60 * 1000,
   });

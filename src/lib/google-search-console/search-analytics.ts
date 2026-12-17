@@ -1,11 +1,20 @@
 export type GscSearchDimension = 'query' | 'page' | 'country' | 'device' | 'date';
 
+export type GscSearchType =
+  | 'web'
+  | 'image'
+  | 'video'
+  | 'news'
+  | 'discover'
+  | 'googleNews'
+  | 'webMultimodal';
+
 export interface GscSearchAnalyticsRow {
   key: string;
   clicks: number;
   impressions: number;
   ctr: number;
-  position: number;
+  position: number | null;
 }
 
 export class GscApiError extends Error {
@@ -44,6 +53,7 @@ export async function queryGscSearchAnalytics({
   endDate,
   dimension,
   limit,
+  type,
 }: {
   accessToken: string;
   propertyUrl: string;
@@ -51,6 +61,7 @@ export async function queryGscSearchAnalytics({
   endDate: string;
   dimension: GscSearchDimension;
   limit: number;
+  type: GscSearchType;
 }): Promise<GscSearchAnalyticsRow[]> {
   const endpoint = new URL(
     `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(propertyUrl)}/searchAnalytics/query`,
@@ -66,7 +77,7 @@ export async function queryGscSearchAnalytics({
       startDate,
       endDate,
       dimensions: [dimension],
-      type: 'web',
+      type,
       aggregationType: 'auto',
       rowLimit: limit,
       startRow: 0,
@@ -86,6 +97,6 @@ export async function queryGscSearchAnalytics({
     clicks: Number(row.clicks ?? 0),
     impressions: Number(row.impressions ?? 0),
     ctr: Number(row.ctr ?? 0),
-    position: Number(row.position ?? 0),
+    position: row.position == null ? null : Number(row.position),
   }));
 }

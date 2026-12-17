@@ -423,7 +423,7 @@ function SearchConsoleMetrics({
   metrics,
   onMetricsChange,
 }: {
-  rows: { clicks: number; impressions: number; position: number }[];
+  rows: { clicks: number; impressions: number; position: number | null; }[];
   metrics: ('clicks' | 'impressions' | 'ctr' | 'position')[];
   onMetricsChange: (
     metrics: ('clicks' | 'impressions' | 'ctr' | 'position')[]
@@ -434,11 +434,18 @@ function SearchConsoleMetrics({
   const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
   const impressions = rows.reduce((sum, row) => sum + row.impressions, 0);
 
-  const position = impressions
-    ? rows.reduce(
-      (sum, row) => sum + row.position * row.impressions,
+  const positionRows = rows.filter(row => row.position !== null);
+
+  const positionImpressions = positionRows.reduce(
+    (sum, row) => sum + row.impressions,
+    0,
+  );
+
+  const position = positionImpressions
+    ? positionRows.reduce(
+      (sum, row) => sum + row.position! * row.impressions,
       0,
-    ) / impressions
+    ) / positionImpressions
     : 0;
 
   const ctr = impressions ? clicks / impressions : 0;

@@ -7,6 +7,7 @@ import { badRequest, json, serverError, unauthorized } from '@/lib/response';
 import prisma from '@/lib/prisma';
 import { canViewWebsite } from '@/permissions';
 import { getWebsite } from '@/queries/prisma';
+import { GscSearchType } from '@/lib/google-search-console/search-analytics';
 
 const requestSchema = z
   .object({
@@ -14,6 +15,15 @@ const requestSchema = z
     endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     dimension: z.enum(['query', 'page', 'country', 'device', 'date']),
     limit: z.coerce.number().int().min(1).max(25_000).default(20),
+    type: z.enum([
+      'web',
+      'image',
+      'video',
+      'news',
+      'discover',
+      'googleNews',
+      'webMultimodal',
+    ]).default('web'),
   })
   .refine(value => value.startDate <= value.endDate, {
     path: ['endDate'],
@@ -102,10 +112,11 @@ export async function GET(
       startDate: query.startDate,
       endDate: query.endDate,
       dimension: query.dimension,
+      type: query.type,
       limit: query.limit,
     });
 
-    return json({ dimension: query.dimension, rows });
+    return json({ dimension: query.dimension, type: query.type, rows });
   } catch (error) {
     if (error instanceof GscApiError && error.status === 401) {
       return gscError(
