@@ -117,6 +117,12 @@ export function MetricsTable({
 
       items = percentFilter(items);
 
+      // The API returns every channel regardless of the limit. Cut them after the percentages, so
+      // each one is still a share of all channels.
+      if (limit) {
+        items = items.slice(0, limit);
+      }
+
       return items.map(({ x, y, z, ...props }) => ({ label: x, count: y, percent: z, ...props }));
     }
     return [];

@@ -5,6 +5,7 @@ import type {
 } from '@/app/api/websites/[websiteId]/ai-traffic/schema';
 import { GridRow } from '@/components/common/GridRow';
 import { PercentageProgress } from '@/components/common/PercentageBar';
+import { TypeIcon } from '@/components/common/TypeIcon';
 import { useMessages } from '@/components/hooks';
 import { ArrowRight } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
@@ -26,6 +27,7 @@ export function AiBreakdowns({ report }: { report: AiTrafficReport }) {
           title={t('aiTraffic.providers')}
           label={t('aiTraffic.provider')}
           rows={report.providers}
+          showIcon
           {...metrics}
         />
         <Breakdown
@@ -62,6 +64,7 @@ function Breakdown({
   rows,
   total,
   showConversions,
+  showIcon,
   translate,
   truncated,
 }: {
@@ -70,6 +73,7 @@ function Breakdown({
   rows: AiTrafficRow[];
   total: number;
   showConversions: boolean;
+  showIcon?: boolean;
   translate?: boolean;
   truncated?: boolean;
 }) {
@@ -90,9 +94,12 @@ function Breakdown({
         {(row: AiTrafficRow) => {
           const name = translate ? t(`aiTraffic.${row.name}`) : row.name;
           return (
-            <Text truncate title={name}>
-              {name}
-            </Text>
+            <Row alignItems="center" gap="3" minWidth="0">
+              {showIcon && <TypeIcon type="ai" value={row.name} />}
+              <Text truncate title={name}>
+                {name}
+              </Text>
+            </Row>
           );
         }}
       </DataColumn>
