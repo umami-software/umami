@@ -1967,7 +1967,7 @@ export interface paths {
     };
     /**
      * Export website analytics
-     * @description Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries.
+     * @description Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries. Each CSV contains the top 500 rows by default; set limit to return up to 10,000.
      */
     get: operations['exportWebsite'];
     put?: never;
@@ -17089,12 +17089,24 @@ export interface operations {
         endAt?: number;
         /** @description End of the date range as an ISO 8601 date or date-time. */
         endDate?: string;
-        /** @description Maximum number of results to include. */
-        maxResults?: number;
-        /** @description Page number, starting at 1. */
-        page?: number;
-        /** @description Number of results per page. */
-        pageSize?: number;
+        /** @description Maximum number of rows in each CSV, up to 10,000. */
+        limit?: number;
+        /** @description Relative date range, for example 7d or 30day, used instead of an explicit startAt/endAt range. */
+        period?:
+          | 'today'
+          | '24h'
+          | '7d'
+          | '30d'
+          | '0day'
+          | '24hour'
+          | '0week'
+          | '7day'
+          | '0month'
+          | '30day'
+          | '90day'
+          | '0year'
+          | '6month'
+          | '12month';
         /** @description Start of the date range as a Unix timestamp in milliseconds. */
         startAt?: number;
         /** @description Start of the date range as an ISO 8601 date or date-time. */
@@ -17106,20 +17118,21 @@ export interface operations {
       };
       header?: never;
       path: {
-        /** @description ID of the website. */
+        /** @description Website ID. */
         websiteId: string;
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description The exported ZIP archive. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
           'application/json': {
+            /** @description Base64-encoded ZIP archive. */
             zip: string;
           };
         };
@@ -17158,15 +17171,6 @@ export interface operations {
            *     }
            */
           'application/json': components['schemas']['ApiError'];
-        };
-      };
-      /** @description Successful response. The response shape is inferred as free-form because the handler does not expose a reusable response schema. */
-      'function toString() { [native code] }': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': unknown;
         };
       };
     };
