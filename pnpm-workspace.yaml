@@ -9,16 +9,32 @@ onlyBuiltDependencies:
   - '@prisma/engines'
   - prisma
 overrides:
+  '@babel/plugin-transform-modules-systemjs@<7.29.4': 7.29.4
   brace-expansion@<1.1.21: 1.1.21
   brace-expansion@>=2.0.0 <2.1.7: 2.1.7
+  browserslist@>=4.0.0 <4.28.7: 4.28.7
+  cross-spawn@>=6.0.0 <6.0.8: 6.0.8
+  cross-spawn@>=7.0.0 <7.1.2: 7.1.2
+  fast-uri@>=3.0.0 <3.1.7: 3.1.7
+  flatted@>=3.0.0 <3.4.2: 3.4.2
   form-data@>=4.0.0 <4.0.6: 4.0.6
+  glob@>=10.0.0 <10.5.0: 10.5.0
   js-yaml@>=3.0.0 <3.15.2: 3.15.2
   js-yaml@>=4.0.0 <4.3.2: 4.3.2
+  jws@>=3.0.0 <3.2.3: 3.2.3
+  lodash@>=4.0.0 <4.18.0: 4.18.0
   minimatch@<3.1.4: 3.1.4
   minimatch@>=5.0.0 <5.1.8: 5.1.8
   minimatch@>=9.0.0 <9.0.7: 9.0.7
   nanoid@<3.3.18: 3.3.18
+  picomatch@>=2.0.0 <2.3.2: 2.3.2
   postcss@<8.5.23: 8.5.23
+  serialize-javascript@<7.0.3: 7.0.3
   sharp@<0.35.5: 0.35.5
   shell-quote@<1.11.0: 1.11.0
+  source-map-js@>=1.0.0 <1.2.2: 1.2.2
+  svgo@>=2.0.0 <2.8.4: 2.8.4
+  svgo@>=3.0.0 <3.3.5: 3.3.5
+  tmp@>=0.2.0 <0.2.6: 0.2.6
+  vue@>=3.0.0 <3.5.42: 3.5.42
   sharp>semver: 7.8.5

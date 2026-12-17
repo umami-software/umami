@@ -164,7 +164,7 @@
     "postcss-preset-env": "7.8.3",
     "prettier": "^2.6.2",
     "prompts": "2.4.2",
-    "rollup": "^3.28.0",
+    "rollup": "^3.30.0",
     "rollup-plugin-copy": "^3.4.0",
     "rollup-plugin-delete": "^2.0.0",
     "rollup-plugin-dts": "^5.3.1",
