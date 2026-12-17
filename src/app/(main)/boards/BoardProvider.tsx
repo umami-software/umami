@@ -204,7 +204,10 @@ export function BoardProvider({
       setSelectedEntityId(nextEntityId);
 
       if (paramKey && nextEntityId) {
-        router.replace(updateParams({ [paramKey]: nextEntityId }));
+        // Segments and cohorts belong to one website, so switching has to clear them.
+        router.replace(
+          updateParams({ [paramKey]: nextEntityId, segment: undefined, cohort: undefined }),
+        );
       }
     },
     [paramKey, router, updateParams],
