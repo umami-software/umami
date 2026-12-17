@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
 import {
+  useConfig,
   useLoginQuery,
   useMessages,
   useModified,
@@ -19,18 +20,21 @@ import {
 } from '@/components/hooks';
 import { ROLES } from '@/lib/constants';
 import { WebsiteDeleteForm } from './WebsiteDeleteForm';
+import { WebsiteReplaysDeleteForm } from './WebsiteReplaysDeleteForm';
 import { WebsiteResetForm } from './WebsiteResetForm';
 import { WebsiteTransferForm } from './WebsiteTransferForm';
 
 export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?: () => void }) {
   const { t, labels, messages } = useMessages();
   const { user } = useLoginQuery();
+  const config = useConfig();
   const { touch } = useModified();
   const { router, pathname, teamId, renderUrl } = useNavigation();
   const { data: teams } = useUserTeamsQuery(user.id);
   const isAdmin = pathname.startsWith('/admin');
   const [showTransfer, setShowTransfer] = useState(false);
   const [showReset, setShowReset] = useState(false);
+  const [showDeleteReplays, setShowDeleteReplays] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
 
   const canTransferWebsite =
@@ -100,6 +104,30 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
           </Dialog>
         </ActionForm>
       </CardContent>
+
+      {config?.sessionDeletionEnabled && (
+        <CardContent className="py-5">
+          <ActionForm
+            label={t(labels.deleteReplays)}
+            description={t(messages.deleteReplaysWarning)}
+          >
+            <Dialog open={showDeleteReplays} onOpenChange={setShowDeleteReplays}>
+              <DialogTrigger render={<Button variant="outline" />}>
+                {t(labels.delete)}
+              </DialogTrigger>
+              <DialogContent showCloseButton={false} style={{ width: 400 }}>
+                <DialogHeader>
+                  <DialogTitle>{t(labels.deleteReplays)}</DialogTitle>
+                </DialogHeader>
+                <WebsiteReplaysDeleteForm
+                  websiteId={websiteId}
+                  onClose={() => setShowDeleteReplays(false)}
+                />
+              </DialogContent>
+            </Dialog>
+          </ActionForm>
+        </CardContent>
+      )}
 
       <CardContent className="py-5">
         <ActionForm label={t(labels.deleteWebsite)} description={t(messages.deleteWebsiteWarning)}>
