@@ -88,23 +88,6 @@ const operation1 = defineOperation({
               type: 'object',
               properties: {
                 data: {
-                  type: 'object',
-                  properties: {},
-                  additionalProperties: {
-                    type: 'object',
-                    properties: {
-                      values: {
-                        type: 'array',
-                        items: {
-                          type: 'number',
-                        },
-                      },
-                      total: {
-                        type: 'number',
-                      },
-                    },
-                    required: ['values', 'total'],
-                  },
                   description: 'Data returned by the operation.',
                 },
               },

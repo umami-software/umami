@@ -481,7 +481,7 @@ const operation2 = defineOperation({
   method: 'post',
   path: '/api/boards/{boardId}/shares',
   audience: 'public',
-  auth: 'bearer',
+  auth: 'bearer-or-share',
   operation: {
     operationId: 'createBoardShare',
     summary: 'Create a share for a board',

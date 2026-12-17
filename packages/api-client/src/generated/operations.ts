@@ -1602,6 +1602,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
