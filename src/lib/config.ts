@@ -8,6 +8,8 @@ export type Config = {
   pixelsUrl?: string;
   privateMode: boolean;
   sessionDeletionEnabled: boolean;
+  settingsEnabled: boolean;
+  settingsOverride: boolean;
   telemetryDisabled: boolean;
   trackerScriptName?: string;
   updatesDisabled: boolean;
@@ -30,15 +32,19 @@ export function getLinksUrls(value = process.env.LINKS_URL): string[] {
  */
 export function getConfig(): Config {
   const linksUrls = getLinksUrls();
+  const cloudMode = !!process.env.CLOUD_MODE;
+  const settingsOverride = ['1', 'true'].includes(process.env.ENABLE_SETTINGS);
 
   return {
-    cloudMode: !!process.env.CLOUD_MODE,
+    cloudMode,
     faviconUrl: process.env.FAVICON_URL,
     linksUrl: linksUrls[0],
     linksUrls,
     pixelsUrl: process.env.PIXELS_URL,
     privateMode: !!process.env.PRIVATE_MODE,
     sessionDeletionEnabled: isRelationalOnly(),
+    settingsEnabled: !cloudMode || settingsOverride,
+    settingsOverride,
     telemetryDisabled: !!process.env.DISABLE_TELEMETRY,
     trackerScriptName: process.env.TRACKER_SCRIPT_NAME,
     updatesDisabled: !!process.env.DISABLE_UPDATES,

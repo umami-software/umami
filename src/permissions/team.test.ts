@@ -124,6 +124,13 @@ describe('canUpdateTeam', () => {
     vi.mocked(getTeamUser).mockResolvedValue(null as any);
     await expect(canUpdateTeam({ user: normalUser }, 'team-1')).resolves.toBe(false);
   });
+
+  // Admins downgrade users to view-only to remove write access, so a team role must not
+  // let them change the team name, access code or members.
+  test('denies a globally view-only team owner', async () => {
+    vi.mocked(getTeamUser).mockResolvedValue({ role: 'team-owner' } as any);
+    await expect(canUpdateTeam({ user: viewOnlyUser }, 'team-1')).resolves.toBe(false);
+  });
 });
 
 describe('canDeleteTeam', () => {
@@ -143,6 +150,11 @@ describe('canDeleteTeam', () => {
   test('denies a team manager (lacks team:delete)', async () => {
     vi.mocked(getTeamUser).mockResolvedValue({ role: 'team-manager' } as any);
     await expect(canDeleteTeam({ user: normalUser }, 'team-1')).resolves.toBe(false);
+  });
+
+  test('denies a globally view-only team owner', async () => {
+    vi.mocked(getTeamUser).mockResolvedValue({ role: 'team-owner' } as any);
+    await expect(canDeleteTeam({ user: viewOnlyUser }, 'team-1')).resolves.toBe(false);
   });
 });
 
@@ -172,6 +184,18 @@ describe('canDeleteTeamUser', () => {
     await expect(canDeleteTeamUser({ user: normalUser }, 'team-1', 'other-user')).resolves.toBe(
       false,
     );
+  });
+
+  test('denies a globally view-only team manager removing another user', async () => {
+    vi.mocked(getTeamUser).mockResolvedValue({ role: 'team-manager' } as any);
+    await expect(canDeleteTeamUser({ user: viewOnlyUser }, 'team-1', 'other-user')).resolves.toBe(
+      false,
+    );
+  });
+
+  // Leaving a team only reduces access, so view-only users can still do it.
+  test('allows a globally view-only user to remove themselves', async () => {
+    await expect(canDeleteTeamUser({ user: viewOnlyUser }, 'team-1', 'user-2')).resolves.toBe(true);
   });
 });
 

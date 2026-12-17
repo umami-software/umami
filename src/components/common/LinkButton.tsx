@@ -1,26 +1,27 @@
-import { Button, type ButtonProps } from '@umami/react-zen';
-import type { ReactNode } from 'react';
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
+import type { ComponentProps, ReactNode } from 'react';
 import Link from '@/components/common/Link';
 import { useLocale } from '@/components/hooks';
 
-export interface LinkButtonProps extends ButtonProps {
+export interface LinkButtonProps extends ComponentProps<typeof Button> {
   href: string;
   target?: string;
   scroll?: boolean;
-  variant?: any;
   prefetch?: boolean;
   asAnchor?: boolean;
+  tooltip?: ReactNode;
   children?: ReactNode;
 }
 
 export function LinkButton({
   href,
-  variant,
+  variant = 'outline',
   scroll = true,
   target,
   prefetch,
   children,
   asAnchor,
+  tooltip,
   ...props
 }: LinkButtonProps) {
   const { dir } = useLocale();
@@ -35,5 +36,16 @@ export function LinkButton({
     </Link>
   );
 
-  return <Button {...props} variant={variant} nativeButton={false} render={linkElement} />;
+  const button = <Button {...props} variant={variant} nativeButton={false} render={linkElement} />;
+
+  if (!tooltip) {
+    return button;
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger delay={0} render={button} />
+      <TooltipContent>{tooltip}</TooltipContent>
+    </Tooltip>
+  );
 }

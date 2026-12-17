@@ -37,6 +37,7 @@ export async function GET(
     parameters.startDate,
     parameters.endDate,
     new Date(),
+    parameters.timezone,
   );
   const comparisonParameters = { ...parameters, startDate, endDate };
 

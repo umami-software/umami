@@ -55,6 +55,7 @@ async function relationalQuery(
     ${joinSessionQuery}
     where website_event.website_id = {{websiteId::uuid}}
       and website_event.event_type = 5
+      and website_event.${metric} is not null
       and website_event.created_at between {{startDate}} and {{endDate}}
       ${filterQuery}
     group by ${column}
@@ -88,6 +89,7 @@ async function clickhouseQuery(
     ${cohortQuery}
     where website_event.website_id = {websiteId:UUID}
       and website_event.event_type = 5
+      and website_event.${metric} is not null
       and website_event.created_at between {startDate:DateTime64} and {endDate:DateTime64}
       ${filterQuery}
     group by ${column}

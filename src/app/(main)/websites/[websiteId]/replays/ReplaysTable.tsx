@@ -1,6 +1,15 @@
-import { Button, DataColumn, DataTable, type DataTableProps, Icon } from '@umami/react-zen';
-import { useEffect } from 'react';
+import {
+  Button,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Icon,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { Play } from 'lucide-react';
+import { useEffect } from 'react';
 import { Avatar } from '@/components/common/Avatar';
 import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
@@ -30,11 +39,23 @@ export function ReplaysTable({ websiteId, ...props }: DataTableProps & { website
     <DataTable {...props}>
       <DataColumn id="play" label="" width="80px">
         {(row: any) => (
-          <Button variant="quiet" onClick={() => router.push(updateParams({ replay: row.id }))}>
-            <Icon>
-              <Play />
-            </Icon>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="ghost"
+                  aria-label={t(labels.play)}
+                  onClick={() => router.push(updateParams({ replay: row.id }))}
+                />
+              }
+            >
+              <Icon>
+                <Play />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>{t(labels.play)}</TooltipContent>
+          </Tooltip>
         )}
       </DataColumn>
       <DataColumn id="id" label={t(labels.session)} width="100px">
@@ -42,11 +63,6 @@ export function ReplaysTable({ websiteId, ...props }: DataTableProps & { website
           <Link href={updateParams({ session: row.sessionId })}>
             <Avatar seed={row.sessionId} size={32} />
           </Link>
-        )}
-      </DataColumn>
-      <DataColumn id="distinctIds" label={t(labels.distinctId)} width="200px">
-        {(row: any) => (
-          <span style={{ overflowWrap: 'anywhere' }}>{row.distinctIds?.join(', ')}</span>
         )}
       </DataColumn>
       <DataColumn id="duration" label={t(labels.duration)} width="100px">

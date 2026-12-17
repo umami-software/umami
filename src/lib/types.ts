@@ -49,7 +49,10 @@ export type ShareTheme = 'light' | 'dark';
 export interface ShareParameters {
   allowFilter?: boolean;
   theme?: ShareTheme;
-  [key: string]: boolean | ShareTheme | undefined;
+  websiteId?: string;
+  pixelId?: string;
+  linkId?: string;
+  [key: string]: boolean | string | undefined;
 }
 
 export interface PropertyFilter {
@@ -149,6 +152,7 @@ export interface DateParams {
   unit?: string;
   timezone?: string;
   compareDate?: Date;
+  skipHourlyRollup?: boolean;
 }
 
 export interface FilterParams {
@@ -173,6 +177,11 @@ export interface FilterParams {
   compare?: string;
   excludeBounce?: boolean;
   match?: 'all' | 'any';
+  /** Keys of the filters that come from the saved segment. They are joined by segmentMatch. */
+  segmentKeys?: string[];
+  segmentMatch?: 'all' | 'any';
+  /** Key of the filter that comes from a table search. It is always joined by `and`. */
+  searchKey?: string;
 }
 
 export interface SortParams {

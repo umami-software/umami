@@ -1,53 +1,76 @@
 import {
   Button,
-  type ButtonProps,
   Dialog,
-  type DialogProps,
+  DialogHeader,
+  DialogTitle,
   DialogTrigger,
-  Modal,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@umami/react-zen';
-import type { CSSProperties, ReactNode } from 'react';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
+import { type ComponentProps, type CSSProperties, type ReactNode, useState } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
+import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
 import { useMobile } from '@/components/hooks';
+import styles from './DialogButton.module.css';
 
-export interface DialogButtonProps extends Omit<ButtonProps, 'children' | 'title'> {
+export interface DialogRenderProps {
+  close: () => void;
+}
+
+export interface DialogButtonProps
+  extends Omit<ComponentProps<typeof Button>, 'children' | 'title'> {
   icon?: ReactNode;
   label?: ReactNode;
   title?: ReactNode;
+  tooltip?: ReactNode;
   width?: string;
   height?: string;
   minWidth?: string;
   minHeight?: string;
   dialogClassName?: string;
-  isOpen?: boolean;
-  onOpenChange?: (isOpen: boolean) => void;
-  children?: DialogProps['children'];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode | ((props: DialogRenderProps) => ReactNode);
 }
 
 export function DialogButton({
   icon,
   label,
   title,
+  tooltip,
   width,
   height,
   minWidth,
   minHeight,
   dialogClassName,
-  isOpen,
+  open,
   onOpenChange,
+  variant = 'outline',
   children,
   ...props
 }: DialogButtonProps) {
   const { isMobile } = useMobile();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+
+  const setOpen = (value: boolean) => {
+    if (!isControlled) {
+      setInternalOpen(value);
+    }
+    onOpenChange?.(value);
+  };
+
+  const close = () => setOpen(false);
+
   const style: CSSProperties = {
-    width,
+    width: width ?? 'fit-content',
     height,
     minWidth,
     minHeight,
+    maxWidth: 'calc(100% - 2rem)',
     maxHeight: 'min(80dvh, calc(100dvh - 40px))',
-    overflowY: 'auto',
-    padding: '32px',
   };
 
   if (isMobile) {
@@ -55,36 +78,41 @@ export function DialogButton({
     style.height = '100%';
     style.minWidth = undefined;
     style.minHeight = undefined;
+    style.maxWidth = '100%';
     style.maxHeight = '100%';
-    style.overflowY = 'auto';
+    style.borderRadius = 0;
   }
 
-  const dialog = (
-    <Dialog title={title === undefined ? label : title} className={dialogClassName} style={style}>
-      {children}
-    </Dialog>
-  );
+  const dialogTitle = title === undefined ? label : title;
 
-  if (isOpen !== undefined) {
-    return (
-      <ControlledDialog>
-        <Modal
-          isOpen={isOpen}
-          onOpenChange={onOpenChange}
-          placement={isMobile ? 'fullscreen' : 'center'}
-        >
-          {dialog}
-        </Modal>
-      </ControlledDialog>
-    );
-  }
+  const triggerButton = <Button {...props} variant={variant} />;
+  const triggerContent = <IconLabel icon={icon} label={label} />;
 
   return (
-    <DialogTrigger>
-      <Button {...props}>
-        <IconLabel icon={icon} label={label} />
-      </Button>
-      <Modal placement={isMobile ? 'fullscreen' : 'center'}>{dialog}</Modal>
-    </DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={setOpen}>
+      {!isControlled &&
+        (tooltip ? (
+          <Tooltip>
+            <DialogTrigger render={<TooltipTrigger delay={0} render={triggerButton} />}>
+              {triggerContent}
+            </DialogTrigger>
+            <TooltipContent>{tooltip}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <DialogTrigger render={triggerButton}>{triggerContent}</DialogTrigger>
+        ))}
+      <ScrollableDialogContent
+        showCloseButton={false}
+        className={[styles.dialog, dialogClassName].filter(Boolean).join(' ')}
+        style={style}
+      >
+        {dialogTitle && (
+          <DialogHeader>
+            <DialogTitle>{dialogTitle}</DialogTitle>
+          </DialogHeader>
+        )}
+        {typeof children === 'function' ? children({ close }) : children}
+      </ScrollableDialogContent>
+    </Dialog>
   );
 }

@@ -1,25 +1,29 @@
 import {
   Button,
   Column,
+  DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
-  Label,
-  Loading,
-  Row,
-  Switch,
   TextField,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
+import { BoardEntitySelect } from '@/app/(main)/boards/BoardEntitySelect';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
-import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
+import { ShareFormSkeleton } from '@/components/share/ShareFormSkeleton';
+import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
+import { BOARD_ENTITY_TYPES, type BoardEntityType, getBoardEntityParamKey } from '@/lib/boards';
 
 export function SimpleShareEditForm({
   shareId,
+  entityType,
+  teamId,
   onSave,
   onClose,
 }: {
   shareId: string;
+  entityType?: BoardEntityType;
+  teamId?: string;
   onSave?: () => void;
   onClose?: () => void;
 }) {
@@ -32,6 +36,14 @@ export function SimpleShareEditForm({
   const [isLoading, setIsLoading] = useState(true);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<any>(null);
+
+  const paramKey = getBoardEntityParamKey(entityType);
+  const entityLabel =
+    entityType === BOARD_ENTITY_TYPES.pixel
+      ? t(labels.pixel)
+      : entityType === BOARD_ENTITY_TYPES.link
+        ? t(labels.link)
+        : t(labels.website);
 
   const getUrl = (slug: string) => {
     return `${config?.cloudMode ? process.env.cloudUrl : window?.location.origin}${process.env.basePath || ''}/share/${slug}`;
@@ -51,7 +63,12 @@ export function SimpleShareEditForm({
     loadShare();
   }, [get, modified, shareId]);
 
-  const handleSubmit = async (data: { name: string; allowFilter?: boolean; theme?: string }) => {
+  const handleSubmit = async (data: {
+    name: string;
+    entityId?: string;
+    allowFilter?: boolean;
+    theme?: string;
+  }) => {
     setIsPending(true);
     setError(null);
 
@@ -63,6 +80,7 @@ export function SimpleShareEditForm({
           ...(share.parameters || {}),
           allowFilter: data.allowFilter ?? true,
           theme: data.theme === 'system' ? undefined : data.theme,
+          ...(paramKey && data.entityId ? { [paramKey]: data.entityId } : {}),
         },
       });
 
@@ -77,8 +95,17 @@ export function SimpleShareEditForm({
   };
 
   if (isLoading) {
-    return <Loading placement="absolute" />;
+    return (
+      <ShareFormSkeleton
+        fields={2}
+        showEntitySelect={!!entityType}
+        showCancel={!!onClose}
+        data-test="simple-share-edit-form-skeleton"
+      />
+    );
   }
+
+  const defaultEntityId = paramKey ? (share?.parameters?.[paramKey] ?? '') : '';
 
   return (
     <Form
@@ -86,46 +113,45 @@ export function SimpleShareEditForm({
       error={getErrorMessage(error)}
       defaultValues={{
         name: share?.name || '',
+        entityId: defaultEntityId,
         allowFilter: share?.parameters?.allowFilter ?? true,
         theme: share?.parameters?.theme || 'system',
       }}
     >
       {({ watch, setValue }) => (
         <Column gap="6">
-          <Column gap="1">
-            <Label>{t(labels.shareUrl)}</Label>
-            <TextField value={getUrl(share?.slug || '')} isReadOnly allowCopy />
-          </Column>
+          <TextField
+            label={t(labels.shareUrl)}
+            value={getUrl(share?.slug || '')}
+            readOnly
+            allowCopy
+          />
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
             <TextField autoComplete="off" autoFocus />
           </FormField>
-          <Row gap="6">
-            <FormField label={t(labels.filters)} name="allowFilter">
-              <Switch
-                isSelected={watch('allowFilter')}
-                onChange={value => setValue('allowFilter', value, { shouldDirty: true })}
-              >
-                {t(labels.filtersEnabled)}
-              </Switch>
+          {entityType && (
+            <FormField label={entityLabel} name="entityId" rules={{ required: t(labels.required) }}>
+              {() => (
+                <BoardEntitySelect
+                  entityType={entityType}
+                  entityId={watch('entityId')}
+                  teamId={teamId}
+                  onChange={value => setValue('entityId', value, { shouldDirty: true })}
+                />
+              )}
             </FormField>
-            <FormField label={t(labels.theme)} name="theme">
-              <ThemeModeSelector
-                value={watch('theme')}
-                includeSystem
-                onChange={value => setValue('theme', value, { shouldDirty: true })}
-              />
-            </FormField>
-          </Row>
-          <Row justifyContent="flex-end" paddingTop="3" gap="3">
+          )}
+          <ShareSettingsFields />
+          <DialogFooter>
             {onClose && (
-              <Button isDisabled={isPending} onPress={onClose}>
+              <Button variant="outline" disabled={isPending} onClick={onClose}>
                 {t(labels.cancel)}
               </Button>
             )}
-            <FormSubmitButton variant="primary" isDisabled={isPending}>
+            <FormSubmitButton disabled={isPending || (!!entityType && !watch('entityId'))}>
               {t(labels.save)}
             </FormSubmitButton>
-          </Row>
+          </DialogFooter>
         </Column>
       )}
     </Form>

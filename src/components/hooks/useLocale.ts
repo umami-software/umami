@@ -2,14 +2,26 @@ import { useEffect } from 'react';
 import { LOCALE_CONFIG } from '@/lib/constants';
 import { httpGet } from '@/lib/fetch';
 import { getDateLocale, getTextDirection } from '@/lib/lang';
-import { setItem } from '@/lib/storage';
-import { setLocale, useApp } from '@/store/app';
+import { useApp } from '@/store/app';
+import { setUserConfig } from '@/store/user-config';
 import enUS from '../../../public/intl/messages/en-US.json';
 import { useForceUpdate } from './useForceUpdate';
 
 const messages = {
   'en-US': enUS,
 };
+
+// Any message a translation lacks, at any depth, falls back to English rather than showing its key.
+function withFallback(fallback: Record<string, any>, translated: Record<string, any> = {}) {
+  const result = { ...fallback };
+
+  for (const [key, value] of Object.entries(translated)) {
+    const isSection = value && typeof value === 'object' && !Array.isArray(value);
+    result[key] = isSection && fallback[key] ? withFallback(fallback[key], value) : value;
+  }
+
+  return result;
+}
 
 const selector = (state: { locale: string }) => state.locale;
 const timeFormatSelector = (state: { timeFormat: string }) => state.timeFormat;
@@ -24,19 +36,7 @@ export function useLocale() {
   async function loadMessages(locale: string) {
     const { data } = await httpGet(`${process.env.basePath || ''}/intl/messages/${locale}.json`);
 
-    messages[locale] = {
-      ...data,
-      label: {
-        monitoring: enUS.label.monitoring,
-        'language-default': enUS.label['language-default'],
-        '12-hour': enUS.label['12-hour'],
-        '24-hour': enUS.label['24-hour'],
-        'time-format': enUS.label['time-format'],
-        ...data.label,
-      },
-      errorTracking: { ...enUS.errorTracking, ...data.errorTracking },
-      googleAds: { ...enUS.googleAds, ...data.googleAds },
-    };
+    messages[locale] = withFallback(enUS, data);
   }
 
   async function saveLocale(value: string) {
@@ -44,11 +44,10 @@ export function useLocale() {
       await loadMessages(value);
     }
 
-    setItem(LOCALE_CONFIG, value);
+    // Also updates the app's locale.
+    setUserConfig(LOCALE_CONFIG, value);
 
-    if (locale !== value) {
-      setLocale(value);
-    } else {
+    if (locale === value) {
       forceUpdate();
     }
   }

@@ -5,8 +5,8 @@ import { PageBody } from '@/components/common/PageBody';
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
   return (
-    <Column gap="6" margin="2" width="100%">
-      <PageBody>{children}</PageBody>
+    <Column margin="2" width="100%">
+      <PageBody maxWidth="960px">{children}</PageBody>
     </Column>
   );
 }

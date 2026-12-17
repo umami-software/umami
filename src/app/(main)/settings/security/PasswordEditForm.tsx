@@ -1,7 +1,7 @@
 import {
   Button,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
   PasswordField,
@@ -71,10 +71,14 @@ export function PasswordEditForm({
       >
         <PasswordField autoComplete="confirm-password" />
       </FormField>
-      <FormButtons>
-        {!required && <Button onPress={onClose}>{t(labels.cancel)}</Button>}
-        <FormSubmitButton isDisabled={isPending}>{t(labels.save)}</FormSubmitButton>
-      </FormButtons>
+      <DialogFooter>
+        {!required && (
+          <Button variant="outline" onClick={onClose}>
+            {t(labels.cancel)}
+          </Button>
+        )}
+        <FormSubmitButton disabled={isPending}>{t(labels.save)}</FormSubmitButton>
+      </DialogFooter>
     </Form>
   );
 }

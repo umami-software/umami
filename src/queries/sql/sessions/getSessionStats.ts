@@ -1,19 +1,21 @@
 import clickhouse from '@/lib/clickhouse';
-import { EVENT_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
+import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
 const FUNCTION_NAME = 'getSessionStats';
 
-export async function getSessionStats(...args: [websiteId: string, filters: QueryFilters]) {
+export async function getSessionStats(
+  ...args: [websiteId: string, filters: QueryFilters, includeTotal?: boolean]
+) {
   return runQuery({
     [PRISMA]: () => relationalQuery(...args),
     [CLICKHOUSE]: () => clickhouseQuery(...args),
   });
 }
 
-async function relationalQuery(websiteId: string, filters: QueryFilters) {
+async function relationalQuery(websiteId: string, filters: QueryFilters, includeTotal?: boolean) {
   const { timezone = 'utc', unit = 'day' } = filters;
   const { getDateSQL, parseFilters, rawQuery } = prisma;
   const { filterQuery, joinSessionQuery, cohortQuery, excludeBounceQuery, queryParams } =
@@ -35,7 +37,7 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
       and website_event.created_at between {{startDate}} and {{endDate}}
       and website_event.event_type NOT IN (2, 5)
       ${filterQuery}
-    group by 1
+    group by ${includeTotal ? 'grouping sets ((x), ())' : '1'}
     order by 1
     `,
     queryParams,
@@ -46,6 +48,7 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
 async function clickhouseQuery(
   websiteId: string,
   filters: QueryFilters,
+  includeTotal?: boolean,
 ): Promise<{ x: string; y: number }[]> {
   const { timezone = 'UTC', unit = 'day' } = filters;
   const { parseFilters, rawQuery, getDateSQL } = clickhouse;
@@ -54,9 +57,10 @@ async function clickhouseQuery(
     websiteId,
   });
 
+  const groupBy = includeTotal ? 'grouping sets ((t), ())' : 't';
   let sql = '';
 
-  if (EVENT_COLUMNS.some(item => Object.keys(filters).includes(item)) || unit === 'minute') {
+  if (hasEventColumnFilter(filters) || unit === 'minute' || filters.skipHourlyRollup) {
     sql = `
     select
       g.t as x,
@@ -72,7 +76,7 @@ async function clickhouseQuery(
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
         and event_type NOT IN (2, 5)
         ${filterQuery}
-      group by t
+      group by ${groupBy}
     ) as g
     order by t
     `;
@@ -92,7 +96,7 @@ async function clickhouseQuery(
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
         and event_type NOT IN (2, 5)
         ${filterQuery}
-      group by t
+      group by ${groupBy}
     ) as g
     order by t
     `;

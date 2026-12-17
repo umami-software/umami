@@ -93,6 +93,50 @@ describe('isApiKeyBlockedPath', () => {
     expect(isApiKeyBlockedPath('/umami-apiusers')).toBe(false);
   });
 
+  // request.url keeps BASE_PATH, so without stripping it no blocked route ever matches.
+  test('blocks credential and admin routes under BASE_PATH', () => {
+    vi.stubEnv('basePath', '/umami');
+
+    expect(isApiKeyBlockedPath('/umami/api/me/api-keys')).toBe(true);
+    expect(isApiKeyBlockedPath('/umami/api/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/umami/teams/abc/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/umami/api/me')).toBe(false);
+    expect(isApiKeyBlockedPath('/umami/api/websites/abc/stats')).toBe(false);
+  });
+
+  // The router can resolve these forms to the blocked handlers, so they must not slip past
+  // a literal prefix match.
+  test('blocks percent-encoded, repeated-slash and mixed-case forms', () => {
+    expect(isApiKeyBlockedPath('/api/me/%61pi-keys')).toBe(true);
+    expect(isApiKeyBlockedPath('/api/%75sers')).toBe(true);
+    expect(isApiKeyBlockedPath('/api/%61dmin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/api%2fusers')).toBe(true);
+    expect(isApiKeyBlockedPath('/api//admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x//api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/api\\users')).toBe(true);
+    expect(isApiKeyBlockedPath('/API/Users')).toBe(true);
+    expect(isApiKeyBlockedPath('/api/%6De/websites')).toBe(false);
+  });
+
+  // The team rewrite matches the raw path, so an encoded separator stays inside the team
+  // segment and the request still reaches the route after it.
+  test('blocks routes after a team segment holding an encoded separator', () => {
+    vi.stubEnv('basePath', '/umami');
+
+    expect(isApiKeyBlockedPath('/teams/x%2Fy/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%2fy/api/users/abc')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%5Cy/api/me/api-keys')).toBe(true);
+    expect(isApiKeyBlockedPath('/TEAMS/x%2Fy/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%2F..%2F/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/%2E%2E/api/admin/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/umami/teams/x%2Fy/api/users')).toBe(true);
+    expect(isApiKeyBlockedPath('/teams/x%2Fy/api/websites/abc/stats')).toBe(false);
+  });
+
+  test('blocks malformed percent-encoding', () => {
+    expect(isApiKeyBlockedPath('/api/%zz')).toBe(true);
+  });
+
   test('ignores an absolute API_URL, which is not rewritten', () => {
     vi.stubEnv('API_URL', 'https://api.example.com');
 

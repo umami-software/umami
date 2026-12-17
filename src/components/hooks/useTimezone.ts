@@ -1,8 +1,8 @@
 import { formatInTimeZone, fromZonedTime, toZonedTime } from 'date-fns-tz';
 import { TIMEZONE_CONFIG, TIMEZONE_LEGACY } from '@/lib/constants';
 import { getTimezone } from '@/lib/date';
-import { setItem } from '@/lib/storage';
-import { setTimezone, useApp } from '@/store/app';
+import { useApp } from '@/store/app';
+import { setUserConfig } from '@/store/user-config';
 import { useLocale } from './useLocale';
 
 const selector = (state: { timezone: string }) => state.timezone;
@@ -13,8 +13,8 @@ export function useTimezone() {
   const { dateLocale } = useLocale();
 
   const saveTimezone = (value: string) => {
-    setItem(TIMEZONE_CONFIG, value);
-    setTimezone(value);
+    // Also updates the app's timezone.
+    setUserConfig(TIMEZONE_CONFIG, value);
   };
 
   const formatTimezoneDate = (date: string, pattern: string) => {

@@ -1,5 +1,5 @@
-import { Checkbox, Row } from '@umami/react-zen';
-import { useState } from 'react';
+import { Checkbox, Field, FieldLabel, Row } from '@umami/react-zen';
+import { useId, useState } from 'react';
 import { useFilters, useMessages, useNavigation } from '@/components/hooks';
 import { ListFilter } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
@@ -9,6 +9,7 @@ import {
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
 } from '@/lib/params';
+import { isEventsPagePath } from '@/lib/url';
 import styles from './WebsiteFilterButton.module.css';
 
 export function WebsiteFilterButton({
@@ -21,9 +22,11 @@ export function WebsiteFilterButton({
   alignment?: 'end' | 'center' | 'start';
 }) {
   const { t, labels } = useMessages();
+  const checkboxId = useId();
   const { updateParams, pathname, router, query } = useNavigation();
   const { filters: currentFilters } = useFilters();
-  const isEventsPath = pathname.endsWith('/events');
+  const isEventsPath = isEventsPagePath(pathname);
+  const isReplaysPath = pathname.endsWith('/replays');
   const [excludeBounce, setExcludeBounce] = useState(!!query.excludeBounce);
   const isOverview =
     /^\/teams\/[^/]+\/websites\/[^/]+$/.test(pathname) || /^\/share\/[^/]+$/.test(pathname);
@@ -35,6 +38,7 @@ export function WebsiteFilterButton({
     segment,
     cohort,
     match,
+    minDuration,
   }: any) => {
     const params = filtersArrayToObject(filters);
     const cleared = Object.fromEntries(currentFilters.map(f => [f.name, undefined]));
@@ -63,6 +67,7 @@ export function WebsiteFilterButton({
       segment,
       cohort,
       match,
+      ...(isReplaysPath ? { minDuration, page: 1 } : {}),
       excludeBounce: excludeBounce ? 'true' : undefined,
     });
 
@@ -80,14 +85,15 @@ export function WebsiteFilterButton({
         return (
           <>
             {(isOverview || allowBounceFilter) && (
-              <Row position="absolute" top="30px" right="30px">
-                <Checkbox
-                  value={excludeBounce ? 'true' : ''}
-                  onChange={setExcludeBounce}
-                  style={{ marginTop: '3px' }}
-                >
-                  {t(labels.excludeBounce)}
-                </Checkbox>
+              <Row position="absolute" top="22px" right="24px">
+                <Field orientation="horizontal" style={{ marginTop: '3px' }}>
+                  <Checkbox
+                    id={checkboxId}
+                    value={excludeBounce ? 'true' : ''}
+                    onCheckedChange={setExcludeBounce}
+                  />
+                  <FieldLabel htmlFor={checkboxId}>{t(labels.excludeBounce)}</FieldLabel>
+                </Field>
               </Row>
             )}
             <FilterEditForm websiteId={websiteId} onChange={handleChange} onClose={close} />

@@ -29,6 +29,11 @@ Object.defineProperty(navigator, 'clipboard', {
 
 window.scrollTo = vi.fn();
 
+// jsdom has no Web Animations API. Base UI's scroll area calls it after mounting.
+if (!Element.prototype.getAnimations) {
+  Element.prototype.getAnimations = () => [];
+}
+
 class ResizeObserver {
   observe() {}
   unobserve() {}

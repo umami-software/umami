@@ -4,7 +4,7 @@
 import type { RequestOptions } from '../types';
 import type { components, operations as OperationTypes } from './types';
 
-export const API_VERSION = '3.5.0';
+export const API_VERSION = '3.5.1';
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -938,6 +938,14 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
+  getMyConfig: {
+    operationId: 'getMyConfig',
+    method: 'get',
+    path: '/api/me/config',
+    pathParams: [],
+    queryParams: [],
+    hasBody: false,
+  },
   getMyTeams: {
     operationId: 'getMyTeams',
     method: 'get',
@@ -1554,6 +1562,53 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
+  getWebsiteAiRequests: {
+    operationId: 'getWebsiteAiRequests',
+    method: 'get',
+    path: '/api/websites/{websiteId}/ai-requests',
+    pathParams: ['websiteId'],
+    queryParams: ['startAt', 'endAt'],
+    hasBody: false,
+  },
+  getWebsiteAiTraffic: {
+    operationId: 'getWebsiteAiTraffic',
+    method: 'get',
+    path: '/api/websites/{websiteId}/ai-traffic',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'conversion',
+    ],
+    hasBody: false,
+  },
   getWebsiteAnnotation: {
     operationId: 'getWebsiteAnnotation',
     method: 'get',
@@ -1969,6 +2024,48 @@ export const operations = {
     queryParams: ['page', 'pageSize', 'maxResults', 'search'],
     hasBody: false,
   },
+  getWebsiteFunnelsOverview: {
+    operationId: 'getWebsiteFunnelsOverview',
+    method: 'get',
+    path: '/api/websites/{websiteId}/funnels/overview',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'page',
+      'pageSize',
+      'maxResults',
+      'search',
+    ],
+    hasBody: false,
+  },
   getWebsiteFunnelStats: {
     operationId: 'getWebsiteFunnelStats',
     method: 'get',
@@ -2005,6 +2102,7 @@ export const operations = {
       'timezone',
       'unit',
       'window',
+      'strict',
       'steps',
     ],
     hasBody: false,
@@ -2023,6 +2121,48 @@ export const operations = {
     path: '/api/websites/{websiteId}/goals',
     pathParams: ['websiteId'],
     queryParams: ['page', 'pageSize', 'maxResults', 'search'],
+    hasBody: false,
+  },
+  getWebsiteGoalsOverview: {
+    operationId: 'getWebsiteGoalsOverview',
+    method: 'get',
+    path: '/api/websites/{websiteId}/goals/overview',
+    pathParams: ['websiteId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'page',
+      'pageSize',
+      'maxResults',
+      'search',
+    ],
     hasBody: false,
   },
   getWebsiteGoalStats: {
@@ -2633,6 +2773,83 @@ export const operations = {
     ],
     hasBody: false,
   },
+  getWebsiteSavedFunnelBreakdown: {
+    operationId: 'getWebsiteSavedFunnelBreakdown',
+    method: 'get',
+    path: '/api/websites/{websiteId}/funnels/{funnelId}/breakdown',
+    pathParams: ['websiteId', 'funnelId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'field',
+    ],
+    hasBody: false,
+  },
+  getWebsiteSavedFunnelChart: {
+    operationId: 'getWebsiteSavedFunnelChart',
+    method: 'get',
+    path: '/api/websites/{websiteId}/funnels/{funnelId}/chart',
+    pathParams: ['websiteId', 'funnelId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+    ],
+    hasBody: false,
+  },
   getWebsiteSavedFunnelStats: {
     operationId: 'getWebsiteSavedFunnelStats',
     method: 'get',
@@ -2671,10 +2888,163 @@ export const operations = {
     ],
     hasBody: false,
   },
+  getWebsiteSavedFunnelTimes: {
+    operationId: 'getWebsiteSavedFunnelTimes',
+    method: 'get',
+    path: '/api/websites/{websiteId}/funnels/{funnelId}/times',
+    pathParams: ['websiteId', 'funnelId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+    ],
+    hasBody: false,
+  },
+  getWebsiteSavedGoalBreakdown: {
+    operationId: 'getWebsiteSavedGoalBreakdown',
+    method: 'get',
+    path: '/api/websites/{websiteId}/goals/{goalId}/breakdown',
+    pathParams: ['websiteId', 'goalId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+      'field',
+    ],
+    hasBody: false,
+  },
+  getWebsiteSavedGoalChart: {
+    operationId: 'getWebsiteSavedGoalChart',
+    method: 'get',
+    path: '/api/websites/{websiteId}/goals/{goalId}/chart',
+    pathParams: ['websiteId', 'goalId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+    ],
+    hasBody: false,
+  },
   getWebsiteSavedGoalStats: {
     operationId: 'getWebsiteSavedGoalStats',
     method: 'get',
     path: '/api/websites/{websiteId}/goals/{goalId}/stats',
+    pathParams: ['websiteId', 'goalId'],
+    queryParams: [
+      'path',
+      'referrer',
+      'title',
+      'query',
+      'os',
+      'browser',
+      'device',
+      'country',
+      'region',
+      'city',
+      'tag',
+      'hostname',
+      'distinctId',
+      'language',
+      'event',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'utmContent',
+      'utmTerm',
+      'segment',
+      'cohort',
+      'eventType',
+      'excludeBounce',
+      'match',
+      'startAt',
+      'endAt',
+      'timezone',
+      'unit',
+    ],
+    hasBody: false,
+  },
+  getWebsiteSavedGoalSummary: {
+    operationId: 'getWebsiteSavedGoalSummary',
+    method: 'get',
+    path: '/api/websites/{websiteId}/goals/{goalId}/summary',
     pathParams: ['websiteId', 'goalId'],
     queryParams: [
       'path',
@@ -2877,6 +3247,7 @@ export const operations = {
       'startAt',
       'endAt',
       'timezone',
+      'type',
       'path',
       'referrer',
       'title',
@@ -3122,6 +3493,14 @@ export const operations = {
     queryParams: [],
     hasBody: true,
   },
+  sendAiRequest: {
+    operationId: 'sendAiRequest',
+    method: 'post',
+    path: '/api/websites/{websiteId}/ai-requests',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: true,
+  },
   sso: {
     operationId: 'sso',
     method: 'post',
@@ -3151,6 +3530,14 @@ export const operations = {
     method: 'post',
     path: '/api/links/{linkId}',
     pathParams: ['linkId'],
+    queryParams: [],
+    hasBody: true,
+  },
+  updateMyConfig: {
+    operationId: 'updateMyConfig',
+    method: 'post',
+    path: '/api/me/config',
+    pathParams: [],
     queryParams: [],
     hasBody: true,
   },
@@ -4017,6 +4404,18 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get my settings
+   * Returns the current user's saved settings, such as locale, timezone and default date range, keyed by setting type.
+   * `GET /api/me/config`
+   */
+  getMyConfig(
+    input?: OperationInput<'getMyConfig'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getMyConfig'>> {
+    return this.execute('getMyConfig', input, options);
+  }
+
+  /**
    * List my team memberships
    * Returns a paginated list of teams the current user belongs to, with sorting options.
    * `GET /api/me/teams`
@@ -4413,6 +4812,28 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get automated document requests grouped by provider and verification
+   * `GET /api/websites/{websiteId}/ai-requests`
+   */
+  getWebsiteAiRequests(
+    input: OperationInput<'getWebsiteAiRequests'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteAiRequests'>> {
+    return this.execute('getWebsiteAiRequests', input, options);
+  }
+
+  /**
+   * Get AI traffic, engagement and referral breakdowns
+   * `GET /api/websites/{websiteId}/ai-traffic`
+   */
+  getWebsiteAiTraffic(
+    input: OperationInput<'getWebsiteAiTraffic'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteAiTraffic'>> {
+    return this.execute('getWebsiteAiTraffic', input, options);
+  }
+
+  /**
    * Get a website annotation
    * Returns the date, all-day setting, and note for a specific website annotation.
    * `GET /api/websites/{websiteId}/annotations/{annotationId}`
@@ -4629,6 +5050,17 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get website funnels with stats
+   * `GET /api/websites/{websiteId}/funnels/overview`
+   */
+  getWebsiteFunnelsOverview(
+    input: OperationInput<'getWebsiteFunnelsOverview'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteFunnelsOverview'>> {
+    return this.execute('getWebsiteFunnelsOverview', input, options);
+  }
+
+  /**
    * Get website funnel stats
    * Returns visitor counts and drop-off for each step of an ad-hoc funnel, given its steps and conversion window, over the date range.
    * `GET /api/websites/{websiteId}/funnels/stats`
@@ -4662,6 +5094,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getWebsiteGoals'>> {
     return this.execute('getWebsiteGoals', input, options);
+  }
+
+  /**
+   * Get website goals with stats
+   * `GET /api/websites/{websiteId}/goals/overview`
+   */
+  getWebsiteGoalsOverview(
+    input: OperationInput<'getWebsiteGoalsOverview'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteGoalsOverview'>> {
+    return this.execute('getWebsiteGoalsOverview', input, options);
   }
 
   /**
@@ -4869,6 +5312,30 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get website saved funnel breakdown
+   * Returns visitor counts for each step of a saved funnel split by a session attribute (browser, os, device, or country), for the most common values.
+   * `GET /api/websites/{websiteId}/funnels/{funnelId}/breakdown`
+   */
+  getWebsiteSavedFunnelBreakdown(
+    input: OperationInput<'getWebsiteSavedFunnelBreakdown'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSavedFunnelBreakdown'>> {
+    return this.execute('getWebsiteSavedFunnelBreakdown', input, options);
+  }
+
+  /**
+   * Get website saved funnel chart
+   * Returns, for each time bucket, how many sessions entered a saved funnel and how many of them reached its last step, grouped by when they entered.
+   * `GET /api/websites/{websiteId}/funnels/{funnelId}/chart`
+   */
+  getWebsiteSavedFunnelChart(
+    input: OperationInput<'getWebsiteSavedFunnelChart'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSavedFunnelChart'>> {
+    return this.execute('getWebsiteSavedFunnelChart', input, options);
+  }
+
+  /**
    * Get website saved funnel stats
    * Returns visitor counts and drop-off for each step of a saved funnel over the selected date range, with optional filters.
    * `GET /api/websites/{websiteId}/funnels/{funnelId}/stats`
@@ -4881,6 +5348,42 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get website saved funnel times
+   * Returns the median time in seconds between consecutive steps of a saved funnel, and from the first step to the last, for sessions that reached each step.
+   * `GET /api/websites/{websiteId}/funnels/{funnelId}/times`
+   */
+  getWebsiteSavedFunnelTimes(
+    input: OperationInput<'getWebsiteSavedFunnelTimes'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSavedFunnelTimes'>> {
+    return this.execute('getWebsiteSavedFunnelTimes', input, options);
+  }
+
+  /**
+   * Get website saved goal breakdown
+   * Returns visitors and converted visitors for a saved goal split by a session attribute (browser, os, device, or country), for the most common values.
+   * `GET /api/websites/{websiteId}/goals/{goalId}/breakdown`
+   */
+  getWebsiteSavedGoalBreakdown(
+    input: OperationInput<'getWebsiteSavedGoalBreakdown'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSavedGoalBreakdown'>> {
+    return this.execute('getWebsiteSavedGoalBreakdown', input, options);
+  }
+
+  /**
+   * Get website saved goal chart
+   * Returns, for each time bucket, how many sessions started and how many of them reached a saved goal, grouped by their first event.
+   * `GET /api/websites/{websiteId}/goals/{goalId}/chart`
+   */
+  getWebsiteSavedGoalChart(
+    input: OperationInput<'getWebsiteSavedGoalChart'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSavedGoalChart'>> {
+    return this.execute('getWebsiteSavedGoalChart', input, options);
+  }
+
+  /**
    * Get website saved goal stats
    * Returns the number of conversions and the total for a saved goal over the selected date range, with optional filters.
    * `GET /api/websites/{websiteId}/goals/{goalId}/stats`
@@ -4890,6 +5393,18 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getWebsiteSavedGoalStats'>> {
     return this.execute('getWebsiteSavedGoalStats', input, options);
+  }
+
+  /**
+   * Get website saved goal summary
+   * Returns the number of events that matched a saved goal, and the median time in seconds from a session start to its first match.
+   * `GET /api/websites/{websiteId}/goals/{goalId}/summary`
+   */
+  getWebsiteSavedGoalSummary(
+    input: OperationInput<'getWebsiteSavedGoalSummary'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSavedGoalSummary'>> {
+    return this.execute('getWebsiteSavedGoalSummary', input, options);
   }
 
   /**
@@ -5014,7 +5529,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Get traffic by weekday and hour
-   * Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.
+   * Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.
    * `GET /api/websites/{websiteId}/sessions/weekly`
    */
   getWebsiteSessionsWeekly(
@@ -5178,6 +5693,18 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Report an automated document request from a trusted server
+   * Requires the website-specific AI_AGENT_KEYS bearer secret. Only pass verifiedSigner after an edge service has verified the request signature.
+   * `POST /api/websites/{websiteId}/ai-requests`
+   */
+  sendAiRequest(
+    input: OperationInput<'sendAiRequest'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'sendAiRequest'>> {
+    return this.execute('sendAiRequest', input, options);
+  }
+
+  /**
    * Create a single sign-on token
    * Returns the authenticated user and a new token valid for 24 hours. Requires Redis-backed authentication.
    * `POST /api/auth/sso`
@@ -5220,6 +5747,18 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'updateLink'>> {
     return this.execute('updateLink', input, options);
+  }
+
+  /**
+   * Update my settings
+   * Saves one or more settings for the current user, keyed by setting type. A null value removes the setting so its default applies. Returns all saved settings.
+   * `POST /api/me/config`
+   */
+  updateMyConfig(
+    input: OperationInput<'updateMyConfig'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'updateMyConfig'>> {
+    return this.execute('updateMyConfig', input, options);
   }
 
   /**

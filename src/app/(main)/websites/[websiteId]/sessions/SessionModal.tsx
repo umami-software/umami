@@ -1,23 +1,23 @@
 'use client';
-import { Column, Dialog, Modal, type ModalProps } from '@umami/react-zen';
+import { Dialog, DialogContent } from '@umami/react-zen';
 import { SessionProfile } from '@/app/(main)/websites/[websiteId]/sessions/SessionProfile';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
-import { useMobile, useNavigation } from '@/components/hooks';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
+import { useNavigation } from '@/components/hooks';
 import { useApp } from '@/store/app';
 import styles from './SessionModal.module.css';
 
-export interface SessionModalProps extends ModalProps {
+export interface SessionModalProps {
   websiteId: string;
+  className?: string;
 }
 
-export function SessionModal({ websiteId, className, ...props }: SessionModalProps) {
+export function SessionModal({ websiteId, className }: SessionModalProps) {
   const {
     router,
     pathname,
     query: { session },
     updateParams,
   } = useNavigation();
-  const { isMobile } = useMobile();
   const isSharePage = pathname.includes('/share/');
   const shareParameters = useApp((state: any) => state.share?.parameters);
   // Session detail is only served to shares that include the Sessions section.
@@ -32,34 +32,20 @@ export function SessionModal({ websiteId, className, ...props }: SessionModalPro
   };
 
   return (
-    <ControlledDialog>
-      <Modal
-        className={[styles.modal, className].filter(Boolean).join(' ')}
-        isOpen={!!session && canViewSession}
-        onOpenChange={handleOpenChange}
-        {...props}
+    <Dialog open={!!session && canViewSession} onOpenChange={handleOpenChange}>
+      <DialogContent
+        className={className ? `${styles.modal} ${className}` : styles.modal}
+        showCloseButton={false}
       >
-        <Column height="100%">
-          <Dialog className="h-full rounded-lg">
-            {({ close }) => (
-              <Column
-                paddingX={isMobile ? '6' : '10'}
-                paddingTop="6"
-                paddingBottom={isMobile ? '6' : '10'}
-                minWidth="0"
-                width="100%"
-              >
-                <SessionProfile
-                  websiteId={websiteId}
-                  sessionId={session}
-                  showReplays={!isSharePage}
-                  onClose={() => close()}
-                />
-              </Column>
-            )}
-          </Dialog>
-        </Column>
-      </Modal>
-    </ControlledDialog>
+        <OverlayScrollArea style={{ height: '100%' }}>
+          <SessionProfile
+            websiteId={websiteId}
+            sessionId={session}
+            showReplays={!isSharePage}
+            onClose={() => handleOpenChange(false)}
+          />
+        </OverlayScrollArea>
+      </DialogContent>
+    </Dialog>
   );
 }

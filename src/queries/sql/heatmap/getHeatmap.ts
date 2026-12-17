@@ -608,7 +608,7 @@ function getWebsiteOrigin(domain?: string | null) {
   return new URL(`${protocol}://${host}`);
 }
 
-function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string) {
+export function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string) {
   try {
     const origin = getWebsiteOrigin(domain);
 
@@ -616,7 +616,11 @@ function buildHeatmapPageUrl(domain: string | null | undefined, urlPath: string)
       return null;
     }
 
-    return new URL(urlPath || '/', origin).toString();
+    const url = new URL(urlPath || '/', origin);
+
+    // The snapshot only frames the website's own pages. A stored path such as //host/x
+    // would otherwise resolve to another origin.
+    return url.origin === origin.origin ? url.toString() : null;
   } catch {
     return null;
   }
@@ -767,6 +771,32 @@ function omitHeatmapPathFilters(filters: QueryFilters): QueryFilters {
   ) as QueryFilters;
 }
 
+function getHeatmapPathFilterQuery(clauses: string[], filters: QueryFilters) {
+  const groups = { request: [] as string[], segment: [] as string[] };
+
+  getHeatmapPathFilters(filters).forEach(({ name, paramName }, index) => {
+    if (clauses[index]) {
+      const isSegment = filters.segmentKeys?.includes(paramName ?? name);
+
+      groups[isSegment ? 'segment' : 'request'].push(clauses[index]);
+    }
+  });
+
+  const joinGroup = (group: string[], match?: string) => {
+    if (!group.length) {
+      return '';
+    }
+
+    return match === 'any'
+      ? `and (\n        ${group.join('\n        or ')}\n      )`
+      : `and ${group.join('\n      and ')}`;
+  };
+
+  return [joinGroup(groups.request, filters.match), joinGroup(groups.segment, filters.segmentMatch)]
+    .filter(Boolean)
+    .join('\n      ');
+}
+
 function getRelationalHeatmapPathFilterContext(filters: QueryFilters) {
   const pathFilters = getHeatmapPathFilters(filters);
 
@@ -811,20 +841,7 @@ function getRelationalHeatmapPathFilterContext(filters: QueryFilters) {
     }),
   );
 
-  const joinedClauses =
-    filters.match === 'any'
-      ? clauses.filter(Boolean).join('\n        or ')
-      : clauses.filter(Boolean).join('\n      and ');
-
-  return {
-    filterQuery:
-      filters.match === 'any'
-        ? `and (\n        ${joinedClauses}\n      )`
-        : clauses.length
-          ? `and ${joinedClauses}`
-          : '',
-    queryParams,
-  };
+  return { filterQuery: getHeatmapPathFilterQuery(clauses, filters), queryParams };
 }
 
 function getClickhouseHeatmapPathFilterContext(filters: QueryFilters) {
@@ -867,20 +884,7 @@ function getClickhouseHeatmapPathFilterContext(filters: QueryFilters) {
     }),
   );
 
-  const joinedClauses =
-    filters.match === 'any'
-      ? clauses.filter(Boolean).join('\n        or ')
-      : clauses.filter(Boolean).join('\n      and ');
-
-  return {
-    filterQuery:
-      filters.match === 'any'
-        ? `and (\n        ${joinedClauses}\n      )`
-        : clauses.length
-          ? `and ${joinedClauses}`
-          : '',
-    queryParams,
-  };
+  return { filterQuery: getHeatmapPathFilterQuery(clauses, filters), queryParams };
 }
 
 function getRelationalHeatmapFilterContext(

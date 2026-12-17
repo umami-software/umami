@@ -1,4 +1,5 @@
 import { Column } from '@umami/react-zen';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { useBoard } from '@/components/hooks';
 import { BoardViewRow } from './BoardViewRow';
 
@@ -7,7 +8,7 @@ export function BoardViewBody({ showEntityBadges = true }: { showEntityBadges?: 
   const rows = board?.parameters?.rows ?? [];
 
   return (
-    <Column gap="3">
+    <Column gap={SECTION_GAP}>
       {rows.map(row => (
         <BoardViewRow key={row.id} columns={row.columns} showEntityBadges={showEntityBadges} />
       ))}

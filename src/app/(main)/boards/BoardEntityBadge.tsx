@@ -1,23 +1,32 @@
-import { Icon, Row, Text } from '@umami/react-zen';
+import { Badge, Icon } from '@umami/react-zen';
 import { Favicon } from '@/components/common/Favicon';
-import { Grid2x2, Link } from '@/components/icons';
+import Link from '@/components/common/Link';
+import { Grid2x2, Link as LinkIcon } from '@/components/icons';
 import type { BoardEntityType } from '@/lib/boards';
 
 export function BoardEntityBadge({
   type,
   name,
   domain,
+  href,
 }: {
   type: BoardEntityType;
   name: string;
   domain?: string;
+  href?: string;
 }) {
   return (
-    <Row padding borderRadius="full" backgroundColor="surface" border gap="2">
-      <Icon>
-        {type === 'pixel' ? <Grid2x2 /> : type === 'link' ? <Link /> : <Favicon domain={domain} />}
-      </Icon>
-      <Text size="sm">{name}</Text>
-    </Row>
+    <Badge
+      render={href ? <Link href={href} /> : undefined}
+      variant="outline"
+      className="h-6 shrink-0 gap-1.5 bg-foreground/5 px-2.5 text-xs font-medium text-muted-foreground [a]:hover:text-foreground"
+    >
+      {type === 'website' ? (
+        <Favicon domain={domain} width={14} height={14} className="shrink-0 rounded-xs" />
+      ) : (
+        <Icon size="xs">{type === 'pixel' ? <Grid2x2 /> : <LinkIcon />}</Icon>
+      )}
+      {name}
+    </Badge>
   );
 }

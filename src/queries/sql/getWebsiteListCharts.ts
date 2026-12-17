@@ -27,11 +27,17 @@ export async function getWebsiteListCharts(
     endDate,
     timezone = DEFAULT_TIMEZONE,
     eventType,
+    bucketStartDate = startDate,
+    skipHourlyRollup,
   }: {
     startDate: Date;
     endDate: Date;
     timezone?: string;
     eventType?: number;
+    // First bucket of the sparkline when the query starts later (e.g. at a website reset), so
+    // every row in the list keeps the same number of buckets
+    bucketStartDate?: Date;
+    skipHourlyRollup?: boolean;
   },
 ): Promise<Record<string, WebsiteListChartData>> {
   if (!websiteIds.length) {
@@ -42,12 +48,31 @@ export async function getWebsiteListCharts(
     [PRISMA]: async () => {
       const points = await relationalQuery(websiteIds, startDate, endDate, timezone, eventType);
 
-      return formatResults({ points, websiteIds, startDate, endDate, timezone });
+      return formatResults({
+        points,
+        websiteIds,
+        startDate: bucketStartDate,
+        endDate,
+        timezone,
+      });
     },
     [CLICKHOUSE]: async () => {
-      const points = await clickhouseQuery(websiteIds, startDate, endDate, timezone, eventType);
+      const points = await clickhouseQuery(
+        websiteIds,
+        startDate,
+        endDate,
+        timezone,
+        eventType,
+        skipHourlyRollup,
+      );
 
-      return formatResults({ points, websiteIds, startDate, endDate, timezone });
+      return formatResults({
+        points,
+        websiteIds,
+        startDate: bucketStartDate,
+        endDate,
+        timezone,
+      });
     },
   });
 }
@@ -111,8 +136,12 @@ async function clickhouseQuery(
   endDate: Date,
   timezone: string,
   eventType?: number,
+  skipHourlyRollup?: boolean,
 ): Promise<WebsiteListChartPoint[]> {
   const { rawQuery } = clickhouse;
+  // The hourly rollup stamps rows at the start of the hour, so a range starting mid-hour at a
+  // website reset would miss that hour's events. Read raw events in that case.
+  const table = skipHourlyRollup ? 'website_event' : 'website_event_stats_hourly as website_event';
   const eventTypeQuery =
     eventType != null
       ? `and event_type = ${eventType}`
@@ -134,7 +163,7 @@ async function clickhouseQuery(
       website_id as websiteId,
       ${bucketSql} as x,
       uniq(session_id) as y
-    from website_event_stats_hourly as website_event
+    from ${table}
     where website_id in {websiteIds:Array(UUID)}
       ${eventTypeQuery}
       and created_at between {startDate:DateTime64} and {endDate:DateTime64}

@@ -1,6 +1,60 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { BeforeSend } from './index';
+
+// Each test loads a fresh tracker, but vi.resetModules() can't unload the earlier ones: their
+// listeners, history hooks and timers stay live, and a later navigation (e.g. a hash change)
+// makes them send page views through whichever fetch mock the current test installed. Record
+// what each test sets up and remove it afterwards, so only the current test's tracker can send.
+const originalPushState = history.pushState;
+const originalReplaceState = history.replaceState;
+const originalSetTimeout = globalThis.setTimeout;
+const addedListeners: [EventTarget, string, EventListenerOrEventListenerObject, unknown][] = [];
+const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+const originalAddEventListeners = new Map<EventTarget, EventTarget['addEventListener']>();
+
+for (const target of [window, document] as EventTarget[]) {
+  const addEventListener = target.addEventListener;
+  originalAddEventListeners.set(target, addEventListener);
+
+  target.addEventListener = ((type, listener, options) => {
+    if (listener) addedListeners.push([target, type, listener, options]);
+    addEventListener.call(target, type, listener, options);
+  }) as EventTarget['addEventListener'];
+}
+
+globalThis.setTimeout = ((
+  handler: (...args: unknown[]) => void,
+  delay?: number,
+  ...args: unknown[]
+) => {
+  const id = originalSetTimeout(
+    (...callbackArgs: unknown[]) => {
+      pendingTimers.delete(id);
+      handler(...callbackArgs);
+    },
+    delay,
+    ...args,
+  );
+  pendingTimers.add(id);
+  return id;
+}) as typeof setTimeout;
+
+afterAll(() => {
+  globalThis.setTimeout = originalSetTimeout;
+  for (const [target, addEventListener] of originalAddEventListeners) {
+    target.addEventListener = addEventListener;
+  }
+});
 
 afterEach(() => {
+  for (const [target, type, listener, options] of addedListeners.splice(0)) {
+    target.removeEventListener(type, listener, options as EventListenerOptions);
+  }
+  for (const id of pendingTimers) clearTimeout(id);
+  pendingTimers.clear();
+  history.pushState = originalPushState;
+  history.replaceState = originalReplaceState;
+
   delete (window as Window & { umami?: unknown }).umami;
   delete (window as Window & { umamiConfig?: unknown }).umamiConfig;
   delete (document as Document & { currentScript?: HTMLScriptElement | null }).currentScript;
@@ -97,6 +151,91 @@ test('ignores clicks dispatched on non-element targets', async () => {
   await new Promise(resolve => setTimeout(resolve, 0));
 
   expect(errors).toHaveLength(0);
+});
+
+// Clicks a same-tab tracked link against a collector that never responds.
+const clickTrackedLink = async (beforeSend?: BeforeSend) => {
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+  });
+  if (beforeSend) window.umamiConfig = { beforeSend };
+
+  location.hash = '';
+  const sent: { name?: string; keepalive: boolean; hashAtSend: string }[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url, init) => {
+      const { name } = JSON.parse(init.body).payload;
+      sent.push({ name, keepalive: init.keepalive, hashAtSend: location.hash });
+      return new Promise(() => {});
+    }),
+  );
+
+  await import('./index');
+
+  const link = document.createElement('a');
+  link.href = '#buy';
+  link.setAttribute('data-umami-event', 'buy-click');
+  document.body.appendChild(link);
+
+  // The tracker listens in the capture phase, so it has run by the time this fires.
+  let held = false;
+  link.addEventListener('click', e => (held = e.defaultPrevented), { once: true });
+  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  link.remove();
+
+  await vi.waitFor(() => expect(sent.some(s => s.name === 'buy-click')).toBe(true));
+  return { held, event: sent.find(s => s.name === 'buy-click') };
+};
+
+// A slow or stalled collector must never hold up the site's own navigation.
+test('lets tracked link clicks navigate without waiting for the collector', async () => {
+  const { held, event } = await clickTrackedLink();
+
+  expect(held).toBe(false);
+  // The event still goes out, as a keepalive request that can outlive the page.
+  expect(event).toMatchObject({ keepalive: true });
+});
+
+test('does not hold tracked link clicks for a synchronous beforeSend', async () => {
+  const { held, event } = await clickTrackedLink((_type, payload) => payload);
+
+  expect(held).toBe(false);
+  expect(event).toMatchObject({ keepalive: true });
+});
+
+// Navigating away would cancel an async beforeSend before its event is sent.
+test('holds tracked link clicks until an async beforeSend settles, then navigates', async () => {
+  const { held, event } = await clickTrackedLink(async (_type, payload) => {
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return payload;
+  });
+
+  expect(held).toBe(true);
+  // The event request starts before the page navigates.
+  expect(event).toMatchObject({ keepalive: true, hashAtSend: '' });
+  await vi.waitFor(() => expect(location.hash).toBe('#buy'));
+});
+
+// Hooks may return promise-likes that are not this window's Promise, e.g. a promise library,
+// a polyfill that replaced window.Promise, or a promise from another frame.
+test('holds tracked link clicks for a beforeSend that returns a non-native thenable', async () => {
+  const { held, event } = await clickTrackedLink(
+    (_type, payload) =>
+      ({
+        // biome-ignore lint/suspicious/noThenProperty: a non-native thenable is the case under test
+        then: (resolve: (value: unknown) => void) => setTimeout(() => resolve(payload), 20),
+      }) as unknown as Promise<Record<string, unknown>>,
+  );
+
+  expect(held).toBe(true);
+  expect(event).toMatchObject({ keepalive: true, hashAtSend: '' });
+  await vi.waitFor(() => expect(location.hash).toBe('#buy'));
 });
 
 test('configures tracker from umamiConfig only, with no data-* attributes', async () => {
@@ -857,4 +996,108 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
     .pop()?.payload;
 
   expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
+});
+
+test('sends errors with data-fetch-credentials', async () => {
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.errors = 'true';
+  script.dataset.fetchCredentials = 'include';
+  script.dataset.autoPageview = 'false';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+  await window.umami.captureException(new Error('umami test'));
+
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  const [, init] = fetchMock.mock.calls[0];
+  expect(JSON.parse(init.body)).toMatchObject({ type: 'error' });
+  expect(init.credentials).toBe('include');
+});
+
+async function sendPerformanceWithObserver({
+  supportedTypes = ['layout-shift'],
+  pendingShifts = [],
+}: {
+  supportedTypes?: string[];
+  pendingShifts?: object[];
+} = {}) {
+  class MockPerformanceObserver {
+    static supportedEntryTypes = supportedTypes;
+    type = '';
+    observe({ type }: { type: string }) {
+      // Like Safari, ignore an unsupported entry type without throwing
+      this.type = type;
+    }
+    disconnect() {}
+    takeRecords() {
+      return this.type === 'layout-shift' ? pendingShifts.splice(0) : [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  await vi.waitFor(() => {
+    expect(
+      fetchMock.mock.calls.some(([, init]) => JSON.parse(init.body).type === 'performance'),
+    ).toBe(true);
+  });
+
+  // Trackers from earlier tests are still listening and send first, so read the last request
+  return fetchMock.mock.calls
+    .map(([, init]) => JSON.parse(init.body))
+    .filter(r => r.type === 'performance')
+    .pop()?.payload;
+}
+
+test('reports a CLS of 0 when layout shifts are observed but none occur', async () => {
+  vi.spyOn(performance, 'getEntriesByType').mockImplementation(((type: string) =>
+    type === 'paint'
+      ? [{ name: 'first-contentful-paint', startTime: 100 }]
+      : []) as unknown as typeof performance.getEntriesByType);
+
+  const payload = await sendPerformanceWithObserver();
+
+  expect(payload.cls).toBe(0);
+});
+
+test('omits CLS when the browser cannot observe layout shifts', async () => {
+  const payload = await sendPerformanceWithObserver({ supportedTypes: [] });
+
+  expect(payload).not.toHaveProperty('cls');
+});
+
+test('counts layout shifts still pending when the report is sent', async () => {
+  const payload = await sendPerformanceWithObserver({
+    pendingShifts: [{ value: 0.25, startTime: 100, duration: 0, hadRecentInput: false }],
+  });
+
+  expect(payload.cls).toBe(0.25);
 });

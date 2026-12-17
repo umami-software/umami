@@ -1,13 +1,12 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, ZenProvider } from '@umami/react-zen';
+import { ZenProvider } from '@umami/react-zen';
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactNode, useEffect } from 'react';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
-import { useLocale } from '@/components/hooks';
+import { useInitThemeColors, useLocale } from '@/components/hooks';
 import { type Config, ConfigContext } from '@/components/hooks/useConfig';
 import { FlagsContext, type FlagValues } from '@/components/hooks/useFlag';
-import 'chartjs-adapter-date-fns';
 
 const client = new QueryClient({
   defaultOptions: {
@@ -28,7 +27,12 @@ function MessagesProvider({ children }) {
   }, [locale, dir]);
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages[locale]} onError={() => null}>
+    // English until the chosen language's messages have loaded.
+    <NextIntlClientProvider
+      locale={locale}
+      messages={messages[locale] ?? messages['en-US']}
+      onError={() => null}
+    >
       {children}
     </NextIntlClientProvider>
   );
@@ -43,17 +47,17 @@ export function Providers({
   flags: FlagValues;
   children: ReactNode;
 }) {
+  useInitThemeColors();
+
   return (
     <ConfigContext.Provider value={config}>
       <FlagsContext.Provider value={flags}>
         <ZenProvider>
-          <RouterProvider>
-            <MessagesProvider>
-              <QueryClientProvider client={client}>
-                <ErrorBoundary>{children}</ErrorBoundary>
-              </QueryClientProvider>
-            </MessagesProvider>
-          </RouterProvider>
+          <MessagesProvider>
+            <QueryClientProvider client={client}>
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </QueryClientProvider>
+          </MessagesProvider>
         </ZenProvider>
       </FlagsContext.Provider>
     </ConfigContext.Provider>

@@ -1,4 +1,4 @@
-import { DATA_TYPE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
+import { DATA_TYPE, EVENT_COLUMNS, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import type {
   Filter,
   Operator,
@@ -26,6 +26,25 @@ function resolveOperator(value?: string): Operator | undefined {
   return VALID_OPERATORS.find(operator => operator === value);
 }
 
+// Filters that match exact values hold a comma separated list, so commas inside a value are escaped.
+export function joinFilterValues(values: string[]) {
+  return values.map(value => String(value).replace(/[\\,]/g, '\\$&')).join(',');
+}
+
+export function splitFilterValues(value: string) {
+  const values = [''];
+
+  for (const token of value.match(/\\[\\,]|[\s\S]/g) ?? []) {
+    if (token === ',') {
+      values.push('');
+    } else {
+      values[values.length - 1] += token.length > 1 ? token[1] : token;
+    }
+  }
+
+  return values;
+}
+
 export function parseFilterValue(param: any) {
   if (typeof param === 'string') {
     const operatorValues = Object.values(OPERATORS).join('|');
@@ -38,7 +57,7 @@ export function parseFilterValue(param: any) {
     const resolvedValue = value ?? param;
 
     if (resolvedOperator === OPERATORS.equals || resolvedOperator === OPERATORS.notEquals) {
-      return { operator: resolvedOperator, value: resolvedValue.split(',') };
+      return { operator: resolvedOperator, value: splitFilterValues(resolvedValue) };
     }
 
     return { operator: resolvedOperator, value: resolvedValue };
@@ -79,14 +98,16 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
     const baseName = key.replace(/\d+$/, '');
     const paramName = key !== baseName ? key : undefined;
 
-    // Object filters come from request bodies. Derive name and paramName from the
-    // validated key; they become SQL placeholder names and must not be client-controlled.
+    // Object filters come from request bodies. Only operator and value are taken from the
+    // client; everything else is derived server-side because it ends up in SQL text.
     if (filter?.name && filter?.value !== undefined) {
       return arr.concat({
-        ...filter,
         name: baseName,
-        column: options?.columns?.[baseName] ?? FILTER_COLUMNS[baseName],
         paramName,
+        column: options?.columns?.[baseName] ?? FILTER_COLUMNS[baseName],
+        operator: filter.operator,
+        value: filter.value,
+        prefix: options?.prefix,
       });
     }
 
@@ -103,15 +124,37 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
   }, []);
 }
 
+// Filters on the same field are keyed path, path1, path2...
+export function getFreeFilterKey(filters: Record<string, any>, name: string) {
+  const baseName = name.replace(/\d+$/, '');
+  let key = baseName;
+
+  for (let i = 1; filters[key] !== undefined; i++) {
+    key = `${baseName}${i}`;
+  }
+
+  return key;
+}
+
+// The hourly rollup in ClickHouse has no per-event columns, so these filters need raw events.
+export function hasEventColumnFilter(filters: Record<string, any>) {
+  return Object.keys(filters).some(key => EVENT_COLUMNS.includes(key.replace(/\d+$/, '')));
+}
+
+// A table search narrows the active filters, so it must not replace one or be joined by `or`.
+export function addSearchFilter(filters: QueryFilters, name: string, search: string) {
+  const key = getFreeFilterKey(filters, name);
+
+  filters[key] = `c.${search}`;
+  filters.searchKey = key;
+}
+
 export function filtersArrayToObject(filters: Filter[] | null | undefined) {
-  const nameCounts: Record<string, number> = {};
   return (filters ?? []).reduce((obj, filter: Filter) => {
     const { name, operator, value } = filter;
-    const count = nameCounts[name] ?? 0;
-    const key = count === 0 ? name : `${name}${count}`;
-    nameCounts[name] = count + 1;
+    const list = Array.isArray(value) && isEqualsOperator(operator);
 
-    obj[key] = `${operator}.${Array.isArray(value) ? value.join(',') : value}`;
+    obj[getFreeFilterKey(obj, name)] = `${operator}.${list ? joinFilterValues(value) : value}`;
 
     return obj;
   }, {});
@@ -146,7 +189,11 @@ export function parsePropertyFilters(
 
     const stringValue = String(val);
     const withoutPrefix = key.slice(prefix.length + 1);
-    const propertyName = withoutPrefix.replace(/\d+$/, ''); // strip trailing index digits
+    // A name that ends in a digit or a dot is serialized with an explicit ".<index>" suffix, so its
+    // own digits are kept. Other keys carry the index as bare trailing digits.
+    const propertyName = /\.\d+$/.test(withoutPrefix)
+      ? withoutPrefix.replace(/\.\d+$/, '')
+      : withoutPrefix.replace(/\d+$/, '');
     const prefixedDotMatch = stringValue.match(/^(\d+)\.([^.]+)\.(.*)$/);
     const untypedDotMatch = stringValue.match(/^([^.]+)\.(.*)$/);
     const explicitDataType = prefixedDotMatch ? Number(prefixedDotMatch[1]) : undefined;
@@ -260,10 +307,8 @@ export function serializePropertyFilters(
     filters.map(f => {
       const n = counts[f.propertyName] ?? 0;
       counts[f.propertyName] = n + 1;
-      return [
-        `${prefix}_${f.propertyName}${n > 0 ? n : ''}`,
-        `${f.dataType}.${f.operator}.${f.value}`,
-      ];
+      const index = /[\d.]$/.test(f.propertyName) ? `.${n}` : n > 0 ? n : '';
+      return [`${prefix}_${f.propertyName}${index}`, `${f.dataType}.${f.operator}.${f.value}`];
     }),
   );
 }

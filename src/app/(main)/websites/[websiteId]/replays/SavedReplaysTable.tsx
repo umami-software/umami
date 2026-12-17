@@ -1,9 +1,17 @@
-import { Button, DataColumn, DataTable, type DataTableProps, Icon } from '@umami/react-zen';
+import {
+  Button,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Icon,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { Play } from 'lucide-react';
+import { useEffect } from 'react';
 import { DateDistance } from '@/components/common/DateDistance';
 import { useMessages, useNavigation } from '@/components/hooks';
-
-import { useEffect } from 'react';
 import { clearReplays, setReplays } from '@/store/replays';
 
 export function SavedReplaysTable({ websiteId, ...props }: DataTableProps & { websiteId: string }) {
@@ -20,22 +28,26 @@ export function SavedReplaysTable({ websiteId, ...props }: DataTableProps & { we
     <DataTable {...props}>
       <DataColumn id="play" label="" width="80px">
         {(row: any) => (
-          <Button
-            variant="quiet"
-            onClick={() => router.push(updateParams({ replay: row.visitId }))}
-          >
-            <Icon>
-              <Play />
-            </Icon>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="ghost"
+                  aria-label={t(labels.play)}
+                  onClick={() => router.push(updateParams({ replay: row.visitId }))}
+                />
+              }
+            >
+              <Icon>
+                <Play />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>{t(labels.play)}</TooltipContent>
+          </Tooltip>
         )}
       </DataColumn>
       <DataColumn id="name" label={t(labels.name)} />
-      <DataColumn id="distinctIds" label={t(labels.distinctId)} width="200px">
-        {(row: any) => (
-          <span style={{ overflowWrap: 'anywhere' }}>{row.distinctIds?.join(', ')}</span>
-        )}
-      </DataColumn>
       <DataColumn id="visitId" label={t(labels.replayId)} />
       <DataColumn id="createdAt" label={t(labels.created)} width="160px">
         {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
