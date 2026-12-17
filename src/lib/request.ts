@@ -191,53 +191,59 @@ export async function getQueryFilters(
 
     if (resolvedParams.segment) {
       const segmentParams = (await getWebsiteSegment(websiteId, resolvedParams.segment))
-        ?.parameters as Record<string, any>;
+        ?.parameters as Record<string, any> | undefined;
 
-      // Stored filter names are free-form, so keep only real filter columns. Otherwise a filter
-      // named e.g. "timezone" would replace the validated request value on its way into SQL.
-      const segmentFilters = getRequestFilters(filtersArrayToObject(segmentParams.filters));
+      // A bookmark or shared link can outlive the segment it points at. Skip a missing
+      // segment instead of failing every panel on the page.
+      if (segmentParams) {
+        // Stored filter names are free-form, so keep only real filter columns. Otherwise a filter
+        // named e.g. "timezone" would replace the validated request value on its way into SQL.
+        const segmentFilters = getRequestFilters(filtersArrayToObject(segmentParams.filters));
 
-      // A segment can filter on the same field as the request, so give it the next free key.
-      for (const [name, value] of Object.entries(segmentFilters)) {
-        const key = getFreeFilterKey(filters, name);
+        // A segment can filter on the same field as the request, so give it the next free key.
+        for (const [name, value] of Object.entries(segmentFilters)) {
+          const key = getFreeFilterKey(filters, name);
 
-        filters[key] = value;
-        segmentKeys.push(key);
+          filters[key] = value;
+          segmentKeys.push(key);
+        }
+
+        segmentMatch = segmentParams.match;
+        sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
       }
-
-      segmentMatch = segmentParams.match;
-      sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
     }
 
     if (resolvedParams.cohort) {
       const cohortParams = (await getWebsiteSegment(websiteId, resolvedParams.cohort))
-        ?.parameters as Record<string, any>;
+        ?.parameters as Record<string, any> | undefined;
 
-      const { startDate, endDate } = parseDateRange(cohortParams.dateRange);
+      if (cohortParams) {
+        const { startDate, endDate } = parseDateRange(cohortParams.dateRange);
 
-      const cohortFilters = (cohortParams.filters ?? []).map(({ name, ...props }) => ({
-        ...props,
-        name: `cohort_${name}`,
-      }));
+        const cohortFilters = (cohortParams.filters ?? []).map(({ name, ...props }) => ({
+          ...props,
+          name: `cohort_${name}`,
+        }));
 
-      if (!['path', 'event'].includes(cohortParams.action.type)) {
-        throw new Error('This cohort uses a retired action and must be updated.');
+        if (!['path', 'event'].includes(cohortParams.action.type)) {
+          throw new Error('This cohort uses a retired action and must be updated.');
+        }
+        cohortFilters.push({
+          name: `cohort_${cohortParams.action.type}`,
+          operator: OPERATORS.equals,
+          value: [cohortParams.action.value],
+        });
+
+        Object.assign(filters, {
+          ...filtersArrayToObject(cohortFilters),
+          cohort_startDate: startDate,
+          cohort_endDate: endDate,
+          ...(cohortParams.match && {
+            cohort_match: cohortParams.match,
+            cohort_actionName: `cohort_${cohortParams.action.type}`,
+          }),
+        });
       }
-      cohortFilters.push({
-        name: `cohort_${cohortParams.action.type}`,
-        operator: OPERATORS.equals,
-        value: [cohortParams.action.value],
-      });
-
-      Object.assign(filters, {
-        ...filtersArrayToObject(cohortFilters),
-        cohort_startDate: startDate,
-        cohort_endDate: endDate,
-        ...(cohortParams.match && {
-          cohort_match: cohortParams.match,
-          cohort_actionName: `cohort_${cohortParams.action.type}`,
-        }),
-      });
     }
 
     if (resolvedParams.excludeBounce) {

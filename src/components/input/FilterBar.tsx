@@ -39,7 +39,12 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const isReplaysPath = pathname.endsWith('/replays');
   const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
   const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
-  const { data, isLoading } = useWebsiteSegmentQuery(websiteId, segment || cohort);
+  const segmentQuery = useWebsiteSegmentQuery(websiteId, segment);
+  const cohortQuery = useWebsiteSegmentQuery(websiteId, cohort);
+  // A deleted segment or cohort fails its lookup. Hide its chip instead of showing the raw ID
+  // from a stale bookmark or shared link.
+  const showSegment = !!segment && !segmentQuery.isLoading && !segmentQuery.isError;
+  const showCohort = !!cohort && !cohortQuery.isLoading && !cohortQuery.isError;
   const [showSaveSegment, setShowSaveSegment] = useState(false);
   const canSaveSegment =
     !!websiteId &&
@@ -101,8 +106,8 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     !filters.length &&
     !eventPropertyFilters.length &&
     !sessionPropertyFilters.length &&
-    !segment &&
-    !cohort &&
+    !showSegment &&
+    !showCohort &&
     !replayMinDuration
   ) {
     return null;
@@ -117,21 +122,21 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         minWidth="0"
         width={{ base: '100%', md: 'auto' }}
       >
-        {segment && !isLoading && (
+        {showSegment && (
           <FilterItem
             name="segment"
             label={t(labels.segment)}
-            value={[data?.name || segment]}
+            value={[segmentQuery.data?.name || segment]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
             onRemove={() => handleSegmentRemove('segment')}
           />
         )}
-        {cohort && !isLoading && (
+        {showCohort && (
           <FilterItem
             name="cohort"
             label={t(labels.cohort)}
-            value={[data?.name || cohort]}
+            value={[cohortQuery.data?.name || cohort]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
             onRemove={() => handleSegmentRemove('cohort')}

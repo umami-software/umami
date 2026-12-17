@@ -203,6 +203,91 @@ test('keeps a comma in the action of a saved cohort', async () => {
   expect(filters).toMatchObject({ cohort_event: 'eq.Signup\\, Pro' });
 });
 
+// A bookmark or shared link can outlive the segment it points at. The dashboard must load
+// without the missing segment instead of failing every panel (#4929).
+test('ignores a segment that no longer exists', async () => {
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      segment: 'deleted-segment',
+      path: 'eq./blog',
+      browser: 'eq.chrome',
+    },
+    'website-1',
+  );
+
+  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-segment');
+  expect(filters).toMatchObject({
+    path: 'eq./blog',
+    browser: 'eq.chrome',
+    segmentKeys: [],
+  });
+  expect(filters.segmentMatch).toBeUndefined();
+  expect(filters.startDate).toEqual(new Date('2026-09-01T00:00:00.000Z'));
+  expect(filters.endDate).toEqual(new Date('2026-09-02T00:00:00.000Z'));
+});
+
+test('ignores a cohort that no longer exists', async () => {
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      cohort: 'deleted-cohort',
+      path: 'eq./blog',
+    },
+    'website-1',
+  );
+
+  expect(getWebsiteSegmentMock).toHaveBeenCalledWith('website-1', 'deleted-cohort');
+  expect(filters).toMatchObject({ path: 'eq./blog' });
+  expect(filters).not.toHaveProperty('cohort_startDate');
+  expect(filters).not.toHaveProperty('cohort_endDate');
+  expect(filters.startDate).toEqual(new Date('2026-09-01T00:00:00.000Z'));
+  expect(filters.endDate).toEqual(new Date('2026-09-02T00:00:00.000Z'));
+});
+
+test('ignores a segment and cohort that no longer exist', async () => {
+  getWebsiteSegmentMock.mockResolvedValue(null as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      segment: 'deleted-segment',
+      cohort: 'deleted-cohort',
+      country: 'eq.US',
+    },
+    'website-1',
+  );
+
+  expect(getWebsiteSegmentMock).toHaveBeenCalledTimes(2);
+  expect(filters).toMatchObject({ country: 'eq.US', segmentKeys: [] });
+  expect(filters).not.toHaveProperty('cohort_startDate');
+});
+
+test('ignores a segment and cohort with no stored parameters', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({ parameters: null } as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      segment: 'segment-1',
+      cohort: 'cohort-1',
+      country: 'eq.US',
+    },
+    'website-1',
+  );
+
+  expect(filters).toMatchObject({ country: 'eq.US', segmentKeys: [] });
+  expect(filters).not.toHaveProperty('cohort_startDate');
+});
+
 test('parseRequest blocks a session pending required 2FA setup', async () => {
   // A password alone must not unlock the API for accounts that are required to use 2FA.
   checkAuthMock.mockResolvedValue({ user: { id: 'user-1' }, twoFactorSetupPending: true } as any);
