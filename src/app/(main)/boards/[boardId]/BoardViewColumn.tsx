@@ -33,9 +33,10 @@ export function BoardViewColumn({
   const title = component.title;
   const description = component.description;
   const showBadge = showEntityBadge && isOpenBoardType(boardType) && !!entityBadge;
+  // Segments and cohorts belong to one website, so they can't follow the link to another.
   const entityHref =
     showBadge && !share && !isUnavailable && entityId
-      ? renderUrl(`/${entityBadge.type}s/${entityId}`)
+      ? renderUrl(`/${entityBadge.type}s/${entityId}`, { segment: undefined, cohort: undefined })
       : undefined;
 
   return (

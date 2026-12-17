@@ -72,6 +72,14 @@ describe('BoardViewBody', () => {
     }
   });
 
+  test('keeps board filters on badge links but drops the segment and cohort, which belong to one website', () => {
+    renderBoardView(mixedBoard, '/boards/def?date=7day&path=eq.%2Fshop&segment=s1&cohort=c1');
+    expect(screen.getByRole('link', { name: 'Site website-1' })).toHaveAttribute(
+      'href',
+      '/websites/website-1?date=7day&path=eq.%2Fshop',
+    );
+  });
+
   test('keeps badges visible without links on shared boards', () => {
     renderBoardView(mixedBoard, '/share/slug', {
       shareId: 'share-1',
