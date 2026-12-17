@@ -10,6 +10,8 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       DATABASE_TYPE: ${DATABASE_TYPE}
       APP_SECRET: ${APP_SECRET}
+      API_URL: ${API_URL:-}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:-}
     depends_on:
       db:
         condition: service_healthy
