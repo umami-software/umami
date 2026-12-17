@@ -141,3 +141,62 @@ export async function getGscGoogleAccount(accessToken: string) {
   return user.email.toLowerCase();
 }
 
+
+
+export interface GscSiteProperty {
+  siteUrl: string;
+  permissionLevel: string;
+}
+
+/** Exchanges a stored refresh token for a short-lived Google access token. */
+export async function refreshGscAccessToken(refreshToken: string, config: GscOAuthConfig) {
+  const body = new URLSearchParams({
+    client_id: config.clientId,
+    client_secret: config.clientSecret,
+    refresh_token: refreshToken,
+    grant_type: 'refresh_token',
+  });
+
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readGoogleError(response, 'Google access-token refresh failed'));
+  }
+
+  const tokens = (await response.json()) as GoogleTokenResponse;
+  if (!tokens.access_token) {
+    throw new Error('Google did not return an access token when refreshing the connection.');
+  }
+
+  return tokens.access_token;
+}
+
+/** Lists Search Console properties visible to the connected Google account. */
+export async function getGscSiteProperties(accessToken: string): Promise<GscSiteProperty[]> {
+  const response = await fetch('https://www.googleapis.com/webmasters/v3/sites', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readGoogleError(response, 'Could not list Search Console properties'));
+  }
+
+  const result = (await response.json()) as {
+    siteEntry?: Array<{ siteUrl?: string; permissionLevel?: string }>;
+  };
+
+  return (result.siteEntry || [])
+    .filter((item): item is { siteUrl: string; permissionLevel: string } =>
+      !!item.siteUrl && !!item.permissionLevel,
+    )
+    .map(({ siteUrl, permissionLevel }) => ({ siteUrl, permissionLevel }))
+    .sort((a, b) => a.siteUrl.localeCompare(b.siteUrl));
+}

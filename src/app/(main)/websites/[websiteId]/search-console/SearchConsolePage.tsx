@@ -1,8 +1,19 @@
 'use client';
-import { Button, Column, Heading, Loading, Tab, TabList, TabPanel, Tabs } from '@umami/react-zen';
+import {
+  Button,
+  Column,
+  Heading,
+  ListItem,
+  Loading,
+  Select,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@umami/react-zen';
 import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { GridRow } from '@/components/common/GridRow';
@@ -50,17 +61,40 @@ export function SearchConsolePage({ websiteId }: { websiteId: string }) {
 
 function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
   const t = useTranslations('searchConsole');
-  const { get, useQuery } = useApi();
-  const { data, isLoading, error } = useQuery<{
-    connected: boolean;
-    googleEmail: string | null;
-    propertyUrl: string | null;
+  const { get, post, useQuery, useMutation } = useApi();
+  const [selectedProperty, setSelectedProperty] = useState('');
+  const { data, isLoading, error, refetch } = useQuery<{
+    googleEmail: string;
+    properties: { siteUrl: string; permissionLevel: string }[];
+    selectedProperty: string | null;
   }>({
-    queryKey: ['search-console:connection', websiteId],
-    queryFn: () => get(`/websites/${websiteId}/search-console/connection`),
+    queryKey: ['search-console:properties', websiteId],
+    queryFn: () => get(`/websites/${websiteId}/search-console/properties`),
     enabled: !!websiteId,
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    if (data) {
+      setSelectedProperty(data.selectedProperty || '');
+    }
+  }, [data]);
+
+  const {
+    mutate: saveProperty,
+    isPending: isSaving,
+    error: saveError,
+  } = useMutation({
+    mutationFn: () =>
+      post(`/websites/${websiteId}/search-console/properties`, {
+        propertyUrl: selectedProperty,
+      }),
+    onSuccess: () => refetch(),
+  });
+
+  const selectedIsValid = !!data?.properties.some(
+    property => property.siteUrl === selectedProperty,
+  );
 
   return (
     <Column gap>
@@ -68,23 +102,54 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
       <Panel>
         {isLoading ? (
           <Loading placement="absolute" />
-        ) : data?.connected ? (
+        ) : data ? (
           <Column gap>
             <Heading size="2xl">Google Search Console connected</Heading>
             <p>Connected Google account: {data.googleEmail}</p>
-            {data.propertyUrl ? (
-              <p>Selected Search Console property: {data.propertyUrl}</p>
+            {data.properties.length ? (
+              <>
+                <p>Select the Search Console property that belongs to this Umami website.</p>
+                <Select
+                  label="Search Console property"
+                  placeholder="Select a property"
+                  value={selectedProperty || null}
+                  onChange={value => setSelectedProperty(value as string)}
+                >
+                  {data.properties.map(property => (
+                    <ListItem key={property.siteUrl} id={property.siteUrl}>
+                      {property.siteUrl} ·{' '}
+                      {property.permissionLevel.replaceAll('_', ' ').toLowerCase()}
+                    </ListItem>
+                  ))}
+                </Select>
+                <div>
+                  <Button
+                    variant="primary"
+                    isDisabled={
+                      !selectedIsValid || isSaving || selectedProperty === data.selectedProperty
+                    }
+                    onPress={() => saveProperty()}
+                  >
+                    {isSaving ? 'Saving…' : 'Save property'}
+                  </Button>
+                  {saveError && <p role="alert">{saveError.message}</p>}
+                </div>
+                {data.selectedProperty && (
+                  <p>Currently linked property: {data.selectedProperty}</p>
+                )}
+              </>
             ) : (
               <p>
-                Your Google account is connected. The next step is to select a Search Console
-                property for this Umami website.
+                This Google account does not currently have access to any Search Console
+                properties. Add or grant access to a property in Google Search Console, then
+                reload this page.
               </p>
             )}
           </Column>
         ) : (
           <EmptyPlaceholder
             icon={<Search />}
-            title={error ? 'Unable to check Google connection' : t('notConnected')}
+            title={error ? 'Unable to load Search Console properties' : t('notConnected')}
             description={error?.message || t('notConnectedDescription')}
           >
             <GscConnectButton websiteId={websiteId} />
