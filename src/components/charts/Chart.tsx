@@ -31,6 +31,8 @@ export interface ChartProps extends BoxProps {
   onAnnotationClick?: (annotations: ChartAnnotation[]) => void;
   onAnnotationMoreClick?: (annotations: ChartAnnotation[]) => void;
   additionalScales?: Record<string, any>;
+  tooltipMode?: 'nearest' | 'index';
+  tooltipIntersect?: boolean;
 }
 
 function isSameMarkers(a: AnnotationMarker[], b: AnnotationMarker[]) {
@@ -60,6 +62,8 @@ export function Chart({
   annotations,
   onAnnotationClick,
   onAnnotationMoreClick,
+  tooltipMode,
+  tooltipIntersect,
   ...props
 }: ChartProps) {
   const canvas = useRef(null);
@@ -128,7 +132,8 @@ export function Chart({
         legend: { display: false },
         tooltip: {
           enabled: false,
-          intersect: true,
+          intersect: tooltipIntersect ?? true,
+          ...(tooltipMode && { mode: tooltipMode }),
           external: onTooltip,
         },
       },
@@ -138,7 +143,7 @@ export function Chart({
         ...additionalScales,
       },
     };
-  }, [chartOptions, additionalScales, animationDuration, onTooltip]);
+  }, [chartOptions, additionalScales, animationDuration, onTooltip, tooltipMode, tooltipIntersect]);
 
   const handleLegendClick = (item: LegendItem) => {
     if (onLegendClick && type === 'bar') {

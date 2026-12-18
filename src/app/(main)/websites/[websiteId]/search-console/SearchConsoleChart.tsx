@@ -11,6 +11,7 @@ import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
 
 export type SearchConsoleMetric = 'clicks' | 'impressions' | 'ctr' | 'position';
+
 type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions' | 'ctr' | 'position'>;
 
 export interface SearchConsoleChartProps {
@@ -25,6 +26,7 @@ export interface SearchConsoleChartProps {
 /** Aggregate daily GSC rows without averaging already-averaged metrics. */
 function bucket(rows: DailyRow[], unit: 'day' | 'week' | 'month', metric: SearchConsoleMetric) {
   const start = DATE_FUNCTIONS[unit].start;
+
   const totals = new Map<
     string,
     {
@@ -37,12 +39,14 @@ function bucket(rows: DailyRow[], unit: 'day' | 'week' | 'month', metric: Search
 
   for (const row of rows) {
     const x = format(start(new Date(`${row.key}T00:00:00`)), "yyyy-MM-dd'T'HH:mm:ss");
+
     const current = totals.get(x) || {
       clicks: 0,
       impressions: 0,
       positionImpressions: 0,
       weightedPosition: 0,
     };
+
     current.clicks += row.clicks;
     current.impressions += row.impressions;
 
@@ -55,13 +59,24 @@ function bucket(rows: DailyRow[], unit: 'day' | 'week' | 'month', metric: Search
   }
 
   return [...totals].map(([x, total]) => {
-    let y = 0;
-    if (metric === 'clicks') y = total.clicks;
-    if (metric === 'impressions') y = total.impressions;
-    if (metric === 'ctr') y = total.impressions ? total.clicks / total.impressions : 0;
-    if (metric === 'position') {
-      y = total.positionImpressions ? total.weightedPosition / total.positionImpressions : 0;
+    let y: number | null = 0;
+
+    if (metric === 'clicks') {
+      y = total.clicks;
     }
+
+    if (metric === 'impressions') {
+      y = total.impressions;
+    }
+
+    if (metric === 'ctr') {
+      y = total.impressions ? total.clicks / total.impressions : 0;
+    }
+
+    if (metric === 'position') {
+      y = total.positionImpressions ? total.weightedPosition / total.positionImpressions : null;
+    }
+
     return { x, y };
   });
 }
@@ -94,7 +109,6 @@ export function SearchConsoleChart({
 
         return {
           type: 'line',
-          // fill: true,
           label: t(metric === 'position' ? 'averagePosition' : metric),
           data: generateTimeSeries(
             bucket(rows, chartUnit, metric),
@@ -110,10 +124,12 @@ export function SearchConsoleChart({
           pointRadius: 0,
           pointHoverRadius: 4,
           tension: 0.25,
+          fill: false,
+          spanGaps: false,
         };
       }),
     }),
-    [rows, chartUnit, minDate, maxDate, dateLocale, colors, metrics, t],
+    [rows, chartUnit, minDate, maxDate, dateLocale, metrics, t],
   );
 
   const additionalScales = useMemo(
@@ -159,7 +175,12 @@ export function SearchConsoleChart({
       minDate={minDate}
       maxDate={maxDate}
       renderXLabel={renderXLabel}
-      formatValue={formatLongNumber}
+      formatValue={(value, dataset) =>
+        dataset?.yAxisID === 'y1' ? `${(value * 100).toFixed(1)}%` : formatLongNumber(value)
+      }
+      multiTooltip
+      tooltipMode="index"
+      tooltipIntersect={false}
       height="400px"
     />
   );

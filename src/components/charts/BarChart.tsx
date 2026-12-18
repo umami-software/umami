@@ -1,7 +1,7 @@
 import { useTheme } from '@umami/react-zen';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Chart, type ChartProps } from '@/components/charts/Chart';
-import { ChartTooltip } from '@/components/charts/ChartTooltip';
+import { ChartTooltip, type ChartTooltipItem } from '@/components/charts/ChartTooltip';
 import { useLocale } from '@/components/hooks';
 import { renderNumberLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
@@ -26,8 +26,8 @@ export interface BarChartProps extends ChartProps {
   unit?: string;
   stacked?: boolean;
   currency?: string;
-  /** Formats a bar's value in the tooltip, for values that are not plain counts. */
-  formatValue?: (value: number) => string;
+  /** Formats a value in the tooltip, optionally using its dataset metadata. */
+  formatValue?: (value: number, dataset?: any) => string;
   renderXLabel?: (label: string, index: number, values: any[]) => string;
   renderYLabel?: (label: string, index: number, values: any[]) => string;
   XAxisType?: string;
@@ -42,12 +42,15 @@ export interface BarChartProps extends ChartProps {
   fitSinglePeriod?: boolean;
   /** Called with the start of the clicked bar's time bucket. */
   onBarClick?: (date: Date) => void;
+  /** Enables the multi-metric tooltip. Disabled by default to preserve legacy behavior. */
+  multiTooltip?: boolean;
 }
 
 interface TooltipState {
   title: string;
   color?: string;
-  value: string;
+  value?: string;
+  items?: ChartTooltipItem[];
 }
 
 function BarChartComponent({
@@ -64,16 +67,19 @@ function BarChartComponent({
   currency,
   formatValue,
   onBarClick,
+  multiTooltip = false,
   ...props
 }: BarChartProps) {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const { theme } = useTheme();
   const { locale } = useLocale();
   const { colors } = useMemo(() => getThemeColors(theme), [theme]);
+
   // Read through a ref so a new callback doesn't rebuild the chart options.
   const onBarClickRef = useRef(onBarClick);
   onBarClickRef.current = onBarClick;
   const isClickable = !!onBarClick;
+
   // Touch has no hover, so the first tap on a bar shows its tooltip and a second tap drills in.
   const tappedTimeRef = useRef<number | null>(null);
 
@@ -103,10 +109,12 @@ function BarChartComponent({
           }
 
           tappedTimeRef.current = null;
+
           // The canvas is reused, and the next view may not be clickable.
           if (event.native?.target) {
             event.native.target.style.cursor = 'default';
           }
+
           onBarClickRef.current?.(date);
         },
         onHover: (event: { native?: { target?: HTMLElement } }, elements: unknown[]) => {
@@ -138,10 +146,10 @@ function BarChartComponent({
             callback:
               fitSinglePeriod && min === max && renderXLabel
                 ? (label: string, index: number, values: any[]) =>
-                  DATE_FUNCTIONS[unit].start(values[index].value).getTime() ===
+                    DATE_FUNCTIONS[unit].start(values[index].value).getTime() ===
                     values[index].value
-                    ? renderXLabel(label, index, values)
-                    : ''
+                      ? renderXLabel(label, index, values)
+                      : ''
                 : renderXLabel,
           },
         },
@@ -181,25 +189,82 @@ function BarChartComponent({
   const handleTooltip = useCallback(
     ({ tooltip }: { tooltip: any }) => {
       const { opacity, labelColors, dataPoints } = tooltip;
-      const nextTooltip = opacity
-        ? {
-          title: formatDate(
-            parseBackendDate(dataPoints[0].raw?.d || dataPoints[0].raw?.x || dataPoints[0].raw),
-            dateFormats[unit],
-            locale,
-          ),
-          color: labelColors?.[0]?.borderColor || labelColors?.[0]?.backgroundColor,
-          value: currency
-            ? formatLongCurrency(dataPoints[0].raw.y, currency)
-            : `${(formatValue ?? formatLongNumber)(dataPoints[0].raw.y)} ${dataPoints[0].dataset.label}`,
+
+      // Preserve the original Umami tooltip for all existing charts.
+      if (!multiTooltip) {
+        const nextTooltip = opacity
+          ? {
+              title: formatDate(
+                parseBackendDate(dataPoints[0].raw?.d || dataPoints[0].raw?.x || dataPoints[0].raw),
+                dateFormats[unit],
+                locale,
+              ),
+              color: labelColors?.[0]?.borderColor || labelColors?.[0]?.backgroundColor,
+              value: currency
+                ? formatLongCurrency(dataPoints[0].raw.y, currency)
+                : `${(formatValue ?? formatLongNumber)(dataPoints[0].raw.y)} ${
+                    dataPoints[0].dataset.label
+                  }`,
+            }
+          : null;
+
+        setTooltip(prev => {
+          if (
+            prev?.title === nextTooltip?.title &&
+            prev?.color === nextTooltip?.color &&
+            prev?.value === nextTooltip?.value
+          ) {
+            return prev;
+          }
+
+          return nextTooltip;
+        });
+
+        return;
+      }
+
+      // Search Console multi-metric tooltip.
+      let nextTooltip: TooltipState | null = null;
+
+      if (opacity && dataPoints?.length) {
+        const rawDate = dataPoints[0].parsed?.x ?? dataPoints[0].raw?.x ?? dataPoints[0].raw?.d;
+
+        const date = typeof rawDate === 'number' ? new Date(rawDate) : parseBackendDate(rawDate);
+
+        if (date instanceof Date && Number.isFinite(date.getTime())) {
+          const items = dataPoints
+            .filter((point: any) => point.parsed?.y != null)
+            .map((point: any, index: number) => ({
+              label: point.dataset.label,
+              value: currency
+                ? formatLongCurrency(point.parsed.y, currency)
+                : (formatValue ?? formatLongNumber)(point.parsed.y, point.dataset),
+              color:
+                labelColors?.[index]?.borderColor ||
+                labelColors?.[index]?.backgroundColor ||
+                point.dataset.borderColor ||
+                point.dataset.backgroundColor,
+            }));
+
+          if (items.length) {
+            nextTooltip = {
+              title: formatDate(date, dateFormats[unit], locale),
+              items,
+            };
+          }
         }
-        : null;
+      }
 
       setTooltip(prev => {
         if (
           prev?.title === nextTooltip?.title &&
-          prev?.color === nextTooltip?.color &&
-          prev?.value === nextTooltip?.value
+          prev?.items?.length === nextTooltip?.items?.length &&
+          prev?.items?.every(
+            (item, index) =>
+              item.label === nextTooltip?.items?.[index]?.label &&
+              item.value === nextTooltip?.items?.[index]?.value &&
+              item.color === nextTooltip?.items?.[index]?.color,
+          )
         ) {
           return prev;
         }
@@ -207,7 +272,7 @@ function BarChartComponent({
         return nextTooltip;
       });
     },
-    [currency, formatValue, locale, unit],
+    [currency, formatValue, locale, unit, multiTooltip],
   );
 
   return (
@@ -219,7 +284,14 @@ function BarChartComponent({
         chartOptions={chartOptions}
         onTooltip={handleTooltip}
       />
-      {tooltip && <ChartTooltip {...tooltip} />}
+      {tooltip && (
+        <ChartTooltip
+          title={tooltip.title}
+          color={tooltip.color}
+          value={tooltip.value}
+          items={tooltip.items}
+        />
+      )}
     </>
   );
 }
