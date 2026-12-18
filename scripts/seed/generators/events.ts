@@ -115,7 +115,7 @@ export function generateEventsForSession(
       visitId,
       eventType: EVENT_TYPE.pageView,
       urlPath: pagePath,
-      urlQuery: null,
+      urlQuery: isFirstPage ? referrer.query : null,
       pageTitle,
       hostname: siteConfig.hostname,
       referrerDomain: isFirstPage ? referrer.domain : null,

@@ -1389,7 +1389,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get automated document requests grouped by provider and verification */
+    /**
+     * Get automated document requests grouped by provider and verification
+     * @description Returns document requests from AI crawlers and agents reported by the site's server or CDN, counted by provider, role, verification method, path and HTTP status. Visitor filters do not apply. enabled is false when no AI_AGENT_KEYS secret is configured for the website. At most 500 rows are returned; truncated is true when more matched.
+     */
     get: operations['getWebsiteAiRequests'];
     put?: never;
     /**
@@ -1410,7 +1413,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get AI traffic, engagement and referral breakdowns */
+    /**
+     * Get AI traffic, engagement and referral breakdowns
+     * @description Returns visits from AI assistants and AI search with engagement totals, visits over time by provider, and breakdowns by provider, entry page, channel and detection method. Each visit is credited once, by its first recognized pageview. Set conversion to an event name to count visits that triggered it. Entry pages are limited to 500; truncated is true when more matched.
+     */
     get: operations['getWebsiteAiTraffic'];
     put?: never;
     post?: never;
@@ -13313,7 +13319,7 @@ export interface operations {
             rows: {
               provider: string;
               requests: number;
-              /** @description Permission role assigned to the user. */
+              /** @description Role the agent declares: training, search, fetch, review or agent. */
               role: string;
               status: number;
               /** @description Path portion of the page URL. */

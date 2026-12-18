@@ -29,7 +29,9 @@ export const agentRange = z
 
 export const requestRow = z.object({
   provider: z.string(),
-  role: z.string(),
+  role: z.string().meta({
+    description: 'Role the agent declares: training, search, fetch, review or agent.',
+  }),
   verification: z.string(),
   urlPath: z.string(),
   status: z.number(),
