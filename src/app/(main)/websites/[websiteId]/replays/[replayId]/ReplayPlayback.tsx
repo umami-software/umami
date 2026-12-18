@@ -66,6 +66,8 @@ export function ReplayPlayback({
   const navigationReplays =
     replayWebsiteId === websiteId && storedReplaySource === replaySource ? replays : [];
   const currentIndex = navigationReplays.findIndex(r => getReplayId(r) === replayId);
+  // Only a replay opened from a list can step to the next one; elsewhere the arrows are hidden.
+  const canNavigate = currentIndex !== -1;
   const prevReplay = currentIndex > 0 ? navigationReplays[currentIndex - 1] : null;
   const nextReplay =
     currentIndex !== -1 && currentIndex < navigationReplays.length - 1
@@ -154,26 +156,30 @@ export function ReplayPlayback({
                 </Column>
               </Row>
               <Row gap="2" style={{ flex: '0 0 auto' }}>
-                <Button
-                  aria-label={`${t(labels.previous)} ${t(labels.replay).toLowerCase()}`}
-                  variant="ghost"
-                  disabled={!prevReplay}
-                  onClick={() => prevReplay && navigateToReplay(getReplayId(prevReplay))}
-                >
-                  <Icon>
-                    <ChevronLeft />
-                  </Icon>
-                </Button>
-                <Button
-                  aria-label={`${t(labels.continue)} ${t(labels.replay).toLowerCase()}`}
-                  variant="ghost"
-                  disabled={!nextReplay}
-                  onClick={() => nextReplay && navigateToReplay(getReplayId(nextReplay))}
-                >
-                  <Icon>
-                    <ChevronRight />
-                  </Icon>
-                </Button>
+                {canNavigate && (
+                  <>
+                    <Button
+                      aria-label={`${t(labels.previous)} ${t(labels.replay).toLowerCase()}`}
+                      variant="ghost"
+                      disabled={!prevReplay}
+                      onClick={() => prevReplay && navigateToReplay(getReplayId(prevReplay))}
+                    >
+                      <Icon>
+                        <ChevronLeft />
+                      </Icon>
+                    </Button>
+                    <Button
+                      aria-label={`${t(labels.continue)} ${t(labels.replay).toLowerCase()}`}
+                      variant="ghost"
+                      disabled={!nextReplay}
+                      onClick={() => nextReplay && navigateToReplay(getReplayId(nextReplay))}
+                    >
+                      <Icon>
+                        <ChevronRight />
+                      </Icon>
+                    </Button>
+                  </>
+                )}
                 {saved ? (
                   <Button onClick={handleUnsave} variant="ghost">
                     <Icon>

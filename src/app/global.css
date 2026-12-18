@@ -171,6 +171,11 @@ select:is(:-webkit-autofill, :autofill):focus {
 }
 
 @media (max-width: 640px) {
+  /* rrweb-player sets a fixed height with room for one row of controls; let the wrapped row show. */
+  .rr-player {
+    height: auto !important;
+  }
+
   .rr-controller {
     height: auto !important;
     padding: 8px 0 10px;

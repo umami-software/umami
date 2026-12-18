@@ -167,7 +167,9 @@ export function ReplayPlayer({ events }: { events: any[] }) {
           style={{
             width: playerWidth,
             maxWidth: '100%',
-            height: showUnavailable ? playerHeight : playerOuterHeight,
+            height: showUnavailable ? playerHeight : undefined,
+            // A minimum, not a fixed height: on narrow screens the controls wrap onto a second row.
+            minHeight: showUnavailable ? undefined : playerOuterHeight,
             overflow: 'hidden',
             borderRadius: '8px',
             border: '1px solid var(--border)',
@@ -179,7 +181,7 @@ export function ReplayPlayer({ events }: { events: any[] }) {
             style={{
               display: showUnavailable ? 'none' : 'block',
               width: playerWidth,
-              height: playerOuterHeight,
+              minHeight: playerOuterHeight,
             }}
           />
           {showUnavailable && <Empty message="Replay unavailable." />}

@@ -6,6 +6,7 @@ import { ScrollableDialogContent } from '@/components/common/ScrollableDialogCon
 import { useNavigation } from '@/components/hooks';
 import { buildPath } from '@/lib/url';
 import type { ReplaySource } from '@/store/replays';
+import styles from './ReplayModal.module.css';
 
 export interface ReplayModalProps {
   websiteId: string;
@@ -30,15 +31,13 @@ export function ReplayModal({ websiteId, replayId, replaySource, className }: Re
     }
   }, [activeReplayId]);
 
-  const modalStyle = {
-    width:
-      replayOrientation === 'portrait'
-        ? 'min(calc(100dvw - 48px), 900px)'
-        : 'min(calc(100dvw - 48px), 1320px)',
-    maxWidth: 'calc(100% - 2rem)',
-    height: 'calc(100dvh - 80px)',
-    padding: 0,
-  };
+  const modalClassName = [
+    styles.modal,
+    replayOrientation === 'portrait' && styles.portrait,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
@@ -55,7 +54,11 @@ export function ReplayModal({ websiteId, replayId, replaySource, className }: Re
 
   return (
     <Dialog open={!!activeReplayId} onOpenChange={handleOpenChange}>
-      <ScrollableDialogContent className={className} style={modalStyle} showCloseButton={false}>
+      <ScrollableDialogContent
+        className={modalClassName}
+        style={{ padding: 0 }}
+        showCloseButton={false}
+      >
         <Column padding="6">
           {activeReplayId && (
             <ReplayPlayback

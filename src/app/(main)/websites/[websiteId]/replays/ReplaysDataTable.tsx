@@ -19,13 +19,7 @@ export function ReplaysDataTable({
   const queryResult = useReplaysQuery(websiteId, { minDuration });
 
   return (
-    <DataGrid
-      query={queryResult}
-      allowPaging
-      allowSearch
-      allowCardView={false}
-      renderFilters={renderFilters}
-    >
+    <DataGrid query={queryResult} allowPaging allowSearch renderFilters={renderFilters}>
       {({ data }) => {
         return <ReplaysTable websiteId={websiteId} data={data} />;
       }}
