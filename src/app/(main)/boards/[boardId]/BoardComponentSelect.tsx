@@ -38,7 +38,7 @@ import {
   isBoardComponentSupported,
   isOpenBoardType,
 } from '@/lib/boards';
-import type { BoardComponentConfig } from '@/lib/types';
+import type { BoardComponentConfig, PageResult } from '@/lib/types';
 import { BoardEventPropertyField } from '../BoardEventPropertyField';
 import {
   type ComponentDefinition,
@@ -175,7 +175,12 @@ export function BoardComponentSelect({
   // Only the website picker calls this. Loading a saved config sets the website from the effect
   // above, so a saved event, property and dataType are kept.
   const handleWebsiteChange = (value: string) => {
-    setConfigValues(prev => resetEventPropertyValues(prev, selectedEntityId, value));
+    setConfigValues(prev => {
+      const next = resetEventPropertyValues(prev, selectedEntityId, value);
+      if (selectedEntityId === value || !next.segmentId) return next;
+      const { segmentId: _segmentId, ...rest } = next;
+      return rest;
+    });
     setSelectedEntityId(value);
   };
 
@@ -205,6 +210,29 @@ export function BoardComponentSelect({
       ? selectedEntityId
       : boardEntityId
     : undefined;
+
+  const showSegment =
+    isOpenType &&
+    selectedDef?.type === 'WebsiteMetricsBar' &&
+    resolvedEntityType === BOARD_ENTITY_TYPES.website;
+  const { modified: segmentsModified } = useModified('segments');
+  const { data: segments, isLoading: loadingSegments } = useQuery({
+    queryKey: ['board-segment-options', resolvedEntityId, segmentsModified],
+    enabled: showSegment && !!resolvedEntityId,
+    queryFn: async () => {
+      const items: { id: string; name: string }[] = [];
+      for (let page = 1; ; page++) {
+        const result: PageResult<typeof items> = await get(
+          `/websites/${resolvedEntityId}/segments`,
+          { type: 'segment', page, pageSize: 100 },
+        );
+        if (!result.data.length || result.page !== page) break;
+        items.push(...result.data.map(({ id, name }) => ({ id, name })));
+        if (items.length >= result.count) break;
+      }
+      return items;
+    },
+  });
 
   const reportFields = selectedDef?.configFields?.filter(
     field => field.type === 'report' && field.reportType,
@@ -687,6 +715,23 @@ export function BoardComponentSelect({
                     autoComplete="off"
                   />
                 </Field>
+                {showSegment && (
+                  <Field>
+                    <FieldLabel>{t(labels.segment)}</FieldLabel>
+                    <SearchSelect
+                      items={[{ id: 'default', name: t(labels.none) }, ...(segments ?? [])]}
+                      value={configValues.segmentId || 'default'}
+                      onValueChange={id =>
+                        handleConfigChange('segmentId', id === 'default' ? undefined : id)
+                      }
+                      searchPlaceholder={t(labels.search)}
+                      emptyMessage={t(messages.noResultsFound)}
+                      isLoading={loadingSegments}
+                      disabled={!resolvedEntityId}
+                      triggerProps={{ className: 'w-full justify-between' }}
+                    />
+                  </Field>
+                )}
                 {configFields.length > 0 && (
                   <>
                     <ListSeparator />

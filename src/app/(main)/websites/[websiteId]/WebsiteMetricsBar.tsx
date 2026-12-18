@@ -20,12 +20,14 @@ interface WebsiteMetric {
 export function WebsiteMetricsBar({
   websiteId,
   compareMode,
+  segmentId,
   selectedMetric,
   onMetricClick,
 }: {
   websiteId: string;
   showChange?: boolean;
   compareMode?: boolean;
+  segmentId?: string;
   /** Highlights this metric's card. */
   selectedMetric?: WebsiteMetricId;
   /** Makes the cards selectable, e.g. to choose which metric a chart shows. */
@@ -36,6 +38,7 @@ export function WebsiteMetricsBar({
   const { t, labels } = useMessages();
   const { data, isLoading, isFetching, error } = useWebsiteStatsQuery({
     websiteId,
+    segmentId,
     compare: compareMode ? dateCompare?.compare : undefined,
   });
 

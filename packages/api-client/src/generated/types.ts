@@ -23015,6 +23015,12 @@ export interface operations {
   getWebsiteSegments: {
     parameters: {
       query: {
+        /** @description Maximum number of results to include. */
+        maxResults?: number;
+        /** @description Page number, starting at 1. */
+        page?: number;
+        /** @description Number of results per page. */
+        pageSize?: number;
         /** @description Search text used to filter results. */
         search?: string;
         /** @description Type of resource or analytics dimension to return. */

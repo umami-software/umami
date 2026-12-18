@@ -1,8 +1,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { parseRequest } from '@/lib/request';
-import { canUpdateWebsite } from '@/permissions';
+import { getQueryFilters, parseRequest } from '@/lib/request';
+import { canUpdateWebsite, canViewSharedWebsiteFilters } from '@/permissions';
 import { createSegment } from '@/queries/prisma';
-import { POST } from './route';
+import { GET, POST } from './route';
 
 vi.mock('@/lib/request', () => ({
   getQueryFilters: vi.fn(),
@@ -78,4 +78,21 @@ test('creates a complete cohort, and a segment without filters', async () => {
   expect(cohort.status).toBe(200);
   expect(segment.status).toBe(200);
   expect(createSegmentMock).toHaveBeenCalledTimes(2);
+});
+
+test('passes segment pagination through the request schema', async () => {
+  vi.mocked(canViewSharedWebsiteFilters).mockResolvedValueOnce(true);
+  parseRequestMock.mockImplementationOnce(async (request, schema) => ({
+    auth: { user: { id: 'user-1' } },
+    query: schema.parse(Object.fromEntries(new URL(request.url).searchParams)),
+  }));
+  await GET(
+    new Request(
+      'http://localhost/api/websites/website-1/segments?type=segment&page=2&pageSize=100',
+    ),
+    {
+      params: Promise.resolve({ websiteId: 'website-1' }),
+    },
+  );
+  expect(getQueryFilters).toHaveBeenCalledWith({ type: 'segment', page: 2, pageSize: 100 });
 });
