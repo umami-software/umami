@@ -24,6 +24,7 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
   const { rawQuery, getSearchSQL } = prisma;
   const params = {};
   const { startDate, endDate, search } = filters;
+  const searchColumn = column === 'entry' ? 'entry_page.url_path' : column;
 
   let searchQuery = '';
   let excludeDomain = '';
@@ -43,12 +44,37 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
 
           params[key] = `%${escapeLikeValue(value)}%`;
 
-          return getSearchSQL(column, key).replace('and ', '');
+          return getSearchSQL(searchColumn, key).replace(/^and\s+/i, '');
         })
         .join(' OR ')})`;
     } else {
-      searchQuery = getSearchSQL(column);
+      searchQuery = getSearchSQL(searchColumn);
     }
+  }
+
+  if (column === 'entry') {
+    const whereClause = searchQuery ? `where ${searchQuery.replace(/^and\s+/i, '')}` : '';
+
+    return rawQuery(
+      `
+      select url_path as "value", count(*) as "count"
+      from (
+        select distinct on (visit_id)
+          url_path
+        from website_event
+        where website_id = {{websiteId::uuid}}
+          and created_at between {{startDate}} and {{endDate}}
+          and event_type NOT IN (2, 5)
+        order by visit_id, created_at asc
+      ) entry_page
+      ${whereClause}
+      group by 1
+      order by 2 desc
+      limit 10
+      `,
+      { websiteId, startDate, endDate, search: `%${escapeLikeValue(search ?? '')}%`, ...params },
+      FUNCTION_NAME,
+    );
   }
 
   if (SESSION_DB_COLUMNS.has(column)) {
@@ -89,6 +115,7 @@ async function clickhouseQuery(websiteId: string, column: string, filters: Query
   const { rawQuery, getSearchSQL } = clickhouse;
   const params = {};
   const { startDate, endDate, search } = filters;
+  const searchColumn = column === 'entry' ? 'entry_url_path' : column;
 
   let searchQuery = '';
   let excludeDomain = '';
@@ -107,12 +134,42 @@ async function clickhouseQuery(websiteId: string, column: string, filters: Query
 
           params[key] = value;
 
-          return getSearchSQL(column, key).replace('and ', '');
+          return getSearchSQL(searchColumn, key).replace(/^and\s+/i, '');
         })
         .join(' OR ')})`;
     } else {
-      searchQuery = getSearchSQL(column);
+      searchQuery = getSearchSQL(searchColumn);
     }
+  }
+
+  if (column === 'entry') {
+    const whereClause = searchQuery ? `where ${searchQuery.replace(/^and\s+/i, '')}` : '';
+
+    return rawQuery(
+      `
+      select entry_url_path as "value", count(*) as "count"
+      from (
+        select argMin(url_path, created_at) as entry_url_path
+        from website_event
+        where website_id = {websiteId:UUID}
+          and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+          and event_type NOT IN (2, 5)
+        group by visit_id
+      )
+      ${whereClause}
+      group by 1
+      order by 2 desc
+      limit 10
+      `,
+      {
+        websiteId,
+        startDate,
+        endDate,
+        search,
+        ...params,
+      },
+      FUNCTION_NAME,
+    );
   }
 
   return rawQuery(

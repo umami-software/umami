@@ -47,6 +47,20 @@ async function relationalQuery(
         joinSession: !!fields.find((name: string) => SESSION_COLUMNS.includes(name)),
       },
     );
+  const hasEntryField = fields.includes('entry');
+  const entryJoinQuery = hasEntryField
+    ? `join (
+        select distinct on (visit_id)
+          visit_id,
+          url_path as entry_url_path
+        from website_event
+        where website_event.website_id = {{websiteId::uuid}}
+          and website_event.created_at between {{startDate}} and {{endDate}}
+          and website_event.event_type NOT IN (2, 5)
+        order by visit_id, created_at asc
+      ) entry_page
+      on entry_page.visit_id = website_event.visit_id`
+    : '';
   const bounceQuery =
     filters.excludeBounce !== true
       ? `sum(case when t.c = 1 and t.has_custom_event = 0 then 1 else 0 end) as "bounces",`
@@ -74,6 +88,7 @@ async function relationalQuery(
       ${cohortQuery}
       ${excludeBounceQuery}
       ${joinSessionQuery}
+      ${entryJoinQuery}
       where website_event.website_id = {{websiteId::uuid}}
         and website_event.created_at between {{startDate}} and {{endDate}}
         and website_event.event_type != ${EVENT_TYPE.performance}
@@ -103,6 +118,19 @@ async function clickhouseQuery(
     startDate,
     endDate,
   });
+  const hasEntryField = fields.includes('entry');
+  const entryJoinQuery = hasEntryField
+    ? `join (
+        select visit_id,
+          argMin(url_path, created_at) as entry_url_path
+        from website_event
+        where website_id = {websiteId:UUID}
+          and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+          and event_type NOT IN (2, 5)
+        group by visit_id
+      ) entry_page
+      on entry_page.visit_id = website_event.visit_id`
+    : '';
   const bounceQuery =
     filters.excludeBounce !== true
       ? `sumIf(1, t.c = 1 and t.has_custom_event = 0) as "bounces",`
@@ -129,6 +157,7 @@ async function clickhouseQuery(
       from website_event
       ${cohortQuery}
       ${excludeBounceQuery}
+      ${entryJoinQuery}
       where website_id = {websiteId:UUID}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
         and event_type != ${EVENT_TYPE.performance}
@@ -146,7 +175,12 @@ async function clickhouseQuery(
 }
 
 function parseFields(fields: string[]) {
-  return fields.map(name => `${FILTER_COLUMNS[name]} as "${name}"`).join(',');
+  return fields
+    .map(name => {
+      const column = name === 'entry' ? 'entry_page.entry_url_path' : FILTER_COLUMNS[name];
+      return `${column} as "${name}"`;
+    })
+    .join(',');
 }
 
 function parseFieldsByName(fields: string[]) {
