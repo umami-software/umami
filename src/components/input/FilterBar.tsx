@@ -11,7 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { SegmentEditForm } from '@/app/(main)/websites/[websiteId]/segments/SegmentEditForm';
 import {
   useFilters,
@@ -39,7 +39,47 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const isReplaysPath = pathname.endsWith('/replays');
   const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
   const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
-  const { data, isLoading } = useWebsiteSegmentQuery(websiteId, segment || cohort);
+  const segmentQuery = useWebsiteSegmentQuery(websiteId, segment);
+  const cohortQuery = useWebsiteSegmentQuery(websiteId, cohort);
+  const missingSegment =
+    !!segment &&
+    segmentQuery.isError &&
+    (segmentQuery.error as { status?: number } | null)?.status === 404;
+  const missingCohort =
+    !!cohort &&
+    cohortQuery.isError &&
+    (cohortQuery.error as { status?: number } | null)?.status === 404;
+  // Hide the chip only when the segment or cohort is gone (404), then remove the stale
+  // parameter below. Other lookup errors keep the chip visible with the raw ID, since the
+  // filter still applies.
+  const showSegment = !!segment && !segmentQuery.isLoading && !missingSegment;
+  const showCohort = !!cohort && !cohortQuery.isLoading && !missingCohort;
+  const removedStaleParams = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!missingSegment && !missingCohort) {
+      return;
+    }
+
+    const staleParams = `${pathname}?segment=${missingSegment ? segment : ''}&cohort=${
+      missingCohort ? cohort : ''
+    }`;
+
+    // Replace only once for a given stale URL so a failed navigation cannot loop. Other
+    // parameters are preserved by updateParams, including on share pages.
+    if (removedStaleParams.current === staleParams) {
+      return;
+    }
+    removedStaleParams.current = staleParams;
+
+    router.replace(
+      updateParams({
+        ...(missingSegment && { segment: undefined }),
+        ...(missingCohort && { cohort: undefined }),
+      }),
+    );
+  }, [cohort, missingCohort, missingSegment, pathname, router, segment, updateParams]);
+
   const [showSaveSegment, setShowSaveSegment] = useState(false);
   const canSaveSegment =
     !!websiteId &&
@@ -101,8 +141,8 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     !filters.length &&
     !eventPropertyFilters.length &&
     !sessionPropertyFilters.length &&
-    !segment &&
-    !cohort &&
+    !showSegment &&
+    !showCohort &&
     !replayMinDuration
   ) {
     return null;
@@ -117,21 +157,21 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         minWidth="0"
         width={{ base: '100%', md: 'auto' }}
       >
-        {segment && !isLoading && (
+        {showSegment && (
           <FilterItem
             name="segment"
             label={t(labels.segment)}
-            value={[data?.name || segment]}
+            value={[segmentQuery.data?.name || segment]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
             onRemove={() => handleSegmentRemove('segment')}
           />
         )}
-        {cohort && !isLoading && (
+        {showCohort && (
           <FilterItem
             name="cohort"
             label={t(labels.cohort)}
-            value={[data?.name || cohort]}
+            value={[cohortQuery.data?.name || cohort]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
             onRemove={() => handleSegmentRemove('cohort')}
