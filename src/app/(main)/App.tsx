@@ -5,7 +5,9 @@ import { useEffect } from 'react';
 import { MobileNav } from '@/app/(main)/MobileNav';
 import { SideNav } from '@/app/(main)/SideNav';
 import { TopNav } from '@/app/(main)/TopNav';
+import { CommandPalette } from '@/components/common/CommandPalette';
 import {
+  useCommandPalette,
   useConfig,
   useLoginQuery,
   useNavigation,
@@ -22,6 +24,7 @@ import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { UpdateNotice } from './UpdateNotice';
 
 export function App({ children }) {
+  useCommandPalette();
   useSystemTheme();
   const { user, isLoading, error } = useLoginQuery();
   const { isLoading: isConfigLoading } = useUserConfigQuery(user?.id);
@@ -178,6 +181,7 @@ export function App({ children }) {
             src={`${process.env.basePath || ''}/recorder.js`}
           />
         )}
+        <CommandPalette />
       </Grid>
     </SidebarProvider>
   );

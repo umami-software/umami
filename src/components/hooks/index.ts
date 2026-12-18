@@ -107,6 +107,7 @@ export * from './useApi';
 export * from './useBarDrillDown';
 export * from './useBreadcrumbs';
 export * from './useChartType';
+export * from './useCommandPalette';
 export * from './useConfig';
 export * from './useCountryNames';
 export * from './useDateParameters';
