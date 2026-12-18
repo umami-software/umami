@@ -94,6 +94,7 @@ export function SearchConsoleChart({
 
         return {
           type: 'line',
+          // fill: true,
           label: t(metric === 'position' ? 'averagePosition' : metric),
           data: generateTimeSeries(
             bucket(rows, chartUnit, metric),
@@ -109,7 +110,6 @@ export function SearchConsoleChart({
           pointRadius: 0,
           pointHoverRadius: 4,
           tension: 0.25,
-          fill: false,
         };
       }),
     }),

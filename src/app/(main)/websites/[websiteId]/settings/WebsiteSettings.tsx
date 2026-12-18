@@ -5,6 +5,7 @@ import { WebsiteEditForm } from './WebsiteEditForm';
 import { WebsiteReplaySettings } from './WebsiteReplaySettings';
 import { WebsiteShareForm } from './WebsiteShareForm';
 import { WebsiteTrackingCode } from './WebsiteTrackingCode';
+import { WebsiteSearchConsoleSettings } from './WebsiteSearchConsoleSettings';
 
 export function WebsiteSettings({ websiteId }: { websiteId: string; openExternal?: boolean }) {
   return (
@@ -20,6 +21,9 @@ export function WebsiteSettings({ websiteId }: { websiteId: string; openExternal
       </Panel>
       <Panel>
         <WebsiteShareForm websiteId={websiteId} />
+      </Panel>
+      <Panel>
+        <WebsiteSearchConsoleSettings websiteId={websiteId} />
       </Panel>
       <Panel>
         <WebsiteData websiteId={websiteId} />

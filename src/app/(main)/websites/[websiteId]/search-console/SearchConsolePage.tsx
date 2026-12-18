@@ -16,7 +16,7 @@ import {
 } from '@umami/react-zen';
 import { format, subDays, subMonths } from 'date-fns';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { GridRow } from '@/components/common/GridRow';
@@ -25,7 +25,6 @@ import { Panel } from '@/components/common/Panel';
 import {
   type SearchConsoleError,
   type SearchConsoleType,
-  useApi,
   useMessages,
   useSearchConsoleQuery,
   useSubscription,
@@ -35,7 +34,6 @@ import { Search } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { formatLongNumber } from '@/lib/format';
-import { GscConnectButton } from './GscConnectButton';
 import { SearchConsoleChart } from './SearchConsoleChart';
 import { SearchConsoleTable } from './SearchConsoleTable';
 
@@ -56,137 +54,7 @@ export function SearchConsolePage({ websiteId }: { websiteId: string }) {
     return <UpgradePlaceholder />;
   }
 
-  if (!cloudMode) {
-    return <SearchConsoleSetup websiteId={websiteId} />;
-  }
-
-  return <SearchConsoleReport websiteId={websiteId} cloudMode />;
-}
-
-function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
-  const t = useTranslations('searchConsole');
-  const { get, post, useQuery, useMutation } = useApi();
-  const [selectedProperty, setSelectedProperty] = useState('');
-  const [changingProperty, setChangingProperty] = useState(false);
-
-  const { data, isLoading, error, refetch } = useQuery<{
-    googleEmail: string;
-    properties: { siteUrl: string; permissionLevel: string }[];
-    selectedProperty: string | null;
-  }>({
-    queryKey: ['search-console:properties', websiteId],
-    queryFn: () => get(`/websites/${websiteId}/search-console/properties`),
-    enabled: !!websiteId,
-    staleTime: 30_000,
-  });
-
-  useEffect(() => {
-    if (data) {
-      setSelectedProperty(data.selectedProperty || '');
-    }
-  }, [data]);
-
-  const {
-    mutate: saveProperty,
-    isPending: isSaving,
-    error: saveError,
-  } = useMutation({
-    mutationFn: () =>
-      post(`/websites/${websiteId}/search-console/properties`, {
-        propertyUrl: selectedProperty,
-      }),
-    onSuccess: async () => {
-      await refetch();
-      setChangingProperty(false);
-    },
-  });
-
-  const selectedIsValid = !!data?.properties.some(
-    property => property.siteUrl === selectedProperty,
-  );
-
-  if (data?.selectedProperty && !changingProperty) {
-    return (
-      <Column gap>
-        <SearchConsoleReport websiteId={websiteId} cloudMode={false} />
-
-        <Panel>
-          <Column gap>
-            <p>Connected Search Console property: {data.selectedProperty}</p>
-
-            <Button variant="outline" onPress={() => setChangingProperty(true)}>
-              Change Search Console property
-            </Button>
-          </Column>
-        </Panel>
-      </Column>
-    );
-  }
-
-  return (
-    <Column gap>
-      <Panel>
-        {isLoading ? (
-          <Loading placement="absolute" />
-        ) : data ? (
-          <Column gap>
-            <Heading size="2xl">Google Search Console connected</Heading>
-
-            <p>Connected Google account: {data.googleEmail}</p>
-
-            {data.properties.length ? (
-              <>
-                <p>Select the Search Console property that belongs to this Umami website.</p>
-
-                <Select
-                  label="Search Console property"
-                  placeholder="Select a property"
-                  value={selectedProperty || null}
-                  onChange={value => setSelectedProperty(value as string)}
-                >
-                  {data.properties.map(property => (
-                    <ListItem key={property.siteUrl} id={property.siteUrl}>
-                      {property.siteUrl} ·{' '}
-                      {property.permissionLevel.replaceAll('_', ' ').toLowerCase()}
-                    </ListItem>
-                  ))}
-                </Select>
-
-                <div>
-                  <Button
-                    variant="primary"
-                    isDisabled={
-                      !selectedIsValid || isSaving || selectedProperty === data.selectedProperty
-                    }
-                    onPress={() => saveProperty()}
-                  >
-                    {isSaving ? 'Saving…' : 'Save property'}
-                  </Button>
-
-                  {saveError && <p role="alert">{saveError.message}</p>}
-                </div>
-
-                {data.selectedProperty && <p>Currently linked property: {data.selectedProperty}</p>}
-              </>
-            ) : (
-              <p>
-                This Google account does not currently have access to any Search Console properties.
-                Add or grant access to a property in Google Search Console, then reload this page.
-              </p>
-            )}
-          </Column>
-        ) : (
-          <EmptyPlaceholder
-            icon={<Search />}
-            title={error ? 'Unable to load Search Console properties' : t('notConnected')}
-            description={error?.message || t('notConnectedDescription')}
-          >
-            <GscConnectButton websiteId={websiteId} />
-          </EmptyPlaceholder>
-        )}
-      </Panel>
-    </Column>
-  );
+  return <SearchConsoleReport websiteId={websiteId} cloudMode={cloudMode} />;
 }
 
 function UpgradePlaceholder() {
@@ -302,34 +170,26 @@ function SearchConsoleReport({ websiteId, cloudMode }: { websiteId: string; clou
 
   const setupProblem = getSetupProblem(daily.error);
 
+  const isUnconfigured =
+    !cloudMode && (setupProblem === 'notConnected' || setupProblem === 'propertyNotSet');
+
+  if (isUnconfigured) {
+    return (
+      <Panel>
+        <EmptyPlaceholder
+          icon={<Search />}
+          title="No data available"
+          description="Connect a Google account and select a Search Console property in Website Settings to view search performance data."
+        />
+      </Panel>
+    );
+  }
+
   const placeholder =
     daily.error?.code === 'subscription_required' ? (
       <UpgradePlaceholder />
     ) : (
-      setupProblem &&
-      (cloudMode ? (
-        <SearchConsolePlaceholder problem={setupProblem} />
-      ) : (
-        <Panel>
-          <EmptyPlaceholder
-            icon={<Search />}
-            title={
-              setupProblem === 'reconnect'
-                ? 'Reconnect Google Search Console'
-                : setupProblem === 'propertyNotSet'
-                  ? 'Select a Search Console property'
-                  : 'Connect Google Search Console'
-            }
-            description={
-              setupProblem === 'reconnect'
-                ? 'The Google authorization is no longer valid. Reconnect your Google account to continue.'
-                : 'Complete the Search Console connection for this website to view search performance.'
-            }
-          >
-            <GscConnectButton websiteId={websiteId} />
-          </EmptyPlaceholder>
-        </Panel>
-      ))
+      setupProblem && (cloudMode ? <SearchConsolePlaceholder problem={setupProblem} /> : null)
     );
 
   return (
@@ -516,7 +376,7 @@ function SearchConsoleMetrics({
 
   const position = positionImpressions
     ? positionRows.reduce((sum, row) => sum + row.position * row.impressions, 0) /
-    positionImpressions
+      positionImpressions
     : 0;
 
   const ctr = impressions ? clicks / impressions : 0;

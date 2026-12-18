@@ -7,11 +7,11 @@ import {
 } from '@/lib/google-search-console/crypto';
 import {
   exchangeGscAuthorizationCode,
+  GSC_OAUTH_COOKIE,
+  GSC_READONLY_SCOPE,
   getGscGoogleAccount,
   getGscOAuthConfig,
-  GSC_OAUTH_COOKIE,
   getGscOAuthCookiePath,
-  GSC_READONLY_SCOPE,
 } from '@/lib/google-search-console/oauth';
 import prisma from '@/lib/prisma';
 import type { Auth } from '@/lib/types';
@@ -31,10 +31,10 @@ function getCookie(request: Request, name: string) {
   return value ? decodeURIComponent(value) : null;
 }
 
-function redirectToWebsite(request: Request, websiteId: string, status: string) {
+function redirectToWebsiteSettings(request: Request, websiteId: string, status: string) {
   const basePath = process.env.basePath || '';
   const url = new URL(
-    `${basePath}/websites/${encodeURIComponent(websiteId)}/search-console`,
+    `${basePath}/websites/${encodeURIComponent(websiteId)}/settings`,
     request.url,
   );
   url.searchParams.set('gsc', status);
@@ -51,15 +51,14 @@ function redirectToWebsite(request: Request, websiteId: string, status: string) 
 }
 
 function callbackError(message: string) {
-  return Response.json(
-    { error: { code: 'gsc-error-oauth-callback', message } },
-    { status: 400 },
-  );
+  return Response.json({ error: { code: 'gsc-error-oauth-callback', message } }, { status: 400 });
 }
 
 export async function GET(request: Request) {
   if (process.env.CLOUD_MODE) {
-    return callbackError('This native Google Search Console callback is available in self-hosted mode only.');
+    return callbackError(
+      'This native Google Search Console callback is available in self-hosted mode only.',
+    );
   }
 
   const url = new URL(request.url);
@@ -92,11 +91,11 @@ export async function GET(request: Request) {
   }
 
   if (googleError) {
-    return redirectToWebsite(request, savedState.websiteId, 'cancelled');
+    return redirectToWebsiteSettings(request, savedState.websiteId, 'cancelled');
   }
 
   if (!code) {
-    return redirectToWebsite(request, savedState.websiteId, 'error');
+    return redirectToWebsiteSettings(request, savedState.websiteId, 'error');
   }
 
   try {
@@ -104,7 +103,7 @@ export async function GET(request: Request) {
     const website = await getWebsite(savedState.websiteId);
 
     if (!user || !website) {
-      return redirectToWebsite(request, savedState.websiteId, 'access-denied');
+      return redirectToWebsiteSettings(request, savedState.websiteId, 'access-denied');
     }
 
     const auth = {
@@ -117,14 +116,30 @@ export async function GET(request: Request) {
     } as Auth;
 
     if (!(await canUpdateWebsite(auth, website.id))) {
-      return redirectToWebsite(request, savedState.websiteId, 'access-denied');
+      return redirectToWebsiteSettings(request, savedState.websiteId, 'access-denied');
     }
 
     const config = getGscOAuthConfig();
     const tokens = await exchangeGscAuthorizationCode(code, config);
-    const googleEmail = await getGscGoogleAccount(tokens.access_token!);
+    if (!tokens.access_token) {
+      throw new Error('Google did not return an access token.');
+    }
 
-    const owner = website.teamId ? { teamId: website.teamId } : { userId: website.userId! };
+    const googleEmail = await getGscGoogleAccount(tokens.access_token);
+
+    if (!website.teamId && !website.userId) {
+      throw new Error('Unable to determine the website owner.');
+    }
+
+    const owner = website.teamId
+      ? { teamId: website.teamId }
+      : website.userId
+        ? { userId: website.userId }
+        : null;
+
+    if (!owner) {
+      throw new Error('Unable to determine the website owner.');
+    }
     const existing = await prisma.client.gscConnection.findFirst({
       where: { ...owner, googleEmail },
     });
@@ -135,7 +150,7 @@ export async function GET(request: Request) {
     const grantedScopes = new Set(scope.split(/\s+/).filter(Boolean));
 
     if (!grantedScopes.has(GSC_READONLY_SCOPE)) {
-      return redirectToWebsite(request, savedState.websiteId, 'missing-scope');
+      return redirectToWebsiteSettings(request, savedState.websiteId, 'missing-scope');
     }
 
     // Do not reuse a previously stored refresh token unless its saved grant
@@ -148,7 +163,7 @@ export async function GET(request: Request) {
         : undefined;
 
     if (!refreshToken) {
-      return redirectToWebsite(request, savedState.websiteId, 'refresh-token-required');
+      return redirectToWebsiteSettings(request, savedState.websiteId, 'refresh-token-required');
     }
 
     // Confirm that an existing encrypted token is still decryptable before retaining it.
@@ -174,12 +189,12 @@ export async function GET(request: Request) {
       });
     }
 
-    return redirectToWebsite(request, savedState.websiteId, 'connected');
+    return redirectToWebsiteSettings(request, savedState.websiteId, 'connected');
   } catch (error) {
     // Do not put provider responses, authorization codes, or tokens into the redirect URL.
     // The server log contains the exception for local debugging.
     // eslint-disable-next-line no-console
     console.error('Google Search Console OAuth callback failed:', error);
-    return redirectToWebsite(request, savedState.websiteId, 'error');
+    return redirectToWebsiteSettings(request, savedState.websiteId, 'error');
   }
 }

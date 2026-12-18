@@ -5,9 +5,9 @@ import {
   getGscSiteProperties,
   refreshGscAccessToken,
 } from '@/lib/google-search-console/oauth';
+import prisma from '@/lib/prisma';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, serverError, unauthorized } from '@/lib/response';
-import prisma from '@/lib/prisma';
 import { canUpdateWebsite } from '@/permissions';
 import { getWebsite } from '@/queries/prisma';
 
@@ -24,7 +24,9 @@ async function getWebsiteConnection(websiteId: string) {
   });
 
   if (!connection) {
-    return { error: 'Connect a Google account before selecting a Search Console property.' } as const;
+    return {
+      error: 'Connect a Google account before selecting a Search Console property.',
+    } as const;
   }
 
   return { connection } as const;
@@ -63,8 +65,7 @@ export async function GET(
     return json({
       googleEmail: result.connection.googleEmail,
       properties,
-      selectedProperty:
-        mapping?.connectionId === result.connection.id ? mapping.propertyUrl : null,
+      selectedProperty: mapping?.connectionId === result.connection.id ? mapping.propertyUrl : null,
     });
   } catch (error) {
     return serverError(error);
@@ -96,8 +97,7 @@ export async function POST(
     // Only allow a property Google says this exact connected account can access.
     if (!selected) {
       return badRequest({
-        message:
-          'That Search Console property is not accessible to the connected Google account.',
+        message: 'That Search Console property is not accessible to the connected Google account.',
       });
     }
 
@@ -115,6 +115,30 @@ export async function POST(
     });
 
     return json({ propertyUrl: selected.siteUrl, permissionLevel: selected.permissionLevel });
+  } catch (error) {
+    return serverError(error);
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ websiteId: string }> },
+) {
+  if (process.env.CLOUD_MODE) return unauthorized();
+
+  const { auth, error } = await parseRequest(request);
+  if (error) return error();
+
+  const { websiteId } = await params;
+
+  if (!(await canUpdateWebsite(auth, websiteId))) return unauthorized();
+
+  try {
+    const result = await prisma.client.gscWebsiteProperty.deleteMany({
+      where: { websiteId },
+    });
+
+    return json({ success: true, removed: result.count > 0 });
   } catch (error) {
     return serverError(error);
   }

@@ -138,10 +138,10 @@ function BarChartComponent({
             callback:
               fitSinglePeriod && min === max && renderXLabel
                 ? (label: string, index: number, values: any[]) =>
-                    DATE_FUNCTIONS[unit].start(values[index].value).getTime() ===
+                  DATE_FUNCTIONS[unit].start(values[index].value).getTime() ===
                     values[index].value
-                      ? renderXLabel(label, index, values)
-                      : ''
+                    ? renderXLabel(label, index, values)
+                    : ''
                 : renderXLabel,
           },
         },
@@ -183,16 +183,16 @@ function BarChartComponent({
       const { opacity, labelColors, dataPoints } = tooltip;
       const nextTooltip = opacity
         ? {
-            title: formatDate(
-              parseBackendDate(dataPoints[0].raw?.d || dataPoints[0].raw?.x || dataPoints[0].raw),
-              dateFormats[unit],
-              locale,
-            ),
-            color: labelColors?.[0]?.borderColor || labelColors?.[0]?.backgroundColor,
-            value: currency
-              ? formatLongCurrency(dataPoints[0].raw.y, currency)
-              : `${(formatValue ?? formatLongNumber)(dataPoints[0].raw.y)} ${dataPoints[0].dataset.label}`,
-          }
+          title: formatDate(
+            parseBackendDate(dataPoints[0].raw?.d || dataPoints[0].raw?.x || dataPoints[0].raw),
+            dateFormats[unit],
+            locale,
+          ),
+          color: labelColors?.[0]?.borderColor || labelColors?.[0]?.backgroundColor,
+          value: currency
+            ? formatLongCurrency(dataPoints[0].raw.y, currency)
+            : `${(formatValue ?? formatLongNumber)(dataPoints[0].raw.y)} ${dataPoints[0].dataset.label}`,
+        }
         : null;
 
       setTooltip(prev => {
