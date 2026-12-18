@@ -9,14 +9,19 @@ import {
   FormSubmitButton,
   Grid,
   Loading,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   TextField,
 } from '@umami/react-zen';
 import { useRef, useState } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
-import { useConfig, useLinkQuery, useMessages } from '@/components/hooks';
+import { useConfig, useLinkQuery, useMessages, useSlug } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
 import { RefreshCw } from '@/components/icons';
-import { LINKS_URL } from '@/lib/constants';
 import { getRandomChars } from '@/lib/generate';
 import { isValidLinkUrl } from '@/lib/url';
 
@@ -43,15 +48,19 @@ export function LinkEditForm({
   );
   const config = useConfig();
   const cloudMode = config?.cloudMode;
-  const linksUrl = config?.linksUrl;
-  const hostUrl = linksUrl || LINKS_URL;
+  const { getHostUrl, hostUrls } = useSlug('link');
+  const hasBaseUrls = hostUrls.length > 1;
   const { data, isLoading } = useLinkQuery(linkId);
   const [defaultSlug] = useState(generateId());
   const resetRef = useRef<((values?: any) => void) | null>(null);
   const isDialog = Boolean(onClose);
 
   const handleSubmit = async (formData: any) => {
-    await mutateAsync(formData, {
+    const { baseUrl, ...values } = formData;
+    // Only send a base url the user changed, so a link left on the default keeps following it.
+    const changed = baseUrl !== getHostUrl(data?.baseUrl);
+
+    await mutateAsync(changed ? formData : values, {
       onSuccess: async () => {
         resetRef.current?.(formData);
         toast(t(messages.saved));
@@ -64,7 +73,11 @@ export function LinkEditForm({
   };
 
   const checkUrl = (url: string, formValues: any) => {
-    if (!isValidLinkUrl(url, cloudMode) || url === `${hostUrl}/${formValues.slug}`) {
+    // Every base url reaches the same slug, so a link to any of them would redirect to itself.
+    if (
+      !isValidLinkUrl(url, cloudMode) ||
+      hostUrls.some(hostUrl => url === `${hostUrl}/${formValues.slug}`)
+    ) {
       return t(labels.invalidUrl);
     }
     return true;
@@ -84,12 +97,13 @@ export function LinkEditForm({
     <Form
       onSubmit={handleSubmit}
       error={getErrorMessage(error)}
-      defaultValues={linkId ? undefined : { slug: defaultSlug }}
-      values={linkId && data ? data : undefined}
+      defaultValues={linkId ? undefined : { slug: defaultSlug, baseUrl: getHostUrl() }}
+      values={linkId && data ? { ...data, baseUrl: getHostUrl(data.baseUrl) } : undefined}
     >
       {({ formState: { isDirty }, reset, setValue, watch }) => {
         resetRef.current = reset;
         const slug = watch('slug') || defaultSlug;
+        const baseUrl = watch('baseUrl');
 
         const fields = (
           <>
@@ -104,6 +118,25 @@ export function LinkEditForm({
             >
               <TextField placeholder="https://example.com" autoComplete="off" />
             </FormField>
+
+            {hasBaseUrls && (
+              <FormField label={t(labels.domain)} name="baseUrl">
+                <Select items={hostUrls.map(value => ({ value, label: value }))}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    <SelectGroup>
+                      {hostUrls.map(hostUrl => (
+                        <SelectItem key={hostUrl} value={hostUrl}>
+                          {hostUrl}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </FormField>
+            )}
 
             {cloudMode ? (
               <FormField
@@ -137,7 +170,7 @@ export function LinkEditForm({
 
             <TextField
               label={t(labels.link)}
-              value={`${hostUrl}/${slug}`}
+              value={`${getHostUrl(baseUrl)}/${slug}`}
               autoComplete="off"
               readOnly
               allowCopy
