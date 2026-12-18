@@ -67,6 +67,20 @@ export const goalParametersSchema = goalReportSchema.shape.parameters.omit({
   startDate: true,
   endDate: true,
 });
+// Step filters match event data, so getFunnel only applies them to event steps.
+// Reject them on path steps instead of storing filters that are silently ignored.
+// Saved funnels are still read with funnelParametersSchema, so older ones keep loading.
+const funnelStepsSchema = funnelParametersSchema.shape.steps.superRefine((steps, ctx) => {
+  steps.forEach((step, index) => {
+    if (step.type !== 'event' && step.filters?.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Step filters are only supported on event steps',
+        path: [index, 'filters'],
+      });
+    }
+  });
+});
 export const funnelQuerySchema = analyticsSchema({
   ...funnelParametersSchema.shape,
   strict: z.stringbool().optional(),
@@ -91,7 +105,7 @@ export const funnelsOverviewQuerySchema = analyticsSchema({
 export const funnelDefinitionSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(500).optional(),
-  parameters: funnelParametersSchema,
+  parameters: funnelParametersSchema.extend({ steps: funnelStepsSchema }),
 });
 export const goalDefinitionSchema = z.object({
   name: z.string().min(1).max(200),

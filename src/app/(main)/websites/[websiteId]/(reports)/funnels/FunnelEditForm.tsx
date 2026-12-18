@@ -26,6 +26,7 @@ import {
 import { Plus, X } from '@/components/icons';
 import { ActionToggle } from '@/components/input/ActionToggle';
 import { LookupField } from '@/components/input/LookupField';
+import type { FunnelStep } from '@/queries/sql/funnels/getFunnel';
 import { EventDataFilterRow, getEventDataDateRange } from './EventDataFilterRow';
 
 const FUNNEL_STEPS_MAX = 8;
@@ -226,13 +227,20 @@ export function FunnelEditForm({
 
   const handleSubmit = async ({
     name,
+    steps,
     ...parameters
   }: {
     name: string;
+    steps: FunnelStep[];
     [key: string]: unknown;
   }) => {
+    // Filters stay in the form when a step is switched from event to path, but only event steps use them.
+    const savedSteps = steps.map(({ filters, ...step }) =>
+      step.type === 'event' ? { ...step, filters } : step,
+    );
+
     await mutateAsync(
-      { name, description: data?.description, parameters },
+      { name, description: data?.description, parameters: { ...parameters, steps: savedSteps } },
       {
         onSuccess: async () => {
           touch('websites:funnels');
