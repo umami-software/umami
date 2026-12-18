@@ -262,4 +262,8 @@ describe('stripPort', () => {
   test('leaves an unbracketed IPv6 address unchanged', () => {
     expect(stripPort('::1')).toBe('::1');
   });
+
+  test('leaves an IPv4-mapped IPv6 address unchanged', () => {
+    expect(stripPort('::ffff:203.0.113.5')).toBe('::ffff:203.0.113.5');
+  });
 });
