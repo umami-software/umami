@@ -44,6 +44,7 @@ const COUNT_KEYS: CountKey[] = [
   'replays',
   'heatmaps',
   'errors',
+  'aiRequests',
 ];
 
 export function getOlderThanCutoff(amount: number, unit: OlderThanUnit, now: Date): Date {

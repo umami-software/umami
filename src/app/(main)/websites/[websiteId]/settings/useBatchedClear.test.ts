@@ -21,6 +21,7 @@ const counts = (events: number, sessions = 0) => ({
   replays: 0,
   heatmaps: 0,
   errors: 0,
+  aiRequests: 0,
 });
 
 function deferred<T>() {

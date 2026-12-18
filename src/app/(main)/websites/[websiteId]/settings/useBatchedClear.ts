@@ -10,6 +10,7 @@ export interface ClearCounts {
   replays: number;
   heatmaps: number;
   errors: number;
+  aiRequests: number;
 }
 
 export const EMPTY_COUNTS: ClearCounts = {
@@ -20,6 +21,7 @@ export const EMPTY_COUNTS: ClearCounts = {
   replays: 0,
   heatmaps: 0,
   errors: 0,
+  aiRequests: 0,
 };
 
 export type BatchStatus = 'idle' | 'running' | 'stopping' | 'stopped' | 'error' | 'done';
@@ -33,6 +35,7 @@ function addCounts(total: ClearCounts, counts: Partial<ClearCounts>): ClearCount
     replays: total.replays + (counts?.replays ?? 0),
     heatmaps: total.heatmaps + (counts?.heatmaps ?? 0),
     errors: total.errors + (counts?.errors ?? 0),
+    aiRequests: total.aiRequests + (counts?.aiRequests ?? 0),
   };
 }
 

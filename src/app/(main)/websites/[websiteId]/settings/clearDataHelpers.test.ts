@@ -120,6 +120,7 @@ describe('getCountItems', () => {
         replays: 1,
         heatmaps: 4,
         errors: 5,
+        aiRequests: 6,
       }),
     ).toEqual([
       { key: 'events', value: 3 },
@@ -127,6 +128,7 @@ describe('getCountItems', () => {
       { key: 'replays', value: 1 },
       { key: 'heatmaps', value: 4 },
       { key: 'errors', value: 5 },
+      { key: 'aiRequests', value: 6 },
     ]);
   });
 
