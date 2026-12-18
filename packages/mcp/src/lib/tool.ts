@@ -62,6 +62,12 @@ function getSessionId(input: unknown) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function getLinkId(input: unknown) {
+  const value = (input as { linkId?: unknown })?.linkId;
+
+  return typeof value === 'string' ? value : undefined;
+}
+
 export function registerTool(
   server: McpServer,
   definition: AnyToolDefinition,
@@ -92,7 +98,11 @@ export function registerTool(
 
         return successResult(data);
       } catch (error) {
-        const described = describeError(error, { websiteId, sessionId: getSessionId(args) });
+        const described = describeError(error, {
+          websiteId,
+          sessionId: getSessionId(args),
+          linkId: getLinkId(args),
+        });
 
         context.logger.error({
           ...base,
