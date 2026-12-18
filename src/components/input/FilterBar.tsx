@@ -41,10 +41,6 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
   const segmentQuery = useWebsiteSegmentQuery(websiteId, segment);
   const cohortQuery = useWebsiteSegmentQuery(websiteId, cohort);
-  // A deleted segment or cohort fails its lookup. Hide its chip instead of showing the raw ID
-  // from a stale bookmark or shared link, then remove the stale parameter below.
-  const showSegment = !!segment && !segmentQuery.isLoading && !segmentQuery.isError;
-  const showCohort = !!cohort && !cohortQuery.isLoading && !cohortQuery.isError;
   const missingSegment =
     !!segment &&
     segmentQuery.isError &&
@@ -53,6 +49,11 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     !!cohort &&
     cohortQuery.isError &&
     (cohortQuery.error as { status?: number } | null)?.status === 404;
+  // Hide the chip only when the segment or cohort is gone (404), then remove the stale
+  // parameter below. Other lookup errors keep the chip visible with the raw ID, since the
+  // filter still applies.
+  const showSegment = !!segment && !segmentQuery.isLoading && !missingSegment;
+  const showCohort = !!cohort && !cohortQuery.isLoading && !missingCohort;
   const removedStaleParams = useRef<string | undefined>(undefined);
 
   useEffect(() => {

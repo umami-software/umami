@@ -48,35 +48,9 @@ async function getSegmentParameters(
   return (segment.parameters ?? {}) as Record<string, any>;
 }
 
-function getRoutePathname(pathname: string) {
-  let path = pathname;
-  const basePath = process.env.basePath || process.env.BASE_PATH || '';
-  const normalizedBasePath = basePath ? `/${basePath.replace(/^\/+|\/+$/g, '')}` : '';
-
-  // request.url keeps BASE_PATH, the team workspace prefix, and a relative API_URL prefix,
-  // even though rewrites send those requests to the API routes below.
-  if (normalizedBasePath && path.startsWith(`${normalizedBasePath}/`)) {
-    path = path.slice(normalizedBasePath.length);
-  }
-
-  path = path.replace(/^\/teams\/[^/]+(?=\/)/, '');
-
-  const apiUrl = process.env.API_URL || '';
-
-  if (apiUrl && !/^https?:\/\//i.test(apiUrl)) {
-    const prefix = `/${apiUrl.replace(/^\/+|\/+$/g, '')}`;
-
-    if (prefix !== '/' && prefix !== '/api' && path.startsWith(`${prefix}/`)) {
-      path = `/api${path.slice(prefix.length)}`;
-    }
-  }
-
-  return path;
-}
-
 function getSegmentFilterRequest(url: URL, query: Record<string, any>, body: any) {
-  const pathname = getRoutePathname(url.pathname);
-  const websiteMatch = pathname.match(/^\/api\/(?:websites|realtime)\/([^/]+)(?:\/|$)/);
+  const pathname = url.pathname;
+  const websiteMatch = pathname.match(/\/(?:websites|realtime)\/([^/]+)/);
 
   if (websiteMatch) {
     return {
@@ -87,11 +61,7 @@ function getSegmentFilterRequest(url: URL, query: Record<string, any>, body: any
 
   // Compat report routes carry the website and its filters in the request body. Clients call
   // them through the /api/reports rewrite, while the route itself lives under /compat.
-  if (
-    (pathname.startsWith('/api/reports/') || pathname.startsWith('/compat/api/reports/')) &&
-    body?.websiteId &&
-    body?.filters
-  ) {
+  if (pathname.includes('/reports/') && body?.websiteId && body?.filters) {
     return { websiteId: body.websiteId, filters: body.filters };
   }
 

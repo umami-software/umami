@@ -93,7 +93,7 @@ test('removes a deleted cohort from a share page URL and does not show its raw I
   expect(screen.getByText('Blog readers')).toBeInTheDocument();
 });
 
-test('does not remove a segment while its lookup is loading or fails for another reason', () => {
+test('does not remove a segment while loading and shows its chip after a non-404 error', () => {
   mocks.query = { segment: 'segment-1' };
   mocks.segmentQuery = queryResult({ isLoading: true });
 
@@ -109,5 +109,5 @@ test('does not remove a segment while its lookup is loading or fails for another
   rerender(<FilterBar websiteId="website-1" />);
 
   expect(mocks.replace).not.toHaveBeenCalled();
-  expect(screen.queryByText('segment-1')).not.toBeInTheDocument();
+  expect(screen.getByText('segment-1')).toBeInTheDocument();
 });
