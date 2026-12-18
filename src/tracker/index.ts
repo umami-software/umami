@@ -384,12 +384,26 @@ type MetricEntry = PerformanceEntry & {
     // (e.g. a router calling replaceState while handling popstate). Returning
     // early keeps currentRef pointing at the previous page, so the pending
     // pageview does not report itself as its own referrer.
-    if (normalized === currentUrl) return;
+    if (normalized === currentUrl) {
+      // Only a part excluded by data-exclude-search/hash changed (e.g. a search form adding
+      // `?results=true`): no new pageview, but a new state whose layout shifts and interactions
+      // still count. A report not yet sent goes on collecting them; once it has gone out, a new
+      // one starts. A repeat of the very same URL is not a new state.
+      if (url !== currentFullUrl) {
+        currentFullUrl = url;
+
+        if (typeof startPerformanceIfSent === 'function') {
+          startPerformanceIfSent();
+        }
+      }
+      return;
+    }
 
     if (typeof flushPerformance === 'function') {
       flushPerformance();
     }
 
+    currentFullUrl = url;
     currentRef = currentUrl;
     currentUrl = normalized;
 
@@ -404,14 +418,19 @@ type MetricEntry = PerformanceEntry & {
 
   // Back/Forward navigations fire `popstate` without touching pushState or
   // replaceState, so they need their own listener. `location.href` is read at
-  // event time; the currentUrl/currentRef check keeps this from double
-  // counting when a router also calls replaceState during the same traversal.
+  // event time; trackUrlChange keeps this from double counting when a router
+  // also calls replaceState during the same traversal. The full URL is compared,
+  // so going back across an excluded query string is seen as a new state too.
   // Clicking an in-page anchor also fires popstate; hash-only changes are
-  // ignored so they don't count as page views.
+  // ignored so they don't count as page views, but are recorded so a router
+  // repeating that URL is not taken for a new state.
   const handlePopState = () => {
-    const url = normalize(window.location.href);
+    const url = window.location.href;
 
-    if (url.split('#')[0] === currentUrl.split('#')[0]) return;
+    if (url.split('#')[0] === currentFullUrl.split('#')[0]) {
+      currentFullUrl = url;
+      return;
+    }
 
     trackUrlChange(url);
   };
@@ -764,6 +783,9 @@ type MetricEntry = PerformanceEntry & {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(sendPerformance, 10000);
     };
+    startPerformanceIfSent = () => {
+      if (sent) flushPerformance?.();
+    };
     timeoutId = setTimeout(sendPerformance, 10000);
 
     const onVisibilityChange = (event: Event) => {
@@ -783,6 +805,8 @@ type MetricEntry = PerformanceEntry & {
   /* Start */
 
   let currentUrl = normalize(href);
+  // The URL as the browser has it, with the parts data-exclude-search/hash leave out of currentUrl.
+  let currentFullUrl = href;
   let currentRef = normalize(referrer);
 
   let initialized = false;
@@ -790,6 +814,7 @@ type MetricEntry = PerformanceEntry & {
   let cache: string | undefined;
   let identity = distinctId;
   let flushPerformance: (() => void) | undefined;
+  let startPerformanceIfSent: (() => void) | undefined;
 
   if (!window.umami) {
     const errors = createErrorCollector({
