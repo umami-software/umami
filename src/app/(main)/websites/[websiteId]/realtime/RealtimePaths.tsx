@@ -4,7 +4,7 @@ import { firstBy } from 'thenby';
 import { Empty } from '@/components/common/Empty';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
-import { useMessages, useWebsite } from '@/components/hooks';
+import { useMessages, useMobile, useWebsite } from '@/components/hooks';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
 import type { RealtimeData } from '@/lib/types';
@@ -41,6 +41,7 @@ export function RealtimePaths({
 }) {
   const website = useWebsite();
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
 
   const rows = useMemo<RealtimePathRow[]>(() => {
     const urls = data?.urls || {};
@@ -87,8 +88,8 @@ export function RealtimePaths({
             </Row>
           )}
         </DataColumn>
-        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-          {(row: RealtimePathRow) => <PercentageProgress value={row.percent} />}
+        <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+          {(row: RealtimePathRow) => <PercentageProgress value={row.percent} showBar={!isPhone} />}
         </DataColumn>
         <DataColumn id="count" label={t(labels.views)} align="end" width="88px">
           {(row: RealtimePathRow) => (

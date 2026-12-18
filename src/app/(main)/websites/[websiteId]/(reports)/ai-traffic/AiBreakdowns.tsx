@@ -6,7 +6,7 @@ import type {
 import { GridRow } from '@/components/common/GridRow';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TypeIcon } from '@/components/common/TypeIcon';
-import { useMessages } from '@/components/hooks';
+import { useMessages, useMobile } from '@/components/hooks';
 import { ArrowRight } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
 import { formatLongNumber } from '@/lib/format';
@@ -78,6 +78,7 @@ function Breakdown({
   truncated?: boolean;
 }) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const more = rows.length > LIMIT;
 
   const table = (expanded: boolean) => (
@@ -87,7 +88,8 @@ function Breakdown({
       className={cn(
         'flex-1 content-start',
         more && !expanded && 'rounded-b-none',
-        showConversions && 'min-w-[440px]',
+        // On a phone the columns narrow to fit the screen instead of scrolling sideways.
+        showConversions && !isPhone && 'min-w-[440px]',
       )}
     >
       <DataColumn id="name" label={label} width="minmax(0, 1fr)">
@@ -103,10 +105,17 @@ function Breakdown({
           );
         }}
       </DataColumn>
-      <DataColumn id="share" width="minmax(0, 136px)" align="end">
-        {(row: AiTrafficRow) => <PercentageProgress value={(row.visits / total) * 100} />}
+      <DataColumn id="share" width={isPhone ? 'auto' : 'minmax(0, 136px)'} align="end">
+        {(row: AiTrafficRow) => (
+          <PercentageProgress value={(row.visits / total) * 100} showBar={!isPhone} />
+        )}
       </DataColumn>
-      <DataColumn id="visits" label={t(labels.visits)} width="88px" align="end">
+      <DataColumn
+        id="visits"
+        label={t(labels.visits)}
+        width={isPhone ? '72px' : '88px'}
+        align="end"
+      >
         {(row: AiTrafficRow) => (
           <Row
             alignItems="center"

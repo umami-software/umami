@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TypeIcon } from '@/components/common/TypeIcon';
-import { useCountryNames, useLocale, useMessages } from '@/components/hooks';
+import { useCountryNames, useLocale, useMessages, useMobile } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 
 const DEFAULT_LOADING_ROWS = 6;
@@ -23,6 +23,7 @@ export function RealtimeCountries({
   loading?: boolean;
 }) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { locale } = useLocale();
   const { countryNames } = useCountryNames(locale);
 
@@ -63,8 +64,10 @@ export function RealtimeCountries({
             );
           }}
         </DataColumn>
-        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-          {(row: RealtimeCountryRow) => <PercentageProgress value={row.percent} />}
+        <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+          {(row: RealtimeCountryRow) => (
+            <PercentageProgress value={row.percent} showBar={!isPhone} />
+          )}
         </DataColumn>
         <DataColumn id="count" label={t(labels.visitors)} align="end" width="88px">
           {(row: RealtimeCountryRow) => (
