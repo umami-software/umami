@@ -9,7 +9,11 @@ export function isSafeReturnUrl(value: unknown): value is string {
     value.startsWith('/') &&
     !value.startsWith('//') &&
     !value.startsWith('/\\') &&
-    !/[\r\n]/.test(value)
+    // URL parsers strip tabs and newlines anywhere in the input, so a value
+    // like slash, tab, slash, evil.example would be read as the
+    // protocol-relative //evil.example and leave the origin. Reject every
+    // control character, not just carriage returns and newlines.
+    !/[\u0000-\u001f\u007f]/.test(value)
   );
 }
 
