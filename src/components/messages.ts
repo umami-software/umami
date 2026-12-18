@@ -135,6 +135,7 @@ export const labels: Record<string, string> = {
   event: 'label.event',
   events: 'label.events',
   errors: 'label.errors',
+  aiRequests: 'label.ai-requests',
   eventName: 'label.event-name',
   excludeBounce: 'label.exclude-bounce',
   query: 'label.query',

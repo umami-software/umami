@@ -23,6 +23,7 @@ const counts = (values: Partial<Record<string, number>>) => ({
   replays: 0,
   heatmaps: 0,
   errors: 0,
+  aiRequests: 0,
   ...values,
 });
 
@@ -224,6 +225,17 @@ describe('WebsiteClearDataForm', () => {
     const errors = await screen.findByTestId('clear-data-count-errors');
     expect(within(errors).getByText('Errors')).toBeInTheDocument();
     expect(within(errors).getByText('3')).toBeInTheDocument();
+  });
+
+  test('lists AI requests with their label', async () => {
+    getMock.mockResolvedValue(counts({ aiRequests: 4 }));
+    const { user } = renderPeriod();
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    const aiRequests = await screen.findByTestId('clear-data-count-aiRequests');
+    expect(within(aiRequests).getByText('AI requests')).toBeInTheDocument();
+    expect(within(aiRequests).getByText('4')).toBeInTheDocument();
   });
 
   test('goes back to the range step', async () => {
