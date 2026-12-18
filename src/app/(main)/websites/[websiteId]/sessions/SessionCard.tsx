@@ -137,11 +137,11 @@ export function SessionCardSkeleton() {
 }
 
 /** A neutral light gray band behind the top half of the avatar. */
-function SessionCardBanner() {
+export function SessionCardBanner() {
   return <div aria-hidden="true" className="bg-muted" style={{ height: BANNER_HEIGHT }} />;
 }
 
-function SessionCardChip({ children }: { children: ReactNode }) {
+export function SessionCardChip({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-7 max-w-full items-center rounded-full border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground [&_img]:shrink-0">
       {children}

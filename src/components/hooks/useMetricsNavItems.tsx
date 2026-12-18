@@ -12,6 +12,7 @@ import {
   Layers,
   Link,
   Link2,
+  ListTree,
   LogIn,
   LogOut,
   MapPin,
@@ -37,6 +38,7 @@ import { useNavigation } from './useNavigation';
 // Metrics that links and pixels do not have.
 const ENTITY_EXCLUDED_IDS = [
   'path',
+  'hostPath',
   'fullPath',
   'entry',
   'exit',
@@ -48,6 +50,7 @@ const ENTITY_EXCLUDED_IDS = [
 
 const METRIC_LABEL_KEYS: Record<string, string> = {
   path: messageLabels.path,
+  hostPath: messageLabels.hostPath,
   fullPath: messageLabels.url,
   entry: messageLabels.entry,
   exit: messageLabels.exit,
@@ -159,6 +162,12 @@ export function useMetricsNavItems() {
           label: t(labels.query),
           path: updateParams({ view: 'query' }),
           icon: <Search />,
+        },
+        {
+          id: 'hostPath',
+          label: t(labels.hostPath),
+          path: updateParams({ view: 'hostPath' }),
+          icon: <ListTree />,
         },
       ].filter(filterExcluded),
     },

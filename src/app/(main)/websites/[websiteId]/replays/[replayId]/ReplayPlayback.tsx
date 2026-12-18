@@ -275,7 +275,8 @@ export function ReplayPlayback({
 
   const prevLabel = `${t(labels.previous)} ${t(labels.replay).toLowerCase()}`;
   const nextLabel = `${t(labels.next)} ${t(labels.replay).toLowerCase()}`;
-  const showNavigation = navigationReplays.length > 1;
+  // Only a replay opened from a multi-item list can step to the next one; elsewhere hide arrows.
+  const showNavigation = currentIndex !== -1 && navigationReplays.length > 1;
   const showSidebar = showSessionInfo && (isLoading || sessionLoading || Boolean(session));
 
   return (
@@ -344,11 +345,9 @@ export function ReplayPlayback({
           <div className={styles.actions}>
             {showNavigation && (
               <>
-                {currentIndex !== -1 && (
-                  <span className={styles.counter}>
-                    {currentIndex + 1} / {navigationReplays.length}
-                  </span>
-                )}
+                <span className={styles.counter}>
+                  {currentIndex + 1} / {navigationReplays.length}
+                </span>
                 <Tooltip>
                   <TooltipTrigger
                     delay={0}

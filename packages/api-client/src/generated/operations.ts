@@ -319,9 +319,8 @@ export const operations = {
       'timezone',
       'unit',
       'compare',
-      'page',
-      'pageSize',
-      'maxResults',
+      'period',
+      'limit',
     ],
     hasBody: false,
   },
@@ -4129,7 +4128,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Export website analytics
-   * Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries.
+   * Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries. Each CSV contains the top 500 rows by default; set limit to return up to 10,000.
    * `GET /api/websites/{websiteId}/export`
    */
   exportWebsite(

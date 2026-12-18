@@ -7,6 +7,7 @@ import { PercentageProgress, PercentageText } from '@/components/common/Percenta
 import {
   useLoadingRows,
   useMessages,
+  useMobile,
   useNavigation,
   useShare,
   useWebsiteMetricsQuery,
@@ -95,6 +96,7 @@ export function MetricsTable({
   const { query, renderUrl, linkId, pixelId } = useNavigation();
   const share = useShare();
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { data, isLoading, isFetching, error } = useWebsiteMetricsQuery(websiteId, {
     type,
     limit,
@@ -116,6 +118,12 @@ export function MetricsTable({
       }
 
       items = percentFilter(items);
+
+      // The API returns every channel regardless of the limit. Cut them after the percentages, so
+      // each one is still a share of all channels.
+      if (limit) {
+        items = items.slice(0, limit);
+      }
 
       return items.map(({ x, y, z, ...props }) => ({ label: x, count: y, percent: z, ...props }));
     }
@@ -197,8 +205,11 @@ export function MetricsTable({
           )}
         </DataColumn>
         {withProgress && (
-          <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-            {(row: MetricsRow) => <PercentageProgress value={row.percent ?? 0} />}
+          // On a phone the labels need the bar's space, so only the percentage is shown.
+          <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+            {(row: MetricsRow) => (
+              <PercentageProgress value={row.percent ?? 0} showBar={!isPhone} />
+            )}
           </DataColumn>
         )}
         <DataColumn
