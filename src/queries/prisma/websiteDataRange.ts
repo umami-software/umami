@@ -13,6 +13,7 @@ export interface WebsiteDataCounts {
   replays: number;
   heatmaps: number;
   errors: number;
+  aiRequests: number;
 }
 
 // The delete statements take the same positional parameters:
@@ -129,6 +130,7 @@ const RANGE_TABLES = [
   'session_replay',
   'heatmap_event',
   'error_event',
+  'ai_request',
 ];
 
 const rangeAggregate = (fn: 'min' | 'max') =>
@@ -228,6 +230,7 @@ function addCounts(total: WebsiteDataCounts, counts: WebsiteDataCounts): Website
     replays: total.replays + counts.replays,
     heatmaps: total.heatmaps + counts.heatmaps,
     errors: total.errors + counts.errors,
+    aiRequests: total.aiRequests + counts.aiRequests,
   };
 }
 
@@ -261,6 +264,7 @@ async function getMonthCounts(
         replays: Number(row.replays),
         heatmaps: (await tx.heatmapEvent.count({ where })) + Number(row.orphan_heatmaps),
         errors: (await tx.errorEvent.count({ where })) + Number(row.orphan_errors),
+        aiRequests: await tx.aiRequest.count({ where }),
       };
     },
     { timeout: 30000 },
@@ -305,6 +309,7 @@ export async function getWebsiteDataCounts(
     replays: 0,
     heatmaps: 0,
     errors: 0,
+    aiRequests: 0,
   };
   const bounds = await getDataBounds(websiteId, startDate, endDate);
 
@@ -363,6 +368,9 @@ export async function clearWebsiteData(
       await tx.sessionReplay.deleteMany({ where });
 
       const { count: errorsInRange } = await tx.errorEvent.deleteMany({ where });
+
+      // AI requests belong to no session, so only the range removes them.
+      const { count: aiRequests } = await tx.aiRequest.deleteMany({ where });
 
       const { count: events } = await tx.websiteEvent.deleteMany({ where });
 
@@ -428,6 +436,7 @@ export async function clearWebsiteData(
         replays,
         heatmaps: heatmapsInRange + orphanHeatmaps,
         errors: errorsInRange + orphanErrors,
+        aiRequests,
       };
     },
     { timeout: 30000 },

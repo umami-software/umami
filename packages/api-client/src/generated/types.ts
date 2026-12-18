@@ -3471,6 +3471,8 @@ export interface components {
       userId: string | null;
     };
     WebsiteDataCounts: {
+      /** @description Number of AI requests. */
+      aiRequests: number;
       /** @description Number of error events. */
       errors: number;
       /** @description Number of event data rows. */

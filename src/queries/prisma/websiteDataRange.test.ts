@@ -46,6 +46,7 @@ function createTx({
     heatmapEvent: model('heatmapEvent', 5),
     sessionReplay: model('sessionReplay'),
     errorEvent: model('errorEvent', 8),
+    aiRequest: model('aiRequest', 9),
     $queryRawUnsafe: vi.fn(async (sql: string, ..._params: unknown[]) => {
       if (sql.includes('as first_at')) {
         calls.push('bounds');
@@ -128,6 +129,7 @@ describe('clearWebsiteData', () => {
       'heatmapEvent',
       'sessionReplay',
       'errorEvent',
+      'aiRequest',
       'websiteEvent',
       'raw:session_data',
       'raw:session_link',
@@ -147,11 +149,13 @@ describe('clearWebsiteData', () => {
       replays: 1,
       heatmaps: 5,
       errors: 8,
+      aiRequests: 9,
     });
     expect(tx.websiteEvent.deleteMany).toHaveBeenCalledWith({ where: range });
     expect(tx.revenue.deleteMany).toHaveBeenCalledWith({ where: range });
     expect(tx.heatmapEvent.deleteMany).toHaveBeenCalledWith({ where: range });
     expect(tx.sessionReplay.deleteMany).toHaveBeenCalledWith({ where: range });
+    expect(tx.aiRequest.deleteMany).toHaveBeenCalledWith({ where: range });
     expect(transactionMock).toHaveBeenCalledWith(expect.any(Function), { timeout: 30000 });
   });
 
@@ -332,6 +336,7 @@ describe('getWebsiteDataCounts', () => {
         orphanHeatmaps: 1,
         errorEvent: 4,
         orphanErrors: 2,
+        aiRequest: 5,
         eventData: 7,
         sessions: 2,
         replays: 1,
@@ -349,10 +354,12 @@ describe('getWebsiteDataCounts', () => {
       replays: 1,
       heatmaps: 7,
       errors: 6,
+      aiRequests: 5,
     });
     expect(tx.websiteEvent.count).toHaveBeenCalledWith({ where: range });
     expect(tx.revenue.count).toHaveBeenCalledWith({ where: range });
     expect(tx.heatmapEvent.count).toHaveBeenCalledWith({ where: range });
+    expect(tx.aiRequest.count).toHaveBeenCalledWith({ where: range });
     expect(tx.$queryRawUnsafe).toHaveBeenCalledWith(
       expect.stringContaining('with orphan'),
       websiteId,
@@ -378,6 +385,7 @@ describe('getWebsiteDataCounts', () => {
       replays: 0,
       heatmaps: 0,
       errors: 0,
+      aiRequests: 0,
     });
     expect(tx.calls).toEqual(['bounds']);
     expect(tx.$queryRawUnsafe).toHaveBeenCalledWith(
@@ -386,6 +394,26 @@ describe('getWebsiteDataCounts', () => {
       new Date(0),
       endDate,
     );
+  });
+
+  test('finds the first and last data in every table the range delete covers', async () => {
+    const tx = createTx({ bounds: { first_at: null, last_at: null } });
+    transactionMock.mockImplementation(async cb => cb(tx));
+
+    await getWebsiteDataCounts(websiteId, startDate, endDate);
+
+    const [boundsSql] = tx.$queryRawUnsafe.mock.calls[0];
+    for (const table of [
+      'website_event',
+      'event_data',
+      'revenue',
+      'session_replay',
+      'heatmap_event',
+      'error_event',
+      'ai_request',
+    ]) {
+      expect(boundsSql).toContain(`from ${table}\n`);
+    }
   });
 
   test('runs one transaction per UTC month between the first and last data', async () => {
@@ -401,6 +429,7 @@ describe('getWebsiteDataCounts', () => {
           revenue: 1,
           heatmapEvent: 2,
           errorEvent: 1,
+          aiRequest: 4,
           eventData: 2,
           sessions: 1,
           replays: 1,
@@ -424,6 +453,7 @@ describe('getWebsiteDataCounts', () => {
       replays: 3,
       heatmaps: 6,
       errors: 3,
+      aiRequests: 12,
     });
     // Months cover only the data, while the orphan checks keep the full range.
     expect(monthTxs.map(tx => tx.$queryRawUnsafe.mock.calls[0].slice(2, 6))).toEqual([

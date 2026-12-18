@@ -134,6 +134,7 @@ test.describe('Clear website data for a date range', () => {
       replays: 0,
       heatmaps: 0,
       errors: 0,
+      aiRequests: 0,
     });
   });
 });
@@ -211,7 +212,16 @@ test('preview over several months matches monthly deletes, errors included', asy
     expect([first.status, second.status]).toEqual([200, 200]);
     expect(first.body).toMatchObject({ events: 2, eventData: 1, sessions: 2, errors: 1 });
 
-    const keys = ['events', 'eventData', 'sessions', 'revenue', 'replays', 'heatmaps', 'errors'];
+    const keys = [
+      'events',
+      'eventData',
+      'sessions',
+      'revenue',
+      'replays',
+      'heatmaps',
+      'errors',
+      'aiRequests',
+    ];
     for (const key of keys) {
       expect(first.body[key] + second.body[key], key).toBe(preview.body[key]);
     }

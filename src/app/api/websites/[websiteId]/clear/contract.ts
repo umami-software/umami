@@ -13,6 +13,7 @@ const websiteDataCountsSchema = z
     replays: z.number().int().describe('Number of session replays left with no recording.'),
     heatmaps: z.number().int().describe('Number of heatmap events.'),
     errors: z.number().int().describe('Number of error events.'),
+    aiRequests: z.number().int().describe('Number of AI requests.'),
   })
   .meta({ id: 'WebsiteDataCounts' });
 

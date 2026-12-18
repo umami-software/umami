@@ -37,6 +37,7 @@ const counts = {
   replays: 1,
   heatmaps: 4,
   errors: 2,
+  aiRequests: 1,
 };
 const startAt = Date.UTC(2026, 8, 1);
 const endAt = Date.UTC(2026, 9, 1);
