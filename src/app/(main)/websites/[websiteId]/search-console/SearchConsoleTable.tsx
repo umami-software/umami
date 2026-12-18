@@ -6,6 +6,7 @@ import { TypeIcon } from '@/components/common/TypeIcon';
 import {
   type SearchConsoleDimension,
   type SearchConsoleRow,
+  type SearchConsoleType,
   useFormat,
   useMessages,
   useSearchConsoleQuery,
@@ -19,6 +20,7 @@ export interface SearchConsoleTableProps {
   endDate: Date;
   dimension: Exclude<SearchConsoleDimension, 'date'>;
   limit?: number;
+  type: SearchConsoleType;
   cloudMode?: boolean;
 }
 
@@ -28,6 +30,7 @@ export function SearchConsoleTable({
   endDate,
   dimension,
   limit = 20,
+  type,
   cloudMode = false,
 }: SearchConsoleTableProps) {
   const t = useTranslations('searchConsole');
@@ -37,6 +40,7 @@ export function SearchConsoleTable({
     endDate,
     dimension,
     limit,
+    type,
     cloudMode,
   });
 

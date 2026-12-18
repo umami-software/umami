@@ -1,4 +1,5 @@
 'use client';
+
 import {
   Button,
   Column,
@@ -23,6 +24,7 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Panel } from '@/components/common/Panel';
 import {
   type SearchConsoleError,
+  type SearchConsoleType,
   useApi,
   useMessages,
   useSearchConsoleQuery,
@@ -38,6 +40,8 @@ import { SearchConsoleChart } from './SearchConsoleChart';
 import { SearchConsoleTable } from './SearchConsoleTable';
 
 const INTEGRATIONS_URL = `${process.env.cloudUrl || ''}/settings/integrations`;
+
+type SearchConsoleMetric = 'clicks' | 'impressions' | 'ctr' | 'position';
 
 export function SearchConsolePage({ websiteId }: { websiteId: string }) {
   const website = useWebsite();
@@ -64,6 +68,7 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
   const { get, post, useQuery, useMutation } = useApi();
   const [selectedProperty, setSelectedProperty] = useState('');
   const [changingProperty, setChangingProperty] = useState(false);
+
   const { data, isLoading, error, refetch } = useQuery<{
     googleEmail: string;
     properties: { siteUrl: string; permissionLevel: string }[];
@@ -104,9 +109,11 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
     return (
       <Column gap>
         <SearchConsoleReport websiteId={websiteId} cloudMode={false} />
+
         <Panel>
           <Column gap>
             <p>Connected Search Console property: {data.selectedProperty}</p>
+
             <Button variant="outline" onPress={() => setChangingProperty(true)}>
               Change Search Console property
             </Button>
@@ -119,16 +126,20 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
   return (
     <Column gap>
       <WebsiteControls websiteId={websiteId} allowFilter={false} />
+
       <Panel>
         {isLoading ? (
           <Loading placement="absolute" />
         ) : data ? (
           <Column gap>
             <Heading size="2xl">Google Search Console connected</Heading>
+
             <p>Connected Google account: {data.googleEmail}</p>
+
             {data.properties.length ? (
               <>
                 <p>Select the Search Console property that belongs to this Umami website.</p>
+
                 <Select
                   label="Search Console property"
                   placeholder="Select a property"
@@ -142,6 +153,7 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
                     </ListItem>
                   ))}
                 </Select>
+
                 <div>
                   <Button
                     variant="primary"
@@ -152,17 +164,16 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
                   >
                     {isSaving ? 'Saving…' : 'Save property'}
                   </Button>
+
                   {saveError && <p role="alert">{saveError.message}</p>}
                 </div>
-                {data.selectedProperty && (
-                  <p>Currently linked property: {data.selectedProperty}</p>
-                )}
+
+                {data.selectedProperty && <p>Currently linked property: {data.selectedProperty}</p>}
               </>
             ) : (
               <p>
-                This Google account does not currently have access to any Search Console
-                properties. Add or grant access to a property in Google Search Console, then
-                reload this page.
+                This Google account does not currently have access to any Search Console properties.
+                Add or grant access to a property in Google Search Console, then reload this page.
               </p>
             )}
           </Column>
@@ -202,38 +213,74 @@ function UpgradePlaceholder() {
   );
 }
 
-function SearchConsoleReport({
-  websiteId,
-  cloudMode,
+function SearchTypeFilter({
+  value,
+  onChange,
 }: {
-  websiteId: string;
-  cloudMode: boolean;
+  value: SearchConsoleType;
+  onChange: (value: SearchConsoleType) => void;
 }) {
+  return (
+    <Row gap="2" alignItems="center">
+      <Text>Search type</Text>
+
+      <Select value={value} onChange={value => onChange(value as SearchConsoleType)}>
+        <ListItem id="web">Web · Text-based</ListItem>
+        <ListItem id="webMultimodal">Web · Multimodal</ListItem>
+        <ListItem id="image">Image</ListItem>
+        <ListItem id="video">Video</ListItem>
+        <ListItem id="news">News</ListItem>
+      </Select>
+    </Row>
+  );
+}
+
+function SearchConsoleReport({ websiteId, cloudMode }: { websiteId: string; cloudMode: boolean }) {
   const t = useTranslations('searchConsole');
   const { t: tm, labels } = useMessages();
-  // Search Console has its own date range. Umami's all-time range is based on the first
-  // recorded pageview and can be much newer than the property's first Google impression.
+
   const [datePreset, setDatePreset] = useState('all');
   const [granularity, setGranularity] = useState<'day' | 'week' | 'month'>('day');
-  const [metrics, setMetrics] = useState<('clicks' | 'impressions' | 'ctr' | 'position')[]>([
-    'clicks',
-    'impressions',
-  ]);
+  const [searchType, setSearchType] = useState<SearchConsoleType>('web');
+
+  const [metrics, setMetrics] = useState<SearchConsoleMetric[]>(['clicks', 'impressions']);
+
   const today = format(new Date(), 'yyyy-MM-dd');
+
   const startDay = useMemo(() => {
     const end = new Date(`${today}T00:00:00`);
+
     const start =
-      datePreset === '7d' ? subDays(end, 6)
-        : datePreset === '28d' ? subDays(end, 27)
-          : datePreset === '3m' ? subMonths(end, 3)
-            : datePreset === '6m' ? subMonths(end, 6)
-              : datePreset === '12m' ? subMonths(end, 12)
+      datePreset === '7d'
+        ? subDays(end, 6)
+        : datePreset === '28d'
+          ? subDays(end, 27)
+          : datePreset === '3m'
+            ? subMonths(end, 3)
+            : datePreset === '6m'
+              ? subMonths(end, 6)
+              : datePreset === '12m'
+                ? subMonths(end, 12)
                 : subMonths(end, 16);
+
     return format(start, 'yyyy-MM-dd');
   }, [datePreset, today]);
-  const endDay = today;
+
   const startDate = useMemo(() => new Date(`${startDay}T00:00:00`), [startDay]);
-  const endDate = useMemo(() => new Date(`${endDay}T23:59:59.999`), [endDay]);
+
+  const endDate = useMemo(() => new Date(`${today}T23:59:59.999`), [today]);
+
+  // Google does not provide average position for Discover or Google News.
+  const supportsPosition = searchType !== 'discover' && searchType !== 'googleNews';
+
+  // Discover does not support the query dimension.
+  const supportsQueryDimension = searchType !== 'discover';
+
+  // Never send an unsupported metric to the chart.
+  const visibleMetrics = useMemo(
+    () => (supportsPosition ? metrics : metrics.filter(metric => metric !== 'position')),
+    [metrics, supportsPosition],
+  );
 
   // One row per day drives both the totals and the chart.
   const daily = useSearchConsoleQuery({
@@ -241,12 +288,22 @@ function SearchConsoleReport({
     startDate,
     endDate,
     dimension: 'date',
+    type: searchType,
     limit: 1000,
     cloudMode,
   });
 
+  const rowDateBounds = useMemo(() => {
+    const dates = daily.data?.rows.map(row => row.key).sort();
+
+    return {
+      minDate: dates?.[0],
+      maxDate: dates?.[dates.length - 1],
+    };
+  }, [daily.data?.rows]);
+
   const setupProblem = getSetupProblem(daily.error);
-  // Cloud enforces the plan too; it wins if the dashboard's view of the plan is stale.
+
   const placeholder =
     daily.error?.code === 'subscription_required' ? (
       <UpgradePlaceholder />
@@ -280,10 +337,14 @@ function SearchConsoleReport({
   return (
     <Column gap>
       <WebsiteControls websiteId={websiteId} allowFilter={false} allowDateFilter={false} />
+
       <Panel>
         <Row gap="3" wrap="wrap" alignItems="center" justifyContent="space-between">
+          <SearchTypeFilter value={searchType} onChange={setSearchType} />
+
           <Row gap="2" alignItems="center">
             <Text>Search Console date range</Text>
+
             <Select value={datePreset} onChange={value => setDatePreset(value as string)}>
               <ListItem id="7d">Last 7 days</ListItem>
               <ListItem id="28d">Last 28 days</ListItem>
@@ -293,9 +354,14 @@ function SearchConsoleReport({
               <ListItem id="all">All available (up to 16 months)</ListItem>
             </Select>
           </Row>
+
           <Row gap="2" alignItems="center">
             <Text>Group by</Text>
-            <Select value={granularity} onChange={value => setGranularity(value as 'day' | 'week' | 'month')}>
+
+            <Select
+              value={granularity}
+              onChange={value => setGranularity(value as 'day' | 'week' | 'month')}
+            >
               <ListItem id="day">Daily</ListItem>
               <ListItem id="week">Weekly</ListItem>
               <ListItem id="month">Monthly</ListItem>
@@ -303,6 +369,7 @@ function SearchConsoleReport({
           </Row>
         </Row>
       </Panel>
+
       {placeholder || (
         <>
           <LoadingPanel
@@ -316,9 +383,11 @@ function SearchConsoleReport({
                 rows={daily.data.rows}
                 metrics={metrics}
                 onMetricsChange={setMetrics}
+                supportsPosition={supportsPosition}
               />
             )}
           </LoadingPanel>
+
           <Panel>
             <LoadingPanel
               data={daily.data}
@@ -330,81 +399,84 @@ function SearchConsoleReport({
                 <SearchConsoleChart
                   rows={daily.data.rows}
                   minDate={
-                    daily.data.rows.length
-                      ? new Date(
-                        `${daily.data.rows.reduce(
-                          (min, row) => (row.key < min ? row.key : min),
-                          daily.data.rows[0].key,
-                        )}T00:00:00`,
-                      )
+                    rowDateBounds.minDate
+                      ? new Date(`${rowDateBounds.minDate}T00:00:00`)
                       : startDate
                   }
                   maxDate={
-                    daily.data.rows.length
-                      ? new Date(
-                        `${daily.data.rows.reduce(
-                          (max, row) => (row.key > max ? row.key : max),
-                          daily.data.rows[0].key,
-                        )}T00:00:00`,
-                      )
-                      : endDate
+                    rowDateBounds.maxDate ? new Date(`${rowDateBounds.maxDate}T00:00:00`) : endDate
                   }
                   unit={granularity}
-                  metrics={metrics}
+                  metrics={visibleMetrics}
                 />
               )}
             </LoadingPanel>
           </Panel>
+
           <GridRow layout="two">
             <Panel>
               <Tabs>
                 <Heading size="2xl">{t('searches')}</Heading>
+
                 <TabList>
-                  <Tab id="query">{t('queries')}</Tab>
+                  {supportsQueryDimension && <Tab id="query">{t('queries')}</Tab>}
+
                   <Tab id="page">{t('pages')}</Tab>
                 </TabList>
-                <TabPanel id="query">
-                  <SearchConsoleTable
-                    websiteId={websiteId}
-                    startDate={startDate}
-                    endDate={endDate}
-                    dimension="query"
-                    cloudMode={cloudMode}
-                  />
-                </TabPanel>
+
+                {supportsQueryDimension && (
+                  <TabPanel id="query">
+                    <SearchConsoleTable
+                      websiteId={websiteId}
+                      startDate={startDate}
+                      endDate={endDate}
+                      dimension="query"
+                      type={searchType}
+                      cloudMode={cloudMode}
+                    />
+                  </TabPanel>
+                )}
+
                 <TabPanel id="page">
                   <SearchConsoleTable
                     websiteId={websiteId}
                     startDate={startDate}
                     endDate={endDate}
                     dimension="page"
+                    type={searchType}
                     cloudMode={cloudMode}
                   />
                 </TabPanel>
               </Tabs>
             </Panel>
+
             <Panel>
               <Tabs>
                 <Heading size="2xl">{tm(labels.audience)}</Heading>
+
                 <TabList>
                   <Tab id="country">{t('countries')}</Tab>
                   <Tab id="device">{t('devices')}</Tab>
                 </TabList>
+
                 <TabPanel id="country">
                   <SearchConsoleTable
                     websiteId={websiteId}
                     startDate={startDate}
                     endDate={endDate}
                     dimension="country"
+                    type={searchType}
                     cloudMode={cloudMode}
                   />
                 </TabPanel>
+
                 <TabPanel id="device">
                   <SearchConsoleTable
                     websiteId={websiteId}
                     startDate={startDate}
                     endDate={endDate}
                     dimension="device"
+                    type={searchType}
                     cloudMode={cloudMode}
                   />
                 </TabPanel>
@@ -417,54 +489,53 @@ function SearchConsoleReport({
   );
 }
 
-
 function SearchConsoleMetrics({
   rows,
   metrics,
   onMetricsChange,
+  supportsPosition,
 }: {
-  rows: { clicks: number; impressions: number; position: number | null; }[];
-  metrics: ('clicks' | 'impressions' | 'ctr' | 'position')[];
-  onMetricsChange: (
-    metrics: ('clicks' | 'impressions' | 'ctr' | 'position')[]
-  ) => void;
+  rows: {
+    clicks: number;
+    impressions: number;
+    position: number | null;
+  }[];
+  metrics: SearchConsoleMetric[];
+  onMetricsChange: (metrics: SearchConsoleMetric[]) => void;
+  supportsPosition: boolean;
 }) {
   const t = useTranslations('searchConsole');
 
   const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
   const impressions = rows.reduce((sum, row) => sum + row.impressions, 0);
 
-  const positionRows = rows.filter(row => row.position !== null);
-
-  const positionImpressions = positionRows.reduce(
-    (sum, row) => sum + row.impressions,
-    0,
+  // Only include rows for which Google actually returned a position.
+  const positionRows = rows.filter(
+    (row): row is typeof row & { position: number } => row.position !== null,
   );
 
+  const positionImpressions = positionRows.reduce((sum, row) => sum + row.impressions, 0);
+
   const position = positionImpressions
-    ? positionRows.reduce(
-      (sum, row) => sum + row.position! * row.impressions,
-      0,
-    ) / positionImpressions
+    ? positionRows.reduce((sum, row) => sum + row.position * row.impressions, 0) /
+    positionImpressions
     : 0;
 
   const ctr = impressions ? clicks / impressions : 0;
 
-  const toggleMetric = (
-    metric: 'clicks' | 'impressions' | 'ctr' | 'position',
-  ) => {
+  const toggleMetric = (metric: SearchConsoleMetric) => {
     const next = metrics.includes(metric)
       ? metrics.filter(item => item !== metric)
       : [...metrics, metric];
 
-    // Keep at least one metric selected.
+    // Keep at least one supported metric selected.
     if (next.length > 0) {
       onMetricsChange(next);
     }
   };
 
   const renderMetric = (
-    metric: 'clicks' | 'impressions' | 'ctr' | 'position',
+    metric: SearchConsoleMetric,
     value: number,
     label: string,
     formatValue: (value: number) => string,
@@ -490,61 +561,38 @@ function SearchConsoleMetrics({
           minWidth: 0,
           width: '100%',
           padding: 0,
-          backgroundColor: selected ? metricColors[metric] : 'transparent',
-          color: selected ? '#FFFFFF' : 'inherit',
+          backgroundColor: 'transparent',
+          color: 'inherit',
           textAlign: 'left',
           cursor: 'pointer',
-          transition: 'background-color 150ms ease, border-color 150ms ease',
+          borderBottom: selected ? `3px solid ${metricColors[metric]}` : '3px solid transparent',
+          transition: 'border-color 150ms ease',
         }}
       >
-        <MetricCard
-          value={value}
-          label={label}
-          formatValue={formatValue}
-        />
+        <MetricCard value={value} label={label} formatValue={formatValue} />
       </button>
     );
   };
 
   return (
     <MetricsBar>
-      {renderMetric(
-        'clicks',
-        clicks,
-        t('clicks'),
-        formatLongNumber,
-      )}
+      {renderMetric('clicks', clicks, t('clicks'), formatLongNumber)}
 
-      {renderMetric(
-        'impressions',
-        impressions,
-        t('impressions'),
-        formatLongNumber,
-      )}
+      {renderMetric('impressions', impressions, t('impressions'), formatLongNumber)}
 
-      {renderMetric(
-        'ctr',
-        ctr,
-        t('ctr'),
-        (n) => `${(n * 100).toFixed(1)}%`,
-      )}
+      {renderMetric('ctr', ctr, t('ctr'), n => `${(n * 100).toFixed(1)}%`)}
 
-      {renderMetric(
-        'position',
-        position,
-        t('averagePosition'),
-        (n) => n.toFixed(1),
-      )}
+      {supportsPosition &&
+        renderMetric('position', position, t('averagePosition'), n => n.toFixed(1))}
     </MetricsBar>
   );
 }
 
-
 type SetupProblem = 'notConnected' | 'propertyNotSet' | 'reconnect';
 
 /**
- * Setup problems the customer fixes in Cloud settings, not by retrying. Anything else falls
- * through to the regular error display.
+ * Setup problems the customer fixes in Cloud settings, not by retrying.
+ * Anything else falls through to the regular error display.
  */
 function getSetupProblem(error?: SearchConsoleError | null): SetupProblem | null {
   switch (error?.code) {

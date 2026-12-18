@@ -7,8 +7,8 @@ import type { SearchConsoleRow } from '@/components/hooks';
 import { useLocale } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
-import { formatLongNumber } from '@/lib/format';
 import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
+import { formatLongNumber } from '@/lib/format';
 
 export type SearchConsoleMetric = 'clicks' | 'impressions' | 'ctr' | 'position';
 type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions' | 'ctr' | 'position'>;
@@ -25,14 +25,32 @@ export interface SearchConsoleChartProps {
 /** Aggregate daily GSC rows without averaging already-averaged metrics. */
 function bucket(rows: DailyRow[], unit: 'day' | 'week' | 'month', metric: SearchConsoleMetric) {
   const start = DATE_FUNCTIONS[unit].start;
-  const totals = new Map<string, { clicks: number; impressions: number; weightedPosition: number }>();
+  const totals = new Map<
+    string,
+    {
+      clicks: number;
+      impressions: number;
+      positionImpressions: number;
+      weightedPosition: number;
+    }
+  >();
 
   for (const row of rows) {
     const x = format(start(new Date(`${row.key}T00:00:00`)), "yyyy-MM-dd'T'HH:mm:ss");
-    const current = totals.get(x) || { clicks: 0, impressions: 0, weightedPosition: 0 };
+    const current = totals.get(x) || {
+      clicks: 0,
+      impressions: 0,
+      positionImpressions: 0,
+      weightedPosition: 0,
+    };
     current.clicks += row.clicks;
     current.impressions += row.impressions;
-    current.weightedPosition += row.position * row.impressions;
+
+    if (row.position !== null) {
+      current.weightedPosition += row.position * row.impressions;
+      current.positionImpressions += row.impressions;
+    }
+
     totals.set(x, current);
   }
 
@@ -41,7 +59,9 @@ function bucket(rows: DailyRow[], unit: 'day' | 'week' | 'month', metric: Search
     if (metric === 'clicks') y = total.clicks;
     if (metric === 'impressions') y = total.impressions;
     if (metric === 'ctr') y = total.impressions ? total.clicks / total.impressions : 0;
-    if (metric === 'position') y = total.impressions ? total.weightedPosition / total.impressions : 0;
+    if (metric === 'position') {
+      y = total.positionImpressions ? total.weightedPosition / total.positionImpressions : 0;
+    }
     return { x, y };
   });
 }
@@ -82,9 +102,7 @@ export function SearchConsoleChart({
             chartUnit,
             dateLocale,
           ),
-          yAxisID:
-            metric === 'ctr' ? 'y1' :
-              metric === 'position' ? 'y2' : 'y',
+          yAxisID: metric === 'ctr' ? 'y1' : metric === 'position' ? 'y2' : 'y',
           borderColor: color,
           backgroundColor: color,
           borderWidth: 2.5,
@@ -107,14 +125,23 @@ export function SearchConsoleChart({
         min: 0,
         max: 1,
         grid: { drawOnChartArea: false },
-        ticks: { color: colors.chart.text, callback: (value: number) => `${Math.round(value * 100)}%` },
+        ticks: {
+          color: colors.chart.text,
+          callback: (value: number) => `${Math.round(value * 100)}%`,
+        },
       },
       y2: {
         type: 'linear',
         display: false,
         position: 'right',
         min: 0,
-        max: Math.max(10, ...rows.map(row => row.position)) * 1.1,
+        max:
+          Math.max(
+            10,
+            ...rows
+              .map(row => row.position)
+              .filter((position): position is number => position !== null),
+          ) * 1.1,
         grid: { drawOnChartArea: false },
       },
     }),
