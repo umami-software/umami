@@ -11,36 +11,19 @@ import { useAnalyticsQuery } from '@/components/hooks/queries/useAnalyticsQuery'
 import { Plus, Target } from '@/components/icons';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { DialogButton } from '@/components/input/DialogButton';
-import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteValueComboBox } from '@/components/input/WebsiteValueComboBox';
 import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 import { FIELD_LENGTH } from '@/lib/constants';
 import { WebsiteControls } from '../../WebsiteControls';
-import { AgentRequests } from './AgentRequests';
 import { AiBreakdowns } from './AiBreakdowns';
 import { AiMetrics, ProviderChart } from './ProviderChart';
 
+// The automated requests view (AgentRequests) is not ready yet, so only referrals are shown.
 export function AiTrafficPage({ websiteId }: { websiteId: string }) {
-  const { t } = useMessages();
-  const [view, setView] = useState('referrals');
   return (
     <Column gap>
-      <WebsiteControls websiteId={websiteId} allowFilter={view === 'referrals'}>
-        <SegmentedControl
-          value={view}
-          onChange={setView}
-          aria-label={t('aiTraffic.title')}
-          items={[
-            { value: 'referrals', label: t('aiTraffic.referrals') },
-            { value: 'requests', label: t('aiTraffic.requests') },
-          ]}
-        />
-      </WebsiteControls>
-      {view === 'requests' ? (
-        <AgentRequests websiteId={websiteId} />
-      ) : (
-        <Referrals websiteId={websiteId} />
-      )}
+      <WebsiteControls websiteId={websiteId} />
+      <Referrals websiteId={websiteId} />
     </Column>
   );
 }
