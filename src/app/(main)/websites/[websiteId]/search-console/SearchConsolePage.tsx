@@ -343,7 +343,7 @@ function SearchConsoleReport({ websiteId, cloudMode }: { websiteId: string; clou
           <SearchTypeFilter value={searchType} onChange={setSearchType} />
 
           <Row gap="2" alignItems="center">
-            <Text>Search Console date range</Text>
+            <Text>Date range</Text>
 
             <Select value={datePreset} onChange={value => setDatePreset(value as string)}>
               <ListItem id="7d">Last 7 days</ListItem>
