@@ -10,6 +10,9 @@ allowBuilds:
   msw: false
   prisma: true
   sharp: false
+# Set here, not left to each machine's pnpm config, so lockfiles are resolved under the same
+# one-day rule that `--frozen-lockfile` installs (Vercel) verify against.
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@umami/react-zen'
   - cn@0.2.6
