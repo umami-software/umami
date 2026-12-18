@@ -11,10 +11,19 @@ import {
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { useMessages, useNavigation, useShare } from '@/components/hooks';
-import { AlignEndHorizontal, Clock, Eye, PanelLeft, Sheet, Tag, User } from '@/components/icons';
+import {
+  AlignEndHorizontal,
+  Clock,
+  Eye,
+  Gauge,
+  PanelLeft,
+  Sheet,
+  Tag,
+  User,
+} from '@/components/icons';
 import { LanguageButton } from '@/components/input/LanguageButton';
 import { PreferencesButton } from '@/components/input/PreferencesButton';
-import { Funnel, Gauge, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
+import { Funnel, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
 import { allowShareFilter, excludeShareFilterParam, getShareTheme } from '@/lib/share';
 import { buildPath } from '@/lib/url';
 import { ShareBranding } from './ShareBranding';

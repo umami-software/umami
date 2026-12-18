@@ -5,6 +5,7 @@ import {
   Clock,
   Eye,
   Flame,
+  Gauge,
   Megaphone,
   Search,
   Sheet,
@@ -13,7 +14,7 @@ import {
   UserPlus,
   Video,
 } from '@/components/icons';
-import { Funnel, Gauge, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
+import { Funnel, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
 import { useConfig } from './useConfig';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
