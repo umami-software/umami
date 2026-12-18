@@ -125,8 +125,6 @@ function SearchConsoleSetup({ websiteId }: { websiteId: string }) {
 
   return (
     <Column gap>
-      <WebsiteControls websiteId={websiteId} allowFilter={false} />
-
       <Panel>
         {isLoading ? (
           <Loading placement="absolute" />
