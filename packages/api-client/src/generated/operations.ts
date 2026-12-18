@@ -4812,6 +4812,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Get automated document requests grouped by provider and verification
+   * Returns document requests from AI crawlers and agents reported by the site's server or CDN, counted by provider, role, verification method, path and HTTP status. Visitor filters do not apply. enabled is false when no AI_AGENT_KEYS secret is configured for the website. At most 500 rows are returned; truncated is true when more matched.
    * `GET /api/websites/{websiteId}/ai-requests`
    */
   getWebsiteAiRequests(
@@ -4823,6 +4824,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Get AI traffic, engagement and referral breakdowns
+   * Returns visits from AI assistants and AI search with engagement totals, visits over time by provider, and breakdowns by provider, entry page, channel and detection method. Each visit is credited once, by its first recognized pageview. Set conversion to an event name to count visits that triggered it. Entry pages are limited to 500; truncated is true when more matched.
    * `GET /api/websites/{websiteId}/ai-traffic`
    */
   getWebsiteAiTraffic(
