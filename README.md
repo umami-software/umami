@@ -28,6 +28,7 @@ A detailed getting started guide can be found at [umami.is/docs](https://umami.i
 ### Requirements
 
 - A server with Node.js version 20.19+ (22 LTS recommended).
+- At least 4 GB of RAM (or swap) for building from source; use the prebuilt Docker image on smaller servers.
 - A PostgreSQL database version v12.14+.
 
 ### Get the source code and install packages
