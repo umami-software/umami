@@ -10,6 +10,7 @@ import {
   SESSION_COLUMNS,
 } from './constants';
 import { filtersObjectToArray, splitFilterValues } from './params';
+import { escapeLikeValue } from './search';
 import type { Operator, PropertyFilter, QueryFilters, QueryOptions } from './types';
 
 const log = debug('umami:prisma');
@@ -302,7 +303,7 @@ function getQueryParams(filters: Record<string, any>) {
       const key = paramName ?? name;
 
       if (SEARCH_OPERATORS.includes(operator)) {
-        obj[key] = `%${value}%`;
+        obj[key] = `%${escapeLikeValue(String(value))}%`;
       } else if (EQUALITY_OPERATORS.includes(operator)) {
         obj[key] = Array.isArray(value) ? value : [value];
       } else {
@@ -445,7 +446,7 @@ function getPropertyFilterQuery(
               : `${col} !~* {{${valParam}}}`;
         } else {
           if (!value) return;
-          params[valParam] = `%${value}%`;
+          params[valParam] = `%${escapeLikeValue(value)}%`;
           condition =
             operator === OPERATORS.contains
               ? `${col} ilike {{${valParam}}}`
@@ -574,7 +575,7 @@ function getEventPropertyFilterQuery(
         } else {
           if (!value) return;
 
-          params[valParam] = `%${value}%`;
+          params[valParam] = `%${escapeLikeValue(value)}%`;
           condition =
             operator === OPERATORS.contains
               ? `${col} ilike {{${valParam}}}`
@@ -700,7 +701,7 @@ function getSessionPropertyFilterQuery(
         } else {
           if (!value) return;
 
-          params[valParam] = `%${value}%`;
+          params[valParam] = `%${escapeLikeValue(value)}%`;
           condition =
             operator === OPERATORS.contains
               ? `${col} ilike {{${valParam}}}`
