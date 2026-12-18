@@ -5,7 +5,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
-import { useAttributionQuery, useLoadingRows, useMessages } from '@/components/hooks';
+import { useAttributionQuery, useLoadingRows, useMessages, useMobile } from '@/components/hooks';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
@@ -214,6 +214,7 @@ function AttributionTable({
   loading: boolean;
 }) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
 
   const rows = useMemo<AttributionRow[]>(() => {
     if (!data?.length) {
@@ -261,8 +262,8 @@ function AttributionTable({
             </Row>
           )}
         </DataColumn>
-        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-          {(row: AttributionRow) => <PercentageProgress value={row.percent} />}
+        <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+          {(row: AttributionRow) => <PercentageProgress value={row.percent} showBar={!isPhone} />}
         </DataColumn>
         <DataColumn id="count" label={t(labels.visitors)} align="end" width="88px">
           {(row: AttributionRow) => (

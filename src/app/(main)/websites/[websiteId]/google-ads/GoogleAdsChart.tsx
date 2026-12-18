@@ -1,3 +1,4 @@
+import { colord } from 'colord';
 import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
@@ -6,12 +7,15 @@ import type { ChartType } from '@/components/charts/Chart';
 import type { GoogleAdsRow } from '@/components/hooks';
 import { useLocale, useThemeColors } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
+import { CHART_COLORS } from '@/lib/constants';
 import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
 import { formatMetric, GOOGLE_ADS_METRICS, type GoogleAdsMetric, sumRows } from './format';
 
 export interface GoogleAdsChartProps {
   /** One row per day, keyed by YYYY-MM-DD. */
   rows: GoogleAdsRow[];
+  /** Optional daily rows segmented by series (e.g. conversion action), keyed by YYYY-MM-DD with `name` as the series label. */
+  seriesRows?: GoogleAdsRow[];
   metric: GoogleAdsMetric;
   currency: string | null;
   minDate: Date;
@@ -41,8 +45,37 @@ function bucket(rows: GoogleAdsRow[], unit: string, metric: GoogleAdsMetric) {
   }));
 }
 
+/**
+ * Groups daily rows by series label (e.g. conversion action), dropping actions with no
+ * contribution to the chosen metric and ordering largest first to match the table below.
+ */
+function groupSeries(rows: GoogleAdsRow[], metric: GoogleAdsMetric) {
+  const byLabel = new Map<string, GoogleAdsRow[]>();
+
+  for (const row of rows) {
+    const label = row.name || row.parentKey || '';
+    if (!label) continue;
+    const list = byLabel.get(label);
+    if (list) {
+      list.push(row);
+    } else {
+      byLabel.set(label, [row]);
+    }
+  }
+
+  return [...byLabel.entries()]
+    .map(([label, group]) => ({
+      label,
+      rows: group,
+      total: GOOGLE_ADS_METRICS[metric].get(sumRows(group)) ?? 0,
+    }))
+    .filter(series => series.total > 0)
+    .sort((a, b) => b.total - a.total);
+}
+
 export function GoogleAdsChart({
   rows,
+  seriesRows,
   metric,
   currency,
   minDate,
@@ -55,8 +88,39 @@ export function GoogleAdsChart({
   const { colors } = useThemeColors();
   const chartUnit = unit === 'minute' || unit === 'hour' ? 'day' : unit;
   const isCount = GOOGLE_ADS_METRICS[metric].format === 'number';
+  const isLine = chartType === 'line';
 
-  const chartData: any = useMemo(() => {
+  const { chartData, isStacked } = useMemo(() => {
+    const grouped = seriesRows?.length ? groupSeries(seriesRows, metric) : [];
+
+    if (grouped.length > 0) {
+      return {
+        isStacked: grouped.length > 1,
+        chartData: {
+          __id: Date.now(),
+          datasets: grouped.map(({ label, rows: groupRows }, index) => {
+            const color = colord(CHART_COLORS[index % CHART_COLORS.length]);
+            const points = generateTimeSeries(
+              bucket(groupRows, chartUnit, metric),
+              minDate,
+              maxDate,
+              chartUnit,
+              dateLocale,
+            );
+
+            return {
+              label,
+              // Days with no activity are omitted by Google; fill them with zero so a line stays continuous.
+              data: isLine ? points.map(point => ({ ...point, y: point.y ?? 0 })) : points,
+              backgroundColor: color.alpha(0.6).toRgbString(),
+              borderColor: color.alpha(isLine ? 0.9 : 0.7).toRgbString(),
+              swatchColor: color.alpha(0.8).toRgbString(),
+            };
+          }),
+        },
+      };
+    }
+
     const points = generateTimeSeries(
       bucket(rows, chartUnit, metric),
       minDate,
@@ -66,18 +130,20 @@ export function GoogleAdsChart({
     );
 
     return {
-      __id: Date.now(),
-      datasets: [
-        {
-          label: t(GOOGLE_ADS_METRICS[metric].label),
-          // Days with no activity are omitted by Google; fill them with zero so a line stays continuous.
-          data:
-            chartType === 'line' ? points.map(point => ({ ...point, y: point.y ?? 0 })) : points,
-          ...colors.chart.visitors,
-        },
-      ],
+      isStacked: false,
+      chartData: {
+        __id: Date.now(),
+        datasets: [
+          {
+            label: t(GOOGLE_ADS_METRICS[metric].label),
+            // Days with no activity are omitted by Google; fill them with zero so a line stays continuous.
+            data: isLine ? points.map(point => ({ ...point, y: point.y ?? 0 })) : points,
+            ...colors.chart.visitors,
+          },
+        ],
+      },
     };
-  }, [rows, metric, chartUnit, chartType, minDate, maxDate, dateLocale, colors, t]);
+  }, [rows, seriesRows, metric, chartUnit, isLine, minDate, maxDate, dateLocale, colors, t]);
 
   const renderXLabel = useCallback(renderDateLabels(chartUnit, locale), [chartUnit, locale]);
   const formatValue = useCallback(
@@ -90,6 +156,7 @@ export function GoogleAdsChart({
     <BarChart
       chartData={chartData}
       chartType={chartType}
+      stacked={isStacked}
       unit={chartUnit}
       minDate={minDate}
       maxDate={maxDate}

@@ -4,6 +4,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  Icon,
+  Row,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -11,7 +13,8 @@ import {
 import { type ComponentProps, type CSSProperties, type ReactNode, useState } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
 import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
-import { useMobile } from '@/components/hooks';
+import { useMessages, useMobile } from '@/components/hooks';
+import { X } from '@/components/icons';
 import styles from './DialogButton.module.css';
 
 export interface DialogRenderProps {
@@ -50,6 +53,7 @@ export function DialogButton({
   children,
   ...props
 }: DialogButtonProps) {
+  const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = open !== undefined;
@@ -81,9 +85,24 @@ export function DialogButton({
     style.maxWidth = '100%';
     style.maxHeight = '100%';
     style.borderRadius = 0;
+    // The pinned header below already spaces the content from the top.
+    style.padding = '0 calc(var(--spacing) * 6) calc(var(--spacing) * 6)';
   }
 
   const dialogTitle = title === undefined ? label : title;
+
+  // Full screen on mobile leaves nothing to tap outside, so the dialog gets a pinned bar with its
+  // title and a close button. The bar sits above the content so the button never covers it.
+  const mobileHeader = isMobile ? (
+    <Row alignItems="center" justifyContent="space-between" gap="3" paddingX="6" paddingY="4">
+      {dialogTitle ? <DialogTitle>{dialogTitle}</DialogTitle> : <span />}
+      <Button variant="ghost" size="icon" aria-label={t(labels.close)} onClick={close}>
+        <Icon>
+          <X />
+        </Icon>
+      </Button>
+    </Row>
+  ) : undefined;
 
   const triggerButton = <Button {...props} variant={variant} />;
   const triggerContent = <IconLabel icon={icon} label={label} />;
@@ -103,10 +122,11 @@ export function DialogButton({
         ))}
       <ScrollableDialogContent
         showCloseButton={false}
+        header={mobileHeader}
         className={[styles.dialog, dialogClassName].filter(Boolean).join(' ')}
         style={style}
       >
-        {dialogTitle && (
+        {dialogTitle && !isMobile && (
           <DialogHeader>
             <DialogTitle>{dialogTitle}</DialogTitle>
           </DialogHeader>

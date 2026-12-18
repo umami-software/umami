@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_COLUMNS, EVENT_TYPE, SESSION_COLUMNS } from '@/lib/constants';
+import { addSearchFilter } from '@/lib/params';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
 import { filterParams, searchParams, withDateRange } from '@/lib/schema';
@@ -39,7 +40,7 @@ export async function GET(
   const filters = await getQueryFilters(query, websiteId);
 
   if (search) {
-    filters[type] = `c.${search}`;
+    addSearchFilter(filters, type, search);
   }
 
   if (SESSION_COLUMNS.includes(type)) {
@@ -48,7 +49,7 @@ export async function GET(
     return json(data);
   }
 
-  if (EVENT_COLUMNS.includes(type)) {
+  if (EVENT_COLUMNS.includes(type) || type === 'hostPath') {
     if (type === 'event') {
       filters.eventType = EVENT_TYPE.customEvent;
       return json(await getEventExpandedMetrics(websiteId, { type, limit, offset }, filters));

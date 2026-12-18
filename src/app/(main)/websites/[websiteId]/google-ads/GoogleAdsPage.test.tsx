@@ -66,15 +66,18 @@ vi.mock('@/app/(main)/websites/[websiteId]/WebsiteControls', () => ({
 vi.mock('./GoogleAdsChart', () => ({
   GoogleAdsChart: ({
     rows,
+    seriesRows,
     metric,
     chartType,
   }: {
     rows: unknown[];
+    seriesRows?: unknown[];
     metric: string;
     chartType?: string;
   }) => (
     <div>
       {metric} {chartType ?? 'bar'} chart: {rows.length} days
+      {seriesRows?.length ? ` (${seriesRows.length} series rows)` : ''}
     </div>
   ),
 }));
@@ -264,6 +267,45 @@ test('lists conversion actions with their category and all conversions', async (
   expect(screen.getByText('€4.13k')).toBeInTheDocument(); // all conversions value
   expect(screen.getByText('Purchase', { selector: '[title="Purchase"]' })).toBeInTheDocument();
   expect(screen.getByText('€9.00')).toBeInTheDocument();
+});
+
+test('passes daily conversion action rows to the chart for conversions and value, but not ratios', async () => {
+  respondWith({
+    date: [
+      row({ key: '2026-01-01', cost: 10, clicks: 4, conversions: 103, conversionsValue: 130 }),
+    ],
+    conversion_action_date: [
+      row({
+        key: '2026-01-01',
+        name: 'Website visit',
+        parentKey: 'customers/1/conversionActions/1',
+        conversions: 100,
+        conversionsValue: 100,
+      }),
+      row({
+        key: '2026-01-01',
+        name: 'Purchase',
+        parentKey: 'customers/1/conversionActions/2',
+        conversions: 3,
+        conversionsValue: 30,
+      }),
+    ],
+  });
+  const user = userEvent.setup();
+
+  render(<GoogleAdsConversionsPage websiteId="site-1" />);
+
+  expect(
+    await screen.findByText('conversions bar chart: 1 days (2 series rows)'),
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: /Conversion value/ }));
+  expect(
+    screen.getByText('conversionsValue bar chart: 1 days (2 series rows)'),
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: /ROAS/ }));
+  expect(screen.getByText('roas bar chart: 1 days')).toBeInTheDocument();
 });
 
 test('charts the metric of the card that was clicked and switches chart type', async () => {

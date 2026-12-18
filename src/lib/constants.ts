@@ -181,6 +181,10 @@ export const FILTER_COLUMNS = {
   utmTerm: 'utm_term',
 };
 
+export const FUNNEL_FIELDS = Object.keys(FILTER_COLUMNS).filter(
+  name => !['entry', 'exit', 'domain', 'eventType'].includes(name),
+);
+
 export const COLLECTION_TYPE = {
   event: 'event',
   identify: 'identify',
@@ -469,14 +473,24 @@ export const SEARCH_DOMAINS = [
   'yandex.',
 ];
 
-export const LLM_DOMAINS = [
-  'chatgpt.com',
-  'claude.ai',
-  'copilot.microsoft.com',
-  'gemini.google.com',
-  'meta.ai',
-  'perplexity.ai',
+// Only dedicated assistant hosts and explicit source aliases belong here.
+export const AI_PROVIDERS = [
+  { name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com'], aliases: ['chatgpt'] },
+  { name: 'Claude', hosts: ['claude.ai'], aliases: ['claude'] },
+  { name: 'Copilot', hosts: ['copilot.microsoft.com'], aliases: ['copilot'] },
+  { name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com'], aliases: ['gemini'] },
+  { name: 'Meta AI', hosts: ['meta.ai'], aliases: ['metaai'] },
+  { name: 'Perplexity', hosts: ['perplexity.ai'], aliases: ['perplexity'] },
+  { name: 'DeepSeek', hosts: ['chat.deepseek.com'], aliases: ['deepseek'] },
+  { name: 'Grok', hosts: ['grok.com'], aliases: ['grok'] },
+  { name: 'Le Chat', hosts: ['chat.mistral.ai'], aliases: ['lechat'] },
+  { name: 'Qwen', hosts: ['chat.qwen.ai', 'chat.qwenlm.ai'], aliases: ['qwen'] },
+  { name: 'Doubao', hosts: ['doubao.com'], aliases: ['doubao'] },
+  { name: 'Kimi', hosts: ['kimi.com', 'kimi.moonshot.cn'], aliases: ['kimi'] },
+  { name: 'NotebookLM', hosts: ['notebooklm.google.com'], aliases: ['notebooklm'] },
 ];
+
+export const LLM_DOMAINS = AI_PROVIDERS.flatMap(provider => provider.hosts);
 
 export const SHOPPING_DOMAINS = [
   'alibaba.com',

@@ -8,7 +8,22 @@ export default async function ({
 }) {
   const { websiteId, replayId } = await params;
 
-  return <ReplayPlayback websiteId={websiteId} replayId={replayId} />;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: 'min(calc(100dvh - 160px), 840px)',
+        minHeight: '560px',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-lg, 8px)',
+        backgroundColor: 'var(--card)',
+        overflow: 'clip',
+      }}
+    >
+      <ReplayPlayback websiteId={websiteId} replayId={replayId} />
+    </div>
+  );
 }
 
 export const metadata: Metadata = {

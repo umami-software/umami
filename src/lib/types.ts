@@ -177,6 +177,11 @@ export interface FilterParams {
   compare?: string;
   excludeBounce?: boolean;
   match?: 'all' | 'any';
+  /** Keys of the filters that come from the saved segment. They are joined by segmentMatch. */
+  segmentKeys?: string[];
+  segmentMatch?: 'all' | 'any';
+  /** Key of the filter that comes from a table search. It is always joined by `and`. */
+  searchKey?: string;
 }
 
 export interface SortParams {

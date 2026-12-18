@@ -5,11 +5,11 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  Loading,
   TextField,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { useApi, useBoardQuery, useMessages, useModified, useNavigation } from '@/components/hooks';
+import { ShareFormSkeleton } from '@/components/share/ShareFormSkeleton';
 import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 import {
   BOARD_ENTITY_TYPES,
@@ -75,7 +75,14 @@ export function BoardShareCreateForm({
   };
 
   if (isLoading) {
-    return <Loading placement="absolute" />;
+    return (
+      <ShareFormSkeleton
+        fields={1}
+        showEntitySelect
+        showCancel={!!onCancel}
+        data-test="board-share-create-form-skeleton"
+      />
+    );
   }
 
   return (
@@ -101,7 +108,6 @@ export function BoardShareCreateForm({
                   entityType={entityType}
                   entityId={watch('entityId')}
                   teamId={board?.teamId ?? teamId}
-                  width="100%"
                   onChange={value => setValue('entityId', value, { shouldDirty: true })}
                 />
               )}

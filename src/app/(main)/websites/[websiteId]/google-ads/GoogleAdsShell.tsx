@@ -301,6 +301,7 @@ export function GoogleAdsMetricCards({
 export function GoogleAdsChartPanel({
   metrics,
   data,
+  seriesRows,
   isLoading,
   error,
   metric,
@@ -311,6 +312,7 @@ export function GoogleAdsChartPanel({
 }: {
   metrics?: ReactNode;
   data?: GoogleAdsData;
+  seriesRows?: GoogleAdsRow[];
   isLoading: boolean;
   error?: GoogleAdsQueryError | null;
   metric: GoogleAdsMetric;
@@ -336,6 +338,7 @@ export function GoogleAdsChartPanel({
         {data && (
           <GoogleAdsChart
             rows={data.rows}
+            seriesRows={seriesRows}
             metric={metric}
             currency={currency}
             minDate={minDate}

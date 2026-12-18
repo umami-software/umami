@@ -44,7 +44,15 @@ describe('excludeShareFilterParam', () => {
     expect(excludeShareFilterParam('excludeBounce')).toBe(true);
   });
 
+  test('returns true for event and session property filters', () => {
+    expect(excludeShareFilterParam('epf0')).toBe(true);
+    expect(excludeShareFilterParam('spf1')).toBe(true);
+    expect(excludeShareFilterParam('pf_plan')).toBe(true);
+  });
+
   test('returns false for unrelated keys', () => {
     expect(excludeShareFilterParam('foo')).toBe(false);
+    expect(excludeShareFilterParam('startAt')).toBe(false);
+    expect(excludeShareFilterParam('search')).toBe(false);
   });
 });

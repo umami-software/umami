@@ -1,11 +1,12 @@
 'use client';
-import { Column, Dialog } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
+import { cn, Dialog, DialogContent } from '@umami/react-zen';
+import { useState } from 'react';
 import { ReplayPlayback } from '@/app/(main)/websites/[websiteId]/replays/[replayId]/ReplayPlayback';
-import { ScrollableDialogContent } from '@/components/common/ScrollableDialogContent';
-import { useNavigation } from '@/components/hooks';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
+import { useMessages, useNavigation } from '@/components/hooks';
 import { buildPath } from '@/lib/url';
 import type { ReplaySource } from '@/store/replays';
+import styles from './ReplayModal.module.css';
 
 export interface ReplayModalProps {
   websiteId: string;
@@ -15,6 +16,7 @@ export interface ReplayModalProps {
 }
 
 export function ReplayModal({ websiteId, replayId, replaySource, className }: ReplayModalProps) {
+  const { t, labels } = useMessages();
   const {
     router,
     query: { replay },
@@ -22,52 +24,42 @@ export function ReplayModal({ websiteId, replayId, replaySource, className }: Re
     updateParams,
   } = useNavigation();
   const activeReplayId = replayId || replay;
-  const [replayOrientation, setReplayOrientation] = useState<'portrait' | 'landscape' | null>(null);
-
-  useEffect(() => {
-    if (activeReplayId) {
-      setReplayOrientation(null);
-    }
-  }, [activeReplayId]);
-
-  const modalStyle = {
-    width:
-      replayOrientation === 'portrait'
-        ? 'min(calc(100dvw - 48px), 900px)'
-        : 'min(calc(100dvw - 48px), 1320px)',
-    maxWidth: 'calc(100% - 2rem)',
-    height: 'calc(100dvh - 80px)',
-    padding: 0,
-  };
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
+      setIsFullscreen(false);
       if (replayId) {
         const query = Object.fromEntries(searchParams.entries());
         delete query.replay;
 
-        router.push(buildPath(`/websites/${websiteId}/replays`, query));
+        router.replace(buildPath(`/websites/${websiteId}/replays`, query), { scroll: false });
       } else {
-        router.push(updateParams({ replay: undefined }));
+        router.replace(updateParams({ replay: undefined }), { scroll: false });
       }
     }
   };
 
   return (
     <Dialog open={!!activeReplayId} onOpenChange={handleOpenChange}>
-      <ScrollableDialogContent className={className} style={modalStyle} showCloseButton={false}>
-        <Column padding="6">
+      <DialogContent
+        className={cn(styles.modal, isFullscreen && styles.fullscreen, className)}
+        aria-label={t(labels.replay)}
+        showCloseButton={false}
+      >
+        <OverlayScrollArea style={{ height: '100%' }}>
           {activeReplayId && (
             <ReplayPlayback
               websiteId={websiteId}
               replayId={activeReplayId}
               replaySource={replaySource}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => setIsFullscreen(prev => !prev)}
               onClose={() => handleOpenChange(false)}
-              onReplayStateChange={setReplayOrientation}
             />
           )}
-        </Column>
-      </ScrollableDialogContent>
+        </OverlayScrollArea>
+      </DialogContent>
     </Dialog>
   );
 }

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import {
   AlignEndHorizontal,
+  Bot,
   Bug,
   ChartPie,
   Clock,
@@ -129,6 +130,12 @@ export function useWebsiteNavItems(websiteId: string) {
               },
             ]
           : []),
+        {
+          id: 'ai-traffic',
+          label: t('aiTraffic.title'),
+          icon: <Bot />,
+          path: renderPath('/ai-traffic'),
+        },
       ],
     },
     {

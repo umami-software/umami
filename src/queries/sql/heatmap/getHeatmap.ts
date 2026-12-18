@@ -771,6 +771,32 @@ function omitHeatmapPathFilters(filters: QueryFilters): QueryFilters {
   ) as QueryFilters;
 }
 
+function getHeatmapPathFilterQuery(clauses: string[], filters: QueryFilters) {
+  const groups = { request: [] as string[], segment: [] as string[] };
+
+  getHeatmapPathFilters(filters).forEach(({ name, paramName }, index) => {
+    if (clauses[index]) {
+      const isSegment = filters.segmentKeys?.includes(paramName ?? name);
+
+      groups[isSegment ? 'segment' : 'request'].push(clauses[index]);
+    }
+  });
+
+  const joinGroup = (group: string[], match?: string) => {
+    if (!group.length) {
+      return '';
+    }
+
+    return match === 'any'
+      ? `and (\n        ${group.join('\n        or ')}\n      )`
+      : `and ${group.join('\n      and ')}`;
+  };
+
+  return [joinGroup(groups.request, filters.match), joinGroup(groups.segment, filters.segmentMatch)]
+    .filter(Boolean)
+    .join('\n      ');
+}
+
 function getRelationalHeatmapPathFilterContext(filters: QueryFilters) {
   const pathFilters = getHeatmapPathFilters(filters);
 
@@ -815,20 +841,7 @@ function getRelationalHeatmapPathFilterContext(filters: QueryFilters) {
     }),
   );
 
-  const joinedClauses =
-    filters.match === 'any'
-      ? clauses.filter(Boolean).join('\n        or ')
-      : clauses.filter(Boolean).join('\n      and ');
-
-  return {
-    filterQuery:
-      filters.match === 'any'
-        ? `and (\n        ${joinedClauses}\n      )`
-        : clauses.length
-          ? `and ${joinedClauses}`
-          : '',
-    queryParams,
-  };
+  return { filterQuery: getHeatmapPathFilterQuery(clauses, filters), queryParams };
 }
 
 function getClickhouseHeatmapPathFilterContext(filters: QueryFilters) {
@@ -871,20 +884,7 @@ function getClickhouseHeatmapPathFilterContext(filters: QueryFilters) {
     }),
   );
 
-  const joinedClauses =
-    filters.match === 'any'
-      ? clauses.filter(Boolean).join('\n        or ')
-      : clauses.filter(Boolean).join('\n      and ');
-
-  return {
-    filterQuery:
-      filters.match === 'any'
-        ? `and (\n        ${joinedClauses}\n      )`
-        : clauses.length
-          ? `and ${joinedClauses}`
-          : '',
-    queryParams,
-  };
+  return { filterQuery: getHeatmapPathFilterQuery(clauses, filters), queryParams };
 }
 
 function getRelationalHeatmapFilterContext(
