@@ -1,12 +1,13 @@
+import { EVENT_TYPE } from '@/lib/constants';
 import { serializePropertyFilters } from '@/lib/params';
 import type { PropertyFilter, ReactQueryOptions } from '@/lib/types';
 import { useApi } from '../useApi';
 import { useDateParameters } from '../useDateParameters';
 import { useFilterParameters } from '../useFilterParameters';
-import type { PropertyDataSource } from './usePropertyFieldsQuery';
+import type { PropertyLookupSource } from './usePropertyFieldsQuery';
 
 export function usePropertyValuesQuery(
-  source: PropertyDataSource,
+  source: PropertyLookupSource,
   websiteId: string,
   propertyName: string,
   dataType?: number,
@@ -16,7 +17,8 @@ export function usePropertyValuesQuery(
 ) {
   const { get, useQuery } = useApi();
   const { startAt, endAt, unit, timezone } = useDateParameters();
-  const params = useFilterParameters({ includePagination: false });
+  const filters = useFilterParameters({ includePagination: false });
+  const params = source === 'pageview' ? { ...filters, eventType: EVENT_TYPE.pageView } : filters;
 
   return useQuery<any>({
     queryKey: [
@@ -36,7 +38,7 @@ export function usePropertyValuesQuery(
     ],
     queryFn: () =>
       get(
-        source === 'event'
+        source !== 'session'
           ? `/websites/${websiteId}/event-data/values`
           : `/websites/${websiteId}/session-data/values`,
         {

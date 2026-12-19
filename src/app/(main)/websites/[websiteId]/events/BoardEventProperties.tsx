@@ -27,12 +27,14 @@ interface BoardEventPropertyRow {
 export function BoardEventProperties({
   websiteId,
   eventName,
+  pageViews = false,
   propertyName,
   limit = 10,
   dataType,
 }: {
   websiteId: string;
   eventName?: string;
+  pageViews?: boolean;
   propertyName?: string;
   limit?: number | string;
   dataType?: number | string;
@@ -41,14 +43,15 @@ export function BoardEventProperties({
   const [isStacked, setIsStacked] = useState(false);
   const { t, labels } = useMessages();
   const { isPhone } = useMobile();
+  const hasSelection = Boolean((pageViews || eventName) && propertyName);
   const { data, error, isLoading, isFetching } = usePropertyValuesQuery(
-    'event',
+    pageViews ? 'pageview' : 'event',
     websiteId,
     propertyName,
     Number(dataType) === DATA_TYPE.array ? DATA_TYPE.array : undefined,
     [],
     eventName,
-    { enabled: !!(websiteId && eventName && propertyName) },
+    { enabled: Boolean(websiteId) && hasSelection },
   );
 
   const isPending = isLoading || isFetching;
@@ -121,7 +124,7 @@ export function BoardEventProperties({
       ref={wrapperRef}
       style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, height: '100%' }}
     >
-      {!eventName || !propertyName ? (
+      {!hasSelection ? (
         <Panel width="100%" flexGrow={1} justifyContent="center">
           <Empty message={t(labels.selectEvent)} />
         </Panel>

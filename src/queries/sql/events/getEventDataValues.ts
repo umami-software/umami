@@ -1,5 +1,5 @@
 import clickhouse from '@/lib/clickhouse';
-import { DATA_TYPE } from '@/lib/constants';
+import { DATA_TYPE, EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
@@ -33,6 +33,8 @@ async function relationalQuery(
 ) {
   const { rawQuery, parseFilters, getDateSQL } = prisma;
   const { dataType } = filters;
+  const eventType =
+    filters.eventType === EVENT_TYPE.pageView ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
   const { filterQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
     websiteId,
@@ -50,9 +52,9 @@ async function relationalQuery(
       join website_event on website_event.event_id = event_data.website_event_id
         and website_event.website_id = {{websiteId::uuid}}
         and website_event.created_at between {{startDate}} and {{endDate}}
-        and website_event.event_type = 2
+        and website_event.event_type = ${eventType}
         ${eventNameFilter}
-      cross join lateral jsonb_array_elements_text(coalesce(event_data.string_value, '[]')::jsonb) as array_item(value)
+      cross join lateral jsonb_array_elements_text(nullif(event_data.string_value, 'null')::jsonb) as array_item(value)
       ${cohortQuery}
       ${joinSessionQuery}
       where event_data.website_id = {{websiteId::uuid}}
@@ -83,7 +85,7 @@ async function relationalQuery(
     join website_event on website_event.event_id = event_data.website_event_id
       and website_event.website_id = {{websiteId::uuid}}
       and website_event.created_at between {{startDate}} and {{endDate}}
-      and website_event.event_type = 2
+      and website_event.event_type = ${eventType}
       ${eventNameFilter}
     ${cohortQuery}
     ${joinSessionQuery}
@@ -108,6 +110,8 @@ async function clickhouseQuery(
 ): Promise<WebsiteEventData[]> {
   const { rawQuery, parseFilters } = clickhouse;
   const { dataType } = filters;
+  const eventType =
+    filters.eventType === EVENT_TYPE.pageView ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
   const { filterQuery, cohortQuery, queryParams } = parseFilters({ ...filters, websiteId });
   const eventNameFilter = eventName ? 'and event_name = {eventName:String}' : '';
   const eventDataNameFilter = eventName ? 'and event_data.event_name = {eventName:String}' : '';
@@ -125,7 +129,7 @@ async function clickhouseQuery(
             from website_event
             where website_id = {websiteId:UUID}
               and created_at between {startDate:DateTime64} and {endDate:DateTime64}
-              and event_type = 2
+              and event_type = ${eventType}
               ${eventNameFilter}) website_event
       on website_event.event_id = event_data.event_id
         and website_event.session_id = event_data.session_id
@@ -160,7 +164,7 @@ async function clickhouseQuery(
           from website_event
           where website_id = {websiteId:UUID}
             and created_at between {startDate:DateTime64} and {endDate:DateTime64}
-            and event_type = 2
+            and event_type = ${eventType}
             ${eventNameFilter}) website_event
     on website_event.event_id = event_data.event_id
       and website_event.session_id = event_data.session_id
