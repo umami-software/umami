@@ -1206,6 +1206,44 @@ describe('start time with a defer script', () => {
     // Later events belong to the rewritten address
     await window.umami.track('signup');
     expect(requests()[1].payload).toMatchObject({ name: 'signup', url: rewrittenUrl });
+
+    // Once loading is done, a replaceState to another path is a route change
+    Object.defineProperty(document, 'readyState', { configurable: true, value: 'complete' });
+    window.history.replaceState({}, '', '/after-load');
+    const afterLoadUrl = window.location.href;
+    await vi.waitFor(() => expect(requests().map(r => r.payload.url)).toContain(afterLoadUrl));
+  });
+
+  test('keeps one page view when a script rewrites the URL before the tracker starts', async () => {
+    window.history.replaceState({}, '', '/landing?utm_source=newsletter');
+    const landingUrl = window.location.href;
+    const { requests } = await loadAtInteractive();
+
+    // A later defer script removes the tracking parameters, then hydration repeats the URL
+    window.history.replaceState({}, '', '/landing');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    window.history.replaceState({}, '', '/landing');
+
+    // Wait past the tracker's 300ms page view delay so a second view would show up
+    await new Promise(resolve => setTimeout(resolve, 500));
+    expect(requests()).toHaveLength(1);
+    expect(requests()[0].payload.url).toBe(landingUrl);
+  });
+
+  test('tracks back navigation during load when the router rewrites the URL in its popstate handler', async () => {
+    const { requests } = await loadAtInteractive();
+    const firstUrl = window.location.href;
+    // The router's listener runs before the tracker's, as it was added first
+    window.addEventListener('popstate', () => window.history.replaceState({}, '', location.href));
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    window.history.pushState({}, '', '/page-b');
+    await vi.waitFor(() => expect(requests()).toHaveLength(2));
+
+    window.history.back();
+
+    await vi.waitFor(() => expect(requests()).toHaveLength(3));
+    expect(requests()[2].payload.url).toBe(firstUrl);
   });
 
   test('reports performance 10 seconds after load, not after DOMContentLoaded', async () => {

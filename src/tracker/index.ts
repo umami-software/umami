@@ -431,12 +431,20 @@ type MetricEntry = PerformanceEntry & {
     };
 
     history.pushState = hook(history, 'pushState', handlePush);
-    // A rewrite while the page loads (tracking parameters removed, a locale redirect) is the same
-    // page, so it updates the address without a new page view or an early performance report.
-    history.replaceState = hook(history, 'replaceState', (...args) => {
-      if (document.readyState === 'complete') handlePush(...args);
+
+    // A rewrite of the tracked page while it loads (tracking parameters removed, a locale redirect)
+    // is the same page, so it updates the address without a new page view or an early performance
+    // report. A replaceState after an untracked back/forward move still counts that visit.
+    const replaceState = history.replaceState;
+    history.replaceState = (...args: Parameters<History['replaceState']>) => {
+      // Read before the call changes the address
+      const isRewrite =
+        document.readyState !== 'complete' && normalize(location.href) === currentUrl;
+      const result = replaceState.apply(history, args);
+      if (!isRewrite) handlePush(...args);
       else if (args[2]) currentUrl = normalize(location.href);
-    });
+      return result;
+    };
     window.addEventListener('popstate', handlePopState);
   };
 
@@ -536,7 +544,12 @@ type MetricEntry = PerformanceEntry & {
   const init = () => {
     if (!initialized) {
       initialized = true;
-      if (autoPageview) track();
+      if (autoPageview) {
+        track();
+        // A script may have rewritten the URL since this one ran. The first page view keeps the
+        // landing URL, and route changes compare against the URL the browser shows now.
+        currentUrl = normalize(location.href);
+      }
       handlePathChanges();
       handleClicks();
       if (perf) initPerformance();
