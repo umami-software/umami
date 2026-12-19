@@ -431,7 +431,12 @@ type MetricEntry = PerformanceEntry & {
     };
 
     history.pushState = hook(history, 'pushState', handlePush);
-    history.replaceState = hook(history, 'replaceState', handlePush);
+    // A rewrite while the page loads (tracking parameters removed, a locale redirect) is the same
+    // page, so it updates the address without a new page view or an early performance report.
+    history.replaceState = hook(history, 'replaceState', (...args) => {
+      if (document.readyState === 'complete') handlePush(...args);
+      else if (args[2]) currentUrl = normalize(location.href);
+    });
     window.addEventListener('popstate', handlePopState);
   };
 
@@ -764,7 +769,17 @@ type MetricEntry = PerformanceEntry & {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(sendPerformance, 10000);
     };
-    timeoutId = setTimeout(sendPerformance, 10000);
+
+    // Report 10s after `load`, so slow images still count toward LCP. A route change or a
+    // hidden tab before then reports early, like it does after `load`.
+    const startReportTimer = () => {
+      if (!sent && timeoutId === undefined) timeoutId = setTimeout(sendPerformance, 10000);
+    };
+    if (document.readyState === 'complete') {
+      startReportTimer();
+    } else {
+      window.addEventListener('load', startReportTimer, { once: true });
+    }
 
     const onVisibilityChange = (event: Event) => {
       if (document.visibilityState === 'hidden') {
@@ -821,11 +836,25 @@ type MetricEntry = PerformanceEntry & {
     void identify(distinctId);
   }
 
+  // Start once the DOM is parsed and every `defer` script has run, without waiting for images.
+  // A `defer` script runs at `interactive` before DOMContentLoaded, so `interactive` alone isn't enough.
+  const hasDomContentLoaded = () =>
+    document.readyState === 'complete' ||
+    (document.readyState === 'interactive' &&
+      ((performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)
+        ?.domContentLoadedEventStart ?? 0) > 0);
+
   if (autoTrack && !trackingDisabled()) {
-    if (document.readyState === 'complete') {
+    if (hasDomContentLoaded()) {
       init();
     } else {
-      document.addEventListener('readystatechange', init, true);
+      document.addEventListener('DOMContentLoaded', init, true);
+      // Without navigation timing, a script run after DOMContentLoaded waits for `complete`
+      document.addEventListener(
+        'readystatechange',
+        () => document.readyState === 'complete' && init(),
+        true,
+      );
     }
   }
 })(window as TrackerWindow);
