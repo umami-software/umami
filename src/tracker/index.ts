@@ -431,7 +431,20 @@ type MetricEntry = PerformanceEntry & {
     };
 
     history.pushState = hook(history, 'pushState', handlePush);
-    history.replaceState = hook(history, 'replaceState', handlePush);
+
+    // A rewrite of the tracked page while it loads (tracking parameters removed, a locale redirect)
+    // is the same page, so it updates the address without a new page view or an early performance
+    // report. A replaceState after an untracked back/forward move still counts that visit.
+    const replaceState = history.replaceState;
+    history.replaceState = (...args: Parameters<History['replaceState']>) => {
+      // Read before the call changes the address
+      const isRewrite =
+        document.readyState !== 'complete' && normalize(location.href) === currentUrl;
+      const result = replaceState.apply(history, args);
+      if (!isRewrite) handlePush(...args);
+      else if (args[2]) currentUrl = normalize(location.href);
+      return result;
+    };
     window.addEventListener('popstate', handlePopState);
   };
 
@@ -531,7 +544,12 @@ type MetricEntry = PerformanceEntry & {
   const init = () => {
     if (!initialized) {
       initialized = true;
-      if (autoPageview) track();
+      if (autoPageview) {
+        track();
+        // A script may have rewritten the URL since this one ran. The first page view keeps the
+        // landing URL, and route changes compare against the URL the browser shows now.
+        currentUrl = normalize(location.href);
+      }
       handlePathChanges();
       handleClicks();
       if (perf) initPerformance();
@@ -764,7 +782,17 @@ type MetricEntry = PerformanceEntry & {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(sendPerformance, 10000);
     };
-    timeoutId = setTimeout(sendPerformance, 10000);
+
+    // Report 10s after `load`, so slow images still count toward LCP. A route change or a
+    // hidden tab before then reports early, like it does after `load`.
+    const startReportTimer = () => {
+      if (!sent && timeoutId === undefined) timeoutId = setTimeout(sendPerformance, 10000);
+    };
+    if (document.readyState === 'complete') {
+      startReportTimer();
+    } else {
+      window.addEventListener('load', startReportTimer, { once: true });
+    }
 
     const onVisibilityChange = (event: Event) => {
       if (document.visibilityState === 'hidden') {
@@ -821,11 +849,25 @@ type MetricEntry = PerformanceEntry & {
     void identify(distinctId);
   }
 
+  // Start once the DOM is parsed and every `defer` script has run, without waiting for images.
+  // A `defer` script runs at `interactive` before DOMContentLoaded, so `interactive` alone isn't enough.
+  const hasDomContentLoaded = () =>
+    document.readyState === 'complete' ||
+    (document.readyState === 'interactive' &&
+      ((performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)
+        ?.domContentLoadedEventStart ?? 0) > 0);
+
   if (autoTrack && !trackingDisabled()) {
-    if (document.readyState === 'complete') {
+    if (hasDomContentLoaded()) {
       init();
     } else {
-      document.addEventListener('readystatechange', init, true);
+      document.addEventListener('DOMContentLoaded', init, true);
+      // Without navigation timing, a script run after DOMContentLoaded waits for `complete`
+      document.addEventListener(
+        'readystatechange',
+        () => document.readyState === 'complete' && init(),
+        true,
+      );
     }
   }
 })(window as TrackerWindow);
