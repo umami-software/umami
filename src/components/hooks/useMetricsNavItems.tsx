@@ -30,6 +30,7 @@ import {
 import { labels as messageLabels } from '@/components/messages';
 import { Lightning } from '@/components/svg';
 import { ENTITY_TYPE } from '@/lib/constants';
+import { allowShareDistinctId } from '@/lib/share';
 import { buildPath } from '@/lib/url';
 import { useShare } from './context/useShare';
 import { useMessages } from './useMessages';
@@ -102,7 +103,10 @@ export function useMetricsNavItems() {
     !!pixelId ||
     share?.shareType === ENTITY_TYPE.link ||
     share?.shareType === ENTITY_TYPE.pixel;
-  const excludedIds = isEntity ? ENTITY_EXCLUDED_IDS : [];
+  const excludedIds = [
+    ...(isEntity ? ENTITY_EXCLUDED_IDS : []),
+    ...(share && !allowShareDistinctId(share.parameters) ? ['distinctId'] : []),
+  ];
   const selectedKey = query.view || (isEntity ? 'referrer' : 'path');
 
   const backPath = share
