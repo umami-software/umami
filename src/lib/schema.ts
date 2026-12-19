@@ -64,7 +64,7 @@ export const reportTypeParam = z.enum([
 ]);
 
 export const reportParms = {
-  websiteId: z.string().uuid(),
+  websiteId: z.string().guid(),
   dateRange: z.object({
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),

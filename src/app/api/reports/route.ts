@@ -8,8 +8,8 @@ import { getReports, createReport } from '@/queries';
 
 export async function GET(request: Request) {
   const schema = z.object({
-    websiteId: z.string().uuid().optional(),
-    teamId: z.string().uuid().optional(),
+    websiteId: z.string().guid().optional(),
+    teamId: z.string().guid().optional(),
     ...pagingParams,
   });
 
@@ -77,7 +77,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const schema = z.object({
-    websiteId: z.string().uuid(),
+    websiteId: z.string().guid(),
     name: z.string().max(200),
     type: reportTypeParam,
     description: z.string().max(500),

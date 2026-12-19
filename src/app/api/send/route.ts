@@ -16,7 +16,7 @@ import { createSession, saveEvent, saveSessionData } from '@/queries';
 const schema = z.object({
   type: z.enum(['event', 'identify']),
   payload: z.object({
-    website: z.string().uuid(),
+    website: z.string().guid(),
     data: anyObjectParam.optional(),
     hostname: z.string().max(100).optional(),
     language: z.string().max(35).optional(),
@@ -26,7 +26,7 @@ const schema = z.object({
     url: urlOrPathParam.optional(),
     name: z.string().max(50).optional(),
     tag: z.string().max(50).optional(),
-    ip: z.string().ip().optional(),
+    ip: z.union([z.ipv4(), z.ipv6()]).optional(),
     userAgent: z.string().optional(),
     timestamp: z.coerce.number().int().optional(),
     id: z.string().optional(),

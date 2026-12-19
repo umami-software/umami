@@ -30,7 +30,7 @@ export async function POST(
   { params }: { params: Promise<{ reportId: string }> },
 ) {
   const schema = z.object({
-    websiteId: z.string().uuid(),
+    websiteId: z.string().guid(),
     type: reportTypeParam,
     name: z.string().max(200),
     description: z.string().max(500),

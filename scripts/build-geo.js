@@ -3,8 +3,8 @@
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
-const zlib = require('zlib');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 const tar = require('tar');
 
 if (process.env.VERCEL) {
@@ -28,30 +28,19 @@ if (!fs.existsSync(dest)) {
   fs.mkdirSync(dest);
 }
 
-const download = url =>
-  new Promise(resolve => {
-    https.get(url, res => {
-      resolve(res.pipe(zlib.createGunzip({})).pipe(tar.t()));
-    });
-  });
+(async () => {
+  const res = await fetch(url);
 
-download(url).then(
-  res =>
-    new Promise((resolve, reject) => {
-      res.on('entry', entry => {
-        if (entry.path.endsWith('.mmdb')) {
-          const filename = path.join(dest, path.basename(entry.path));
-          entry.pipe(fs.createWriteStream(filename));
+  if (!res.ok) {
+    throw new Error(`Failed to download ${db}: ${res.status} ${res.statusText}`);
+  }
 
-          console.log('Saved geo database:', filename);
-        }
-      });
+  for await (const entry of tar.entries(res.body)) {
+    if (entry.path.endsWith('.mmdb')) {
+      const filename = path.join(dest, path.basename(entry.path));
+      await pipeline(Readable.fromWeb(entry.body), fs.createWriteStream(filename));
 
-      res.on('error', e => {
-        reject(e);
-      });
-      res.on('finish', () => {
-        resolve();
-      });
-    }),
-);
+      console.log('Saved geo database:', filename);
+    }
+  }
+})();

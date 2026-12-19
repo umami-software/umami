@@ -8,7 +8,7 @@ import { ROLES } from '@/lib/constants';
 
 export async function GET(request: Request) {
   const schema = z.object({
-    userId: z.string().uuid(),
+    userId: z.string().guid(),
     includeOwnedTeams: z.string().optional(),
     includeAllTeams: z.string().optional(),
     ...pagingParams,
