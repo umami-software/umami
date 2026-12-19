@@ -35,6 +35,7 @@ vi.mock('@/components/hooks', () => ({
     query: navigationQuery,
   }),
   useLocale: () => ({ locale: 'en-US' }),
+  useShare: () => null,
   useWebsiteMetricsQuery: (websiteId: string, params: Record<string, any>) =>
     useWebsiteMetricsQueryMock(websiteId, params),
 }));
