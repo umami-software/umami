@@ -331,7 +331,7 @@ export async function createFixtures(prisma: PrismaClient, ctx: FixtureContext):
   // Re-hashing the same password keeps the documented admin/umami login without that prompt.
   await prisma.user.update({
     where: { id: adminUserId },
-    data: { password: hashPassword('umami') },
+    data: { password: await hashPassword('umami') },
   });
   console.log('  Re-hashed the admin password (still "umami") to skip the change-password prompt');
 
@@ -340,7 +340,7 @@ export async function createFixtures(prisma: PrismaClient, ctx: FixtureContext):
     data: {
       id: memberId,
       username: MEMBER_USERNAME,
-      password: hashPassword('umami'),
+      password: await hashPassword('umami'),
       role: 'user',
       createdAt: daysAgo(29),
     },
