@@ -195,6 +195,15 @@ async function hasIgnoredAsn(clientIp: string) {
   return ignoreAsns.split(',').some(n => Number(n.trim().replace(/^AS/i, '')) === asn);
 }
 
+// The same address can be written several ways (zero padded or upper case IPv6, IPv4-mapped IPv6).
+function isSameAddress(a: string, b: string) {
+  try {
+    return ipaddr.process(a).toString() === ipaddr.process(b).toString();
+  } catch {
+    return false;
+  }
+}
+
 function hasIgnoredIp(clientIp: string) {
   const ignoreIps = process.env.IGNORE_IP;
 
@@ -205,7 +214,7 @@ function hasIgnoredIp(clientIp: string) {
   const ips = ignoreIps.split(',').map(n => n.trim());
 
   return ips.some(ip => {
-    if (ip === clientIp) {
+    if (ip === clientIp || isSameAddress(ip, clientIp)) {
       return true;
     }
 

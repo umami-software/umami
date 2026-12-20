@@ -90,6 +90,25 @@ test('hasBlockedIp: returns false for malformed client ip with cidr block', asyn
   await expect(hasBlockedIp('not-an-ip')).resolves.toBe(false);
 });
 
+// getIpAddress hands over the compressed, lowercase form, so an entry written another way
+// (zero padded, upper case, IPv4-mapped) names the same address but is not the same string.
+test.each([
+  ['2001:0DB8:0:0:0:0:0:1', '2001:db8::1'],
+  ['::ffff:203.0.113.7', '203.0.113.7'],
+  ['203.0.113.7', '203.0.113.7'],
+])('hasBlockedIp: blocks %s listed in IGNORE_IP', async (entry, clientIp) => {
+  process.env.IGNORE_IP = `198.51.100.1, ${entry}`;
+
+  await expect(hasBlockedIp(clientIp)).resolves.toBe(true);
+});
+
+test('hasBlockedIp: does not block another address when IGNORE_IP holds plain addresses', async () => {
+  process.env.IGNORE_IP = '2001:0DB8::1, 203.0.113.7';
+
+  await expect(hasBlockedIp('2001:db8::2')).resolves.toBe(false);
+  await expect(hasBlockedIp('203.0.113.8')).resolves.toBe(false);
+});
+
 // Headless browser fleets rotate IPs within cloud ranges but keep the same ASN,
 // so blocking by ASN catches the whole fleet where IGNORE_IP ranges fall behind.
 test('hasBlockedIp: blocks clients on an ignored ASN', async () => {
