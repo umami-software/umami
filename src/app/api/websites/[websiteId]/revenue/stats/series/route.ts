@@ -21,8 +21,13 @@ export async function GET(
     return unauthorized();
   }
 
-  const { currency } = query;
-  const filters = await getQueryFilters(query, websiteId);
+  const { currency, startAt, endAt, startDate, endDate } = query;
+  const filters = await getQueryFilters(
+    startAt != null && endAt != null
+      ? query
+      : { ...query, startAt: startDate?.getTime(), endAt: endDate?.getTime() },
+    websiteId,
+  );
   const parameters = { ...filters, currency } as RevenuParameters;
 
   return json({ series: await getRevenueStatsSeries(websiteId, parameters, filters) });

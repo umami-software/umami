@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { dateRange, TIMEZONE } from './helpers/dates';
+import { dateRange, dateRangeIso, TIMEZONE } from './helpers/dates';
 
 /**
  * Seeded revenue on `seed.website` (see seed/dataset.ts): the 3 identified personas
@@ -272,6 +272,14 @@ test.describe('Revenue', () => {
     });
     const url = `${base}/revenue/stats/series`;
     const response = await admin.get(url, { params });
+    const isoDates = await admin.get(url, {
+      params: {
+        ...dateRangeIso(seed),
+        currency: seed.data.currency,
+        unit: 'day',
+        timezone: TIMEZONE,
+      },
+    });
     const stats = await admin.get(`${base}/revenue/stats`, { params });
     const otherCurrency = await admin.get(url, { params: { ...params, currency: 'EUR' } });
     const shared = await (await share()).get(url, { params });
@@ -279,6 +287,8 @@ test.describe('Revenue', () => {
     const missingCurrency = await admin.get(url, { params: dateRange(seed) });
 
     expect(response.status).toBe(200);
+    expect(isoDates.status).toBe(200);
+    expect(isoDates.body).toEqual(response.body);
     expect(Object.keys(response.body)).toEqual(['series']);
     // The same 3 customers buy on each of 3 days, so customers do not add up to the total of 3.
     expect(response.body.series).toHaveLength(3);
