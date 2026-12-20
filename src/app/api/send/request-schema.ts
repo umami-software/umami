@@ -99,6 +99,14 @@ const payloadSchema = z.object({
   timestamp: unixTimestampParam.optional(),
   id: z.string().optional(),
   salt: z.string().max(100).optional(),
+  idempotencyKey: z
+    .string()
+    .min(1)
+    .max(255)
+    .describe(
+      'Identifies one event or performance measurement so it can be sent again safely. A key counts once per website, link or pixel for at least 24 hours.',
+    )
+    .optional(),
   browser: z.string().optional(),
   os: z.string().optional(),
   device: z.string().optional(),

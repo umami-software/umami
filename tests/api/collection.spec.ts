@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { CACHE_HEADER, UNKNOWN_UUID } from './helpers/constants';
+import { dateRange } from './helpers/dates';
 import { HOSTNAME, PERSONAS } from './seed/dataset';
 
 const persona = PERSONAS[0];
@@ -141,6 +142,30 @@ test.describe('Collection', () => {
     });
     expect(response.body.details).toHaveLength(1);
     expect(response.body.details[0].index).toBe(1);
+  });
+
+  test('counts an event once when it is sent again with its idempotency key', async ({
+    admin,
+    api,
+    seed,
+  }) => {
+    const name = 'idempotent-event';
+    const event = (idempotencyKey: string) =>
+      pageview(seed.website.id, { name, idempotencyKey, data: { amount: 23 } });
+
+    const first = await api.post('/api/send', event('daily-12'));
+    const retry = await api.post('/api/batch', [event('daily-12'), event('daily-13')]);
+
+    expect(first.status).toBe(200);
+    expect(retry.status).toBe(200);
+    expect(retry.body).toMatchObject({ size: 2, processed: 2, errors: 0 });
+
+    const properties = await admin.get(`/api/websites/${seed.website.id}/event-data/properties`, {
+      params: dateRange(seed),
+    });
+    expect(properties.body).toContainEqual(
+      expect.objectContaining({ eventName: name, propertyName: 'amount', total: 2 }),
+    );
   });
 
   test('POST /api/batch validates the body', async ({ api, seed }) => {

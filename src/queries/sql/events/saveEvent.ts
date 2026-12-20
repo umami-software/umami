@@ -1,3 +1,5 @@
+import { addHours, subHours } from 'date-fns';
+import type { Prisma } from '@/generated/prisma/client';
 import clickhouse from '@/lib/clickhouse';
 import { FIELD_LENGTH } from '@/lib/constants';
 import { uuid } from '@/lib/crypto';
@@ -8,12 +10,15 @@ import prisma from '@/lib/prisma';
 import { saveEventData } from './saveEventData';
 import { saveRevenue } from './saveRevenue';
 
+const IDEMPOTENCY_HOURS = 24;
+
 export interface SaveEventArgs {
   websiteId: string;
   sessionId: string;
   visitId: string;
   eventType: number;
   createdAt?: Date;
+  idempotencyKey?: string;
 
   // Page
   pageTitle?: string;
@@ -63,6 +68,11 @@ export interface SaveEventArgs {
   ttfb?: number;
 }
 
+// A retry gets the ID of the event it repeats, so a saved event can be recognized.
+function getEventId(websiteId: string, idempotencyKey?: string) {
+  return idempotencyKey ? uuid(websiteId, idempotencyKey) : uuid();
+}
+
 export async function saveEvent(args: SaveEventArgs) {
   return runQuery({
     [PRISMA]: () => relationalQuery(args),
@@ -70,40 +80,53 @@ export async function saveEvent(args: SaveEventArgs) {
   });
 }
 
-async function relationalQuery({
-  websiteId,
-  sessionId,
-  visitId,
-  eventType,
-  createdAt,
-  pageTitle,
-  hostname,
-  urlPath,
-  urlQuery,
-  referrerPath,
-  referrerQuery,
-  referrerDomain,
-  eventName,
-  eventData,
-  tag,
-  utmSource,
-  utmMedium,
-  utmCampaign,
-  utmContent,
-  utmTerm,
-  gclid,
-  fbclid,
-  msclkid,
-  ttclid,
-  lifatid,
-  twclid,
-  lcp,
-  inp,
-  cls,
-  fcp,
-  ttfb,
-}: SaveEventArgs) {
-  const websiteEventId = uuid();
+async function relationalQuery(args: SaveEventArgs) {
+  if (!args.idempotencyKey) {
+    return saveRelationalEvent(args);
+  }
+
+  // All or nothing, so a retry never finds an event whose data is missing.
+  return prisma.transaction((tx: Prisma.TransactionClient) => saveRelationalEvent(args, tx));
+}
+
+async function saveRelationalEvent(
+  {
+    websiteId,
+    sessionId,
+    visitId,
+    eventType,
+    createdAt,
+    idempotencyKey,
+    pageTitle,
+    hostname,
+    urlPath,
+    urlQuery,
+    referrerPath,
+    referrerQuery,
+    referrerDomain,
+    eventName,
+    eventData,
+    tag,
+    utmSource,
+    utmMedium,
+    utmCampaign,
+    utmContent,
+    utmTerm,
+    gclid,
+    fbclid,
+    msclkid,
+    ttclid,
+    lifatid,
+    twclid,
+    lcp,
+    inp,
+    cls,
+    fcp,
+    ttfb,
+  }: SaveEventArgs,
+  client = prisma.client as Prisma.TransactionClient,
+) {
+  const websiteEventId = getEventId(websiteId, idempotencyKey);
 
   const row = {
     id: websiteEventId,
@@ -138,18 +161,30 @@ async function relationalQuery({
     ttfb,
     createdAt,
   };
-  await prisma.client.websiteEvent.create({ data: row });
+
+  if (idempotencyKey) {
+    const { count } = await client.websiteEvent.createMany({ data: [row], skipDuplicates: true });
+
+    if (!count) {
+      return;
+    }
+  } else {
+    await client.websiteEvent.create({ data: row });
+  }
 
   if (eventData) {
-    await saveEventData({
-      websiteId,
-      sessionId,
-      eventId: websiteEventId,
-      urlPath: truncateString(urlPath, FIELD_LENGTH.url),
-      eventName: truncateString(eventName, FIELD_LENGTH.eventName),
-      eventData,
-      createdAt,
-    });
+    await saveEventData(
+      {
+        websiteId,
+        sessionId,
+        eventId: websiteEventId,
+        urlPath: truncateString(urlPath, FIELD_LENGTH.url),
+        eventName: truncateString(eventName, FIELD_LENGTH.eventName),
+        eventData,
+        createdAt,
+      },
+      client,
+    );
 
     const { revenue: revenueValue, currency: currencyValue } = eventData;
     const revenue = Number(revenueValue);
@@ -161,17 +196,42 @@ async function relationalQuery({
       revenue > 0 &&
       currency
     ) {
-      await saveRevenue({
-        websiteId,
-        sessionId,
-        eventId: websiteEventId,
-        eventName: truncateString(eventName, FIELD_LENGTH.eventName),
-        currency,
-        revenue,
-        createdAt,
-      });
+      await saveRevenue(
+        {
+          websiteId,
+          sessionId,
+          eventId: websiteEventId,
+          eventName: truncateString(eventName, FIELD_LENGTH.eventName),
+          currency,
+          revenue,
+          createdAt,
+        },
+        client,
+      );
     }
   }
+}
+
+async function isEventSaved(table: string, websiteId: string, eventId: string, createdAt: Date) {
+  const { rawQuery, getUTCString } = clickhouse;
+
+  // The date range keeps the lookup off older partitions.
+  const rows = await rawQuery<any[]>(
+    `select event_id
+    from ${table}
+    where website_id = {websiteId:UUID}
+      and event_id = {eventId:UUID}
+      and created_at between {startDate:DateTime('UTC')} and {endDate:DateTime('UTC')}
+    limit 1`,
+    {
+      websiteId,
+      eventId,
+      startDate: getUTCString(subHours(createdAt, IDEMPOTENCY_HOURS)),
+      endDate: getUTCString(addHours(createdAt, IDEMPOTENCY_HOURS)),
+    },
+  );
+
+  return rows.length > 0;
 }
 
 async function clickhouseQuery({
@@ -180,6 +240,7 @@ async function clickhouseQuery({
   visitId,
   eventType,
   createdAt,
+  idempotencyKey,
   pageTitle,
   hostname,
   urlPath,
@@ -218,7 +279,12 @@ async function clickhouseQuery({
 }: SaveEventArgs) {
   const { insert, getUTCString } = clickhouse;
   const { sendMessage } = kafka;
-  const eventId = uuid();
+  const eventId = getEventId(websiteId, idempotencyKey);
+
+  // ClickHouse has no unique keys or transactions. Each table is checked on its
+  // own, so a retry also completes an event that was only partly saved.
+  const isSaved = async (table: string) =>
+    !!idempotencyKey && (await isEventSaved(table, websiteId, eventId, createdAt));
 
   const message = {
     website_id: websiteId,
@@ -266,22 +332,26 @@ async function clickhouseQuery({
     ttfb: ttfb,
   };
 
-  if (kafka.enabled) {
-    await sendMessage('event', message);
-  } else {
-    await insert('website_event', [message]);
+  if (!(await isSaved('website_event'))) {
+    if (kafka.enabled) {
+      await sendMessage('event', message);
+    } else {
+      await insert('website_event', [message]);
+    }
   }
 
   if (eventData) {
-    await saveEventData({
-      websiteId,
-      sessionId,
-      eventId,
-      urlPath: truncateString(urlPath, FIELD_LENGTH.url),
-      eventName: truncateString(eventName, FIELD_LENGTH.eventName),
-      eventData,
-      createdAt,
-    });
+    if (!(await isSaved('event_data'))) {
+      await saveEventData({
+        websiteId,
+        sessionId,
+        eventId,
+        urlPath: truncateString(urlPath, FIELD_LENGTH.url),
+        eventName: truncateString(eventName, FIELD_LENGTH.eventName),
+        eventData,
+        createdAt,
+      });
+    }
 
     const { revenue: revenueValue, currency: currencyValue } = eventData;
     const revenue = Number(revenueValue);
@@ -291,7 +361,8 @@ async function clickhouseQuery({
       (typeof revenueValue === 'number' || typeof revenueValue === 'string') &&
       Number.isFinite(revenue) &&
       revenue > 0 &&
-      currency
+      currency &&
+      !(await isSaved('website_revenue'))
     ) {
       await saveRevenue({
         websiteId,

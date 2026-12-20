@@ -51,6 +51,7 @@ export async function POST(request: Request) {
       timestamp,
       id,
       salt,
+      idempotencyKey,
       lcp,
       inp,
       cls,
@@ -208,6 +209,7 @@ export async function POST(request: Request) {
         websiteId: sourceId,
         sessionId,
         visitId,
+        idempotencyKey,
         eventType,
         createdAt,
 
@@ -297,6 +299,7 @@ export async function POST(request: Request) {
         websiteId: sourceId,
         sessionId,
         visitId,
+        idempotencyKey,
         urlPath,
         pageTitle: safeDecodeURIComponent(title),
         eventType: EVENT_TYPE.performance,
