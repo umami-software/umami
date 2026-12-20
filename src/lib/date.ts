@@ -9,7 +9,6 @@ import {
   differenceInCalendarMonths,
   differenceInCalendarWeeks,
   differenceInCalendarYears,
-  differenceInDays,
   differenceInHours,
   differenceInMinutes,
   endOfDay,
@@ -358,7 +357,8 @@ export function getMinimumUnit(
   } else if (
     isDateRange
       ? differenceInHours(endDate, startDate) <= 48
-      : differenceInDays(endDate, startDate) <= 30
+      : // 31 calendar days; one that contains the end of daylight saving time lasts 31 days + 1 hour.
+        differenceInHours(endDate, startDate) <= 31 * 24
   ) {
     return 'hour';
   } else if (differenceInCalendarMonths(endDate, startDate) <= 7) {

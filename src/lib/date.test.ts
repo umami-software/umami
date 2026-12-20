@@ -329,6 +329,14 @@ describe('getMinimumUnit', () => {
     expect(getMinimumUnit(base, new Date('2026-06-01T00:00:00Z'))).toBe('day');
   });
 
+  // October 2026 in Europe/London starts in summer time (UTC+1) and ends in winter time (UTC+0).
+  test('returns hour for a 31 day month with a daylight saving change', () => {
+    const start = new Date('2026-09-30T23:00:00Z');
+
+    expect(getMinimumUnit(start, new Date('2026-10-31T23:59:59.999Z'))).toBe('hour');
+    expect(getMinimumUnit(start, new Date('2026-11-01T23:59:59.999Z'))).toBe('day');
+  });
+
   test('returns month for spans up to 24 calendar months', () => {
     expect(getMinimumUnit(base, new Date('2027-06-01T00:00:00Z'))).toBe('month');
   });
