@@ -13,9 +13,10 @@ test('breaks down page views separately from a custom event with the same name',
     let cache: string | undefined;
 
     for (const { url, name, tags } of [
-      { url: '/housing', tags: ['Residents'] },
+      { url: '/housing', tags: ['Residents', 'Staff'] },
+      { url: '/parks', tags: 'Residents' },
       { url: '/rent', tags: null },
-      { url: '/housing', name: 'Page views', tags: ['Staff'] },
+      { url: '/housing', name: 'Page views', tags: ['Members'] },
     ]) {
       const response = await request.post('/api/send', {
         headers: cache ? { 'x-umami-cache': cache } : {},
@@ -38,13 +39,19 @@ test('breaks down page views separately from a custom event with the same name',
     await page.getByRole('option', { name: 'page_topic' }).click();
 
     const row = page.getByRole('row').filter({ hasText: 'Housing' });
-    await expect(row.getByText('2', { exact: true })).toBeVisible();
+    await expect(row.getByText('3', { exact: true })).toBeVisible();
 
     await property.clear();
     await property.click();
     await page.getByRole('option', { name: 'tags' }).click();
-    await expect(page.getByRole('row').filter({ hasText: 'Residents' })).toBeVisible();
-    await expect(page.getByText('Staff', { exact: true })).toHaveCount(0);
+
+    const residents = page.getByRole('row').filter({ hasText: 'Residents' });
+    const staff = page.getByRole('row').filter({ hasText: 'Staff' });
+    await expect(residents.getByText('2', { exact: true })).toBeVisible();
+    await expect(residents).toContainText('67%');
+    await expect(staff.getByText('1', { exact: true })).toBeVisible();
+    await expect(staff).toContainText('33%');
+    await expect(page.getByText('Members', { exact: true })).toHaveCount(0);
 
     await page.getByText('Page views', { exact: true }).click();
     await page.getByRole('option', { name: 'Page views (Event)', exact: true }).click();
