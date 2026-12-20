@@ -17,6 +17,8 @@ export interface SaveEventDataArgs {
   eventName?: string;
   eventData: DynamicData;
   createdAt?: Date;
+  /** Property keys an earlier attempt already saved. ClickHouse only. */
+  savedKeys?: string[];
 }
 
 export async function saveEventData(data: SaveEventDataArgs, tx?: Prisma.TransactionClient) {
@@ -53,14 +55,23 @@ async function relationalQuery(
 }
 
 async function clickhouseQuery(data: SaveEventDataArgs) {
-  const { websiteId, sessionId, eventId, urlPath, eventName, eventData, createdAt } = data;
+  const {
+    websiteId,
+    sessionId,
+    eventId,
+    urlPath,
+    eventName,
+    eventData,
+    createdAt,
+    savedKeys = [],
+  } = data;
 
   const { insert, getUTCString } = clickhouse;
   const { sendMessage } = kafka;
 
   const jsonKeys = flattenJSON(eventData);
 
-  const messages = jsonKeys.map(({ key, value, dataType }) => {
+  const allMessages = jsonKeys.map(({ key, value, dataType }) => {
     return {
       website_id: websiteId,
       session_id: sessionId,
@@ -75,6 +86,12 @@ async function clickhouseQuery(data: SaveEventDataArgs) {
       created_at: getUTCString(createdAt),
     };
   });
+
+  const messages = allMessages.filter(({ data_key }) => !savedKeys.includes(data_key));
+
+  if (savedKeys.length && !messages.length) {
+    return;
+  }
 
   if (kafka.enabled) {
     await sendMessage('event_data', messages);

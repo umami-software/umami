@@ -212,17 +212,22 @@ async function saveRelationalEvent(
   }
 }
 
-async function isEventSaved(table: string, websiteId: string, eventId: string, createdAt: Date) {
+async function getSavedRows<T>(
+  table: string,
+  columns: string,
+  websiteId: string,
+  eventId: string,
+  createdAt: Date,
+) {
   const { rawQuery, getUTCString } = clickhouse;
 
   // The date range keeps the lookup off older partitions.
-  const rows = await rawQuery<any[]>(
-    `select event_id
+  return rawQuery<T[]>(
+    `select ${columns}
     from ${table}
     where website_id = {websiteId:UUID}
       and event_id = {eventId:UUID}
-      and created_at between {startDate:DateTime('UTC')} and {endDate:DateTime('UTC')}
-    limit 1`,
+      and created_at between {startDate:DateTime('UTC')} and {endDate:DateTime('UTC')}`,
     {
       websiteId,
       eventId,
@@ -230,8 +235,6 @@ async function isEventSaved(table: string, websiteId: string, eventId: string, c
       endDate: getUTCString(addHours(createdAt, IDEMPOTENCY_HOURS)),
     },
   );
-
-  return rows.length > 0;
 }
 
 async function clickhouseQuery({
@@ -283,8 +286,8 @@ async function clickhouseQuery({
 
   // ClickHouse has no unique keys or transactions. Each table is checked on its
   // own, so a retry also completes an event that was only partly saved.
-  const isSaved = async (table: string) =>
-    !!idempotencyKey && (await isEventSaved(table, websiteId, eventId, createdAt));
+  const getSaved = async <T>(table: string, columns: string) =>
+    idempotencyKey ? getSavedRows<T>(table, columns, websiteId, eventId, createdAt) : [];
 
   const message = {
     website_id: websiteId,
@@ -332,7 +335,12 @@ async function clickhouseQuery({
     ttfb: ttfb,
   };
 
-  if (!(await isSaved('website_event'))) {
+  const [savedEvent] = await getSaved<{ session_id: string; created_at: string }>(
+    'website_event',
+    'session_id, created_at',
+  );
+
+  if (!savedEvent) {
     if (kafka.enabled) {
       await sendMessage('event', message);
     } else {
@@ -341,17 +349,21 @@ async function clickhouseQuery({
   }
 
   if (eventData) {
-    if (!(await isSaved('event_data'))) {
-      await saveEventData({
-        websiteId,
-        sessionId,
-        eventId,
-        urlPath: truncateString(urlPath, FIELD_LENGTH.url),
-        eventName: truncateString(eventName, FIELD_LENGTH.eventName),
-        eventData,
-        createdAt,
-      });
-    }
+    // What a retry adds must match the event that was saved, not the retry.
+    const eventSessionId = savedEvent?.session_id ?? sessionId;
+    const eventCreatedAt = savedEvent ? new Date(savedEvent.created_at) : createdAt;
+    const savedData = await getSaved<{ data_key: string }>('event_data', 'data_key');
+
+    await saveEventData({
+      websiteId,
+      sessionId: eventSessionId,
+      eventId,
+      urlPath: truncateString(urlPath, FIELD_LENGTH.url),
+      eventName: truncateString(eventName, FIELD_LENGTH.eventName),
+      eventData,
+      createdAt: eventCreatedAt,
+      savedKeys: savedData.map(({ data_key }) => data_key),
+    });
 
     const { revenue: revenueValue, currency: currencyValue } = eventData;
     const revenue = Number(revenueValue);
@@ -362,16 +374,16 @@ async function clickhouseQuery({
       Number.isFinite(revenue) &&
       revenue > 0 &&
       currency &&
-      !(await isSaved('website_revenue'))
+      !(await getSaved('website_revenue', 'event_id')).length
     ) {
       await saveRevenue({
         websiteId,
-        sessionId,
+        sessionId: eventSessionId,
         eventId,
         eventName: truncateString(eventName, FIELD_LENGTH.eventName),
         currency,
         revenue,
-        createdAt,
+        createdAt: eventCreatedAt,
       });
     }
   }

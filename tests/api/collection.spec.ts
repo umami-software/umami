@@ -166,6 +166,12 @@ test.describe('Collection', () => {
     expect(properties.body).toContainEqual(
       expect.objectContaining({ eventName: name, propertyName: 'amount', total: 2 }),
     );
+
+    const events = await admin.get(`/api/websites/${seed.website.id}/metrics`, {
+      params: { ...dateRange(seed), type: 'event' },
+    });
+    const counted = events.body.find(({ x }: { x: string }) => x === name);
+    expect(Number(counted?.y)).toBe(2);
   });
 
   test('POST /api/batch validates the body', async ({ api, seed }) => {

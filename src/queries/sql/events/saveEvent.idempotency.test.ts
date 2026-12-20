@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { saveEvent } from './saveEvent';
+import type { SaveEventDataArgs } from './saveEventData';
 
 const mocks = vi.hoisted(() => ({
   db: 'prisma' as 'prisma' | 'clickhouse',
@@ -44,7 +45,11 @@ vi.mock('./saveRevenue', () => ({ saveRevenue: mocks.revenue }));
 const WEBSITE_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_WEBSITE_ID = '22222222-2222-4222-8222-222222222222';
 
-const save = (idempotencyKey?: string, websiteId = WEBSITE_ID) =>
+const save = (
+  idempotencyKey?: string,
+  websiteId = WEBSITE_ID,
+  overrides: Partial<Parameters<typeof saveEvent>[0]> = {},
+) =>
   saveEvent({
     websiteId,
     sessionId: 'session-1',
@@ -55,10 +60,12 @@ const save = (idempotencyKey?: string, websiteId = WEBSITE_ID) =>
     eventData: { revenue: 20, currency: 'USD' },
     createdAt: new Date('2026-12-20T12:00:00Z'),
     idempotencyKey,
+    ...overrides,
   });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.eventData.mockReset();
   vi.stubEnv('APP_SECRET', 'save-event-test-secret');
   mocks.kafka.enabled = false;
   tx.websiteEvent = { createMany: mocks.createMany };
@@ -119,10 +126,30 @@ describe('ClickHouse', () => {
     mocks.db = 'clickhouse';
   });
 
+  const SAVED_ROWS: Record<string, any[]> = {
+    website_event: [{ session_id: 'session-1', created_at: '2026-12-20T12:00:00Z' }],
+    event_data: [{ data_key: 'revenue' }, { data_key: 'currency' }],
+    website_revenue: [{ event_id: 'saved' }],
+  };
+
   const alreadySaved = (...tables: string[]) =>
     mocks.rawQuery.mockImplementation(async (query: string) =>
-      tables.some(table => query.includes(`from ${table}\n`)) ? [{ event_id: 'saved' }] : [],
+      tables.some(table => query.includes(`from ${table}\n`))
+        ? SAVED_ROWS[query.match(/from (\w+)/)[1]]
+        : [],
     );
+
+  // Runs the real saveEventData, to see which rows it writes
+  const saveRealEventData = async () => {
+    const { saveEventData } =
+      await vi.importActual<typeof import('./saveEventData')>('./saveEventData');
+    mocks.eventData.mockImplementation((data: SaveEventDataArgs) => saveEventData(data));
+  };
+
+  const insertedKeys = () =>
+    mocks.insert.mock.calls
+      .filter(([table]) => table === 'event_data')
+      .flatMap(([, rows]) => rows.map((row: { data_key: string }) => row.data_key));
 
   test('does not look for a saved event without a key', async () => {
     await save();
@@ -146,12 +173,12 @@ describe('ClickHouse', () => {
   });
 
   test('saves nothing for an event that is already saved', async () => {
+    await saveRealEventData();
     alreadySaved('website_event', 'event_data', 'website_revenue');
 
     await save('order-1');
 
     expect(mocks.insert).not.toHaveBeenCalled();
-    expect(mocks.eventData).not.toHaveBeenCalled();
     expect(mocks.revenue).not.toHaveBeenCalled();
   });
 
@@ -165,13 +192,41 @@ describe('ClickHouse', () => {
     expect(mocks.revenue).toHaveBeenCalledOnce();
   });
 
+  test('completes an event with its saved session and time', async () => {
+    alreadySaved('website_event');
+
+    await save('order-1', WEBSITE_ID, {
+      sessionId: 'session-2',
+      createdAt: new Date('2026-12-21T00:05:00Z'),
+    });
+
+    const saved = { sessionId: 'session-1', createdAt: new Date('2026-12-20T12:00:00Z') };
+    expect(mocks.eventData).toHaveBeenCalledWith(expect.objectContaining(saved));
+    expect(mocks.revenue).toHaveBeenCalledWith(expect.objectContaining(saved));
+  });
+
+  test('saves only the properties that are missing', async () => {
+    await saveRealEventData();
+    alreadySaved('website_event', 'event_data');
+
+    await save('order-1', WEBSITE_ID, {
+      eventData: { revenue: 20, currency: 'USD', coupon: 'WINTER' },
+    });
+
+    expect(insertedKeys()).toEqual(['coupon']);
+  });
+
   test('does not send a saved event to Kafka again', async () => {
     mocks.kafka.enabled = true;
+    await saveRealEventData();
 
     await save('order-1');
     alreadySaved('website_event', 'event_data', 'website_revenue');
     await save('order-1');
 
-    expect(mocks.kafka.sendMessage).toHaveBeenCalledOnce();
+    expect(mocks.kafka.sendMessage.mock.calls.map(([topic]) => topic)).toEqual([
+      'event',
+      'event_data',
+    ]);
   });
 });
