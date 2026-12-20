@@ -71,6 +71,8 @@ async function relationalQuery(
   const { rawQuery, parseFilters } = prisma;
   const eventType = type === 'path' ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
   const column = type === 'path' ? 'url_path' : 'event_name';
+  const modelEventMatch =
+    model === 'first-click' ? 'we.created_at = m.created_at' : 'we.event_id = m.event_id';
   const { filterQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
     ...parameters,
@@ -105,18 +107,16 @@ async function relationalQuery(
           and we.created_at between {{startDate}} and {{endDate}}
     group by e.session_id)`
       : `\n
-    model AS (select e.session_id,
-        coalesce(
-          max(we.created_at) filter (where ${source}),
-          max(we.created_at) filter (where ${fallback})
-        ) created_at
+    model AS (select distinct on (e.session_id) e.session_id, we.event_id
     from events e
     join website_event we
     on we.session_id = e.session_id
     where we.website_id = {{websiteId::uuid}}
           and we.created_at between {{startDate}} and {{endDate}}
           and we.created_at <= e.max_dt
-    group by e.session_id)`;
+          and (${source} or ${fallback})
+    order by e.session_id, case when ${source} then 0 else 1 end,
+          we.created_at desc, we.event_id desc)`;
   }
 
   function getUTMQuery(utmColumn: string) {
@@ -126,7 +126,7 @@ async function relationalQuery(
         count(distinct we.session_id) as "value"
     from model m
     join website_event we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where we.website_id = {{websiteId::uuid}}
           and we.created_at between {{startDate}} and {{endDate}}
@@ -144,7 +144,7 @@ async function relationalQuery(
         count(distinct we.session_id) value
     from model m
     join website_event we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     join session s
     on s.session_id = m.session_id
@@ -172,7 +172,7 @@ async function relationalQuery(
         count(distinct we.session_id) as "value"
     from model m
     join website_event we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where we.website_id = {{websiteId::uuid}}
           and we.created_at between {{startDate}} and {{endDate}}
@@ -191,9 +191,11 @@ async function relationalQuery(
   ] as const;
 
   const dimensionCtes = dimensions
-    .map(([name, query]) => `
+    .map(
+      ([name, query]) => `
     ${name} AS (${query}
-    )`)
+    )`,
+    )
     .join(',');
   const totalQuery = `
     select
@@ -208,7 +210,10 @@ async function relationalQuery(
         and website_event.${column} = {{step}}
         ${filterQuery}`;
   const jsonDimensions = dimensions
-    .map(([name]) => `        '${name}', coalesce((select json_agg(dim_row order by dim_row.value desc) from ${name} dim_row), '[]'::json)`)
+    .map(
+      ([name]) =>
+        `        '${name}', coalesce((select json_agg(dim_row order by dim_row.value desc) from ${name} dim_row), '[]'::json)`,
+    )
     .join(',\n');
   const query = `
     ${eventQuery}
@@ -233,6 +238,8 @@ async function clickhouseQuery(
   const { rawQuery, parseFilters } = clickhouse;
   const eventType = type === 'path' ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
   const column = type === 'path' ? 'url_path' : 'event_name';
+  const modelEventMatch =
+    model === 'first-click' ? 'we.created_at = m.created_at' : 'we.event_id = m.event_id';
   const { filterQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
     ...parameters,
@@ -252,7 +259,7 @@ async function clickhouseQuery(
         where website_id = {websiteId:UUID}
           and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       ) we
-      on we.created_at = m.created_at
+      on ${modelEventMatch}
           and we.session_id = m.session_id
       where we.${utmColumn} != ''
       group by 1
@@ -286,9 +293,9 @@ async function clickhouseQuery(
       model AS (select e.session_id,
           if(
             countIf(${source}) > 0,
-            maxIf(we.created_at, ${source}),
-            maxIf(we.created_at, ${fallback})
-          ) created_at
+            argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), ${source}),
+            argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), ${fallback})
+          ) event_id
       from events e
       join (
         select *
@@ -298,7 +305,8 @@ async function clickhouseQuery(
       ) we
       on we.session_id = e.session_id
       where we.created_at <= e.max_dt
-      group by e.session_id)
+      group by e.session_id
+      having countIf(${source} or ${fallback}) > 0)
       `;
   }
 
@@ -332,7 +340,7 @@ async function clickhouseQuery(
       where website_id = {websiteId:UUID}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
     ) we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where we.referrer_domain != hostname
       and we.referrer_domain != ''
@@ -366,7 +374,7 @@ async function clickhouseQuery(
       where website_id = {websiteId:UUID}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
     ) we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where name != ''
     group by 1

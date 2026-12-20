@@ -293,6 +293,7 @@ test.describe('Report runs', () => {
       [{ url: '/', referrer: 'https://news.example/story' }, '/pricing', '/thanks'],
       [{ url: '/thanks', referrer: 'https://news.example/story' }],
       ['/', '/thanks'],
+      ['/', '/?utm_source=same-second-a', '/?utm_source=same-second-b', '/thanks'],
     ];
 
     try {
@@ -305,7 +306,7 @@ test.describe('Report runs', () => {
               website: website.id,
               hostname: 'example.test',
               id: `visitor-${visit}`,
-              timestamp: start + step * 60,
+              timestamp: start + (visit === visits.length - 1 && step === 2 ? 1 : step) * 60,
               ...(typeof page === 'string' ? { url: page } : page),
             },
           })),
@@ -332,10 +333,11 @@ test.describe('Report runs', () => {
         source: { google: 4, bing: 1 },
         referrer: { 'news.example': 2 },
       });
-      expect(await run('last-click')).toEqual({
-        source: { google: 3, bing: 2 },
-        referrer: { 'news.example': 2 },
-      });
+      const lastClick = await run('last-click');
+      const { 'same-second-a': a = 0, 'same-second-b': b = 0, ...otherSources } = lastClick.source;
+      expect(a + b).toBe(1);
+      expect(otherSources).toEqual({ google: 3, bing: 2 });
+      expect(lastClick.referrer).toEqual({ 'news.example': 2 });
     } finally {
       await deleteWebsite(admin, website.id);
     }

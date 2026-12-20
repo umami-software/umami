@@ -184,7 +184,7 @@ describe.each(['prisma', 'clickhouse'] as const)('last-click model on %s', mode 
     const rawQuery = mode === 'prisma' ? prismaRawQuery : clickhouseRawQuery;
     const query = rawQuery.mock.calls[0][0].replace(/\s+/g, ' ');
 
-    return query.slice(query.indexOf('model AS'), query.indexOf('group by e.session_id'));
+    return query.slice(query.indexOf('model AS'));
   }
 
   test('looks for the latest event with a source, up to and including the conversion', async () => {
@@ -194,8 +194,8 @@ describe.each(['prisma', 'clickhouse'] as const)('last-click model on %s', mode 
     // The latest event of any kind is usually an internal page, which has no source to credit.
     expect(query).toContain(
       mode === 'prisma'
-        ? "max(we.created_at) filter (where (we.utm_source != ''"
-        : "maxIf(we.created_at, (we.utm_source != ''",
+        ? "case when (we.utm_source != ''"
+        : "argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), (we.utm_source != ''",
     );
 
     for (const column of [
@@ -224,8 +224,20 @@ describe.each(['prisma', 'clickhouse'] as const)('last-click model on %s', mode 
     expect(query).toContain(`or (${referrer} and we.created_at < e.max_dt))`);
     expect(query).toContain(
       mode === 'prisma'
-        ? `max(we.created_at) filter (where ${referrer}) ) created_at`
-        : `maxIf(we.created_at, ${referrer}) ) created_at`,
+        ? `e.max_dt)) or ${referrer})`
+        : `argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), ${referrer})`,
+    );
+  });
+
+  test('selects one event id when source events share a timestamp', async () => {
+    const query = await getModel('last-click');
+
+    expect(query).toContain('on we.event_id = m.event_id');
+    expect(query).not.toContain('on we.created_at = m.created_at');
+    expect(query).toContain(
+      mode === 'prisma'
+        ? 'we.created_at desc, we.event_id desc'
+        : 'tuple(we.created_at, toString(we.event_id))',
     );
   });
 
@@ -234,6 +246,6 @@ describe.each(['prisma', 'clickhouse'] as const)('last-click model on %s', mode 
 
     expect(query).toContain('min(we.created_at) created_at');
     expect(query).not.toContain('max_dt');
-    expect(query).not.toContain('utm_source');
+    expect(query.slice(0, query.indexOf('group by e.session_id'))).not.toContain('utm_source');
   });
 });
