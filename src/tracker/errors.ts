@@ -9,6 +9,7 @@ export interface ErrorCaptureOptions {
 
 interface CollectorOptions {
   endpoint: string;
+  credentials: RequestCredentials;
   enabled: boolean;
   disabled: () => boolean;
   context: () => {
@@ -62,7 +63,7 @@ export function createErrorCollector(options: CollectorOptions) {
             const response = await fetch(options.endpoint, {
               method: 'POST',
               keepalive: true,
-              credentials: 'omit',
+              credentials: options.credentials,
               body,
               headers: {
                 'Content-Type': 'application/json',

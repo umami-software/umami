@@ -944,3 +944,58 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
 
   expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
 });
+
+test('passes data-fetch-credentials to error tracking requests', async () => {
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.errors = 'true';
+  script.dataset.autoTrack = 'false';
+  script.dataset.fetchCredentials = 'include';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: vi.fn().mockResolvedValue({}),
+  });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+  await window.umami.captureException(new Error('boom'));
+
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  const [, init] = fetchMock.mock.calls[0];
+  expect(JSON.parse(init.body)).toMatchObject({ type: 'error' });
+  expect(init.credentials).toBe('include');
+});
+
+test('defaults error tracking request credentials to omit', async () => {
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.errors = 'true';
+  script.dataset.autoTrack = 'false';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: vi.fn().mockResolvedValue({}),
+  });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+  await window.umami.captureException(new Error('boom'));
+
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  const [, init] = fetchMock.mock.calls[0];
+  expect(JSON.parse(init.body)).toMatchObject({ type: 'error' });
+  expect(init.credentials).toBe('omit');
+});
