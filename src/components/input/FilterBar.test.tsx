@@ -75,6 +75,39 @@ test('removes a deleted segment from the URL and does not show its raw ID', () =
   expect(screen.getByText('Signup cohort')).toBeInTheDocument();
 });
 
+test('removes the same deleted segment again when it reappears in the URL', () => {
+  mocks.query = { segment: 'deleted-segment' };
+  mocks.segmentQuery = queryResult({
+    isError: true,
+    error: Object.assign(new Error('Segment not found'), { status: 404 }),
+  });
+
+  const { rerender } = render(<FilterBar websiteId="website-1" />);
+
+  expect(mocks.replace).toHaveBeenCalledTimes(1);
+
+  // The cleanup replaced the URL, so the stale parameter is gone.
+  mocks.query = {};
+  mocks.segmentQuery = queryResult();
+  rerender(<FilterBar websiteId="website-1" />);
+
+  expect(mocks.replace).toHaveBeenCalledTimes(1);
+
+  // Going back to an older history entry brings the same deleted ID back
+  // without remounting FilterBar. It must be cleaned up again.
+  mocks.query = { segment: 'deleted-segment' };
+  mocks.segmentQuery = queryResult({
+    isError: true,
+    error: Object.assign(new Error('Segment not found'), { status: 404 }),
+  });
+  rerender(<FilterBar websiteId="website-1" />);
+
+  expect(mocks.updateParams).toHaveBeenCalledTimes(2);
+  expect(mocks.updateParams).toHaveBeenLastCalledWith({ segment: undefined });
+  expect(mocks.replace).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText('deleted-segment')).not.toBeInTheDocument();
+});
+
 test('removes a deleted cohort from a share page URL and does not show its raw ID', () => {
   mocks.pathname = '/share/example/overview';
   mocks.query = { segment: 'segment-1', cohort: 'deleted-cohort', country: 'eq.US' };

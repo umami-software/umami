@@ -58,6 +58,9 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
 
   useEffect(() => {
     if (!missingSegment && !missingCohort) {
+      // Reset once the stale parameters leave the URL so revisiting the same
+      // deleted segment or cohort through history cleans it up again.
+      removedStaleParams.current = undefined;
       return;
     }
 
