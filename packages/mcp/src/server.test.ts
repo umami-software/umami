@@ -1065,4 +1065,8 @@ describe('createUmamiMcpServer', () => {
     expect(harness.logs[0]).toMatchObject({ event: 'tool_call', tool: 'list_websites', ok: true });
     expect(JSON.stringify(harness.logs)).not.toContain('secret-token');
   });
+
+  test('advertises tools.listChanged as false', async () => {
+    expect(harness.client.getServerCapabilities()?.tools?.listChanged).toBe(false);
+  });
 });
