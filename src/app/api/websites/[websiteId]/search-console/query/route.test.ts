@@ -138,6 +138,7 @@ async function getSearchConsole() {
 
 beforeEach(() => {
   vi.unstubAllEnvs();
+  delete process.env.CLOUD_MODE;
 
   parseRequestMock.mockReset();
   canViewWebsiteMock.mockReset();
@@ -225,7 +226,7 @@ test('returns not_connected when no property mapping or connection exists', asyn
   expect(response.status).toBe(400);
   expect(body.error.code).toBe('not_connected');
   expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { userId: 'user-1' },
+    where: { userId: 'user-1', teamId: null },
   });
 });
 
@@ -252,7 +253,7 @@ test('looks up the connection by team ownership for team websites', async () => 
   await getSearchConsole();
 
   expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { teamId: 'team-1' },
+    where: { teamId: 'team-1', userId: null },
   });
 });
 

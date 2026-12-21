@@ -145,6 +145,18 @@ export async function deleteUser(userId: string) {
 
   const teamIds = teams.map(a => a.id);
 
+  const teamWebsites = await client.website.findMany({
+    where: { teamId: { in: teamIds } },
+    select: { id: true },
+  });
+
+  const gscWebsiteIds = [
+    ...new Set([
+      ...websiteIds,
+      ...teamWebsites.map((website) => website.id),
+    ]),
+  ];
+
   const ownedFilter = cloudMode ? { userId } : { OR: [{ userId }, { teamId: { in: teamIds } }] };
 
   const [links, pixels, boards] = await Promise.all([
@@ -179,6 +191,14 @@ export async function deleteUser(userId: string) {
           deletedAt: new Date(),
         },
         where: { id: { in: websiteIds } },
+      }),
+      client.gscWebsiteProperty.deleteMany({
+        where: { websiteId: { in: websiteIds } },
+      }),
+      client.gscOAuthState.deleteMany({
+        where: {
+          OR: [{ userId }, { websiteId: { in: websiteIds } }],
+        },
       }),
       client.user.update({
         data: {
@@ -231,6 +251,19 @@ export async function deleteUser(userId: string) {
             userId,
           },
         ],
+      },
+    }),
+    client.gscWebsiteProperty.deleteMany({
+      where: { websiteId: { in: gscWebsiteIds } },
+    }),
+    client.gscOAuthState.deleteMany({
+      where: {
+        OR: [{ userId }, { websiteId: { in: gscWebsiteIds } }],
+      },
+    }),
+    client.gscConnection.deleteMany({
+      where: {
+        OR: [{ userId }, { teamId: { in: teamIds } }],
       },
     }),
     client.team.deleteMany({

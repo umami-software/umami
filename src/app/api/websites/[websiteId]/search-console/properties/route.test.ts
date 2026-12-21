@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getGscSiteProperties: vi.fn(),
   refreshGscAccessToken: vi.fn(),
   findConnection: vi.fn(),
+  findConnectionUnique: vi.fn(),
   findMapping: vi.fn(),
   upsertMapping: vi.fn(),
   deleteMappings: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock('@/lib/prisma', () => ({
     client: {
       gscConnection: {
         findFirst: mocks.findConnection,
+        findUnique: mocks.findConnectionUnique,
       },
       gscWebsiteProperty: {
         findUnique: mocks.findMapping,
@@ -97,6 +99,7 @@ function mockAuth(body?: Record<string, unknown>) {
 function mockConnectedWebsite() {
   getWebsiteMock.mockResolvedValue(website as any);
   mocks.findConnection.mockResolvedValue(connection);
+  mocks.findConnectionUnique.mockResolvedValue(connection);
   mocks.decryptGscToken.mockReturnValue('decrypted-token');
   mocks.getGscOAuthConfig.mockReturnValue({
     clientId: 'client-id',
@@ -135,6 +138,7 @@ async function removeProperty() {
 
 beforeEach(() => {
   vi.unstubAllEnvs();
+  delete process.env.CLOUD_MODE;
 
   parseRequestMock.mockReset();
   canUpdateWebsiteMock.mockReset();
@@ -145,6 +149,7 @@ beforeEach(() => {
   mocks.getGscSiteProperties.mockReset();
   mocks.refreshGscAccessToken.mockReset();
   mocks.findConnection.mockReset();
+  mocks.findConnectionUnique.mockReset();
   mocks.findMapping.mockReset();
   mocks.upsertMapping.mockReset();
   mocks.deleteMappings.mockReset();
@@ -172,9 +177,8 @@ test('GET returns Google properties and the selected property', async () => {
     selectedProperty: 'https://example.com/',
   });
 
-  expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { userId: 'user-1' },
-    orderBy: { updatedAt: 'desc' },
+  expect(mocks.findConnectionUnique).toHaveBeenCalledWith({
+    where: { id: 'connection-1' },
   });
 
   expect(mocks.findMapping).toHaveBeenCalledWith({
@@ -194,6 +198,35 @@ test('GET returns null selection when mapping belongs to another connection', as
 
   expect(response.status).toBe(200);
   expect(body.selectedProperty).toBeNull();
+});
+
+test('GET ignores a mapped connection owned by a previous website owner', async () => {
+  mocks.findMapping.mockResolvedValue({
+    connectionId: 'previous-owner-connection',
+    propertyUrl: 'https://previous.example.com/',
+  });
+  mocks.findConnectionUnique.mockResolvedValue({
+    id: 'previous-owner-connection',
+    userId: 'user-2',
+    teamId: null,
+    googleEmail: 'previous@example.com',
+    encryptedRefreshToken: 'previous-token',
+  });
+
+  const response = await getProperties();
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body).toEqual({
+    googleEmail: 'user@example.com',
+    properties,
+    selectedProperty: null,
+  });
+  expect(mocks.findConnection).toHaveBeenCalledWith({
+    where: { userId: 'user-1', teamId: null },
+    orderBy: { updatedAt: 'desc' },
+  });
+  expect(mocks.decryptGscToken).toHaveBeenCalledWith('encrypted-token');
 });
 
 test('GET rejects cloud mode', async () => {
@@ -261,7 +294,7 @@ test('GET uses team ownership for team websites', async () => {
   await getProperties();
 
   expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { teamId: 'team-1' },
+    where: { teamId: 'team-1', userId: null },
     orderBy: { updatedAt: 'desc' },
   });
 });

@@ -253,6 +253,10 @@ export async function deleteTeam(teamId: string) {
     client.link.deleteMany({ where: { teamId } }),
     client.pixel.deleteMany({ where: { teamId } }),
     client.board.deleteMany({ where: { teamId } }),
+    // Delete Google Search Console connections owned by this team.
+    client.gscConnection.deleteMany({
+      where: { teamId },
+    }),
     client.team.delete({
       where: {
         id: teamId,

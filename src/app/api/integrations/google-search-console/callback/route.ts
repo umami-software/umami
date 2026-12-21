@@ -132,14 +132,15 @@ export async function GET(request: Request) {
     }
 
     const owner = website.teamId
-      ? { teamId: website.teamId }
+      ? { teamId: website.teamId, userId: null }
       : website.userId
-        ? { userId: website.userId }
+        ? { userId: website.userId, teamId: null }
         : null;
 
     if (!owner) {
       throw new Error('Unable to determine the website owner.');
     }
+
     const existing = await prisma.client.gscConnection.findFirst({
       where: { ...owner, googleEmail },
     });

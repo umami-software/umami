@@ -40,6 +40,8 @@ export interface BarChartProps extends ChartProps {
    * labelled with the neighbouring dates. Only the period's own tick is labelled instead.
    */
   fitSinglePeriod?: boolean;
+  /** Use parseable ISO date coordinates for data whose bucket labels are formatted separately. */
+  useDateCoordinates?: boolean;
   /** Called with the start of the clicked bar's time bucket. */
   onBarClick?: (date: Date) => void;
   /** Enables the multi-metric tooltip. Disabled by default to preserve legacy behavior. */
@@ -64,6 +66,7 @@ function BarChartComponent({
   minDate,
   maxDate,
   fitSinglePeriod,
+  useDateCoordinates = false,
   currency,
   formatValue,
   onBarClick,
@@ -84,8 +87,11 @@ function BarChartComponent({
   const tappedTimeRef = useRef<number | null>(null);
 
   const chartOptions: any = useMemo(() => {
-    const min = formatDate(minDate, DATE_FORMATS[unit], locale);
-    const max = formatDate(maxDate, DATE_FORMATS[unit], locale);
+    const minDateValue = useDateCoordinates ? DATE_FUNCTIONS[unit].start(minDate) : minDate;
+    const maxDateValue = useDateCoordinates ? DATE_FUNCTIONS[unit].start(maxDate) : maxDate;
+    const dateFormat = useDateCoordinates ? 'yyyy-MM-dd' : DATE_FORMATS[unit];
+    const min = formatDate(minDateValue, dateFormat, locale);
+    const max = formatDate(maxDateValue, dateFormat, locale);
 
     return {
       __id: Date.now(),
@@ -180,6 +186,7 @@ function BarChartComponent({
     minDate,
     maxDate,
     fitSinglePeriod,
+    useDateCoordinates,
     locale,
     XAxisType,
     YAxisType,

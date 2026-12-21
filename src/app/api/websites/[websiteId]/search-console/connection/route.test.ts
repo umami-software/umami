@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   canUpdateWebsite: vi.fn(),
   getWebsite: vi.fn(),
   findConnection: vi.fn(),
+  findConnectionUnique: vi.fn(),
   findMapping: vi.fn(),
 }));
 
@@ -29,6 +30,7 @@ vi.mock('@/lib/prisma', () => ({
     client: {
       gscConnection: {
         findFirst: mocks.findConnection,
+        findUnique: mocks.findConnectionUnique,
       },
       gscWebsiteProperty: {
         findUnique: mocks.findMapping,
@@ -47,6 +49,8 @@ const website = {
 
 const connection = {
   id: 'connection-1',
+  userId: 'user-1',
+  teamId: null,
   googleEmail: 'user@example.com',
 };
 
@@ -69,11 +73,13 @@ function mockAuth() {
 
 beforeEach(() => {
   vi.unstubAllEnvs();
+  delete process.env.CLOUD_MODE;
 
   parseRequestMock.mockReset();
   canUpdateWebsiteMock.mockReset();
   getWebsiteMock.mockReset();
   mocks.findConnection.mockReset();
+  mocks.findConnectionUnique.mockReset();
   mocks.findMapping.mockReset();
 
   mockAuth();
@@ -81,6 +87,7 @@ beforeEach(() => {
   canUpdateWebsiteMock.mockResolvedValue(true);
   getWebsiteMock.mockResolvedValue(website as any);
   mocks.findConnection.mockResolvedValue(connection);
+  mocks.findConnectionUnique.mockResolvedValue(connection);
   mocks.findMapping.mockResolvedValue({
     connectionId: 'connection-1',
     propertyUrl: 'https://example.com/',
@@ -100,11 +107,11 @@ test('GET returns the connected account and selected property', async () => {
     propertyUrl: 'https://example.com/',
   });
 
-  expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { userId: 'user-1' },
-    orderBy: { updatedAt: 'desc' },
-    select: { id: true, googleEmail: true },
+  expect(mocks.findConnectionUnique).toHaveBeenCalledWith({
+    where: { id: 'connection-1' },
+    select: { id: true, googleEmail: true, userId: true, teamId: true },
   });
+  expect(mocks.findConnection).not.toHaveBeenCalled();
 
   expect(mocks.findMapping).toHaveBeenCalledWith({
     where: { websiteId: 'website-1' },
@@ -143,7 +150,36 @@ test('GET does not return a property belonging to another connection', async () 
   });
 });
 
+test('GET ignores a mapped connection owned by a previous website owner', async () => {
+  mocks.findMapping.mockResolvedValue({
+    connectionId: 'previous-owner-connection',
+    propertyUrl: 'https://previous.example.com/',
+  });
+  mocks.findConnectionUnique.mockResolvedValue({
+    id: 'previous-owner-connection',
+    userId: 'user-2',
+    teamId: null,
+    googleEmail: 'previous@example.com',
+  });
+
+  const response = await getConnection();
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body).toEqual({
+    connected: true,
+    googleEmail: 'user@example.com',
+    propertyUrl: null,
+  });
+  expect(mocks.findConnection).toHaveBeenCalledWith({
+    where: { userId: 'user-1', teamId: null },
+    orderBy: { updatedAt: 'desc' },
+    select: { id: true, googleEmail: true, userId: true, teamId: true },
+  });
+});
+
 test('GET returns disconnected status when no Google connection exists', async () => {
+  mocks.findMapping.mockResolvedValue(null);
   mocks.findConnection.mockResolvedValue(null);
 
   const response = await getConnection();
@@ -156,7 +192,8 @@ test('GET returns disconnected status when no Google connection exists', async (
     propertyUrl: null,
   });
 
-  expect(mocks.findMapping).not.toHaveBeenCalled();
+  expect(mocks.findMapping).toHaveBeenCalled();
+  expect(mocks.findConnection).toHaveBeenCalled();
 });
 
 test('GET rejects cloud mode', async () => {
@@ -206,6 +243,7 @@ test('GET rejects websites without an owner', async () => {
 });
 
 test('GET uses team ownership for team websites', async () => {
+  mocks.findMapping.mockResolvedValue(null);
   getWebsiteMock.mockResolvedValue({
     id: 'website-1',
     userId: null,
@@ -216,8 +254,8 @@ test('GET uses team ownership for team websites', async () => {
 
   expect(response.status).toBe(200);
   expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { teamId: 'team-1' },
+    where: { teamId: 'team-1', userId: null },
     orderBy: { updatedAt: 'desc' },
-    select: { id: true, googleEmail: true },
+    select: { id: true, googleEmail: true, userId: true, teamId: true },
   });
 });

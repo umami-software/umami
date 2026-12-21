@@ -1,3 +1,4 @@
+import { isGscConnectionOwnedByWebsite } from '@/lib/google-search-console/connection-owner';
 import prisma from '@/lib/prisma';
 import { parseRequest } from '@/lib/request';
 import { json, serverError, unauthorized } from '@/lib/response';
@@ -24,19 +25,36 @@ export async function DELETE(
       return unauthorized();
     }
 
-    const owner = website.teamId
-      ? { teamId: website.teamId }
-      : website.userId
-        ? { userId: website.userId }
+    const mapping = await prisma.client.gscWebsiteProperty.findUnique({
+      where: { websiteId },
+      select: { connectionId: true },
+    });
+
+    const mappedConnection = mapping
+      ? await prisma.client.gscConnection.findUnique({
+        where: { id: mapping.connectionId },
+      })
+      : null;
+
+    let connection =
+      mappedConnection && isGscConnectionOwnedByWebsite(mappedConnection, website)
+        ? mappedConnection
         : null;
 
-    if (!owner) return unauthorized();
+    if (!connection) {
+      const owner = website.teamId
+        ? { teamId: website.teamId, userId: null }
+        : website.userId
+          ? { userId: website.userId, teamId: null }
+          : null;
 
-    // Match the connection-selection behavior used by the properties endpoint.
-    const connection = await prisma.client.gscConnection.findFirst({
-      where: owner,
-      orderBy: { updatedAt: 'desc' },
-    });
+      if (!owner) return unauthorized();
+
+      connection = await prisma.client.gscConnection.findFirst({
+        where: owner,
+        orderBy: { updatedAt: 'desc' },
+      });
+    }
 
     if (!connection) {
       return json({ success: true, disconnected: false });

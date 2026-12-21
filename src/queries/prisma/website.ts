@@ -17,7 +17,11 @@ export type WebsiteListItem = Website & {
   } | null;
 };
 
-async function deleteWebsiteDependentData(tx: any, websiteId: string) {
+async function deleteWebsiteDependentData(
+  tx: any,
+  websiteId: string,
+  includeGscData = false,
+) {
   await tx.sessionReplaySaved.deleteMany({
     where: { websiteId },
   });
@@ -75,6 +79,16 @@ async function deleteWebsiteDependentData(tx: any, websiteId: string) {
   await tx.sessionLink.deleteMany({
     where: { websiteId },
   });
+
+  if (includeGscData) {
+    await tx.gscWebsiteProperty.deleteMany({
+      where: { websiteId },
+    });
+
+    await tx.gscOAuthState.deleteMany({
+      where: { websiteId },
+    });
+  }
 
   await tx.websiteEvent.deleteMany({
     where: { websiteId },
@@ -237,6 +251,13 @@ export async function transferWebsite(
 
     const updated = await tx.website.update({ where: { id: websiteId }, data: owner });
 
+    // A website transfer changes which user/team may access its Google credentials.
+    // Native GSC connections are self-hosted only; preserve Cloud Mode data unchanged.
+    if (!process.env.CLOUD_MODE) {
+      await tx.gscWebsiteProperty.deleteMany({ where: { websiteId } });
+      await tx.gscOAuthState.deleteMany({ where: { websiteId } });
+    }
+
     if (current?.teamId || current?.userId) {
       await tx.board.updateMany({
         where: {
@@ -295,7 +316,7 @@ export async function deleteWebsite(websiteId: string) {
 
   return transaction(
     async tx => {
-      await deleteWebsiteDependentData(tx, websiteId);
+      await deleteWebsiteDependentData(tx, websiteId, true);
 
       await tx.report.deleteMany({
         where: { websiteId },
@@ -315,14 +336,14 @@ export async function deleteWebsite(websiteId: string) {
 
       const website = cloudMode
         ? await tx.website.update({
-            data: {
-              deletedAt: new Date(),
-            },
-            where: { id: websiteId },
-          })
+          data: {
+            deletedAt: new Date(),
+          },
+          where: { id: websiteId },
+        })
         : await tx.website.delete({
-            where: { id: websiteId },
-          });
+          where: { id: websiteId },
+        });
 
       return website;
     },

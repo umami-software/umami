@@ -517,11 +517,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Get integrations google search console callback
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    get: operations['getIntegrationsGoogleSearchConsoleCallback'];
+    /** Complete Google Search Console OAuth authorization */
+    get: operations['completeGoogleSearchConsoleAuthorization'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2651,11 +2648,8 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Create or update websites website id search console connect
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    post: operations['postWebsitesWebsiteIdSearchConsoleConnect'];
+    /** Start Google Search Console authorization for a website */
+    post: operations['connectWebsiteGoogleSearchConsole'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2669,11 +2663,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Get websites website id search console connection
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    get: operations['getWebsitesWebsiteIdSearchConsoleConnection'];
+    /** Get website Google Search Console connection */
+    get: operations['getWebsiteSearchConsoleConnection'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2692,11 +2683,8 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /**
-     * Delete websites website id search console disconnect
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    delete: operations['deleteWebsitesWebsiteIdSearchConsoleDisconnect'];
+    /** Disconnect a Google Search Console account from a website owner */
+    delete: operations['disconnectWebsiteGoogleSearchConsole'];
     options?: never;
     head?: never;
     patch?: never;
@@ -2709,22 +2697,13 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Get websites website id search console properties
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    get: operations['getWebsitesWebsiteIdSearchConsoleProperties'];
+    /** List Google Search Console properties available to a website */
+    get: operations['getWebsiteSearchConsoleProperties'];
     put?: never;
-    /**
-     * Create or update websites website id search console properties
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    post: operations['postWebsitesWebsiteIdSearchConsoleProperties'];
-    /**
-     * Delete websites website id search console properties
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    delete: operations['deleteWebsitesWebsiteIdSearchConsoleProperties'];
+    /** Select a Google Search Console property for a website */
+    post: operations['selectWebsiteSearchConsoleProperty'];
+    /** Remove the selected Google Search Console property from a website */
+    delete: operations['removeWebsiteSearchConsoleProperty'];
     options?: never;
     head?: never;
     patch?: never;
@@ -2737,11 +2716,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Get websites website id search console query
-     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-     */
-    get: operations['getWebsitesWebsiteIdSearchConsoleQuery'];
+    /** Get Google Search Console analytics for a website */
+    get: operations['getWebsiteSearchConsoleAnalytics'];
     put?: never;
     post?: never;
     delete?: never;
@@ -6784,22 +6760,44 @@ export interface operations {
       };
     };
   };
-  getIntegrationsGoogleSearchConsoleCallback: {
+  completeGoogleSearchConsoleAuthorization: {
     parameters: {
-      query?: never;
+      query?: {
+        code?: string;
+        /** @description Error details returned when the operation fails. */
+        error?: string;
+        scope?: string;
+        state?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Successful response. The response shape is inferred as free-form because the handler does not expose a reusable response schema. */
-      200: {
+      /** @description Redirects the user to the website settings page. */
+      303: {
+        headers: {
+          /** @description Website settings URL with the authorization result. */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description OAuth state validation failed or the authorization request expired. */
+      400: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': {
+            /** @description Error details returned when the operation fails. */
+            error: {
+              code: string;
+              /** @description Human-readable explanation of the result. */
+              message: string;
+            };
+          };
         };
       };
     };
@@ -21932,7 +21930,7 @@ export interface operations {
       };
     };
   };
-  postWebsitesWebsiteIdSearchConsoleConnect: {
+  connectWebsiteGoogleSearchConsole: {
     parameters: {
       query?: never;
       header?: never;
@@ -21944,13 +21942,14 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description The Google authorization URL. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
           'application/json': {
+            /** Format: uri */
             authorizationUrl: string;
           };
         };
@@ -22029,7 +22028,7 @@ export interface operations {
       };
     };
   };
-  getWebsitesWebsiteIdSearchConsoleConnection: {
+  getWebsiteSearchConsoleConnection: {
     parameters: {
       query?: never;
       header?: never;
@@ -22041,7 +22040,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description The connected Google account and selected property, if available. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -22049,8 +22048,8 @@ export interface operations {
         content: {
           'application/json': {
             connected: boolean;
-            googleEmail: string;
-            propertyUrl: string;
+            googleEmail: string | null;
+            propertyUrl: string | null;
           };
         };
       };
@@ -22090,9 +22089,27 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
+      /** @description Server error. */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "server-error",
+           *         "message": "Server error.",
+           *         "status": 500
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
     };
   };
-  deleteWebsitesWebsiteIdSearchConsoleDisconnect: {
+  disconnectWebsiteGoogleSearchConsole: {
     parameters: {
       query?: never;
       header?: never;
@@ -22104,7 +22121,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description Whether a Google Search Console account was disconnected. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -22154,7 +22171,7 @@ export interface operations {
       };
     };
   };
-  getWebsitesWebsiteIdSearchConsoleProperties: {
+  getWebsiteSearchConsoleProperties: {
     parameters: {
       query?: never;
       header?: never;
@@ -22166,7 +22183,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description Available properties and the currently selected property. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -22178,7 +22195,7 @@ export interface operations {
               permissionLevel: string;
               siteUrl: string;
             }[];
-            selectedProperty: string;
+            selectedProperty: string | null;
           };
         };
       };
@@ -22238,7 +22255,7 @@ export interface operations {
       };
     };
   };
-  postWebsitesWebsiteIdSearchConsoleProperties: {
+  selectWebsiteSearchConsoleProperty: {
     parameters: {
       query?: never;
       header?: never;
@@ -22256,7 +22273,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description The selected property. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -22324,7 +22341,7 @@ export interface operations {
       };
     };
   };
-  deleteWebsitesWebsiteIdSearchConsoleProperties: {
+  removeWebsiteSearchConsoleProperty: {
     parameters: {
       query?: never;
       header?: never;
@@ -22336,7 +22353,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description Whether a property mapping was removed. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -22386,7 +22403,7 @@ export interface operations {
       };
     };
   };
-  getWebsitesWebsiteIdSearchConsoleQuery: {
+  getWebsiteSearchConsoleAnalytics: {
     parameters: {
       query: {
         dimension: 'query' | 'page' | 'country' | 'device' | 'date';
@@ -22408,22 +22425,24 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The operation completed successfully. */
+      /** @description Search Analytics rows for the requested dimension and search type. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
           'application/json': {
-            dimension: unknown;
+            /** @enum {string} */
+            dimension: 'query' | 'page' | 'country' | 'device' | 'date';
             rows: {
               clicks: number;
               ctr: number;
               impressions: number;
               key: string;
-              position: number;
+              position: number | null;
             }[];
-            type: unknown;
+            /** @enum {string} */
+            type: 'web' | 'image' | 'video' | 'news' | 'discover' | 'googleNews' | 'webMultimodal';
           };
         };
       };
@@ -22457,6 +22476,24 @@ export interface operations {
            *         "code": "unauthorized",
            *         "message": "Unauthorized.",
            *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Forbidden. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "forbidden",
+           *         "message": "Forbidden.",
+           *         "status": 403
            *       }
            *     }
            */

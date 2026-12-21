@@ -50,6 +50,14 @@ export const operations = {
     queryParams: [],
     hasBody: true,
   },
+  connectWebsiteGoogleSearchConsole: {
+    operationId: 'connectWebsiteGoogleSearchConsole',
+    method: 'post',
+    path: '/api/websites/{websiteId}/search-console/connect',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
+  },
   createBoard: {
     operationId: 'createBoard',
     method: 'post',
@@ -298,22 +306,6 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
-  deleteWebsitesWebsiteIdSearchConsoleDisconnect: {
-    operationId: 'deleteWebsitesWebsiteIdSearchConsoleDisconnect',
-    method: 'delete',
-    path: '/api/websites/{websiteId}/search-console/disconnect',
-    pathParams: ['websiteId'],
-    queryParams: [],
-    hasBody: false,
-  },
-  deleteWebsitesWebsiteIdSearchConsoleProperties: {
-    operationId: 'deleteWebsitesWebsiteIdSearchConsoleProperties',
-    method: 'delete',
-    path: '/api/websites/{websiteId}/search-console/properties',
-    pathParams: ['websiteId'],
-    queryParams: [],
-    hasBody: false,
-  },
   disableTwoFactor: {
     operationId: 'disableTwoFactor',
     method: 'post',
@@ -321,6 +313,14 @@ export const operations = {
     pathParams: [],
     queryParams: [],
     hasBody: true,
+  },
+  disconnectWebsiteGoogleSearchConsole: {
+    operationId: 'disconnectWebsiteGoogleSearchConsole',
+    method: 'delete',
+    path: '/api/websites/{websiteId}/search-console/disconnect',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
   },
   exportWebsite: {
     operationId: 'exportWebsite',
@@ -875,14 +875,6 @@ export const operations = {
       'match',
       'period',
     ],
-    hasBody: false,
-  },
-  getIntegrationsGoogleSearchConsoleCallback: {
-    operationId: 'getIntegrationsGoogleSearchConsoleCallback',
-    method: 'get',
-    path: '/api/integrations/google-search-console/callback',
-    pathParams: [],
-    queryParams: [],
     hasBody: false,
   },
   getLink: {
@@ -2980,6 +2972,30 @@ export const operations = {
     queryParams: ['ids', 'startAt', 'endAt', 'timezone', 'period'],
     hasBody: false,
   },
+  getWebsiteSearchConsoleAnalytics: {
+    operationId: 'getWebsiteSearchConsoleAnalytics',
+    method: 'get',
+    path: '/api/websites/{websiteId}/search-console/query',
+    pathParams: ['websiteId'],
+    queryParams: ['startDate', 'endDate', 'dimension', 'limit', 'type'],
+    hasBody: false,
+  },
+  getWebsiteSearchConsoleConnection: {
+    operationId: 'getWebsiteSearchConsoleConnection',
+    method: 'get',
+    path: '/api/websites/{websiteId}/search-console/connection',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
+  },
+  getWebsiteSearchConsoleProperties: {
+    operationId: 'getWebsiteSearchConsoleProperties',
+    method: 'get',
+    path: '/api/websites/{websiteId}/search-console/properties',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
+  },
   getWebsiteSegment: {
     operationId: 'getWebsiteSegment',
     method: 'get',
@@ -3240,30 +3256,6 @@ export const operations = {
     ],
     hasBody: false,
   },
-  getWebsitesWebsiteIdSearchConsoleConnection: {
-    operationId: 'getWebsitesWebsiteIdSearchConsoleConnection',
-    method: 'get',
-    path: '/api/websites/{websiteId}/search-console/connection',
-    pathParams: ['websiteId'],
-    queryParams: [],
-    hasBody: false,
-  },
-  getWebsitesWebsiteIdSearchConsoleProperties: {
-    operationId: 'getWebsitesWebsiteIdSearchConsoleProperties',
-    method: 'get',
-    path: '/api/websites/{websiteId}/search-console/properties',
-    pathParams: ['websiteId'],
-    queryParams: [],
-    hasBody: false,
-  },
-  getWebsitesWebsiteIdSearchConsoleQuery: {
-    operationId: 'getWebsitesWebsiteIdSearchConsoleQuery',
-    method: 'get',
-    path: '/api/websites/{websiteId}/search-console/query',
-    pathParams: ['websiteId'],
-    queryParams: ['startDate', 'endDate', 'dimension', 'limit', 'type'],
-    hasBody: false,
-  },
   getWebsiteUtmMetrics: {
     operationId: 'getWebsiteUtmMetrics',
     method: 'get',
@@ -3369,22 +3361,6 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
-  postWebsitesWebsiteIdSearchConsoleConnect: {
-    operationId: 'postWebsitesWebsiteIdSearchConsoleConnect',
-    method: 'post',
-    path: '/api/websites/{websiteId}/search-console/connect',
-    pathParams: ['websiteId'],
-    queryParams: [],
-    hasBody: false,
-  },
-  postWebsitesWebsiteIdSearchConsoleProperties: {
-    operationId: 'postWebsitesWebsiteIdSearchConsoleProperties',
-    method: 'post',
-    path: '/api/websites/{websiteId}/search-console/properties',
-    pathParams: ['websiteId'],
-    queryParams: [],
-    hasBody: true,
-  },
   record: {
     operationId: 'record',
     method: 'post',
@@ -3392,6 +3368,14 @@ export const operations = {
     pathParams: [],
     queryParams: [],
     hasBody: true,
+  },
+  removeWebsiteSearchConsoleProperty: {
+    operationId: 'removeWebsiteSearchConsoleProperty',
+    method: 'delete',
+    path: '/api/websites/{websiteId}/search-console/properties',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
   },
   resetWebsite: {
     operationId: 'resetWebsite',
@@ -3406,6 +3390,14 @@ export const operations = {
     method: 'post',
     path: '/api/websites/{websiteId}/replays/saved/{replayId}',
     pathParams: ['websiteId', 'replayId'],
+    queryParams: [],
+    hasBody: true,
+  },
+  selectWebsiteSearchConsoleProperty: {
+    operationId: 'selectWebsiteSearchConsoleProperty',
+    method: 'post',
+    path: '/api/websites/{websiteId}/search-console/properties',
+    pathParams: ['websiteId'],
     queryParams: [],
     hasBody: true,
   },
@@ -3649,6 +3641,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'confirmTwoFactorSetup'>> {
     return this.execute('confirmTwoFactorSetup', input, options);
+  }
+
+  /**
+   * Start Google Search Console authorization for a website
+   * `POST /api/websites/{websiteId}/search-console/connect`
+   */
+  connectWebsiteGoogleSearchConsole(
+    input: OperationInput<'connectWebsiteGoogleSearchConsole'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'connectWebsiteGoogleSearchConsole'>> {
+    return this.execute('connectWebsiteGoogleSearchConsole', input, options);
   }
 
   /**
@@ -4024,30 +4027,6 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
-   * Delete websites website id search console disconnect
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `DELETE /api/websites/{websiteId}/search-console/disconnect`
-   */
-  deleteWebsitesWebsiteIdSearchConsoleDisconnect(
-    input: OperationInput<'deleteWebsitesWebsiteIdSearchConsoleDisconnect'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'deleteWebsitesWebsiteIdSearchConsoleDisconnect'>> {
-    return this.execute('deleteWebsitesWebsiteIdSearchConsoleDisconnect', input, options);
-  }
-
-  /**
-   * Delete websites website id search console properties
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `DELETE /api/websites/{websiteId}/search-console/properties`
-   */
-  deleteWebsitesWebsiteIdSearchConsoleProperties(
-    input: OperationInput<'deleteWebsitesWebsiteIdSearchConsoleProperties'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'deleteWebsitesWebsiteIdSearchConsoleProperties'>> {
-    return this.execute('deleteWebsitesWebsiteIdSearchConsoleProperties', input, options);
-  }
-
-  /**
    * Disable two-factor authentication
    * Disables two-factor authentication for the current user after verifying their password and authenticator code. Rejected when an administrator or team requires it.
    * `POST /api/2fa/disable`
@@ -4057,6 +4036,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'disableTwoFactor'>> {
     return this.execute('disableTwoFactor', input, options);
+  }
+
+  /**
+   * Disconnect a Google Search Console account from a website owner
+   * `DELETE /api/websites/{websiteId}/search-console/disconnect`
+   */
+  disconnectWebsiteGoogleSearchConsole(
+    input: OperationInput<'disconnectWebsiteGoogleSearchConsole'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'disconnectWebsiteGoogleSearchConsole'>> {
+    return this.execute('disconnectWebsiteGoogleSearchConsole', input, options);
   }
 
   /**
@@ -4261,18 +4251,6 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getEventDataValues'>> {
     return this.execute('getEventDataValues', input, options);
-  }
-
-  /**
-   * Get integrations google search console callback
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `GET /api/integrations/google-search-console/callback`
-   */
-  getIntegrationsGoogleSearchConsoleCallback(
-    input?: OperationInput<'getIntegrationsGoogleSearchConsoleCallback'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'getIntegrationsGoogleSearchConsoleCallback'>> {
-    return this.execute('getIntegrationsGoogleSearchConsoleCallback', input, options);
   }
 
   /**
@@ -5320,6 +5298,39 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get Google Search Console analytics for a website
+   * `GET /api/websites/{websiteId}/search-console/query`
+   */
+  getWebsiteSearchConsoleAnalytics(
+    input: OperationInput<'getWebsiteSearchConsoleAnalytics'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSearchConsoleAnalytics'>> {
+    return this.execute('getWebsiteSearchConsoleAnalytics', input, options);
+  }
+
+  /**
+   * Get website Google Search Console connection
+   * `GET /api/websites/{websiteId}/search-console/connection`
+   */
+  getWebsiteSearchConsoleConnection(
+    input: OperationInput<'getWebsiteSearchConsoleConnection'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSearchConsoleConnection'>> {
+    return this.execute('getWebsiteSearchConsoleConnection', input, options);
+  }
+
+  /**
+   * List Google Search Console properties available to a website
+   * `GET /api/websites/{websiteId}/search-console/properties`
+   */
+  getWebsiteSearchConsoleProperties(
+    input: OperationInput<'getWebsiteSearchConsoleProperties'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsiteSearchConsoleProperties'>> {
+    return this.execute('getWebsiteSearchConsoleProperties', input, options);
+  }
+
+  /**
    * Get a website segment or cohort
    * Returns a saved segment or cohort and its filter parameters for the website.
    * `GET /api/websites/{websiteId}/segments/{segmentId}`
@@ -5452,42 +5463,6 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
-   * Get websites website id search console connection
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `GET /api/websites/{websiteId}/search-console/connection`
-   */
-  getWebsitesWebsiteIdSearchConsoleConnection(
-    input: OperationInput<'getWebsitesWebsiteIdSearchConsoleConnection'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'getWebsitesWebsiteIdSearchConsoleConnection'>> {
-    return this.execute('getWebsitesWebsiteIdSearchConsoleConnection', input, options);
-  }
-
-  /**
-   * Get websites website id search console properties
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `GET /api/websites/{websiteId}/search-console/properties`
-   */
-  getWebsitesWebsiteIdSearchConsoleProperties(
-    input: OperationInput<'getWebsitesWebsiteIdSearchConsoleProperties'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'getWebsitesWebsiteIdSearchConsoleProperties'>> {
-    return this.execute('getWebsitesWebsiteIdSearchConsoleProperties', input, options);
-  }
-
-  /**
-   * Get websites website id search console query
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `GET /api/websites/{websiteId}/search-console/query`
-   */
-  getWebsitesWebsiteIdSearchConsoleQuery(
-    input: OperationInput<'getWebsitesWebsiteIdSearchConsoleQuery'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'getWebsitesWebsiteIdSearchConsoleQuery'>> {
-    return this.execute('getWebsitesWebsiteIdSearchConsoleQuery', input, options);
-  }
-
-  /**
    * Get website UTM metrics
    * Returns pageview counts grouped by a UTM parameter, such as source, medium, campaign, term, or content, for the selected date range.
    * `GET /api/websites/{websiteId}/utm/metrics`
@@ -5572,30 +5547,6 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
-   * Create or update websites website id search console connect
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `POST /api/websites/{websiteId}/search-console/connect`
-   */
-  postWebsitesWebsiteIdSearchConsoleConnect(
-    input: OperationInput<'postWebsitesWebsiteIdSearchConsoleConnect'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'postWebsitesWebsiteIdSearchConsoleConnect'>> {
-    return this.execute('postWebsitesWebsiteIdSearchConsoleConnect', input, options);
-  }
-
-  /**
-   * Create or update websites website id search console properties
-   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
-   * `POST /api/websites/{websiteId}/search-console/properties`
-   */
-  postWebsitesWebsiteIdSearchConsoleProperties(
-    input: OperationInput<'postWebsitesWebsiteIdSearchConsoleProperties'>,
-    options?: RequestOptions,
-  ): Promise<OperationOutput<'postWebsitesWebsiteIdSearchConsoleProperties'>> {
-    return this.execute('postWebsitesWebsiteIdSearchConsoleProperties', input, options);
-  }
-
-  /**
    * Send session recordings or heatmap data
    * Stores session replay events or heatmap clicks and scrolls for a website, using a valid tracking cache token to identify the session and visit.
    * `POST /api/record`
@@ -5605,6 +5556,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'record'>> {
     return this.execute('record', input, options);
+  }
+
+  /**
+   * Remove the selected Google Search Console property from a website
+   * `DELETE /api/websites/{websiteId}/search-console/properties`
+   */
+  removeWebsiteSearchConsoleProperty(
+    input: OperationInput<'removeWebsiteSearchConsoleProperty'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'removeWebsiteSearchConsoleProperty'>> {
+    return this.execute('removeWebsiteSearchConsoleProperty', input, options);
   }
 
   /**
@@ -5629,6 +5591,17 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'saveWebsiteReplay'>> {
     return this.execute('saveWebsiteReplay', input, options);
+  }
+
+  /**
+   * Select a Google Search Console property for a website
+   * `POST /api/websites/{websiteId}/search-console/properties`
+   */
+  selectWebsiteSearchConsoleProperty(
+    input: OperationInput<'selectWebsiteSearchConsoleProperty'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'selectWebsiteSearchConsoleProperty'>> {
+    return this.execute('selectWebsiteSearchConsoleProperty', input, options);
   }
 
   /**

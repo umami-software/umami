@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   canUpdateWebsite: vi.fn(),
   getWebsite: vi.fn(),
   findConnection: vi.fn(),
+  findConnectionUnique: vi.fn(),
+  findMapping: vi.fn(),
   deleteMappings: vi.fn(),
   deleteConnection: vi.fn(),
   transaction: vi.fn(),
@@ -31,9 +33,11 @@ vi.mock('@/lib/prisma', () => ({
     client: {
       gscConnection: {
         findFirst: mocks.findConnection,
+        findUnique: mocks.findConnectionUnique,
         delete: mocks.deleteConnection,
       },
       gscWebsiteProperty: {
+        findUnique: mocks.findMapping,
         deleteMany: mocks.deleteMappings,
       },
       $transaction: mocks.transaction,
@@ -77,11 +81,14 @@ function mockAuth() {
 
 beforeEach(() => {
   vi.unstubAllEnvs();
+  delete process.env.CLOUD_MODE;
 
   parseRequestMock.mockReset();
   canUpdateWebsiteMock.mockReset();
   getWebsiteMock.mockReset();
   mocks.findConnection.mockReset();
+  mocks.findConnectionUnique.mockReset();
+  mocks.findMapping.mockReset();
   mocks.deleteMappings.mockReset();
   mocks.deleteConnection.mockReset();
   mocks.transaction.mockReset();
@@ -91,6 +98,8 @@ beforeEach(() => {
   canUpdateWebsiteMock.mockResolvedValue(true);
   getWebsiteMock.mockResolvedValue(website as any);
   mocks.findConnection.mockResolvedValue(connection);
+  mocks.findConnectionUnique.mockResolvedValue(connection);
+  mocks.findMapping.mockResolvedValue(null);
   mocks.deleteMappings.mockResolvedValue({ count: 1 });
   mocks.deleteConnection.mockResolvedValue(connection);
   mocks.transaction.mockResolvedValue([]);
@@ -108,8 +117,12 @@ test('DELETE disconnects the Google account and removes its property mappings', 
     disconnected: true,
   });
 
+  expect(mocks.findMapping).toHaveBeenCalledWith({
+    where: { websiteId: 'website-1' },
+    select: { connectionId: true },
+  });
   expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { userId: 'user-1' },
+    where: { userId: 'user-1', teamId: null },
     orderBy: { updatedAt: 'desc' },
   });
 
@@ -122,6 +135,83 @@ test('DELETE disconnects the Google account and removes its property mappings', 
   });
 
   expect(mocks.transaction).toHaveBeenCalledWith([expect.anything(), expect.anything()]);
+});
+
+test('DELETE disconnects a stored connection even when Google authorization is revoked', async () => {
+  // The connection remains in the database after Google revokes its authorization.
+  // Disconnect must remove the stored credentials without calling Google APIs.
+  mocks.findConnection.mockResolvedValue({
+    ...connection,
+    encryptedRefreshToken: 'revoked-token',
+  });
+
+  const response = await disconnect();
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body).toEqual({
+    success: true,
+    disconnected: true,
+  });
+
+  expect(mocks.deleteMappings).toHaveBeenCalledWith({
+    where: { connectionId: 'connection-1' },
+  });
+
+  expect(mocks.deleteConnection).toHaveBeenCalledWith({
+    where: { id: 'connection-1' },
+  });
+});
+
+test('DELETE disconnects the website-mapped connection instead of the latest owner connection', async () => {
+  mocks.findMapping.mockResolvedValue({ connectionId: 'mapped-connection' });
+  mocks.findConnectionUnique.mockResolvedValue({
+    id: 'mapped-connection',
+    userId: 'user-1',
+    teamId: null,
+  });
+
+  const response = await disconnect();
+
+  expect(response.status).toBe(200);
+  expect(mocks.findConnectionUnique).toHaveBeenCalledWith({
+    where: { id: 'mapped-connection' },
+  });
+  expect(mocks.findConnection).not.toHaveBeenCalled();
+  expect(mocks.deleteMappings).toHaveBeenCalledWith({
+    where: { connectionId: 'mapped-connection' },
+  });
+  expect(mocks.deleteConnection).toHaveBeenCalledWith({
+    where: { id: 'mapped-connection' },
+  });
+});
+
+test('DELETE does not disconnect a mapped connection owned by a previous website owner', async () => {
+  mocks.findMapping.mockResolvedValue({ connectionId: 'previous-owner-connection' });
+  mocks.findConnectionUnique.mockResolvedValue({
+    id: 'previous-owner-connection',
+    userId: 'user-2',
+    teamId: null,
+  });
+
+  const response = await disconnect();
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body).toEqual({ success: true, disconnected: true });
+  expect(mocks.findConnection).toHaveBeenCalledWith({
+    where: { userId: 'user-1', teamId: null },
+    orderBy: { updatedAt: 'desc' },
+  });
+  expect(mocks.deleteMappings).toHaveBeenCalledWith({
+    where: { connectionId: 'connection-1' },
+  });
+  expect(mocks.deleteConnection).toHaveBeenCalledWith({
+    where: { id: 'connection-1' },
+  });
+  expect(mocks.deleteConnection).not.toHaveBeenCalledWith({
+    where: { id: 'previous-owner-connection' },
+  });
 });
 
 test('DELETE succeeds when no Google connection exists', async () => {
@@ -197,7 +287,7 @@ test('DELETE uses team ownership for team websites', async () => {
 
   expect(response.status).toBe(200);
   expect(mocks.findConnection).toHaveBeenCalledWith({
-    where: { teamId: 'team-1' },
+    where: { teamId: 'team-1', userId: null },
     orderBy: { updatedAt: 'desc' },
   });
 });

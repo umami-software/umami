@@ -1,5 +1,4 @@
 import { useTheme } from '@umami/react-zen';
-import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { BarChart } from '@/components/charts/BarChart';
@@ -7,7 +6,8 @@ import type { SearchConsoleRow } from '@/components/hooks';
 import { useLocale } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
-import { DATE_FUNCTIONS, generateTimeSeries } from '@/lib/date';
+import { formatDate } from '@/lib/date';
+import { bucketGscRows, generateGscTimeSeries } from '@/lib/google-search-console/chart';
 import { formatLongNumber } from '@/lib/format';
 
 export type SearchConsoleMetric = 'clicks' | 'impressions' | 'ctr' | 'position';
@@ -15,70 +15,11 @@ export type SearchConsoleMetric = 'clicks' | 'impressions' | 'ctr' | 'position';
 type DailyRow = Pick<SearchConsoleRow, 'key' | 'clicks' | 'impressions' | 'ctr' | 'position'>;
 
 export interface SearchConsoleChartProps {
-  /** One row per day, keyed by YYYY-MM-DD. */
   rows: DailyRow[];
   minDate: Date;
   maxDate: Date;
   unit: 'day' | 'week' | 'month';
   metrics: SearchConsoleMetric[];
-}
-
-/** Aggregate daily GSC rows without averaging already-averaged metrics. */
-function bucket(rows: DailyRow[], unit: 'day' | 'week' | 'month', metric: SearchConsoleMetric) {
-  const start = DATE_FUNCTIONS[unit].start;
-
-  const totals = new Map<
-    string,
-    {
-      clicks: number;
-      impressions: number;
-      positionImpressions: number;
-      weightedPosition: number;
-    }
-  >();
-
-  for (const row of rows) {
-    const x = format(start(new Date(`${row.key}T00:00:00`)), "yyyy-MM-dd'T'HH:mm:ss");
-
-    const current = totals.get(x) || {
-      clicks: 0,
-      impressions: 0,
-      positionImpressions: 0,
-      weightedPosition: 0,
-    };
-
-    current.clicks += row.clicks;
-    current.impressions += row.impressions;
-
-    if (row.position !== null) {
-      current.weightedPosition += row.position * row.impressions;
-      current.positionImpressions += row.impressions;
-    }
-
-    totals.set(x, current);
-  }
-
-  return [...totals].map(([x, total]) => {
-    let y: number | null = 0;
-
-    if (metric === 'clicks') {
-      y = total.clicks;
-    }
-
-    if (metric === 'impressions') {
-      y = total.impressions;
-    }
-
-    if (metric === 'ctr') {
-      y = total.impressions ? total.clicks / total.impressions : 0;
-    }
-
-    if (metric === 'position') {
-      y = total.positionImpressions ? total.weightedPosition / total.positionImpressions : null;
-    }
-
-    return { x, y };
-  });
 }
 
 const metricColors = {
@@ -97,7 +38,7 @@ export function SearchConsoleChart({
 }: SearchConsoleChartProps) {
   const t = useTranslations('searchConsole');
   const { theme } = useTheme();
-  const { locale, dateLocale } = useLocale();
+  const { locale } = useLocale();
   const { colors } = useMemo(() => getThemeColors(theme), [theme]);
   const chartUnit = unit;
 
@@ -110,12 +51,11 @@ export function SearchConsoleChart({
         return {
           type: 'line',
           label: t(metric === 'position' ? 'averagePosition' : metric),
-          data: generateTimeSeries(
-            bucket(rows, chartUnit, metric),
+          data: generateGscTimeSeries(
+            bucketGscRows(rows, chartUnit, metric),
             minDate,
             maxDate,
             chartUnit,
-            dateLocale,
           ),
           yAxisID: metric === 'ctr' ? 'y1' : metric === 'position' ? 'y2' : 'y',
           borderColor: color,
@@ -129,7 +69,7 @@ export function SearchConsoleChart({
         };
       }),
     }),
-    [rows, chartUnit, minDate, maxDate, dateLocale, metrics, t],
+    [rows, chartUnit, minDate, maxDate, metrics, t],
   );
 
   const additionalScales = useMemo(
@@ -164,7 +104,17 @@ export function SearchConsoleChart({
     [metrics, colors, rows],
   );
 
-  const renderXLabel = useCallback(renderDateLabels(chartUnit, locale), [chartUnit, locale]);
+  const renderDateLabel = useCallback(renderDateLabels(chartUnit, locale), [chartUnit, locale]);
+  const renderXLabel = useCallback(
+    (label: string, index: number, values: any[]) => {
+      if (chartUnit === 'week') {
+        return formatDate(new Date(values[index].value), 'PP', locale);
+      }
+
+      return renderDateLabel(label, index, values);
+    },
+    [chartUnit, locale, renderDateLabel],
+  );
 
   return (
     <BarChart
@@ -172,11 +122,16 @@ export function SearchConsoleChart({
       additionalScales={additionalScales}
       unit={chartUnit}
       fitSinglePeriod
+      useDateCoordinates
       minDate={minDate}
       maxDate={maxDate}
       renderXLabel={renderXLabel}
       formatValue={(value, dataset) =>
-        dataset?.yAxisID === 'y1' ? `${(value * 100).toFixed(1)}%` : formatLongNumber(value)
+        dataset?.yAxisID === 'y1'
+          ? `${(value * 100).toFixed(1)}%`
+          : dataset?.yAxisID === 'y2'
+            ? value.toFixed(1)
+            : formatLongNumber(value)
       }
       multiTooltip
       tooltipMode="index"

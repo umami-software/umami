@@ -617,8 +617,8 @@ model GscWebsiteProperty {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  website    Website       @relation(fields: [websiteId], references: [id])
-  connection GscConnection @relation(fields: [connectionId], references: [id])
+  website    Website       @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  connection GscConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
   @@index([connectionId])
   @@map("gsc_website_property")
@@ -633,8 +633,8 @@ model GscOAuthState {
   expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  user    User    @relation(fields: [userId], references: [id])
-  website Website @relation(fields: [websiteId], references: [id])
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
   @@index([userId])

@@ -140,6 +140,16 @@ function createDeleteTx(calls: string[]) {
         calls.push('sessionLink');
       }),
     },
+    gscWebsiteProperty: {
+      deleteMany: vi.fn(async () => {
+        calls.push('gscWebsiteProperty');
+      }),
+    },
+    gscOAuthState: {
+      deleteMany: vi.fn(async () => {
+        calls.push('gscOAuthState');
+      }),
+    },
     websiteEvent: {
       deleteMany: vi.fn(async () => {
         calls.push('websiteEvent');
@@ -200,6 +210,14 @@ describe('website delete dependencies', () => {
 
     await deleteWebsite('website-1');
 
+    expect(tx.gscWebsiteProperty.deleteMany).toHaveBeenCalledWith({
+      where: { websiteId: 'website-1' },
+    });
+
+    expect(tx.gscOAuthState.deleteMany).toHaveBeenCalledWith({
+      where: { websiteId: 'website-1' },
+    });
+
     expect(tx.eventData.deleteMany).toHaveBeenCalledWith({
       where: { websiteId: 'website-1' },
     });
@@ -230,6 +248,8 @@ describe('website delete dependencies', () => {
       'rawSql',
       'sessionData',
       'sessionLink',
+      'gscWebsiteProperty',
+      'gscOAuthState',
       'websiteEvent',
       'session',
       'report',
@@ -240,6 +260,34 @@ describe('website delete dependencies', () => {
     ]);
   });
 
+  test('cleans up GSC data when deleting a website in Cloud Mode', async () => {
+    const calls: string[] = [];
+    const tx = createDeleteTx(calls);
+
+    process.env.CLOUD_MODE = '1';
+
+    transactionMock.mockImplementation(async callback => callback(tx));
+
+    await deleteWebsite('website-1');
+
+    expect(tx.gscWebsiteProperty.deleteMany).toHaveBeenCalledWith({
+      where: { websiteId: 'website-1' },
+    });
+
+    expect(tx.gscOAuthState.deleteMany).toHaveBeenCalledWith({
+      where: { websiteId: 'website-1' },
+    });
+
+    expect(tx.website.update).toHaveBeenCalledWith({
+      data: {
+        deletedAt: expect.any(Date),
+      },
+      where: { id: 'website-1' },
+    });
+
+    expect(tx.website.delete).not.toHaveBeenCalled();
+  });
+
   test('resetWebsite uses the same two-pass event-data cleanup before resetting the website', async () => {
     const calls: string[] = [];
     const tx = createDeleteTx(calls);
@@ -247,6 +295,9 @@ describe('website delete dependencies', () => {
     transactionMock.mockImplementation(async callback => callback(tx));
 
     await resetWebsite('website-1');
+
+    expect(tx.gscWebsiteProperty.deleteMany).not.toHaveBeenCalled();
+    expect(tx.gscOAuthState.deleteMany).not.toHaveBeenCalled();
 
     expect(tx.eventData.deleteMany).toHaveBeenCalledWith({
       where: { websiteId: 'website-1' },
@@ -329,11 +380,14 @@ describe('transferWebsite', () => {
   const tx = {
     website: { findUnique: vi.fn(), update: vi.fn() },
     board: { updateMany: vi.fn() },
+    gscWebsiteProperty: { deleteMany: vi.fn() },
+    gscOAuthState: { deleteMany: vi.fn() },
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
     redisState.enabled = false;
+    delete process.env.CLOUD_MODE;
     transactionMock.mockImplementation(fn => fn(tx));
     tx.website.update.mockResolvedValue({ id: 'website-1' });
   });
@@ -397,6 +451,29 @@ describe('transferWebsite', () => {
     const { where } = tx.board.updateMany.mock.calls[0][0];
     expect(where.type).toBe('website');
     expect(where.teamId).toBe('team-1');
+  });
+
+  test('clears GSC mappings and pending OAuth state when a self-hosted website is transferred', async () => {
+    tx.website.findUnique.mockResolvedValue({ userId: null, teamId: 'team-1' });
+
+    await transferWebsite('website-1', { userId: 'user-1', teamId: null });
+
+    expect(tx.gscWebsiteProperty.deleteMany).toHaveBeenCalledWith({
+      where: { websiteId: 'website-1' },
+    });
+    expect(tx.gscOAuthState.deleteMany).toHaveBeenCalledWith({
+      where: { websiteId: 'website-1' },
+    });
+  });
+
+  test('preserves GSC mappings and pending OAuth state when a Cloud Mode website is transferred', async () => {
+    process.env.CLOUD_MODE = '1';
+    tx.website.findUnique.mockResolvedValue({ userId: null, teamId: 'team-1' });
+
+    await transferWebsite('website-1', { userId: 'user-1', teamId: null });
+
+    expect(tx.gscWebsiteProperty.deleteMany).not.toHaveBeenCalled();
+    expect(tx.gscOAuthState.deleteMany).not.toHaveBeenCalled();
   });
 
   test('drops the cached website after the transfer', async () => {

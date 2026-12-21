@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { isGscConnectionOwnedByWebsite } from '@/lib/google-search-console/connection-owner';
 import { decryptGscToken } from '@/lib/google-search-console/crypto';
 import { getGscOAuthConfig, refreshGscAccessToken } from '@/lib/google-search-console/oauth';
 import { GscApiError, queryGscSearchAnalytics } from '@/lib/google-search-console/search-analytics';
@@ -7,41 +7,9 @@ import { parseRequest } from '@/lib/request';
 import { badRequest, json, serverError, unauthorized } from '@/lib/response';
 import { canViewWebsite } from '@/permissions';
 import { getWebsite } from '@/queries/prisma';
+import { searchConsoleQuerySchema } from '../schema';
 
-const requestSchema = z
-  .object({
-    startDate: z.string().refine(value => {
-      const date = new Date(`${value}T00:00:00.000Z`);
-
-      return (
-        /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-        Number.isFinite(date.getTime()) &&
-        date.toISOString().slice(0, 10) === value
-      );
-    }, 'Enter a valid date in YYYY-MM-DD format.'),
-    endDate: z.string().refine(value => {
-      const date = new Date(`${value}T00:00:00.000Z`);
-
-      return (
-        /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-        Number.isFinite(date.getTime()) &&
-        date.toISOString().slice(0, 10) === value
-      );
-    }, 'Enter a valid date in YYYY-MM-DD format.'),
-    dimension: z.enum(['query', 'page', 'country', 'device', 'date']),
-    limit: z.coerce.number().int().min(1).max(25_000).default(20),
-    type: z
-      .enum(['web', 'image', 'video', 'news', 'discover', 'googleNews', 'webMultimodal'])
-      .default('web'),
-  })
-  .refine(value => value.startDate <= value.endDate, {
-    path: ['endDate'],
-    message: 'End date must be on or after start date.',
-  })
-  .refine(value => !(value.type === 'discover' && value.dimension === 'query'), {
-    path: ['dimension'],
-    message: 'The query dimension is not supported for Discover.',
-  });
+const requestSchema = searchConsoleQuerySchema;
 
 function gscError(code: string, message: string, status: number) {
   return Response.json({ error: { code, message, status } }, { status });
@@ -72,9 +40,9 @@ export async function GET(
 
     if (!mapping) {
       const owner = website.teamId
-        ? { teamId: website.teamId }
+        ? { teamId: website.teamId, userId: null }
         : website.userId
-          ? { userId: website.userId }
+          ? { userId: website.userId, teamId: null }
           : null;
 
       if (!owner) {
@@ -84,18 +52,14 @@ export async function GET(
       return connection
         ? gscError('property_not_set', 'Select a Search Console property for this website.', 400)
         : gscError(
-            'not_connected',
-            'Connect Google Search Console before viewing search performance.',
-            400,
-          );
+          'not_connected',
+          'Connect Google Search Console before viewing search performance.',
+          400,
+        );
     }
 
     const connection = mapping.connection;
-    const connectionBelongsToWebsite = website.teamId
-      ? connection.teamId === website.teamId
-      : connection.userId === website.userId;
-
-    if (!connectionBelongsToWebsite) {
+    if (!isGscConnectionOwnedByWebsite(connection, website)) {
       return gscError(
         'not_connected',
         'The Search Console connection no longer belongs to this website. Reconnect it.',

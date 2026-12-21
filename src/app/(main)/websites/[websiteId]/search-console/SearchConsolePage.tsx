@@ -86,16 +86,18 @@ function SearchTypeFilter({
   value: SearchConsoleType;
   onChange: (value: SearchConsoleType) => void;
 }) {
+  const t = useTranslations('searchConsole');
+
   return (
     <Row gap="2" alignItems="center">
-      <Text>Search type</Text>
+      <Text>{t('searchType')}</Text>
 
       <Select value={value} onChange={value => onChange(value as SearchConsoleType)}>
-        <ListItem id="web">Web · Text-based</ListItem>
-        <ListItem id="webMultimodal">Web · Multimodal</ListItem>
-        <ListItem id="image">Image</ListItem>
-        <ListItem id="video">Video</ListItem>
-        <ListItem id="news">News</ListItem>
+        <ListItem id="web">{t('webTextBased')}</ListItem>
+        <ListItem id="webMultimodal">{t('webMultimodal')}</ListItem>
+        <ListItem id="image">{t('image')}</ListItem>
+        <ListItem id="video">{t('video')}</ListItem>
+        <ListItem id="news">{t('news')}</ListItem>
       </Select>
     </Row>
   );
@@ -178,8 +180,8 @@ function SearchConsoleReport({ websiteId, cloudMode }: { websiteId: string; clou
       <Panel>
         <EmptyPlaceholder
           icon={<Search />}
-          title="No data available"
-          description="Connect a Google account and select a Search Console property in Website Settings to view search performance data."
+          title={t('noData')}
+          description={t('noDataDescription')}
         />
       </Panel>
     );
@@ -201,28 +203,28 @@ function SearchConsoleReport({ websiteId, cloudMode }: { websiteId: string; clou
           <SearchTypeFilter value={searchType} onChange={setSearchType} />
 
           <Row gap="2" alignItems="center">
-            <Text>Date range</Text>
+            <Text>{t('dateRange')}</Text>
 
             <Select value={datePreset} onChange={value => setDatePreset(value as string)}>
-              <ListItem id="7d">Last 7 days</ListItem>
-              <ListItem id="28d">Last 28 days</ListItem>
-              <ListItem id="3m">Last 3 months</ListItem>
-              <ListItem id="6m">Last 6 months</ListItem>
-              <ListItem id="12m">Last 12 months</ListItem>
-              <ListItem id="all">All available (up to 16 months)</ListItem>
+              <ListItem id="7d">{t('last7Days')}</ListItem>
+              <ListItem id="28d">{t('last28Days')}</ListItem>
+              <ListItem id="3m">{t('last3Months')}</ListItem>
+              <ListItem id="6m">{t('last6Months')}</ListItem>
+              <ListItem id="12m">{t('last12Months')}</ListItem>
+              <ListItem id="all">{t('allAvailable')}</ListItem>
             </Select>
           </Row>
 
           <Row gap="2" alignItems="center">
-            <Text>Group by</Text>
+            <Text>{t('groupBy')}</Text>
 
             <Select
               value={granularity}
               onChange={value => setGranularity(value as 'day' | 'week' | 'month')}
             >
-              <ListItem id="day">Daily</ListItem>
-              <ListItem id="week">Weekly</ListItem>
-              <ListItem id="month">Monthly</ListItem>
+              <ListItem id="day">{t('daily')}</ListItem>
+              <ListItem id="week">{t('weekly')}</ListItem>
+              <ListItem id="month">{t('monthly')}</ListItem>
             </Select>
           </Row>
         </Row>
@@ -411,7 +413,7 @@ function SearchConsoleMetrics({
         key={metric}
         type="button"
         aria-pressed={selected}
-        aria-label={`${label}: ${selected ? 'visible' : 'hidden'}`}
+        aria-label={t('metricVisibility', { label, state: selected ? t('visible') : t('hidden') })}
         onClick={() => toggleMetric(metric)}
         style={{
           display: 'block',

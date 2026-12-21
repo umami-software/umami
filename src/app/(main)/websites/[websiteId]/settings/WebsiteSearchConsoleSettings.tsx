@@ -1,11 +1,19 @@
 'use client';
 
 import { Button, Column, Heading, ListItem, Loading, Row, Select, Text } from '@umami/react-zen';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
-import { useApi } from '@/components/hooks/useApi';
+import { useApi, useSubscription } from '@/components/hooks';
 import { Search } from '@/components/icons';
 import { GscConnectButton } from '../search-console/GscConnectButton';
+
+interface SearchConsoleConnection {
+  connected: boolean;
+  googleEmail: string | null;
+  propertyUrl: string | null;
+}
 
 interface SearchConsoleProperties {
   googleEmail: string;
@@ -17,23 +25,61 @@ interface SearchConsoleProperties {
 }
 
 export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string }) {
+  const { cloudMode } = useSubscription();
+
+  if (cloudMode) return null;
+
+  return <SelfHostedSearchConsoleSettings websiteId={websiteId} />;
+}
+
+function SelfHostedSearchConsoleSettings({ websiteId }: { websiteId: string }) {
   const { get, post, del, useQuery, useMutation } = useApi();
+  const queryClient = useQueryClient();
+  const t = useTranslations('searchConsole');
 
   const [selectedProperty, setSelectedProperty] = useState('');
   const [isDisconnected, setIsDisconnected] = useState(false);
 
-  const { data, isLoading, error, refetch } = useQuery<SearchConsoleProperties>({
-    queryKey: ['search-console:properties', websiteId],
-    queryFn: () => get(`/websites/${websiteId}/search-console/properties`),
+  const connectionQuery = useQuery<SearchConsoleConnection>({
+    queryKey: ['search-console:connection', websiteId],
+    queryFn: () => get(`/websites/${websiteId}/search-console/connection`),
     enabled: !!websiteId,
     staleTime: 30_000,
   });
 
+  const propertiesQuery = useQuery<SearchConsoleProperties>({
+    queryKey: ['search-console:properties', websiteId],
+    queryFn: () => get(`/websites/${websiteId}/search-console/properties`),
+    enabled: !!websiteId && !!connectionQuery.data?.connected,
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const data = propertiesQuery.data;
+  const connection = connectionQuery.data;
+
   useEffect(() => {
-    if (data) {
-      setSelectedProperty(data.selectedProperty || '');
-    }
+    if (data) setSelectedProperty(data.selectedProperty || '');
   }, [data]);
+
+  const invalidateSearchConsole = async () => {
+    await queryClient.cancelQueries({
+      queryKey: ['search-console'],
+    });
+
+    queryClient.removeQueries({
+      queryKey: ['search-console'],
+    });
+
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['search-console:properties', websiteId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ['search-console:connection', websiteId],
+      }),
+    ]);
+  };
 
   const {
     mutate: saveProperty,
@@ -44,9 +90,7 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
       post(`/websites/${websiteId}/search-console/properties`, {
         propertyUrl: selectedProperty,
       }),
-    onSuccess: async () => {
-      await refetch();
-    },
+    onSuccess: invalidateSearchConsole,
   });
 
   const {
@@ -57,7 +101,7 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
     mutationFn: () => del(`/websites/${websiteId}/search-console/properties`),
     onSuccess: async () => {
       setSelectedProperty('');
-      await refetch();
+      await invalidateSearchConsole();
     },
   });
 
@@ -67,9 +111,10 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
     error: disconnectError,
   } = useMutation({
     mutationFn: () => del(`/websites/${websiteId}/search-console/disconnect`),
-    onSuccess: () => {
+    onSuccess: async () => {
       setIsDisconnected(true);
       setSelectedProperty('');
+      await invalidateSearchConsole();
     },
   });
 
@@ -80,7 +125,9 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
   const handleRemoveProperty = () => {
     if (
       window.confirm(
-        `Remove the Search Console property "${data?.selectedProperty}" from this Umami website? Your Google account will remain connected.`,
+        t('removePropertyConfirm', {
+          property: data?.selectedProperty || '',
+        }),
       )
     ) {
       removeProperty();
@@ -90,32 +137,32 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
   const handleDisconnect = () => {
     if (
       window.confirm(
-        `Disconnect ${data?.googleEmail} from Umami? This will remove its Search Console connection and property mappings from every website using this shared connection. Your Google account and Google Search Console properties will not be deleted.`,
+        t('disconnectConfirm', {
+          email: connection?.googleEmail || t('genericGoogleAccount'),
+        }),
       )
     ) {
       disconnectAccount();
     }
   };
 
-  if (isLoading) {
+  if (connectionQuery.isLoading) {
     return <Loading placement="inline" />;
   }
 
-  if (isDisconnected || !data) {
+  if (isDisconnected || !connection?.connected) {
     return (
       <Column gap="3">
         <Column gap="1">
-          <Heading size="lg">Google Search Console</Heading>
-          <Text>
-            Connect your Google account to access Search Console performance data for this website.
-          </Text>
+          <Heading size="lg">{t('settingsTitle')}</Heading>
+          <Text>{t('connectDescription')}</Text>
         </Column>
-
         <EmptyPlaceholder
           icon={<Search />}
-          title="Google Search Console is not connected"
+          title={t('notConnected')}
           description={
-            error?.message || 'Connect your Google account to select a Search Console property.'
+            connectionQuery.error?.message ||
+            t('notConnectedDescription')
           }
         >
           <GscConnectButton websiteId={websiteId} />
@@ -124,33 +171,37 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
     );
   }
 
+  const busy = isRemovingProperty || isSaving || isDisconnecting;
+
   return (
     <Column gap="3">
       <Column gap="1">
-        <Heading size="lg">Google Search Console</Heading>
-        <Text>
-          Manage the Google account and Search Console property connected to this website.
-        </Text>
+        <Heading size="lg">{t('settingsTitle')}</Heading>
+        <Text>{t('settingsDescription')}</Text>
       </Column>
 
       <Column gap="1">
-        <Text color="secondary">Connected Google account</Text>
-        <Text>{data.googleEmail}</Text>
+        <Text color="secondary">{t('connectedAccount')}</Text>
+        <Text>{connection.googleEmail || t('accountConnected')}</Text>
       </Column>
 
-      {data.properties.length > 0 ? (
+      {propertiesQuery.isLoading ? (
+        <Loading placement="inline" />
+      ) : propertiesQuery.error ? (
+        <Text color="secondary">{t('propertiesLoadError')}</Text>
+      ) : data && data.properties.length > 0 ? (
         <>
           <Column gap="1">
-            <Text>Search Console property</Text>
-
+            <Text>{t('property')}</Text>
             <Select
-              placeholder="Select a property"
+              placeholder={t('selectProperty')}
               value={selectedProperty || null}
               onChange={value => setSelectedProperty(value as string)}
             >
               {data.properties.map(property => (
                 <ListItem key={property.siteUrl} id={property.siteUrl}>
-                  {property.siteUrl} · {property.permissionLevel.replaceAll('_', ' ').toLowerCase()}
+                  {property.siteUrl} ·{' '}
+                  {property.permissionLevel.replaceAll('_', ' ').toLowerCase()}
                 </ListItem>
               ))}
             </Select>
@@ -163,10 +214,10 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
             {data.selectedProperty && (
               <Button
                 variant="outline"
-                isDisabled={isRemovingProperty || isSaving || isDisconnecting}
+                isDisabled={busy}
                 onPress={handleRemoveProperty}
               >
-                {isRemovingProperty ? 'Removing…' : 'Remove property'}
+                {isRemovingProperty ? t('removingProperty') : t('removeProperty')}
               </Button>
             )}
 
@@ -174,41 +225,32 @@ export function WebsiteSearchConsoleSettings({ websiteId }: { websiteId: string 
               variant="primary"
               isDisabled={
                 !selectedIsValid ||
-                isSaving ||
-                isRemovingProperty ||
-                isDisconnecting ||
+                busy ||
                 selectedProperty === data.selectedProperty
               }
               onPress={() => saveProperty()}
             >
-              {isSaving ? 'Saving…' : 'Save property'}
+              {isSaving ? t('savingProperty') : t('saveProperty')}
             </Button>
           </Row>
         </>
-      ) : (
-        <Text>
-          This Google account does not currently have access to any Search Console properties. Grant
-          access in Google Search Console and reload this page.
-        </Text>
-      )}
+      ) : data ? (
+        <Text>{t('noProperties')}</Text>
+      ) : null}
 
       {disconnectError && <p role="alert">{disconnectError.message}</p>}
 
       <Column gap="2">
-        <Heading size="lg">Disconnect Google account</Heading>
-        <Text color="secondary">
-          This removes the stored Google connection and all property mappings associated with it,
-          including mappings used by other websites. It does not delete your Google account or
-          Search Console properties.
-        </Text>
+        <Heading size="lg">{t('disconnectAccount')}</Heading>
+        <Text color="secondary">{t('disconnectDescription')}</Text>
 
         <Row justifyContent="flex-end">
           <Button
             variant="outline"
-            isDisabled={isDisconnecting || isRemovingProperty || isSaving}
+            isDisabled={busy}
             onPress={handleDisconnect}
           >
-            {isDisconnecting ? 'Disconnecting…' : 'Disconnect account'}
+            {isDisconnecting ? t('disconnecting') : t('disconnect')}
           </Button>
         </Row>
       </Column>
