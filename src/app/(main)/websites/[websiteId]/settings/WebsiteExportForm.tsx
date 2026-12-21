@@ -44,17 +44,18 @@ export function WebsiteExportForm({
         const startAt = +localToUtc(parsed.startDate);
         const endAt = +localToUtc(parsed.endDate);
 
-        let url = getApiUrl(`/websites/${websiteId}/export?startAt=${startAt}&endAt=${endAt}`);
-
+        const url = getApiUrl(`/websites/${websiteId}/export?startAt=${startAt}&endAt=${endAt}`);
         const token = getClientAuthToken();
-        if (token) url += `&token=${encodeURIComponent(token)}`;
-        if (shareId && shareToken) url += `&shareToken=${encodeURIComponent(shareToken)}`;
+        const headers: Record<string, string> = {};
+        if (token) headers.authorization = `Bearer ${token}`;
+        if (shareId && shareToken) {
+          headers['x-umami-share-token'] = shareToken;
+          headers['x-umami-share-context'] = '1';
+        }
 
         const tokenRes = await fetch(
-          getApiUrl(`/websites/${websiteId}/export/token?startAt=${startAt}&endAt=${endAt}`) +
-            (token ? `&token=${encodeURIComponent(token)}` : '') +
-            (shareId && shareToken ? `&shareToken=${encodeURIComponent(shareToken)}` : ''),
-          { method: 'POST' },
+          getApiUrl(`/websites/${websiteId}/export/token?startAt=${startAt}&endAt=${endAt}`),
+          { method: 'POST', headers },
         );
 
         if (!tokenRes.ok) {
