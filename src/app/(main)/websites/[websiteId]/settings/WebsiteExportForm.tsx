@@ -70,16 +70,53 @@ export function WebsiteExportForm({
 
         const { downloadToken } = await tokenRes.json();
 
-        // Stream the ZIP straight to disk via the browser's download manager
-        // so large exports do not buffer the entire archive in tab memory.
         const exportUrl = `${url}&downloadToken=${encodeURIComponent(downloadToken)}`;
-        const a = document.createElement('a');
-        a.href = exportUrl;
-        a.download = `umami_export_${websiteId}.zip`;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        const suggestedName = `umami_export_${websiteId}.zip`;
+
+        if ('showSaveFilePicker' in window) {
+          let fileHandle: FileSystemFileHandle;
+          try {
+            fileHandle = await (window as any).showSaveFilePicker({
+              suggestedName,
+              types: [{ description: 'ZIP archive', accept: { 'application/zip': ['.zip'] } }],
+            });
+          } catch (err: any) {
+            if (err?.name === 'AbortError') {
+              return;
+            }
+            throw err;
+          }
+
+          const exportRes = await fetch(exportUrl);
+
+          if (!exportRes.ok || !exportRes.body) {
+            const text = await exportRes.text().catch(() => '');
+            let msg = 'Export failed';
+            try {
+              msg = JSON.parse(text).error?.message || msg;
+            } catch {
+              /* ignore */
+            }
+            throw new Error(msg);
+          }
+
+          const writable = await fileHandle.createWritable();
+          try {
+            await exportRes.body.pipeTo(writable);
+          } catch (err) {
+            await writable.abort().catch(() => {});
+            throw err;
+          }
+        } else {
+          // Fallback for browsers without the File System Access API (e.g. Firefox/Safari).
+          const a = document.createElement('a');
+          a.href = exportUrl;
+          a.download = suggestedName;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
 
         onClose();
       }
