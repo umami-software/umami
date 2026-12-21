@@ -64,7 +64,8 @@ export function SearchConsoleTable({
             {(row: SearchConsoleRow) => `${(row.ctr * 100).toFixed(1)}%`}
           </DataColumn>
           <DataColumn id="position" label={t('position')} align="end" width="90px">
-            {(row: SearchConsoleRow) => row.position.toFixed(1)}
+            {(row: SearchConsoleRow) =>
+              row.position === null ? '—' : row.position.toFixed(1)}
           </DataColumn>
         </DataTable>
       )}
@@ -89,7 +90,7 @@ function DimensionLabel({
       try {
         const url = new URL(value);
         path = `${url.pathname}${url.search}`;
-      } catch {}
+      } catch { }
 
       // The anchor is inline, so truncation needs a block that is bounded by the cell's width.
       return (
