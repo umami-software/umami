@@ -959,12 +959,22 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
   const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
   vi.stubGlobal('fetch', fetchMock);
 
+  // The browser sets activationStart only once the page is activated
+  const navigation = { responseStart: 50, activationStart: 0 };
+  vi.spyOn(performance, 'getEntriesByType').mockImplementation(((type: string) =>
+    type === 'navigation' ? [navigation] : []) as unknown as typeof performance.getEntriesByType);
+
   await import('./index');
 
+  // Entries recorded while prerendering arrive before activation
+  observers.find(o => o.type === 'navigation')?.callback({ getEntries: () => [{ ...navigation }] });
   observers
-    .find(o => o.type === 'navigation')
-    ?.callback({ getEntries: () => [{ responseStart: 50, activationStart: 2000 }] });
+    .find(o => o.type === 'paint')
+    ?.callback({
+      getEntries: () => [{ name: 'first-contentful-paint', startTime: 1500 }],
+    });
 
+  navigation.activationStart = 2000;
   Object.defineProperties(document, {
     prerendering: { configurable: true, value: false },
     visibilityState: { configurable: true, value: 'visible' },
@@ -972,11 +982,6 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
   document.dispatchEvent(new Event('prerenderingchange'));
   document.dispatchEvent(new Event('visibilitychange'));
 
-  observers
-    .find(o => o.type === 'paint')
-    ?.callback({
-      getEntries: () => [{ name: 'first-contentful-paint', startTime: 1500 }],
-    });
   observers
     .find(o => o.type === 'largest-contentful-paint')
     ?.callback({ getEntries: () => [{ startTime: 2300 }] });
@@ -995,7 +1000,7 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
     .filter(r => r.type === 'performance')
     .pop()?.payload;
 
-  expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
+  expect(perfPayload).toMatchObject({ ttfb: 0, fcp: 0, lcp: 300 });
 });
 
 test('sends errors with data-fetch-credentials', async () => {
@@ -1145,12 +1150,11 @@ describe('start time with a defer script', () => {
     await import('./index');
 
     const requests = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
-    const lcp = (startTime: number) =>
-      observers
-        .find(o => o.type === 'largest-contentful-paint')
-        ?.callback({ getEntries: () => [{ startTime }] });
+    const deliver = (type: string, entries: unknown[]) =>
+      observers.find(o => o.type === type)?.callback({ getEntries: () => entries });
+    const lcp = (startTime: number) => deliver('largest-contentful-paint', [{ startTime }]);
 
-    return { requests, lcp };
+    return { requests, lcp, deliver };
   };
 
   afterEach(() => {
@@ -1191,27 +1195,28 @@ describe('start time with a defer script', () => {
     await vi.waitFor(() => expect(requests().map(r => r.payload.url)).toContain(secondUrl));
   });
 
-  test('keeps a URL rewrite during load in the same page view', async () => {
-    const { requests } = await loadAtInteractive({ performance: true });
+  test('counts a replaceState to another path during load as a new page view', async () => {
+    const { requests, lcp } = await loadAtInteractive({ performance: true });
     document.dispatchEvent(new Event('DOMContentLoaded'));
+    const firstUrl = window.location.href;
     await vi.waitFor(() => expect(requests()).toHaveLength(1));
+    lcp(900);
 
-    window.history.replaceState({}, '', '/en');
-    const rewrittenUrl = window.location.href;
+    // An SPA router can navigate with replaceState before `load`
+    window.history.replaceState({}, '', '/replaced-before-load');
+    const secondUrl = window.location.href;
 
-    // Wait past the tracker's 300ms page view delay so a second view would show up
-    await new Promise(resolve => setTimeout(resolve, 500));
-    expect(requests()).toHaveLength(1);
-
-    // Later events belong to the rewritten address
-    await window.umami.track('signup');
-    expect(requests()[1].payload).toMatchObject({ name: 'signup', url: rewrittenUrl });
-
-    // Once loading is done, a replaceState to another path is a route change
-    Object.defineProperty(document, 'readyState', { configurable: true, value: 'complete' });
-    window.history.replaceState({}, '', '/after-load');
-    const afterLoadUrl = window.location.href;
-    await vi.waitFor(() => expect(requests().map(r => r.payload.url)).toContain(afterLoadUrl));
+    await vi.waitFor(() =>
+      expect(
+        requests()
+          .filter(r => r.type === 'event')
+          .map(r => r.payload.url),
+      ).toEqual([firstUrl, secondUrl]),
+    );
+    expect(requests().find(r => r.type === 'performance').payload).toMatchObject({
+      url: firstUrl,
+      lcp: 900,
+    });
   });
 
   test('keeps one page view when a script rewrites the URL before the tracker starts', async () => {
@@ -1230,7 +1235,7 @@ describe('start time with a defer script', () => {
     expect(requests()[0].payload.url).toBe(landingUrl);
   });
 
-  test('tracks back navigation during load when the router rewrites the URL in its popstate handler', async () => {
+  test('tracks back navigation when the router calls replaceState in its popstate handler', async () => {
     const { requests } = await loadAtInteractive();
     const firstUrl = window.location.href;
     // The router's listener runs before the tracker's, as it was added first
@@ -1263,19 +1268,23 @@ describe('start time with a defer script', () => {
   });
 
   test("reports the first page's performance under its own URL when the route changes before load", async () => {
-    const { requests, lcp } = await loadAtInteractive({ performance: true });
+    const { requests, lcp, deliver } = await loadAtInteractive({ performance: true });
     document.dispatchEvent(new Event('DOMContentLoaded'));
     const firstUrl = window.location.href;
+    const performanceReports = () => requests().filter(r => r.type === 'performance');
     lcp(900);
 
     window.history.pushState({}, '', '/second-before-load');
+    const secondUrl = window.location.href;
+    await vi.waitFor(() => expect(performanceReports()).toHaveLength(1));
+    expect(performanceReports()[0].payload).toMatchObject({ url: firstUrl, lcp: 900 });
 
-    await vi.waitFor(() =>
-      expect(requests().filter(r => r.type === 'performance')).toHaveLength(1),
-    );
-    expect(requests().find(r => r.type === 'performance').payload).toMatchObject({
-      url: firstUrl,
-      lcp: 900,
-    });
+    // The original document's navigation entry arrives once it finishes loading
+    deliver('navigation', [{ responseStart: 250 }]);
+    window.history.pushState({}, '', '/third');
+
+    await vi.waitFor(() => expect(performanceReports()).toHaveLength(2));
+    expect(performanceReports()[1].payload.url).toBe(secondUrl);
+    expect(performanceReports()[1].payload).not.toHaveProperty('ttfb');
   });
 });

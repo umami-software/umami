@@ -431,20 +431,7 @@ type MetricEntry = PerformanceEntry & {
     };
 
     history.pushState = hook(history, 'pushState', handlePush);
-
-    // A rewrite of the tracked page while it loads (tracking parameters removed, a locale redirect)
-    // is the same page, so it updates the address without a new page view or an early performance
-    // report. A replaceState after an untracked back/forward move still counts that visit.
-    const replaceState = history.replaceState;
-    history.replaceState = (...args: Parameters<History['replaceState']>) => {
-      // Read before the call changes the address
-      const isRewrite =
-        document.readyState !== 'complete' && normalize(location.href) === currentUrl;
-      const result = replaceState.apply(history, args);
-      if (!isRewrite) handlePush(...args);
-      else if (args[2]) currentUrl = normalize(location.href);
-      return result;
-    };
+    history.replaceState = hook(history, 'replaceState', handlePush);
     window.addEventListener('popstate', handlePopState);
   };
 
@@ -544,12 +531,10 @@ type MetricEntry = PerformanceEntry & {
   const init = () => {
     if (!initialized) {
       initialized = true;
-      if (autoPageview) {
-        track();
-        // A script may have rewritten the URL since this one ran. The first page view keeps the
-        // landing URL, and route changes compare against the URL the browser shows now.
-        currentUrl = normalize(location.href);
-      }
+      if (autoPageview) track();
+      // A script may have rewritten the URL since this one ran. The first page view keeps the
+      // landing URL; later events and route changes use the URL the browser shows now.
+      currentUrl = normalize(location.href);
       handlePathChanges();
       handleClicks();
       if (perf) initPerformance();
@@ -592,7 +577,6 @@ type MetricEntry = PerformanceEntry & {
     let sent = false;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let isInitialLoad = true;
-    let activationStart = 0;
     let pageStartTime = 0;
 
     const getEntriesByType = (type: string): MetricEntry[] => {
@@ -631,27 +615,26 @@ type MetricEntry = PerformanceEntry & {
       }
     };
 
-    // TTFB
+    // TTFB, FCP and LCP hold raw timestamps until sendPerformance measures them from activation.
+    // Only the first page has them. After a route change before `load`, the original document's
+    // navigation entry can still arrive, and it must not count toward the new page.
     observe('navigation', entry => {
-      activationStart = entry.activationStart || 0;
-      metrics.ttfb = Math.max(entry.responseStart - activationStart, 0);
+      if (isInitialLoad) metrics.ttfb = entry.responseStart;
     });
 
-    // FCP
     observe('paint', entry => {
       if (
         isInitialLoad &&
         entry.name === 'first-contentful-paint' &&
         entry.startTime < firstHiddenTime
       ) {
-        metrics.fcp = Math.max(entry.startTime - activationStart, 0);
+        metrics.fcp = entry.startTime;
       }
     });
 
-    // LCP
     observe('largest-contentful-paint', entry => {
       if (isInitialLoad && entry.startTime < firstHiddenTime) {
-        metrics.lcp = Math.max(entry.startTime - activationStart, 0);
+        metrics.lcp = entry.startTime;
       }
     });
 
@@ -727,7 +710,7 @@ type MetricEntry = PerformanceEntry & {
       if (metrics.ttfb === undefined) {
         const navigation = getEntriesByType('navigation')?.[0];
         if (navigation) {
-          metrics.ttfb = Math.max(navigation.responseStart - (navigation.activationStart || 0), 0);
+          metrics.ttfb = navigation.responseStart;
         }
       }
 
@@ -736,7 +719,7 @@ type MetricEntry = PerformanceEntry & {
           entry => entry.name === 'first-contentful-paint',
         );
         if (fcpEntry && fcpEntry.startTime < firstHiddenTime) {
-          metrics.fcp = Math.max(fcpEntry.startTime - activationStart, 0);
+          metrics.fcp = fcpEntry.startTime;
         }
       }
 
@@ -744,7 +727,7 @@ type MetricEntry = PerformanceEntry & {
         const lcpEntries = getEntriesByType('largest-contentful-paint');
         const lcpEntry = lcpEntries?.[lcpEntries.length - 1];
         if (lcpEntry && lcpEntry.startTime < firstHiddenTime) {
-          metrics.lcp = Math.max(lcpEntry.startTime - activationStart, 0);
+          metrics.lcp = lcpEntry.startTime;
         }
       }
     };
@@ -762,9 +745,19 @@ type MetricEntry = PerformanceEntry & {
       }
       metrics.duration = Math.round(performance.now() - pageStartTime);
 
+      // A prerendered page counts from activation. Read it now: an entry recorded while the page
+      // was still prerendering arrives before the browser sets activationStart.
+      const activationStart = getEntriesByType('navigation')[0]?.activationStart || 0;
+      const fromActivation: Record<string, number> = {};
+      for (const name of ['ttfb', 'fcp', 'lcp']) {
+        if (metrics[name] !== undefined) {
+          fromActivation[name] = Math.max(metrics[name] - activationStart, 0);
+        }
+      }
+
       sent = true;
       if (timeoutId) clearTimeout(timeoutId);
-      send({ ...getPayload(), ...metrics }, 'performance');
+      send({ ...getPayload(), ...metrics, ...fromActivation }, 'performance');
     };
 
     flushPerformance = () => {
@@ -773,7 +766,6 @@ type MetricEntry = PerformanceEntry & {
       Object.keys(metrics).forEach(k => {
         delete metrics[k];
       });
-      activationStart = 0;
       pageStartTime = performance.now();
       clsSessionValue = 0;
       clsSessionEntries = [];
