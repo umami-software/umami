@@ -17,7 +17,15 @@ async function getWebsiteConnection(websiteId: string) {
     return { error: 'Website not found or has no owner.' } as const;
   }
 
-  const owner = website.teamId ? { teamId: website.teamId } : { userId: website.userId! };
+  const owner = website.teamId
+    ? { teamId: website.teamId }
+    : website.userId
+      ? { userId: website.userId }
+      : null;
+
+  if (!owner) {
+    return { error: 'Website not found or has no owner.' } as const;
+  }
   const connection = await prisma.client.gscConnection.findFirst({
     where: owner,
     orderBy: { updatedAt: 'desc' },

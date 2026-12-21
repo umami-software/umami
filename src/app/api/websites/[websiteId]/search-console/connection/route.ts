@@ -1,6 +1,6 @@
-import { json, unauthorized, badRequest } from '@/lib/response';
-import { parseRequest } from '@/lib/request';
 import prisma from '@/lib/prisma';
+import { parseRequest } from '@/lib/request';
+import { badRequest, json, unauthorized } from '@/lib/response';
 import { canUpdateWebsite } from '@/permissions';
 import { getWebsite } from '@/queries/prisma';
 
@@ -32,7 +32,15 @@ export async function GET(
     return badRequest({ message: 'Website not found or has no owner.' });
   }
 
-  const owner = website.teamId ? { teamId: website.teamId } : { userId: website.userId! };
+  const owner = website.teamId
+    ? { teamId: website.teamId }
+    : website.userId
+      ? { userId: website.userId }
+      : null;
+
+  if (!owner) {
+    return badRequest({ message: 'Website not found or has no owner.' });
+  }
   const connection = await prisma.client.gscConnection.findFirst({
     where: owner,
     orderBy: { updatedAt: 'desc' },
@@ -49,6 +57,7 @@ export async function GET(
   return json({
     connected: !!connection,
     googleEmail: connection?.googleEmail ?? null,
-    propertyUrl: mapping?.connectionId === connection?.id ? mapping.propertyUrl : null,
+    propertyUrl:
+      mapping && connection && mapping.connectionId === connection.id ? mapping.propertyUrl : null,
   });
 }

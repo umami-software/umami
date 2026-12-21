@@ -1,5 +1,4 @@
-import { parseRequest } from '@/lib/request';
-import { badRequest, json, serverError, serviceUnavailable, unauthorized } from '@/lib/response';
+import { uuid } from '@/lib/crypto';
 import {
   generateGscOAuthState,
   getGscEncryptionConfigurationError,
@@ -8,15 +7,16 @@ import {
 } from '@/lib/google-search-console/crypto';
 import {
   buildGscAuthorizationUrl,
-  getGscOAuthConfig,
   GSC_OAUTH_COOKIE,
   GSC_OAUTH_STATE_TTL_SECONDS,
+  getGscOAuthConfig,
   getGscOAuthCookiePath,
 } from '@/lib/google-search-console/oauth';
 import prisma from '@/lib/prisma';
+import { parseRequest } from '@/lib/request';
+import { badRequest, json, serverError, serviceUnavailable, unauthorized } from '@/lib/response';
 import { canUpdateWebsite } from '@/permissions';
 import { getWebsite } from '@/queries/prisma';
-import { uuid } from '@/lib/crypto';
 
 export async function POST(
   request: Request,
