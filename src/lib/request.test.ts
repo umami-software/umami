@@ -63,6 +63,7 @@ test.each([
   ['Europe/London', '2026-10-01T00:00:00+01:00', '2026-10-31T23:59:59.999+00:00'],
   ['Europe/London', '2026-07-01T00:00:00+01:00', '2026-07-31T23:59:59.999+01:00'],
   ['America/New_York', '2026-10-25T00:00:00-04:00', '2026-11-24T23:59:59.999-05:00'],
+  ['Antarctica/Troll', '2026-10-01T00:00:00+02:00', '2026-10-31T23:59:59.999+00:00'],
 ])('keeps the hourly unit for 31 days in %s from %s', (timezone, start, end) => {
   const { unit } = getRequestDateRange({
     startAt: `${+new Date(start)}`,

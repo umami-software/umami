@@ -357,8 +357,9 @@ export function getMinimumUnit(
   } else if (
     isDateRange
       ? differenceInHours(endDate, startDate) <= 48
-      : // 31 calendar days; one that contains the end of daylight saving time lasts 31 days + 1 hour.
-        differenceInHours(endDate, startDate) <= 31 * 24
+      : // 31 calendar days; one that contains the end of daylight saving time is up to 2 hours
+        // longer (clocks go back 1 hour in most zones, 2 hours in Antarctica/Troll).
+        differenceInHours(endDate, startDate) <= 31 * 24 + 2
   ) {
     return 'hour';
   } else if (differenceInCalendarMonths(endDate, startDate) <= 7) {

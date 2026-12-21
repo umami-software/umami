@@ -337,6 +337,14 @@ describe('getMinimumUnit', () => {
     expect(getMinimumUnit(start, new Date('2026-11-01T23:59:59.999Z'))).toBe('day');
   });
 
+  // Antarctica/Troll uses UTC+2 in summer and UTC in winter, so October there is 31 days + 2 hours.
+  test('returns hour for a 31 day month with a two hour clock change', () => {
+    const start = new Date('2026-09-30T22:00:00Z');
+
+    expect(getMinimumUnit(start, new Date('2026-10-31T23:59:59.999Z'))).toBe('hour');
+    expect(getMinimumUnit(start, new Date('2026-11-01T23:59:59.999Z'))).toBe('day');
+  });
+
   test('returns month for spans up to 24 calendar months', () => {
     expect(getMinimumUnit(base, new Date('2027-06-01T00:00:00Z'))).toBe('month');
   });
