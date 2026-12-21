@@ -6,6 +6,7 @@ import { TypeIcon } from '@/components/common/TypeIcon';
 import {
   type SearchConsoleDimension,
   type SearchConsoleRow,
+  type SearchConsoleType,
   useFormat,
   useMessages,
   useSearchConsoleQuery,
@@ -19,6 +20,8 @@ export interface SearchConsoleTableProps {
   endDate: Date;
   dimension: Exclude<SearchConsoleDimension, 'date'>;
   limit?: number;
+  type: SearchConsoleType;
+  cloudMode?: boolean;
 }
 
 export function SearchConsoleTable({
@@ -27,6 +30,8 @@ export function SearchConsoleTable({
   endDate,
   dimension,
   limit = 20,
+  type,
+  cloudMode = false,
 }: SearchConsoleTableProps) {
   const t = useTranslations('searchConsole');
   const { data, isLoading, error } = useSearchConsoleQuery({
@@ -35,6 +40,8 @@ export function SearchConsoleTable({
     endDate,
     dimension,
     limit,
+    type,
+    cloudMode,
   });
 
   return (
@@ -57,7 +64,8 @@ export function SearchConsoleTable({
             {(row: SearchConsoleRow) => `${(row.ctr * 100).toFixed(1)}%`}
           </DataColumn>
           <DataColumn id="position" label={t('position')} align="end" width="90px">
-            {(row: SearchConsoleRow) => row.position.toFixed(1)}
+            {(row: SearchConsoleRow) =>
+              row.position === null ? '—' : row.position.toFixed(1)}
           </DataColumn>
         </DataTable>
       )}
@@ -82,7 +90,7 @@ function DimensionLabel({
       try {
         const url = new URL(value);
         path = `${url.pathname}${url.search}`;
-      } catch {}
+      } catch { }
 
       // The anchor is inline, so truncation needs a block that is bounded by the cell's width.
       return (

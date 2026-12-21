@@ -30,6 +30,9 @@ export interface ChartProps extends BoxProps {
   annotations?: ChartAnnotation[];
   onAnnotationClick?: (annotations: ChartAnnotation[]) => void;
   onAnnotationMoreClick?: (annotations: ChartAnnotation[]) => void;
+  additionalScales?: Record<string, any>;
+  tooltipMode?: 'nearest' | 'index';
+  tooltipIntersect?: boolean;
 }
 
 function isSameMarkers(a: AnnotationMarker[], b: AnnotationMarker[]) {
@@ -52,12 +55,15 @@ export function Chart({
   updateMode,
   onTooltip,
   chartOptions,
+  additionalScales,
   hiddenLabels,
   onLegendClick,
   legendActions,
   annotations,
   onAnnotationClick,
   onAnnotationMoreClick,
+  tooltipMode,
+  tooltipIntersect,
   ...props
 }: ChartProps) {
   const canvas = useRef(null);
@@ -119,26 +125,25 @@ export function Chart({
       maintainAspectRatio: false,
       animation: {
         duration: animationDuration,
-        resize: {
-          duration: 0,
-        },
-        active: {
-          duration: 0,
-        },
+        resize: { duration: 0 },
+        active: { duration: 0 },
       },
       plugins: {
-        legend: {
-          display: false,
-        },
+        legend: { display: false },
         tooltip: {
           enabled: false,
-          intersect: true,
+          intersect: tooltipIntersect ?? true,
+          ...(tooltipMode && { mode: tooltipMode }),
           external: onTooltip,
         },
       },
       ...chartOptions,
+      scales: {
+        ...chartOptions?.scales,
+        ...additionalScales,
+      },
     };
-  }, [chartOptions]);
+  }, [chartOptions, additionalScales, animationDuration, onTooltip, tooltipMode, tooltipIntersect]);
 
   const handleLegendClick = (item: LegendItem) => {
     if (onLegendClick && type === 'bar') {

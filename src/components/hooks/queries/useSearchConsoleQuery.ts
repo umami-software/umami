@@ -1,19 +1,34 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { httpGet } from '@/lib/fetch';
+import { useApi } from '../useApi';
 
-export type SearchConsoleDimension = 'query' | 'page' | 'country' | 'device' | 'date';
+export type SearchConsoleDimension =
+  | 'query'
+  | 'page'
+  | 'country'
+  | 'device'
+  | 'date';
+
+export type SearchConsoleType =
+  | 'web'
+  | 'image'
+  | 'video'
+  | 'news'
+  | 'discover'
+  | 'googleNews'
+  | 'webMultimodal';
 
 export interface SearchConsoleRow {
   key: string;
   clicks: number;
   impressions: number;
   ctr: number;
-  position: number;
+  position: number | null;
 }
 
 export interface SearchConsoleData {
   dimension: SearchConsoleDimension;
+  type: SearchConsoleType;
   rows: SearchConsoleRow[];
 }
 
@@ -22,13 +37,16 @@ export interface SearchConsoleError extends Error {
   code?: string;
 }
 
-// Search Console is a Cloud integration: the data is read live from Google by the Cloud app,
-// which serves the dashboard on the same origin and authenticates the request with its session.
-function getQueryUrl() {
-  const base =
-    process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
+function getQueryUrl(websiteId: string, cloudMode: boolean) {
+  if (cloudMode) {
+    const base =
+      process.env.cloudUrl ||
+      (typeof window !== 'undefined' ? window.location.origin : '');
 
-  return `${base.replace(/\/+$/, '')}/api/integrations/google-search-console/query`;
+    return `${base.replace(/\/+$/, '')}/api/integrations/google-search-console/query`;
+  }
+
+  return `/websites/${websiteId}/search-console/query`;
 }
 
 export function useSearchConsoleQuery(
@@ -37,42 +55,41 @@ export function useSearchConsoleQuery(
     startDate,
     endDate,
     dimension,
+    type = 'web',
     limit = 10,
+    cloudMode = false,
   }: {
     websiteId: string;
     startDate: Date;
     endDate: Date;
     dimension: SearchConsoleDimension;
+    type?: SearchConsoleType;
     limit?: number;
+    cloudMode?: boolean;
   },
   options?: { enabled?: boolean },
 ) {
-  // Google reports whole days, so the range is sent as calendar dates in the viewer's timezone.
+  const { get } = useApi();
+
   const start = format(startDate, 'yyyy-MM-dd');
   const end = format(endDate, 'yyyy-MM-dd');
 
   return useQuery<SearchConsoleData, SearchConsoleError>({
-    queryKey: ['search-console', { websiteId, start, end, dimension, limit }],
-    queryFn: async () => {
-      const res = await httpGet(getQueryUrl(), {
+    queryKey: [
+      'search-console',
+      { websiteId, start, end, dimension, type, limit, cloudMode },
+    ],
+    queryFn: () =>
+      get(getQueryUrl(websiteId, cloudMode), {
         websiteId,
         startDate: start,
         endDate: end,
         dimension,
+        type,
         limit,
-      });
-
-      if (!res.ok) {
-        const { message, code, status } = res.data?.error || {};
-
-        throw Object.assign(new Error(message), { code, status: status ?? res.status });
-      }
-
-      return res.data;
-    },
+      }),
     enabled: !!websiteId && (options?.enabled ?? true),
     placeholderData: keepPreviousData,
-    // Errors such as a missing connection are not transient; do not hammer Google on retry.
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
