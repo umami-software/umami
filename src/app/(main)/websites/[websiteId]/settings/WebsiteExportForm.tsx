@@ -70,39 +70,16 @@ export function WebsiteExportForm({
 
         const { downloadToken } = await tokenRes.json();
 
-        // Fetch the ZIP stream so we can detect mid-stream failures (database
-        // errors, ClickHouse timeouts, etc.).  A fire-and-forget <a> click
-        // would silently produce a truncated file on server errors.
+        // Stream the ZIP straight to disk via the browser's download manager
+        // so large exports do not buffer the entire archive in tab memory.
         const exportUrl = `${url}&downloadToken=${encodeURIComponent(downloadToken)}`;
-        const exportRes = await fetch(exportUrl);
-
-        if (!exportRes.ok) {
-          const text = await exportRes.text();
-          let msg = 'Export failed';
-          try {
-            msg = JSON.parse(text).error?.message || msg;
-          } catch {
-            /* ignore */
-          }
-          throw new Error(msg);
-        }
-
-        const blob = await exportRes.blob();
-
-        if (blob.size === 0) {
-          throw new Error('Export produced an empty file');
-        }
-
-        // Trigger the browser download from the fully-received blob.
-        const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = blobUrl;
+        a.href = exportUrl;
         a.download = `umami_export_${websiteId}.zip`;
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(blobUrl);
 
         onClose();
       }
