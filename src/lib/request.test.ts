@@ -75,6 +75,20 @@ test.each([
   expect(unit).toBe('hour');
 });
 
+test.each([
+  ['Europe/London', '2026-03-01T00:00:00+00:00', '2026-04-01T23:59:59.999+01:00'],
+  ['Antarctica/Troll', '2026-03-01T00:00:00+00:00', '2026-04-01T23:59:59.999+02:00'],
+])('falls back to the daily unit for 32 days in %s from %s', (timezone, start, end) => {
+  const { unit } = getRequestDateRange({
+    startAt: `${+new Date(start)}`,
+    endAt: `${+new Date(end)}`,
+    unit: 'hour',
+    timezone,
+  });
+
+  expect(unit).toBe('day');
+});
+
 test("combines a saved segment's session property filters with active filters", async () => {
   getWebsiteSegmentMock.mockResolvedValue({
     parameters: {

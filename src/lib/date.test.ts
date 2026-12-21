@@ -345,6 +345,17 @@ describe('getMinimumUnit', () => {
     expect(getMinimumUnit(start, new Date('2026-11-01T23:59:59.999Z'))).toBe('day');
   });
 
+  // 32 calendar days that lose one or two hours to the start of daylight saving time are still
+  // far longer than 31 days + 2 hours.
+  test('returns day for 32 days that contain the start of daylight saving time', () => {
+    const start = new Date('2026-03-01T00:00:00Z');
+
+    // Europe/London (clocks forward 1 hour on March 29)
+    expect(getMinimumUnit(start, new Date('2026-04-01T22:59:59.999Z'))).toBe('day');
+    // Antarctica/Troll (clocks forward 2 hours on March 29)
+    expect(getMinimumUnit(start, new Date('2026-04-01T21:59:59.999Z'))).toBe('day');
+  });
+
   test('returns month for spans up to 24 calendar months', () => {
     expect(getMinimumUnit(base, new Date('2027-06-01T00:00:00Z'))).toBe('month');
   });
