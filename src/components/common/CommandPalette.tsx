@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { Icon } from '@umami/react-zen';
-import { usePalette } from '@/store/palette';
 import { useQuery } from '@tanstack/react-query';
-import { useLoginQuery, useMessages, useModified, useNavigation, useApi } from '@/components/hooks';
+import { Icon } from '@umami/react-zen';
+import type { ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Favicon } from '@/components/common/Favicon';
+import { useApi, useLoginQuery, useMessages, useModified, useNavigation } from '@/components/hooks';
 import {
   ArrowDown,
   ArrowUp,
@@ -23,7 +23,7 @@ import {
   UserCircle,
   Users,
 } from '@/components/icons';
-import { Favicon } from '@/components/common/Favicon';
+import { usePalette } from '@/store/palette';
 import styles from './CommandPalette.module.css';
 
 interface Command {
@@ -95,15 +95,15 @@ export function CommandPalette() {
     const nav: Command[] = [
       ...(!teamId
         ? [
-          {
-            id: 'dashboard',
-            label: t(labels.dashboard),
-            category: 'Navigation',
-            icon: <PanelsLeftBottom />,
-            keywords: ['home', 'main', 'overview'],
-            action: () => navigate('/dashboard'),
-          },
-        ]
+            {
+              id: 'dashboard',
+              label: t(labels.dashboard),
+              category: 'Navigation',
+              icon: <PanelsLeftBottom />,
+              keywords: ['home', 'main', 'overview'],
+              action: () => navigate('/dashboard'),
+            },
+          ]
         : []),
       {
         id: 'boards',
@@ -203,7 +203,9 @@ export function CommandPalette() {
         label: site.name,
         category: t(labels.websites),
         icon: hasDomain ? <Favicon domain={site.domain} style={{ display: 'block' }} /> : <Globe />,
-        keywords: ['website', 'site', 'analytics', site.name, site.domain].filter(Boolean) as string[],
+        keywords: ['website', 'site', 'analytics', site.name, site.domain].filter(
+          Boolean,
+        ) as string[],
         action: () => navigate(`/websites/${site.id}`),
       };
     });
@@ -268,16 +270,12 @@ export function CommandPalette() {
       switch (e.key) {
         case 'ArrowDown': {
           e.preventDefault();
-          setSelectedIndex(prev =>
-            prev < filteredCommands.length - 1 ? prev + 1 : 0,
-          );
+          setSelectedIndex(prev => (prev < filteredCommands.length - 1 ? prev + 1 : 0));
           break;
         }
         case 'ArrowUp': {
           e.preventDefault();
-          setSelectedIndex(prev =>
-            prev > 0 ? prev - 1 : filteredCommands.length - 1,
-          );
+          setSelectedIndex(prev => (prev > 0 ? prev - 1 : filteredCommands.length - 1));
           break;
         }
         case 'Enter': {
@@ -313,7 +311,12 @@ export function CommandPalette() {
 
   return (
     <div className={styles.overlay} onClick={handleOverlayClick}>
-      <div className={styles.container} role="dialog" aria-modal="true" aria-label="Command palette">
+      <div
+        className={styles.container}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+      >
         {/* Search */}
         <div className={styles.searchSection}>
           <Icon className={styles.searchIcon} size="sm">
@@ -335,7 +338,9 @@ export function CommandPalette() {
             aria-controls="command-palette-list"
             aria-autocomplete="list"
             aria-activedescendant={
-              filteredCommands[selectedIndex] ? `cmd-${filteredCommands[selectedIndex].id}` : undefined
+              filteredCommands[selectedIndex]
+                ? `cmd-${filteredCommands[selectedIndex].id}`
+                : undefined
             }
           />
           <kbd className={styles.kbd}>Esc</kbd>
@@ -349,14 +354,14 @@ export function CommandPalette() {
                 <Search />
               </Icon>
               <span className={styles.emptyText}>No results found</span>
-              <span className={styles.emptyHint}>
-                Try a different search term
-              </span>
+              <span className={styles.emptyHint}>Try a different search term</span>
             </div>
           )}
           {groupedCommands.map(group => (
             <div key={group.category} className={styles.group}>
-              <div className={styles.groupLabel} role="presentation">{group.category}</div>
+              <div className={styles.groupLabel} role="presentation">
+                {group.category}
+              </div>
               {group.items.map(cmd => {
                 flatIndex++;
                 const idx = flatIndex;
