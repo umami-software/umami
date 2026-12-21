@@ -44,6 +44,23 @@ export function WebsiteExportForm({
         const startAt = +localToUtc(parsed.startDate);
         const endAt = +localToUtc(parsed.endDate);
 
+        const suggestedName = `umami_export_${websiteId}.zip`;
+        let fileHandle: FileSystemFileHandle | null = null;
+
+        if ('showSaveFilePicker' in window) {
+          try {
+            fileHandle = await (window as any).showSaveFilePicker({
+              suggestedName,
+              types: [{ description: 'ZIP archive', accept: { 'application/zip': ['.zip'] } }],
+            });
+          } catch (err: any) {
+            if (err?.name === 'AbortError') {
+              return;
+            }
+            throw err;
+          }
+        }
+
         const url = getApiUrl(`/websites/${websiteId}/export?startAt=${startAt}&endAt=${endAt}`);
         const token = getClientAuthToken();
         const headers: Record<string, string> = {};
@@ -70,24 +87,9 @@ export function WebsiteExportForm({
         }
 
         const { downloadToken } = await tokenRes.json();
-
         const exportUrl = `${url}&downloadToken=${encodeURIComponent(downloadToken)}`;
-        const suggestedName = `umami_export_${websiteId}.zip`;
 
-        if ('showSaveFilePicker' in window) {
-          let fileHandle: FileSystemFileHandle;
-          try {
-            fileHandle = await (window as any).showSaveFilePicker({
-              suggestedName,
-              types: [{ description: 'ZIP archive', accept: { 'application/zip': ['.zip'] } }],
-            });
-          } catch (err: any) {
-            if (err?.name === 'AbortError') {
-              return;
-            }
-            throw err;
-          }
-
+        if (fileHandle) {
           const exportRes = await fetch(exportUrl);
 
           if (!exportRes.ok || !exportRes.body) {
@@ -135,10 +137,10 @@ export function WebsiteExportForm({
         <DateFilter value={dateRange} onChange={handleDateChange} showAllTime={hasData} />
       </Column>
       <FormButtons>
-        <LoadingButton onClick={handleExport} variant="default" loading={isLoading}>
+        <LoadingButton type="submit" variant="default" loading={isLoading}>
           {t(labels.export)}
         </LoadingButton>
-        <LoadingButton onClick={onClose} variant="ghost">
+        <LoadingButton type="button" onClick={onClose} variant="ghost">
           {t(labels.cancel)}
         </LoadingButton>
       </FormButtons>
