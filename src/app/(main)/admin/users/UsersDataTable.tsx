@@ -7,7 +7,7 @@ export function UsersDataTable({ showActions }: { showActions?: boolean; childre
   const queryResult = useUsersQuery();
 
   return (
-    <DataGrid query={queryResult} allowSearch={true}>
+    <DataGrid query={queryResult} allowSearch={true} allowCardView={false}>
       {({ data }) => <UsersTable data={data} showActions={showActions} />}
     </DataGrid>
   );

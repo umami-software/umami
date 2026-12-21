@@ -5,12 +5,10 @@ import { PixelHeader } from '@/app/(main)/pixels/[pixelId]/PixelHeader';
 import { PixelMetricsBar } from '@/app/(main)/pixels/[pixelId]/PixelMetricsBar';
 import { PixelPanels } from '@/app/(main)/pixels/[pixelId]/PixelPanels';
 import { PixelProvider } from '@/app/(main)/pixels/PixelProvider';
-import { ExpandedViewModal } from '@/app/(main)/websites/[websiteId]/ExpandedViewModal';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { PageBody } from '@/components/common/PageBody';
-import { Panel } from '@/components/common/Panel';
-
-const excludedIds = ['path', 'fullPath', 'entry', 'exit', 'title', 'language', 'screen', 'event'];
+import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
 
 export function PixelPage({
   pixelId,
@@ -25,14 +23,18 @@ export function PixelPage({
         <Column margin="2">
           <PageBody gap>
             <PixelHeader showActions={showHeaderActions} />
-            <PixelControls pixelId={pixelId} />
-            <PixelMetricsBar pixelId={pixelId} showChange={true} />
-            <Panel>
-              <WebsiteChart websiteId={pixelId} allowBarDrill={true} />
-            </Panel>
-            <PixelPanels pixelId={pixelId} />
+            <Column gap={SECTION_GAP}>
+              <Column gap>
+                <PixelControls pixelId={pixelId} />
+                <MetricsChartPanel
+                  metrics={<PixelMetricsBar pixelId={pixelId} showChange={true} />}
+                >
+                  <WebsiteChart websiteId={pixelId} allowBarDrill={true} />
+                </MetricsChartPanel>
+              </Column>
+              <PixelPanels pixelId={pixelId} />
+            </Column>
           </PageBody>
-          <ExpandedViewModal websiteId={pixelId} excludedIds={excludedIds} />
         </Column>
       </Grid>
     </PixelProvider>

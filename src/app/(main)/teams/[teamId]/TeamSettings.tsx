@@ -1,7 +1,7 @@
-import { Column, Heading, Row } from '@umami/react-zen';
+import { Column, Heading } from '@umami/react-zen';
 import { TeamLeaveButton } from '@/app/(main)/teams/TeamLeaveButton';
+import { SECTION_GAP } from '@/components/common/GridRow';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Panel } from '@/components/common/Panel';
 import { useLoginQuery, useMessages, useNavigation, useTeam } from '@/components/hooks';
 import { Users } from '@/components/icons';
 import { ROLES } from '@/lib/constants';
@@ -32,30 +32,36 @@ export function TeamSettings({ teamId }: { teamId: string }) {
       user.role !== ROLES.viewOnly);
 
   return (
-    <Column gap="6">
+    <Column gap={isAdmin ? SECTION_GAP : undefined}>
       <PageHeader title={team?.name} icon={<Users />}>
         {!isTeamOwner && !isAdmin && <TeamLeaveButton teamId={team.id} teamName={team.name} />}
       </PageHeader>
-      <Panel>
-        <TeamEditForm teamId={teamId} allowEdit={canEdit} showAccessCode={canEdit} />
-      </Panel>
-      <Panel>
-        <Row alignItems="center" justifyContent="space-between">
+      <Column gap={SECTION_GAP}>
+        <Column gap="2">
+          <Heading size="base">{t(labels.details)}</Heading>
+          <TeamEditForm teamId={teamId} allowEdit={canEdit} showAccessCode={canEdit} />
+        </Column>
+        <Column gap="2">
           <Heading size="base">{t(labels.members)}</Heading>
-          {isAdmin && <TeamsMemberAddButton teamId={teamId} />}
-        </Row>
-        <TeamMembersDataTable teamId={teamId} allowEdit={canEdit} />
-      </Panel>
-      {isAdmin && (
-        <Panel>
-          <TeamTwoFactorSettings teamId={teamId} />
-        </Panel>
-      )}
-      {isTeamOwner && (
-        <Panel>
-          <TeamManage teamId={teamId} />
-        </Panel>
-      )}
+          <TeamMembersDataTable
+            teamId={teamId}
+            allowEdit={canEdit}
+            renderActions={isAdmin ? () => <TeamsMemberAddButton teamId={teamId} /> : undefined}
+          />
+        </Column>
+        {isAdmin && (
+          <Column gap="2">
+            <Heading size="base">{t(labels.twoFactorAuth)}</Heading>
+            <TeamTwoFactorSettings teamId={teamId} />
+          </Column>
+        )}
+        {isTeamOwner && (
+          <Column gap="2">
+            <Heading size="base">{t(labels.manage)}</Heading>
+            <TeamManage teamId={teamId} />
+          </Column>
+        )}
+      </Column>
     </Column>
   );
 }

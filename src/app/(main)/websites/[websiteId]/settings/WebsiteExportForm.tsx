@@ -1,11 +1,10 @@
-import { FormButtons } from '@umami/react-zen';
-import { Column, Text, LoadingButton, useToast } from '@umami/react-zen';
+import { Column, FormButtons, LoadingButton, Text, useToast } from '@umami/react-zen';
 import { useState } from 'react';
-import { useMessages, useTimezone, useDateRangeQuery } from '@/components/hooks';
+import { useDateRangeQuery, useMessages, useTimezone } from '@/components/hooks';
 import { DateFilter } from '@/components/input/DateFilter';
-import { parseDateRange, getDateRangeValue } from '@/lib/date';
 import { getApiUrl } from '@/lib/api-url';
 import { getClientAuthToken } from '@/lib/client';
+import { getDateRangeValue, parseDateRange } from '@/lib/date';
 import { useApp } from '@/store/app';
 
 export function WebsiteExportForm({
@@ -27,7 +26,9 @@ export function WebsiteExportForm({
 
   const handleDateChange = (value: string) => {
     if (value === 'all' && hasData) {
-      setDateRange(`${getDateRangeValue(websiteDateRange.startDate, websiteDateRange.endDate)}:all`);
+      setDateRange(
+        `${getDateRangeValue(websiteDateRange.startDate, websiteDateRange.endDate)}:all`,
+      );
     } else {
       setDateRange(value);
     }
@@ -119,12 +120,13 @@ export function WebsiteExportForm({
         <DateFilter value={dateRange} onChange={handleDateChange} showAllTime={hasData} />
       </Column>
       <FormButtons>
-        <LoadingButton onClick={handleExport} variant="primary" isLoading={isLoading}>
+        <LoadingButton onClick={handleExport} variant="default" loading={isLoading}>
           {t(labels.export)}
         </LoadingButton>
-        <LoadingButton onClick={onClose} variant="quiet">{t(labels.cancel)}</LoadingButton>
+        <LoadingButton onClick={onClose} variant="ghost">
+          {t(labels.cancel)}
+        </LoadingButton>
       </FormButtons>
     </form>
   );
 }
-

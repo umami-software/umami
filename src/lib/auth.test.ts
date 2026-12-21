@@ -38,6 +38,8 @@ const prismaMocks = vi.hoisted(() => ({
   findWebsites: vi.fn(),
   findPixels: vi.fn(),
   findLinks: vi.fn(),
+  findPixel: vi.fn(),
+  findLink: vi.fn(),
   findTeamUsers: vi.fn(),
 }));
 
@@ -47,8 +49,8 @@ vi.mock('@/lib/prisma', () => ({
       twoFactorAuth: { findUnique: prismaMocks.findTwoFactorAuth },
       board: { findUnique: prismaMocks.findBoard },
       website: { findMany: prismaMocks.findWebsites },
-      pixel: { findMany: prismaMocks.findPixels },
-      link: { findMany: prismaMocks.findLinks },
+      pixel: { findMany: prismaMocks.findPixels, findFirst: prismaMocks.findPixel },
+      link: { findMany: prismaMocks.findLinks, findFirst: prismaMocks.findLink },
       teamUser: { findMany: prismaMocks.findTeamUsers },
     },
   },
@@ -478,6 +480,64 @@ describe('checkAuth share tokens', () => {
   });
 });
 
+describe('checkAuth pixel and link share tokens', () => {
+  // Pixel and link share tokens carry the entity id as websiteId, like the token /api/share mints.
+  function entityShareRequest(shareType: number, entityId: string) {
+    parseTokenMock.mockReturnValue({
+      type: 'share',
+      shareId: 'share-1',
+      shareType,
+      websiteId: entityId,
+      parameters: {},
+    } as any);
+    getShareMock.mockResolvedValue({ id: 'share-1', shareType, entityId, parameters: {} } as any);
+
+    return new Request('http://localhost/api/test', {
+      headers: { 'x-umami-share-token': 'share-jwt', 'x-umami-share-context': '1' },
+    });
+  }
+
+  beforeEach(() => {
+    prismaMocks.findPixel.mockReset();
+    prismaMocks.findLink.mockReset();
+  });
+
+  test('rejects a pixel share token once the pixel is deleted', async () => {
+    prismaMocks.findPixel.mockResolvedValue(null);
+
+    expect(await checkAuth(entityShareRequest(3, 'pixel-1'))).toBeNull();
+    expect(prismaMocks.findPixel).toHaveBeenCalledWith({
+      where: { id: 'pixel-1', deletedAt: null },
+      select: { id: true },
+    });
+  });
+
+  test('rejects a link share token once the link is deleted', async () => {
+    prismaMocks.findLink.mockResolvedValue(null);
+
+    expect(await checkAuth(entityShareRequest(2, 'link-1'))).toBeNull();
+    expect(prismaMocks.findLink).toHaveBeenCalledWith({
+      where: { id: 'link-1', deletedAt: null },
+      select: { id: true },
+    });
+  });
+
+  test('accepts a pixel or link share token while the entity exists', async () => {
+    prismaMocks.findPixel.mockResolvedValue({ id: 'pixel-1' });
+    prismaMocks.findLink.mockResolvedValue({ id: 'link-1' });
+
+    expect((await checkAuth(entityShareRequest(3, 'pixel-1')))?.authType).toBe('share');
+    expect((await checkAuth(entityShareRequest(2, 'link-1')))?.authType).toBe('share');
+  });
+
+  test('does not look up a pixel or link for a website share', async () => {
+    await checkAuth(entityShareRequest(1, 'website-1'));
+
+    expect(prismaMocks.findPixel).not.toHaveBeenCalled();
+    expect(prismaMocks.findLink).not.toHaveBeenCalled();
+  });
+});
+
 describe('checkAuth board share tokens', () => {
   // Board share tokens embed the board's entity ids when minted. Removing an entity from the
   // board, or transferring it to someone else, must take effect for tokens already issued.
@@ -551,6 +611,28 @@ describe('checkAuth board share tokens', () => {
 
   test('drops a website that has been removed from the board', async () => {
     prismaMocks.findBoard.mockResolvedValue(boardWith(['site-b'], { userId: 'owner-1' }));
+    withWebsites([
+      { id: 'site-a', userId: 'owner-1', teamId: null },
+      { id: 'site-b', userId: 'owner-1', teamId: null },
+    ]);
+
+    expect(await boardShareWebsiteIds(['site-a', 'site-b'])).toEqual(['site-b']);
+  });
+
+  test('authorizes a scoped website board share from share.parameters.websiteId', async () => {
+    getShareMock.mockResolvedValue({
+      id: 'share-1',
+      shareType: 4,
+      entityId: 'board-1',
+      parameters: { websiteId: 'site-b' },
+    } as any);
+    prismaMocks.findBoard.mockResolvedValue({
+      type: 'website',
+      parameters: {},
+      userId: 'owner-1',
+      teamId: null,
+      user: { id: 'owner-1', role: 'user', deletedAt: null },
+    });
     withWebsites([
       { id: 'site-a', userId: 'owner-1', teamId: null },
       { id: 'site-b', userId: 'owner-1', teamId: null },

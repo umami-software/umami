@@ -18,7 +18,9 @@ export async function GET(
     distinctId: z.string().max(FIELD_LENGTH.distinctId).optional(),
   });
 
-  const { auth, query, error } = await parseRequest(request, schema);
+  const { auth, query, error } = await parseRequest(request, schema, {
+    keepParams: ['distinctId'],
+  });
 
   if (error) {
     return error();

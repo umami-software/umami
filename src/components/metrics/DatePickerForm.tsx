@@ -1,4 +1,4 @@
-import { Button, Calendar, Column, Row, ToggleGroup, ToggleGroupItem } from '@umami/react-zen';
+import { Button, Calendar, Column, DialogFooter, Row } from '@umami/react-zen';
 import {
   endOfDay,
   isAfter,
@@ -9,8 +9,9 @@ import {
   startOfDay,
   subMonths,
 } from 'date-fns';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useMessages } from '@/components/hooks';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 
 const FILTER_DAY = 'filter-day';
 const FILTER_RANGE = 'filter-range';
@@ -20,9 +21,11 @@ export function DatePickerForm({
   endDate: defaultEndDate,
   minDate,
   maxDate,
+  title,
   onChange,
   onClose,
 }: {
+  title?: ReactNode;
   startDate: Date;
   endDate: Date;
   minDate?: Date;
@@ -30,13 +33,13 @@ export function DatePickerForm({
   onChange: (value: string) => void;
   onClose: () => void;
 }) {
-  const [selected, setSelected] = useState<any>([
+  const [selected, setSelected] = useState<string>(
     isValid(defaultStartDate) &&
-    isValid(defaultEndDate) &&
-    isSameDay(defaultStartDate, defaultEndDate)
+      isValid(defaultEndDate) &&
+      isSameDay(defaultStartDate, defaultEndDate)
       ? FILTER_DAY
       : FILTER_RANGE,
-  ]);
+  );
   const [date, setDate] = useState(isValid(defaultStartDate) ? defaultStartDate : new Date());
   const [startDate, setStartDate] = useState(
     isValid(defaultStartDate) ? defaultStartDate : new Date(),
@@ -53,20 +56,26 @@ export function DatePickerForm({
     !isValid(rangeEndDate) ||
     isAfter(startDate, rangeEndDate);
 
-  const disabled = selected.includes(FILTER_DAY)
-    ? isInvalidDate ||
-      Boolean(minDate && isBefore(startOfDay(date), startOfDay(minDate))) ||
-      Boolean(maxDate && isAfter(startOfDay(date), startOfDay(maxDate)))
-    : isInvalidRange ||
-      Boolean(minDate && isBefore(startOfDay(startDate), startOfDay(minDate))) ||
-      Boolean(maxDate && isAfter(startOfDay(rangeEndDate), startOfDay(maxDate)));
+  const disabledDays = [
+    ...(minDate ? [{ before: minDate }] : []),
+    ...(maxDate ? [{ after: maxDate }] : []),
+  ];
+
+  const disabled =
+    selected === FILTER_DAY
+      ? isInvalidDate ||
+        Boolean(minDate && isBefore(startOfDay(date), startOfDay(minDate))) ||
+        Boolean(maxDate && isAfter(startOfDay(date), startOfDay(maxDate)))
+      : isInvalidRange ||
+        Boolean(minDate && isBefore(startOfDay(startDate), startOfDay(minDate))) ||
+        Boolean(maxDate && isAfter(startOfDay(rangeEndDate), startOfDay(maxDate)));
 
   const handleSave = () => {
     if (disabled) {
       return;
     }
 
-    if (selected.includes(FILTER_DAY)) {
+    if (selected === FILTER_DAY) {
       if (!isValid(date)) {
         return;
       }
@@ -80,43 +89,40 @@ export function DatePickerForm({
   };
 
   return (
-    <Column gap>
-      <Row justifyContent="center">
-        <ToggleGroup
-          value={selected}
-          onChange={value => {
-            if (value.length) {
-              setSelected(value);
-            }
-          }}
-        >
-          <ToggleGroupItem id={FILTER_DAY}>{t(labels.singleDay)}</ToggleGroupItem>
-          <ToggleGroupItem id={FILTER_RANGE}>{t(labels.dateRange)}</ToggleGroupItem>
-        </ToggleGroup>
-      </Row>
-      <Column>
-        {selected.includes(FILTER_DAY) && (
-          <Calendar
-            value={date}
-            minValue={minDate}
-            maxValue={maxDate}
-            onChange={setDate}
-            required
+    <>
+      <Column gap="6">
+        <Row alignItems="center" justifyContent="space-between" gap wrap="wrap">
+          {title}
+          <SegmentedControl
+            size="sm"
+            value={selected}
+            onChange={setSelected}
+            items={[
+              { value: FILTER_DAY, label: t(labels.singleDay) },
+              { value: FILTER_RANGE, label: t(labels.dateRange) },
+            ]}
           />
-        )}
-        {selected.includes(FILTER_RANGE) && (
+        </Row>
+        {selected === FILTER_DAY ? (
+          <Calendar
+            mode="single"
+            selected={date}
+            defaultMonth={date}
+            disabled={disabledDays}
+            onSelect={setDate}
+            required
+            style={{ margin: '0 auto' }}
+          />
+        ) : (
           <Calendar
             mode="range"
             numberOfMonths={2}
-            // react-zen's CalendarProps type drops range-only props
-            {...{ resetOnSelect: true }}
+            resetOnSelect
             selected={{ from: startDate, to: endDate }}
-            defaultValue={subMonths(min([rangeEndDate, new Date()]), 1)}
+            defaultMonth={subMonths(min([rangeEndDate, new Date()]), 1)}
             showOutsideDays={false}
-            minValue={minDate}
-            maxValue={maxDate}
-            onSelect={selection => {
-              const range = selection as { from?: Date; to?: Date } | undefined;
+            disabled={disabledDays}
+            onSelect={range => {
               setStartDate(range?.from);
               setEndDate(range?.to);
             }}
@@ -125,12 +131,14 @@ export function DatePickerForm({
           />
         )}
       </Column>
-      <Row justifyContent="end" gap>
-        <Button onPress={onClose}>{t(labels.cancel)}</Button>
-        <Button variant="primary" onPress={handleSave} isDisabled={disabled}>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          {t(labels.cancel)}
+        </Button>
+        <Button onClick={handleSave} disabled={disabled}>
           {t(labels.apply)}
         </Button>
-      </Row>
-    </Column>
+      </DialogFooter>
+    </>
   );
 }

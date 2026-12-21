@@ -11,12 +11,9 @@ import { BoardUTM } from '@/app/(main)/websites/[websiteId]/(reports)/utm/BoardU
 import { BoardEventProperties } from '@/app/(main)/websites/[websiteId]/events/BoardEventProperties';
 import { EventsMetricsBar } from '@/app/(main)/websites/[websiteId]/events/EventsMetricsBar';
 import { BoardRealtimeActiveUsers } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeActiveUsers';
-import { BoardRealtimeChart } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeChart';
-import { BoardRealtimeMetricsBar } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeMetricsBar';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
 import { WebsiteMetricsBar } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
 import {
-  Activity,
   Calendar,
   ChartColumnBig,
   ChartPie,
@@ -30,20 +27,30 @@ import {
 } from '@/components/icons';
 import { EventsChart } from '@/components/metrics/EventsChart';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
-import { WeeklyTraffic } from '@/components/metrics/WeeklyTraffic';
+import { WeeklyTrafficChart } from '@/components/metrics/WeeklyTrafficChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/lib/constants';
 
 export interface ConfigField {
   name: string;
   label: string;
-  type: 'select' | 'number' | 'text' | 'textarea' | 'report' | 'event' | 'eventProperty';
+  type:
+    | 'select'
+    | 'segmented'
+    | 'number'
+    | 'text'
+    | 'textarea'
+    | 'report'
+    | 'event'
+    | 'eventProperty';
   options?: { label: string; value: string }[];
   optionsByEntityType?: Record<string, { label: string; value: string }[]>;
   defaultValue?: any;
   reportType?: string;
   required?: boolean;
 }
+
+export type BoardComponentSurface = 'none' | 'panel' | 'panel-flush';
 
 export interface ComponentDefinition {
   type: string;
@@ -57,6 +64,8 @@ export interface ComponentDefinition {
   defaultProps?: Record<string, any>;
   configFields?: ConfigField[];
   requiresWebsite?: boolean;
+  /** How the board frames this component: 'none' rests directly on the page (self-framed), 'panel' wraps in a padded card, 'panel-flush' wraps in a flush card. Defaults to 'panel'. */
+  surface?: BoardComponentSurface;
 }
 
 export const CATEGORIES = [
@@ -142,6 +151,7 @@ const componentDefinitions: ComponentDefinition[] = [
       pixel: PixelMetricsBarAdapter,
       link: LinkMetricsBarAdapter,
     },
+    surface: 'none',
   },
   {
     type: 'EventsMetricsBar',
@@ -151,6 +161,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Events',
     icon: PanelTop,
     component: EventsMetricsBar,
+    surface: 'none',
   },
   {
     type: 'Goal',
@@ -205,6 +216,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Growth',
     icon: ChartPie,
     component: BoardUTM,
+    surface: 'none',
     defaultProps: { param: 'utm_source', limit: 10 },
     configFields: [
       {
@@ -217,29 +229,11 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
     ],
-  },
-  {
-    type: 'RealtimeHeader',
-    name: 'Realtime metrics bar',
-    description: 'Live views, visitors, events, and countries',
-    category: 'overview',
-    group: 'Realtime',
-    icon: PanelTop,
-    component: BoardRealtimeMetricsBar,
-  },
-  {
-    type: 'RealtimeChart',
-    name: 'Realtime chart',
-    description: 'Live visitors and page views by minute',
-    category: 'visualization',
-    group: 'Realtime',
-    icon: Activity,
-    component: BoardRealtimeChart,
   },
   {
     type: 'RealtimeActiveUsers',
@@ -258,6 +252,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Revenue',
     icon: PanelTop,
     component: BoardRevenueMetricsBar,
+    surface: 'none',
     defaultProps: { currency: DEFAULT_CURRENCY },
     configFields: [
       {
@@ -296,6 +291,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Revenue',
     icon: Sheet,
     component: BoardRevenueMetricsTable,
+    surface: 'none',
     defaultProps: { type: 'referrer', currency: DEFAULT_CURRENCY },
     configFields: [
       {
@@ -323,6 +319,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Traffic',
     icon: Sheet,
     component: MetricsTable,
+    surface: 'none',
     defaultProps: { type: 'path', limit: 10 },
     configFields: [
       {
@@ -339,7 +336,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
@@ -355,15 +352,17 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Traffic',
     icon: Globe,
     component: WorldMap,
+    surface: 'panel-flush',
   },
   {
     type: 'WeeklyTraffic',
     name: 'Weekly traffic',
-    description: 'Traffic heatmap by day and hour',
+    description: 'Traffic by day and hour',
     category: 'visualization',
     group: 'Traffic',
     icon: Calendar,
-    component: WeeklyTraffic,
+    component: WeeklyTrafficChart,
+    surface: 'panel-flush',
   },
   {
     type: 'EventsChart',
@@ -382,6 +381,7 @@ const componentDefinitions: ComponentDefinition[] = [
     group: 'Events',
     icon: ChartPie,
     component: BoardEventProperties,
+    surface: 'none',
     defaultProps: { limit: 10 },
     configFields: [
       {
@@ -399,7 +399,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },

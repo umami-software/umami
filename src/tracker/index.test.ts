@@ -1,7 +1,60 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BeforeSend } from './index';
 
+// Each test loads a fresh tracker, but vi.resetModules() can't unload the earlier ones: their
+// listeners, history hooks and timers stay live, and a later navigation (e.g. a hash change)
+// makes them send page views through whichever fetch mock the current test installed. Record
+// what each test sets up and remove it afterwards, so only the current test's tracker can send.
+const originalPushState = history.pushState;
+const originalReplaceState = history.replaceState;
+const originalSetTimeout = globalThis.setTimeout;
+const addedListeners: [EventTarget, string, EventListenerOrEventListenerObject, unknown][] = [];
+const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+const originalAddEventListeners = new Map<EventTarget, EventTarget['addEventListener']>();
+
+for (const target of [window, document] as EventTarget[]) {
+  const addEventListener = target.addEventListener;
+  originalAddEventListeners.set(target, addEventListener);
+
+  target.addEventListener = ((type, listener, options) => {
+    if (listener) addedListeners.push([target, type, listener, options]);
+    addEventListener.call(target, type, listener, options);
+  }) as EventTarget['addEventListener'];
+}
+
+globalThis.setTimeout = ((
+  handler: (...args: unknown[]) => void,
+  delay?: number,
+  ...args: unknown[]
+) => {
+  const id = originalSetTimeout(
+    (...callbackArgs: unknown[]) => {
+      pendingTimers.delete(id);
+      handler(...callbackArgs);
+    },
+    delay,
+    ...args,
+  );
+  pendingTimers.add(id);
+  return id;
+}) as typeof setTimeout;
+
+afterAll(() => {
+  globalThis.setTimeout = originalSetTimeout;
+  for (const [target, addEventListener] of originalAddEventListeners) {
+    target.addEventListener = addEventListener;
+  }
+});
+
 afterEach(() => {
+  for (const [target, type, listener, options] of addedListeners.splice(0)) {
+    target.removeEventListener(type, listener, options as EventListenerOptions);
+  }
+  for (const id of pendingTimers) clearTimeout(id);
+  pendingTimers.clear();
+  history.pushState = originalPushState;
+  history.replaceState = originalReplaceState;
+
   delete (window as Window & { umami?: unknown }).umami;
   delete (window as Window & { umamiConfig?: unknown }).umamiConfig;
   delete (document as Document & { currentScript?: HTMLScriptElement | null }).currentScript;
@@ -943,4 +996,108 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
     .pop()?.payload;
 
   expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
+});
+
+test('sends errors with data-fetch-credentials', async () => {
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.errors = 'true';
+  script.dataset.fetchCredentials = 'include';
+  script.dataset.autoPageview = 'false';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+  await window.umami.captureException(new Error('umami test'));
+
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  const [, init] = fetchMock.mock.calls[0];
+  expect(JSON.parse(init.body)).toMatchObject({ type: 'error' });
+  expect(init.credentials).toBe('include');
+});
+
+async function sendPerformanceWithObserver({
+  supportedTypes = ['layout-shift'],
+  pendingShifts = [],
+}: {
+  supportedTypes?: string[];
+  pendingShifts?: object[];
+} = {}) {
+  class MockPerformanceObserver {
+    static supportedEntryTypes = supportedTypes;
+    type = '';
+    observe({ type }: { type: string }) {
+      // Like Safari, ignore an unsupported entry type without throwing
+      this.type = type;
+    }
+    disconnect() {}
+    takeRecords() {
+      return this.type === 'layout-shift' ? pendingShifts.splice(0) : [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  await vi.waitFor(() => {
+    expect(
+      fetchMock.mock.calls.some(([, init]) => JSON.parse(init.body).type === 'performance'),
+    ).toBe(true);
+  });
+
+  // Trackers from earlier tests are still listening and send first, so read the last request
+  return fetchMock.mock.calls
+    .map(([, init]) => JSON.parse(init.body))
+    .filter(r => r.type === 'performance')
+    .pop()?.payload;
+}
+
+test('reports a CLS of 0 when layout shifts are observed but none occur', async () => {
+  vi.spyOn(performance, 'getEntriesByType').mockImplementation(((type: string) =>
+    type === 'paint'
+      ? [{ name: 'first-contentful-paint', startTime: 100 }]
+      : []) as unknown as typeof performance.getEntriesByType);
+
+  const payload = await sendPerformanceWithObserver();
+
+  expect(payload.cls).toBe(0);
+});
+
+test('omits CLS when the browser cannot observe layout shifts', async () => {
+  const payload = await sendPerformanceWithObserver({ supportedTypes: [] });
+
+  expect(payload).not.toHaveProperty('cls');
+});
+
+test('counts layout shifts still pending when the report is sent', async () => {
+  const payload = await sendPerformanceWithObserver({
+    pendingShifts: [{ value: 0.25, startTime: 100, duration: 0, hadRecentInput: false }],
+  });
+
+  expect(payload.cls).toBe(0.25);
 });

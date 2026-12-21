@@ -11,4 +11,5 @@ export * from './share';
 export * from './team';
 export * from './teamUser';
 export * from './user';
+export * from './userConfig';
 export * from './website';

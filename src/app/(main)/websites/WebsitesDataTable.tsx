@@ -1,6 +1,6 @@
 import { Icon, Row, Text } from '@umami/react-zen';
 import { DataGrid } from '@/components/common/DataGrid';
-import Link from '@/components/common/Link';
+import { TextLink } from '@/components/common/TextLink';
 import { useLoginQuery, useNavigation, useUserWebsitesQuery } from '@/components/hooks';
 import { Favicon } from '@/index';
 import { WebsitesTable } from './WebsitesTable';
@@ -24,7 +24,7 @@ export function WebsitesDataTable({
         <Favicon domain={row.domain} />
       </Icon>
       <Text truncate title={row.name} style={{ maxWidth: '100%' }}>
-        <Link href={renderUrl(`/websites/${row.id}`, false)}>{row.name}</Link>
+        <TextLink href={renderUrl(`/websites/${row.id}`, false)}>{row.name}</TextLink>
       </Text>
     </Row>
   );

@@ -17,7 +17,9 @@ export default function RouteError({ error, reset }: { error: unknown; reset: ()
     >
       <h1>{t(messages.error)}</h1>
       {digest && <Text color="muted">{digest}</Text>}
-      <Button onPress={() => reset()}>{t(labels.refresh)}</Button>
+      <Button variant="outline" onClick={reset}>
+        {t(labels.refresh)}
+      </Button>
     </Column>
   );
 }

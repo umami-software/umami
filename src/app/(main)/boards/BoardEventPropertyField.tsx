@@ -1,5 +1,5 @@
-import { ListItem, Select } from '@umami/react-zen';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { ComboBox } from '@/components/common/ComboBox';
 import { useMessages } from '@/components/hooks';
 import {
   type EventDataProperty,
@@ -9,26 +9,20 @@ import {
   withSavedOption,
 } from './eventPropertyConfig';
 
-const selectValueStyle = {
-  display: 'block',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap' as const,
-};
-
 export function BoardEventPropertyField({
   fieldType,
   data,
   values,
   onChange,
+  isLoading,
 }: {
   fieldType: 'event' | 'eventProperty';
+  isLoading?: boolean;
   data?: EventDataProperty[];
   values: Record<string, any>;
   onChange: (patch: Record<string, any>) => void;
 }) {
   const { t, labels } = useMessages();
-  const [search, setSearch] = useState('');
   const { eventName, propertyName } = values;
 
   const options = useMemo(() => {
@@ -38,12 +32,6 @@ export function BoardEventPropertyField({
 
     return withSavedOption(getPropertyNames(data, eventName), propertyName);
   }, [fieldType, data, eventName, propertyName]);
-
-  const filteredOptions = useMemo(() => {
-    const normalizedSearch = search.toLowerCase();
-
-    return search ? options.filter(name => name.toLowerCase().includes(normalizedSearch)) : options;
-  }, [options, search]);
 
   const handleChange = (value: string) => {
     if (fieldType === 'event') {
@@ -63,25 +51,14 @@ export function BoardEventPropertyField({
   };
 
   return (
-    <Select
-      value={(fieldType === 'event' ? eventName : propertyName) ?? ''}
-      onChange={value => handleChange(value as string)}
-      isDisabled={fieldType === 'eventProperty' && !eventName}
-      allowSearch
-      searchValue={search}
-      onSearch={setSearch}
-      onOpenChange={() => setSearch('')}
+    <ComboBox
+      items={options}
+      value={(fieldType === 'event' ? eventName : propertyName) || null}
+      onValueChange={value => handleChange(value ?? '')}
+      disabled={fieldType === 'eventProperty' && !eventName}
       placeholder={fieldType === 'event' ? t(labels.selectEvent) : t(labels.selectProperty)}
+      isLoading={isLoading}
       maxHeight={300}
-      popoverProps={{ style: { width: 220 } }}
-      buttonProps={{ style: { minWidth: 0, maxWidth: '100%', overflow: 'hidden' } }}
-      renderValue={({ defaultChildren }) => <span style={selectValueStyle}>{defaultChildren}</span>}
-    >
-      {filteredOptions.map(name => (
-        <ListItem key={name} id={name}>
-          {name}
-        </ListItem>
-      ))}
-    </Select>
+    />
   );
 }

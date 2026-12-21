@@ -1,13 +1,15 @@
 import clickhouse from '@/lib/clickhouse';
-import { EVENT_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
+import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
 const FUNCTION_NAME = 'getWeeklyTraffic';
 
+export type WeeklyTrafficType = 'visitors' | 'views';
+
 export async function getWeeklyTraffic(
-  ...args: [websiteId: string, filters: QueryFilters]
+  ...args: [websiteId: string, filters: QueryFilters, type?: WeeklyTrafficType]
 ): Promise<number[][]> {
   return runQuery({
     [PRISMA]: () => relationalQuery(...args),
@@ -15,7 +17,11 @@ export async function getWeeklyTraffic(
   });
 }
 
-async function relationalQuery(websiteId: string, filters: QueryFilters) {
+async function relationalQuery(
+  websiteId: string,
+  filters: QueryFilters,
+  type: WeeklyTrafficType = 'visitors',
+) {
   const { timezone = 'utc' } = filters;
   const { rawQuery, getDateWeeklySQL, parseFilters } = prisma;
   const { filterQuery, joinSessionQuery, cohortQuery, excludeBounceQuery, queryParams } =
@@ -28,7 +34,7 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
     `
     select
       ${getDateWeeklySQL('website_event.created_at', timezone)} as time,
-      count(distinct website_event.session_id) as value
+      ${type === 'views' ? 'count(*)' : 'count(distinct website_event.session_id)'} as value
     from website_event
     ${cohortQuery}
     ${excludeBounceQuery}
@@ -45,7 +51,11 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
   ).then(formatResults);
 }
 
-async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
+async function clickhouseQuery(
+  websiteId: string,
+  filters: QueryFilters,
+  type: WeeklyTrafficType = 'visitors',
+) {
   const { timezone = 'utc' } = filters;
   const { rawQuery, parseFilters } = clickhouse;
   const { filterQuery, cohortQuery, excludeBounceQuery, queryParams } = await parseFilters({
@@ -55,11 +65,11 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
 
   let sql = '';
 
-  if (EVENT_COLUMNS.some(item => Object.keys(filters).includes(item))) {
+  if (hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
     sql = `
     select
       formatDateTime(toDateTime(created_at, '${timezone}'), '%w:%H') as time,
-      count(distinct session_id) as value
+      ${type === 'views' ? 'count(*)' : 'count(distinct session_id)'} as value
     from website_event
     ${cohortQuery}
     ${excludeBounceQuery}
@@ -74,7 +84,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
     sql = `
     select
       formatDateTime(toDateTime(created_at, '${timezone}'), '%w:%H') as time,
-      count(distinct session_id) as value
+      ${type === 'views' ? 'sum(views)' : 'count(distinct session_id)'} as value
     from website_event_stats_hourly website_event
     ${cohortQuery}
     ${excludeBounceQuery}

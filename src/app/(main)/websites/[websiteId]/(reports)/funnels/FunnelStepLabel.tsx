@@ -1,5 +1,5 @@
 import { Icon, Row, Text } from '@umami/react-zen';
-import { File } from '@/components/icons';
+import { Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 
 export function FunnelStepLabel({
@@ -16,7 +16,7 @@ export function FunnelStepLabel({
       <Text weight="bold" color="muted">
         {index + 1}
       </Text>
-      <Icon>{type === 'path' ? <File /> : <Lightning />}</Icon>
+      <Icon>{type === 'path' ? <Eye /> : <Lightning />}</Icon>
       <Text truncate title={value}>
         {value}
       </Text>

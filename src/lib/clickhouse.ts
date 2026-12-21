@@ -3,7 +3,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import debug from 'debug';
 import { CLICKHOUSE } from '@/lib/db';
 import { DATA_TYPE, DEFAULT_PAGE_SIZE, FILTER_COLUMNS, OPERATORS } from './constants';
-import { filtersObjectToArray } from './params';
+import { filtersObjectToArray, splitFilterValues } from './params';
 import type { Operator, PropertyFilter, QueryFilters, QueryOptions } from './types';
 
 export const CLICKHOUSE_DATE_FORMATS = {
@@ -142,8 +142,8 @@ function mapFilter(
 
 function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}) {
   const { isCohort, cohortMatch, cohortActionName } = options;
-  const isOr = isCohort ? cohortMatch === 'any' : filters.match === 'any';
   const orClauses: string[] = [];
+  const segmentOrClauses: string[] = [];
   const andClauses: string[] = [];
 
   filtersObjectToArray(filters, options).forEach(({ name, column, operator, paramName }) => {
@@ -152,14 +152,22 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
     }
 
     if (column) {
-      const isAlwaysAnd = name === 'eventType' || (isCohort && name === cohortActionName);
+      const key = paramName ?? name;
+      const isAlwaysAnd =
+        name === 'eventType' ||
+        key === filters.searchKey ||
+        (isCohort && name === cohortActionName);
+      const isSegment = filters.segmentKeys?.includes(key);
+      const match = isCohort ? cohortMatch : isSegment ? filters.segmentMatch : filters.match;
 
       if (isAlwaysAnd) {
         andClauses.push(
           `and ${mapFilter(column, operator, name, name === 'eventType' ? 'UInt32' : 'String', paramName)}`,
         );
-      } else if (isOr) {
-        orClauses.push(mapFilter(column, operator, name, 'String', paramName));
+      } else if (match === 'any') {
+        (isSegment ? segmentOrClauses : orClauses).push(
+          mapFilter(column, operator, name, 'String', paramName),
+        );
       } else {
         andClauses.push(`and ${mapFilter(column, operator, name, 'String', paramName)}`);
       }
@@ -172,8 +180,10 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
 
   const parts: string[] = [];
 
-  if (orClauses.length > 0) {
-    parts.push(`and (\n  ${orClauses.join('\n  or ')}\n)`);
+  for (const clauses of [orClauses, segmentOrClauses]) {
+    if (clauses.length > 0) {
+      parts.push(`and (\n  ${clauses.join('\n  or ')}\n)`);
+    }
   }
 
   parts.push(...andClauses);
@@ -207,17 +217,24 @@ function getExcludeBounceQuery(filters: Record<string, any>) {
     return '';
   }
 
+  // Raw events count the same views and custom events as the hourly rollup's columns.
+  const table = filters.skipHourlyRollup ? 'website_event' : 'website_event_stats_hourly';
+  const views = filters.skipHourlyRollup ? 'sumIf(1, event_type != 2)' : 'sum(views)';
+  const customEvents = filters.skipHourlyRollup
+    ? 'countIf(event_type = 2)'
+    : 'sumIf(length(event_name), event_type = 2)';
+
   return `join
     (select session_id as exclude_session_id, visit_id as exclude_visit_id
-    from website_event_stats_hourly
+    from ${table}
     where website_id = {websiteId:UUID}
       and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       and event_type != 5
     group by session_id, visit_id
-    having sum(views) > 1
+    having ${views} > 1
       or (
-        sum(views) = 1
-        and sumIf(length(event_name), event_type = 2) > 0
+        ${views} = 1
+        and ${customEvents} > 0
       )
     ) excludeBounce
     on excludeBounce.exclude_session_id = website_event.session_id
@@ -368,7 +385,7 @@ function getPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
           if (!vals.length) return;
           params[valParam] = vals;
           condition = mapFilter(
@@ -489,7 +506,7 @@ function getEventPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
 
           if (!vals.length) return;
 
@@ -612,7 +629,7 @@ function getSessionPropertyFilterQuery(
         const col = 'string_value';
 
         if (EQUALITY_OPERATORS.includes(operator)) {
-          const vals = value.split(',').filter(Boolean);
+          const vals = splitFilterValues(value).filter(Boolean);
 
           if (!vals.length) return;
 

@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useMessages } from '@/components/hooks';
 import { REPO_URL, VERSION_CHECK } from '@/lib/constants';
-import { setItem } from '@/lib/storage';
+import { setUserConfig } from '@/store/user-config';
 import { checkVersion, useVersion } from '@/store/version';
 
 export function UpdateNotice({ user, config }) {
@@ -22,7 +22,7 @@ export function UpdateNotice({ user, config }) {
     !dismissed;
 
   const updateCheck = useCallback(() => {
-    setItem(VERSION_CHECK, { version: latest, time: Date.now() });
+    setUserConfig(VERSION_CHECK, { version: latest, time: Date.now() });
   }, [latest]);
 
   function handleViewClick() {
@@ -53,17 +53,17 @@ export function UpdateNotice({ user, config }) {
       position="fixed"
       top="10px"
       width="100%"
-      zIndex={200}
+      zIndex={40}
       pointerEvents="none"
     >
       <Row width="600px" pointerEvents="auto">
         <Alert className="shadow-lg px-5 py-4" style={{ width: '100%' }}>
           <AlertTitle>{t(messages.newVersionAvailable, { version: `v${latest}` })}</AlertTitle>
           <Row gap="3" paddingTop="2">
-            <Button variant="primary" onPress={handleViewClick}>
-              {t(labels.viewDetails)}
+            <Button onClick={handleViewClick}>{t(labels.viewDetails)}</Button>
+            <Button variant="outline" onClick={handleDismissClick}>
+              {t(labels.dismiss)}
             </Button>
-            <Button onPress={handleDismissClick}>{t(labels.dismiss)}</Button>
           </Row>
         </Alert>
       </Row>

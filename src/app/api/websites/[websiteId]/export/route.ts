@@ -1,12 +1,19 @@
 import JSZip from 'jszip';
+import { NextResponse } from 'next/server';
 import Papa from 'papaparse';
 import { Readable } from 'stream';
 import { getQueryFilters, parseRequest } from '@/lib/request';
-import { unauthorized, badRequest, serverError } from '@/lib/response';
-import { NextResponse } from 'next/server';
+import { badRequest, serverError, unauthorized } from '@/lib/response';
 import { pagingParams, withDateRange } from '@/lib/schema';
 import { canViewAuthenticatedWebsite } from '@/permissions';
-import { getExportEventData, getExportSessionData, getExportWebsiteEvents, getExportEventDataClickhouseStream, getExportSessionDataClickhouseStream, getExportWebsiteEventsClickhouseStream } from '@/queries/sql';
+import {
+  getExportEventData,
+  getExportEventDataClickhouseStream,
+  getExportSessionData,
+  getExportSessionDataClickhouseStream,
+  getExportWebsiteEvents,
+  getExportWebsiteEventsClickhouseStream,
+} from '@/queries/sql';
 import { validateDownloadToken } from './token/route';
 
 export async function GET(
@@ -22,7 +29,10 @@ export async function GET(
   const schema = withDateRange({ ...pagingParams });
   let query: Record<string, any>;
 
-  const authRequest = new Request(request.url, { method: 'GET', headers: new Headers(request.headers) });
+  const authRequest = new Request(request.url, {
+    method: 'GET',
+    headers: new Headers(request.headers),
+  });
   if (token) authRequest.headers.set('authorization', `Bearer ${token}`);
   if (shareToken) {
     authRequest.headers.set('x-umami-share-token', shareToken);
@@ -49,7 +59,6 @@ export async function GET(
     const zip = new JSZip();
 
     const FORMULA_TRIGGERS = new Set(['=', '+', '-', '@', '\t', '\r']);
-
 
     const sanitizeCsvValue = (value: unknown): unknown => {
       if (typeof value === 'string' && value.length > 0 && FORMULA_TRIGGERS.has(value[0])) {
@@ -82,14 +91,14 @@ export async function GET(
               const sanitized = data.map(sanitizeRow);
               const csv = Papa.unparse(
                 { fields: columns, data: sanitized },
-                { header: !isHeaderWritten, skipEmptyLines: true }
+                { header: !isHeaderWritten, skipEmptyLines: true },
               );
               isHeaderWritten = true;
               yield csv + '\n';
             }
           } else {
-            let cursorDate: string | undefined = undefined;
-            let cursorId: string | undefined = undefined;
+            let cursorDate: string | undefined;
+            let cursorId: string | undefined;
 
             while (true) {
               const data = await fetcher(websiteId, { ...filters, cursorDate, cursorId });
@@ -104,7 +113,7 @@ export async function GET(
               const sanitized = data.map(sanitizeRow);
               const csv = Papa.unparse(
                 { fields: columns, data: sanitized },
-                { header: !isHeaderWritten, skipEmptyLines: true }
+                { header: !isHeaderWritten, skipEmptyLines: true },
               );
               isHeaderWritten = true;
               yield csv + '\n';
@@ -128,18 +137,95 @@ export async function GET(
     }
 
     const WEBSITE_EVENT_COLUMNS = [
-      'website_id', 'session_id', 'visit_id', 'event_id', 'hostname', 'browser', 'os', 'device', 'screen', 'language', 'country', 'region', 'city', 'url_path', 'url_query', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'referrer_path', 'referrer_query', 'referrer_domain', 'page_title', 'gclid', 'fbclid', 'msclkid', 'ttclid', 'li_fat_id', 'twclid', 'lcp', 'inp', 'cls', 'fcp', 'ttfb', 'event_type', 'event_name', 'tag', 'distinct_id', 'created_at', 'job_id'
+      'website_id',
+      'session_id',
+      'visit_id',
+      'event_id',
+      'hostname',
+      'browser',
+      'os',
+      'device',
+      'screen',
+      'language',
+      'country',
+      'region',
+      'city',
+      'url_path',
+      'url_query',
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_content',
+      'utm_term',
+      'referrer_path',
+      'referrer_query',
+      'referrer_domain',
+      'page_title',
+      'gclid',
+      'fbclid',
+      'msclkid',
+      'ttclid',
+      'li_fat_id',
+      'twclid',
+      'lcp',
+      'inp',
+      'cls',
+      'fcp',
+      'ttfb',
+      'event_type',
+      'event_name',
+      'tag',
+      'distinct_id',
+      'created_at',
+      'job_id',
     ];
     const SESSION_DATA_COLUMNS = [
-      'website_id', 'session_id', 'data_key', 'string_value', 'number_value', 'date_value', 'data_type', 'distinct_id', 'created_at', 'job_id'
+      'website_id',
+      'session_id',
+      'data_key',
+      'string_value',
+      'number_value',
+      'date_value',
+      'data_type',
+      'distinct_id',
+      'created_at',
+      'job_id',
     ];
     const EVENT_DATA_COLUMNS = [
-      'website_id', 'session_id', 'event_id', 'url_path', 'event_name', 'data_key', 'string_value', 'number_value', 'date_value', 'data_type', 'created_at', 'job_id'
+      'website_id',
+      'session_id',
+      'event_id',
+      'url_path',
+      'event_name',
+      'data_key',
+      'string_value',
+      'number_value',
+      'date_value',
+      'data_type',
+      'created_at',
+      'job_id',
     ];
 
-    zip.file('website_event.csv', createCsvStream(getExportWebsiteEvents, getExportWebsiteEventsClickhouseStream, WEBSITE_EVENT_COLUMNS));
-    zip.file('session_data.csv', createCsvStream(getExportSessionData, getExportSessionDataClickhouseStream, SESSION_DATA_COLUMNS));
-    zip.file('event_data.csv', createCsvStream(getExportEventData, getExportEventDataClickhouseStream, EVENT_DATA_COLUMNS));
+    zip.file(
+      'website_event.csv',
+      createCsvStream(
+        getExportWebsiteEvents,
+        getExportWebsiteEventsClickhouseStream,
+        WEBSITE_EVENT_COLUMNS,
+      ),
+    );
+    zip.file(
+      'session_data.csv',
+      createCsvStream(
+        getExportSessionData,
+        getExportSessionDataClickhouseStream,
+        SESSION_DATA_COLUMNS,
+      ),
+    );
+    zip.file(
+      'event_data.csv',
+      createCsvStream(getExportEventData, getExportEventDataClickhouseStream, EVENT_DATA_COLUMNS),
+    );
 
     const nodeStream = zip.generateNodeStream({ type: 'nodebuffer', streamFiles: true });
     const webStream = Readable.toWeb(nodeStream as any);

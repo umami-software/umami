@@ -1,19 +1,23 @@
-import { Button, DataColumn, DataTable, type DataTableProps, Icon } from '@umami/react-zen';
-import { useEffect } from 'react';
+import {
+  Button,
+  DataColumn,
+  DataTable,
+  type DataTableProps,
+  Icon,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
 import { Play } from 'lucide-react';
+import { useEffect } from 'react';
+import { SessionCardSkeleton } from '@/app/(main)/websites/[websiteId]/sessions/SessionCard';
 import { Avatar } from '@/components/common/Avatar';
 import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useFormat, useMessages, useNavigation } from '@/components/hooks';
 import { clearReplays, setReplays } from '@/store/replays';
-
-function formatDuration(ms: number) {
-  const seconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${minutes}:${secs.toString().padStart(2, '0')}`;
-}
+import { formatDuration, ReplayCard } from './ReplayCard';
 
 export function ReplaysTable({ websiteId, ...props }: DataTableProps & { websiteId: string }) {
   const { t, labels } = useMessages();
@@ -27,14 +31,36 @@ export function ReplaysTable({ websiteId, ...props }: DataTableProps & { website
   }, [websiteId, props.data]);
 
   return (
-    <DataTable {...props}>
+    <DataTable
+      {...props}
+      renderCard={(row: any) => (
+        <ReplayCard
+          replay={row}
+          href={updateParams({ replay: row.id })}
+          sessionHref={updateParams({ session: row.sessionId })}
+        />
+      )}
+      renderCardSkeleton={() => <SessionCardSkeleton />}
+    >
       <DataColumn id="play" label="" width="80px">
         {(row: any) => (
-          <Button variant="quiet" onClick={() => router.push(updateParams({ replay: row.id }))}>
-            <Icon>
-              <Play />
-            </Icon>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              delay={0}
+              render={
+                <Button
+                  variant="ghost"
+                  aria-label={t(labels.play)}
+                  onClick={() => router.push(updateParams({ replay: row.id }))}
+                />
+              }
+            >
+              <Icon>
+                <Play />
+              </Icon>
+            </TooltipTrigger>
+            <TooltipContent>{t(labels.play)}</TooltipContent>
+          </Tooltip>
         )}
       </DataColumn>
       <DataColumn id="id" label={t(labels.session)} width="100px">

@@ -1,14 +1,19 @@
 import {
   Button,
+  Column,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
-  ListItem,
-  Loading,
   Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Text,
 } from '@umami/react-zen';
+import { InputsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import {
   useLoginQuery,
   useMessages,
@@ -58,7 +63,12 @@ export function WebsiteTransferForm({
   };
 
   if (isLoading) {
-    return <Loading icon="dots" placement="center" />;
+    return (
+      <Column gap="4">
+        <TextSkeleton lines={2} />
+        <InputsSkeleton count={1} />
+      </Column>
+    );
   }
 
   return (
@@ -76,28 +86,39 @@ export function WebsiteTransferForm({
               )}
             </Text>
             <FormField name="teamId">
-              {!isTeamWebsite && (
-                <Select>
-                  {items.map(({ id, name }) => {
-                    return (
-                      <ListItem key={`${id}`} id={`${id}`}>
-                        {name}
-                      </ListItem>
-                    );
-                  })}
-                </Select>
-              )}
+              {({ field }) =>
+                !isTeamWebsite && (
+                  <Select
+                    items={items.map(({ id, name }) => ({ value: `${id}`, label: name }))}
+                    value={field.value || null}
+                    onValueChange={value => field.onChange(value ?? '')}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      <SelectGroup>
+                        {items.map(({ id, name }) => {
+                          return (
+                            <SelectItem key={`${id}`} value={`${id}`}>
+                              {name}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                )
+              }
             </FormField>
-            <FormButtons>
-              <Button onPress={onClose}>{t(labels.cancel)}</Button>
-              <FormSubmitButton
-                variant="primary"
-                isLoading={isPending}
-                isDisabled={!isTeamWebsite && !selectedTeamId}
-              >
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose}>
+                {t(labels.cancel)}
+              </Button>
+              <FormSubmitButton loading={isPending} disabled={!isTeamWebsite && !selectedTeamId}>
                 {t(labels.transfer)}
               </FormSubmitButton>
-            </FormButtons>
+            </DialogFooter>
           </>
         );
       }}

@@ -5,10 +5,35 @@ export const TIMEZONE_CONFIG = 'umami.timezone';
 export const DATE_RANGE_CONFIG = 'umami.date-range';
 export const TIME_FORMAT_CONFIG = 'umami.timeFormat';
 export const THEME_CONFIG = 'umami.theme';
+export const BASE_COLOR_CONFIG = 'umami.base-color';
+export const ACCENT_COLOR_CONFIG = 'umami.accent-color';
 export const CURRENCY_CONFIG = 'umami.currency';
+export const CHART_TYPE_CONFIG = 'umami.chart-type';
+export const CONVERSION_CHART_TYPE_CONFIG = 'umami.conversion-chart-type';
 export const DASHBOARD_CONFIG = 'umami.dashboard';
 export const LAST_TEAM_CONFIG = 'umami.last-team';
 export const VERSION_CHECK = 'umami.version-check';
+export const DATAGRID_DISPLAY_MODE_CONFIG = 'umami.datagrid.displayMode';
+export const REPLAYS_TAB_CONFIG = 'umami.replays.tab';
+// User settings saved to the user_config table, so they follow the user across machines.
+// Keys are the localStorage keys that cache them in the browser; values are the stored `type`.
+export const USER_CONFIG_TYPES = {
+  [LOCALE_CONFIG]: 'locale',
+  [TIMEZONE_CONFIG]: 'timezone',
+  [DATE_RANGE_CONFIG]: 'date-range',
+  [TIME_FORMAT_CONFIG]: 'time-format',
+  [THEME_CONFIG]: 'theme',
+  [BASE_COLOR_CONFIG]: 'base-color',
+  [ACCENT_COLOR_CONFIG]: 'accent-color',
+  [CURRENCY_CONFIG]: 'currency',
+  [CHART_TYPE_CONFIG]: 'chart-type',
+  [CONVERSION_CHART_TYPE_CONFIG]: 'conversion-chart-type',
+  [DASHBOARD_CONFIG]: 'dashboard',
+  [LAST_TEAM_CONFIG]: 'last-team',
+  [VERSION_CHECK]: 'version-check',
+  [DATAGRID_DISPLAY_MODE_CONFIG]: 'datagrid-display-mode',
+  [REPLAYS_TAB_CONFIG]: 'replays-tab',
+} as const;
 export const SHARE_TOKEN_HEADER = 'x-umami-share-token';
 export const SHARE_CONTEXT_HEADER = 'x-umami-share-context';
 export const SHARE_TOKEN_TYPE = 'share';
@@ -27,7 +52,6 @@ export const LINKS_URL = `${globalThis?.location?.origin}/q`;
 export const PIXELS_URL = `${globalThis?.location?.origin}/p`;
 
 export const DEFAULT_LOCALE = 'en-US';
-export const DEFAULT_THEME = 'light';
 export const DEFAULT_TIME_FORMAT = 'auto';
 export const TIME_FORMATS = { auto: 'auto', h12: '12h', h24: '24h' };
 export const DEFAULT_ANIMATION_DURATION = 300;
@@ -36,6 +60,7 @@ export const DEFAULT_WEBSITE_LIMIT = 10;
 export const DEFAULT_RESET_DATE = '2000-01-01';
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGING_RESULTS = 10000;
+export const MAX_DATA_KEYS = 50;
 export const DEFAULT_DATE_COMPARE = 'prev';
 export const DEFAULT_CURRENCY = 'USD';
 
@@ -76,7 +101,53 @@ export const SESSION_COLUMNS = [
 ];
 
 // Session attributes funnels and goals can be broken down by; each session has exactly one value.
-export const BREAKDOWN_FIELDS = ['device', 'browser', 'os', 'country'] as const;
+// Attributes a goal or funnel can be broken down by. The first group lives on the session; the
+// rest are read from the session's first event, where its referrer and UTM tags are.
+export const BREAKDOWN_FIELDS = [
+  'device',
+  'browser',
+  'os',
+  'screen',
+  'language',
+  'country',
+  'region',
+  'city',
+  'referrer',
+  'hostname',
+  'utmSource',
+  'utmMedium',
+  'utmCampaign',
+] as const;
+
+export type BreakdownField = (typeof BREAKDOWN_FIELDS)[number];
+
+export const BREAKDOWN_COLUMNS: Record<BreakdownField, string> = {
+  device: 'device',
+  browser: 'browser',
+  os: 'os',
+  screen: 'screen',
+  language: 'language',
+  country: 'country',
+  region: 'region',
+  city: 'city',
+  referrer: 'referrer_domain',
+  hostname: 'hostname',
+  utmSource: 'utm_source',
+  utmMedium: 'utm_medium',
+  utmCampaign: 'utm_campaign',
+};
+
+/** Breakdown fields stored on the relational `session` table rather than on its events. */
+export const SESSION_BREAKDOWN_FIELDS: readonly BreakdownField[] = [
+  'device',
+  'browser',
+  'os',
+  'screen',
+  'language',
+  'country',
+  'region',
+  'city',
+];
 
 export const SEGMENT_TYPES = {
   segment: 'segment',
@@ -109,6 +180,10 @@ export const FILTER_COLUMNS = {
   utmContent: 'utm_content',
   utmTerm: 'utm_term',
 };
+
+export const FUNNEL_FIELDS = Object.keys(FILTER_COLUMNS).filter(
+  name => !['entry', 'exit', 'domain', 'eventType'].includes(name),
+);
 
 export const COLLECTION_TYPE = {
   event: 'event',
@@ -242,18 +317,45 @@ export const ROLE_PERMISSIONS = {
   [ROLES.teamViewOnly]: [],
 } as const;
 
+export const BASE_COLORS = ['neutral', 'slate', 'gray', 'zinc', 'stone'] as const;
+export type BaseColor = (typeof BASE_COLORS)[number];
+export const DEFAULT_BASE_COLOR: BaseColor = 'neutral';
+
+export const ACCENT_COLORS = [
+  'neutral',
+  'red',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'green',
+  'emerald',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'fuchsia',
+  'pink',
+  'rose',
+] as const;
+export type AccentColor = (typeof ACCENT_COLORS)[number];
+export const DEFAULT_ACCENT_COLOR: AccentColor = 'blue';
+
 export const THEME_COLORS = {
   light: {
-    primary: '#2680eb',
-    text: '#838383',
-    line: '#d9d9d9',
-    fill: '#f9f9f9',
+    primary: '#2b7fff',
+    text: '#737373',
+    line: '#e5e5e5',
+    fill: '#fafafa',
   },
   dark: {
-    primary: '#2680eb',
-    text: '#7b7b7b',
-    line: '#3a3a3a',
-    fill: '#191919',
+    primary: '#2b7fff',
+    text: '#a1a1a1',
+    line: '#262626',
+    fill: '#171717',
   },
 } as const;
 
@@ -273,7 +375,7 @@ export const CHART_COLORS = [
 ];
 
 export const DOMAIN_REGEX =
-  /^(localhost(:[1-9]\d{0,4})?|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|((?=[a-z0-9-_]{1,63}\.)(xn--)?[a-z0-9-_]+(-[a-z0-9-_]+)*\.)+(xn--)?[a-z0-9-_]{2,63})$/;
+  /^(localhost(:[1-9]\d{0,4})?|(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|((?=[a-z0-9-_]{1,63}\.)(xn--)?[a-z0-9-_]+(-[a-z0-9-_]+)*\.)+(?=[a-z0-9-_]{2,63}$)(xn--)?[a-z0-9-_]*[a-z][a-z0-9-_]*)$/;
 export const SHARE_ID_REGEX = /^[a-zA-Z0-9]{8,50}$/;
 export const DATETIME_REGEX =
   /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?(Z|\+[0-9]{2}:[0-9]{2})?$/;
@@ -371,14 +473,24 @@ export const SEARCH_DOMAINS = [
   'yandex.',
 ];
 
-export const LLM_DOMAINS = [
-  'chatgpt.com',
-  'claude.ai',
-  'copilot.microsoft.com',
-  'gemini.google.com',
-  'meta.ai',
-  'perplexity.ai',
+// Only dedicated assistant hosts and explicit source aliases belong here.
+export const AI_PROVIDERS = [
+  { name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com'], aliases: ['chatgpt'] },
+  { name: 'Claude', hosts: ['claude.ai'], aliases: ['claude'] },
+  { name: 'Copilot', hosts: ['copilot.microsoft.com'], aliases: ['copilot'] },
+  { name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com'], aliases: ['gemini'] },
+  { name: 'Meta AI', hosts: ['meta.ai'], aliases: ['metaai'] },
+  { name: 'Perplexity', hosts: ['perplexity.ai'], aliases: ['perplexity'] },
+  { name: 'DeepSeek', hosts: ['chat.deepseek.com'], aliases: ['deepseek'] },
+  { name: 'Grok', hosts: ['grok.com'], aliases: ['grok'] },
+  { name: 'Le Chat', hosts: ['chat.mistral.ai'], aliases: ['lechat'] },
+  { name: 'Qwen', hosts: ['chat.qwen.ai', 'chat.qwenlm.ai'], aliases: ['qwen'] },
+  { name: 'Doubao', hosts: ['doubao.com'], aliases: ['doubao'] },
+  { name: 'Kimi', hosts: ['kimi.com', 'kimi.moonshot.cn'], aliases: ['kimi'] },
+  { name: 'NotebookLM', hosts: ['notebooklm.google.com'], aliases: ['notebooklm'] },
 ];
+
+export const LLM_DOMAINS = AI_PROVIDERS.flatMap(provider => provider.hosts);
 
 export const SHOPPING_DOMAINS = [
   'alibaba.com',
@@ -752,6 +864,14 @@ export const CURRENCIES = [
 ];
 
 export const TIMEZONE_LEGACY: Record<string, string> = {
+  'Africa/Asmera': 'Africa/Asmara',
+  'America/Godthab': 'America/Nuuk',
+  'America/Indianapolis': 'America/Indiana/Indianapolis',
+  'America/Louisville': 'America/Kentucky/Louisville',
+  'Atlantic/Faeroe': 'Atlantic/Faroe',
+  'Pacific/Enderbury': 'Pacific/Kanton',
+  'Pacific/Ponape': 'Pacific/Pohnpei',
+  'Pacific/Truk': 'Pacific/Chuuk',
   'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
   'America/Catamarca': 'America/Argentina/Catamarca',
   'America/Cordoba': 'America/Argentina/Cordoba',

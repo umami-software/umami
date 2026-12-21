@@ -1,7 +1,7 @@
 import { isSameDay } from 'date-fns';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import type { ChartAnnotation } from '@/components/charts/ChartAnnotationMarkers';
-import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import {
   useBarDrillDown,
   useDateParameters,
@@ -11,7 +11,7 @@ import {
   useWebsiteAnnotationsQuery,
 } from '@/components/hooks';
 import { useWebsitePageviewsQuery } from '@/components/hooks/queries/useWebsitePageviewsQuery';
-import { PageviewsChart } from '@/components/metrics/PageviewsChart';
+import { type ChartType, PageviewsChart } from '@/components/metrics/PageviewsChart';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { alignCompareSeries, DATE_FUNCTIONS, minDate } from '@/lib/date';
 
@@ -20,6 +20,7 @@ export function WebsiteChart({
   compareMode,
   showAnnotations,
   allowBarDrill,
+  chartType,
   onAnnotationMoreClick,
   legendActions,
 }: {
@@ -27,6 +28,7 @@ export function WebsiteChart({
   compareMode?: boolean;
   showAnnotations?: boolean;
   allowBarDrill?: boolean;
+  chartType?: ChartType;
   onAnnotationMoreClick?: (range: AnnotationRange) => void;
   legendActions?: ReactNode;
 }) {
@@ -144,20 +146,26 @@ export function WebsiteChart({
     [toUtc, onAnnotationMoreClick, unit],
   );
 
+  const isPending = isLoading || isFetching;
+
+  if (error && !isPending) {
+    return <ErrorMessage />;
+  }
+
   return (
-    <LoadingPanel data={data} isFetching={isFetching} isLoading={isLoading} error={error}>
-      <PageviewsChart
-        key={value}
-        data={chartData}
-        legendActions={legendActions}
-        minDate={startDate}
-        maxDate={endDate}
-        unit={unit}
-        annotations={annotations}
-        onAnnotationClick={handleAnnotationClick}
-        onAnnotationMoreClick={onAnnotationMoreClick ? handleAnnotationMoreClick : undefined}
-        onBarClick={handleBarClick}
-      />
-    </LoadingPanel>
+    <PageviewsChart
+      key={value}
+      data={chartData}
+      chartType={chartType}
+      legendActions={legendActions}
+      minDate={startDate}
+      maxDate={endDate}
+      unit={unit}
+      annotations={annotations}
+      onAnnotationClick={handleAnnotationClick}
+      onAnnotationMoreClick={onAnnotationMoreClick ? handleAnnotationMoreClick : undefined}
+      onBarClick={handleBarClick}
+      loading={isPending}
+    />
   );
 }
