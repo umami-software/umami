@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { describe, expect, test, vi } from 'vitest';
 import { decrypt, encrypt, getSalt, hash, md5, uuid } from './crypto';
 
@@ -33,6 +34,62 @@ describe('encrypt/decrypt', () => {
     const tampered = buf.toString('base64');
 
     expect(() => decrypt(tampered, secret)).toThrow();
+  });
+});
+
+describe('decrypt key cache', () => {
+  const secret = 'my-secret';
+
+  test('derives the key once for repeated use of the same token', () => {
+    const encrypted = encrypt('hello', secret);
+    const pbkdf2Sync = vi.spyOn(crypto, 'pbkdf2Sync');
+
+    expect(decrypt(encrypted, secret)).toBe('hello');
+    expect(decrypt(encrypted, secret)).toBe('hello');
+    expect(pbkdf2Sync).toHaveBeenCalledTimes(1);
+  });
+
+  test('still rejects the wrong secret and tampered data once the key is cached', () => {
+    const encrypted = encrypt('hello', secret);
+    decrypt(encrypted, secret);
+
+    const tampered = Buffer.from(encrypted, 'base64');
+    tampered[tampered.length - 1] ^= 0xff;
+
+    expect(() => decrypt(encrypted, 'wrong-secret')).toThrow();
+    expect(() => decrypt(tampered.toString('base64'), secret)).toThrow();
+  });
+
+  test('does not cache keys for tokens that fail authentication', () => {
+    const forged = crypto.randomBytes(128).toString('base64');
+    const pbkdf2Sync = vi.spyOn(crypto, 'pbkdf2Sync');
+
+    expect(() => decrypt(forged, secret)).toThrow();
+    expect(() => decrypt(forged, secret)).toThrow();
+    expect(pbkdf2Sync).toHaveBeenCalledTimes(2);
+  });
+
+  test('does not derive a key for a missing token', () => {
+    const pbkdf2Sync = vi.spyOn(crypto, 'pbkdf2Sync');
+
+    expect(() => decrypt('null', secret)).toThrow();
+    expect(pbkdf2Sync).not.toHaveBeenCalled();
+  });
+
+  test('evicts the oldest key when full', () => {
+    const pbkdf2Sync = vi.spyOn(crypto, 'pbkdf2Sync').mockReturnValue(Buffer.alloc(32));
+    const tokens = Array.from({ length: 1001 }, () => encrypt('hello', secret));
+
+    for (const token of tokens) {
+      decrypt(token, secret);
+    }
+
+    pbkdf2Sync.mockClear();
+
+    decrypt(tokens[1000], secret);
+    expect(pbkdf2Sync).not.toHaveBeenCalled();
+    decrypt(tokens[0], secret);
+    expect(pbkdf2Sync).toHaveBeenCalledTimes(1);
   });
 });
 
