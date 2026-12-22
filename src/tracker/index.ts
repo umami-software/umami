@@ -286,7 +286,7 @@ type MetricEntry = PerformanceEntry & {
     return typeof callback === 'function' ? (callback as BeforeSend) : undefined;
   };
 
-  // Leaves out everything the tracker would otherwise read from the visitor's device:
+  // Skips the values the tracker reads from the visitor's device by default:
   // screen size, browser language and localStorage.
   const minimal = config('minimal') === _true;
 
