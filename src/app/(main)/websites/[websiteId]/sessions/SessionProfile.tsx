@@ -150,7 +150,11 @@ export function SessionProfile({
                     value="replays"
                     style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}
                   >
-                    <SessionReplaysDataTable websiteId={websiteId} sessionId={sessionId} />
+                    <SessionReplaysDataTable
+                      key={sessionId}
+                      websiteId={websiteId}
+                      sessionId={sessionId}
+                    />
                   </TabsContent>
                 )}
               </Tabs>

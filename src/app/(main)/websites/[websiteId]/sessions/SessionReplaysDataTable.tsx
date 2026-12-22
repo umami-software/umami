@@ -44,7 +44,8 @@ export function SessionReplaysDataTable({
   sessionId: string;
 }) {
   const { isMobile } = useMobile();
-  const queryResult = useSessionReplaysQuery(websiteId, sessionId);
+  const [page, setPage] = useState(1);
+  const queryResult = useSessionReplaysQuery(websiteId, sessionId, page);
   const [selectedId, setSelectedId] = useState<string | undefined>();
 
   const handlePlay = (id: string) => {
@@ -61,7 +62,7 @@ export function SessionReplaysDataTable({
           isMobile={isMobile}
         />
       )}
-      <DataGrid query={queryResult} allowPaging allowCardView={false}>
+      <DataGrid query={queryResult} allowPaging onPageChange={setPage} allowCardView={false}>
         {({ data }) => (
           <SessionReplaysTable data={data} onPlay={handlePlay as any} selectedId={selectedId} />
         )}
