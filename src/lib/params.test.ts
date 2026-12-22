@@ -4,7 +4,6 @@ import {
   addSearchFilter,
   filtersArrayToObject,
   filtersObjectToArray,
-  hasEventColumnFilter,
   joinFilterValues,
   parsePropertyFilters,
   parseSessionPropertyFilters,
@@ -189,12 +188,6 @@ describe('numbered filter keys', () => {
         pathFilter('path', '/c'),
       ]),
     ).toEqual({ path: 'eq./a', path1: 'eq./b', path2: 'eq./c' });
-  });
-
-  // Removing the first of two path filters leaves only path1 in the URL.
-  test('recognizes an event column filter by its numbered key', () => {
-    expect(hasEventColumnFilter({ path1: 'eq./a' })).toBe(true);
-    expect(hasEventColumnFilter({ country1: 'eq.US', startDate: new Date() })).toBe(false);
   });
 
   test('adds a table search without replacing the filter on that field', () => {

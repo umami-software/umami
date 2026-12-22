@@ -1,4 +1,4 @@
-import { DATA_TYPE, EVENT_COLUMNS, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
+import { DATA_TYPE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import type {
   EventPropertyFilter,
   Filter,
@@ -134,11 +134,6 @@ export function getFreeFilterKey(filters: Record<string, any>, name: string) {
   }
 
   return key;
-}
-
-// The hourly rollup in ClickHouse has no per-event columns, so these filters need raw events.
-export function hasEventColumnFilter(filters: Record<string, any>) {
-  return Object.keys(filters).some(key => EVENT_COLUMNS.includes(key.replace(/\d+$/, '')));
 }
 
 // A table search narrows the active filters, so it must not replace one or be joined by `or`.

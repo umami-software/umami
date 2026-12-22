@@ -2,6 +2,7 @@ import { type ClickHouseClient, createClient } from '@clickhouse/client';
 import { formatInTimeZone } from 'date-fns-tz';
 import debug from 'debug';
 import { CLICKHOUSE } from '@/lib/db';
+import { getEventSource, type RollupOptions } from './clickhouse-rollup';
 import { DEFAULT_PAGE_SIZE } from './constants';
 import { compileFilters, propertyFilters } from './sql-filters';
 import type { PropertyFilter, QueryFilters, QueryOptions } from './types';
@@ -119,15 +120,11 @@ function getCohortQuery(filterQuery?: string) {
     `;
 }
 
-function getExcludeBounceQuery(filters: Record<string, any>) {
-  if (filters.excludeBounce !== true) {
-    return '';
-  }
-
+function getExcludeBounceQuery(table: ReturnType<typeof getEventSource>) {
   // Raw events count the same views and custom events as the hourly rollup's columns.
-  const table = filters.skipHourlyRollup ? 'website_event' : 'website_event_stats_hourly';
-  const views = filters.skipHourlyRollup ? 'sumIf(1, event_type != 2)' : 'sum(views)';
-  const customEvents = filters.skipHourlyRollup
+  const raw = table === 'website_event';
+  const views = raw ? 'sumIf(1, event_type != 2)' : 'sum(views)';
+  const customEvents = raw
     ? 'countIf(event_type = 2)'
     : 'sumIf(length(event_name), event_type = 2)';
 
@@ -149,19 +146,22 @@ function getExcludeBounceQuery(filters: Record<string, any>) {
     `;
 }
 
-function parseFilters(filters: Record<string, any>, options?: QueryOptions) {
+function parseFilters(filters: Record<string, any>, options?: QueryOptions & RollupOptions) {
   if (filters.timezone) filters = { ...filters, timezone: normalizeTimezone(filters.timezone) };
   const { filterQuery, queryParams, dateQuery, cohortFilterQuery } = compileFilters(
     'clickhouse',
     filters,
     options,
   );
+  const cohortQuery = getCohortQuery(cohortFilterQuery);
+  const source = getEventSource(filters, options, !!(filterQuery || cohortQuery));
   return {
+    useRawEvents: source === 'website_event',
     filterQuery,
     queryParams,
     dateQuery,
-    cohortQuery: getCohortQuery(cohortFilterQuery),
-    excludeBounceQuery: getExcludeBounceQuery(filters),
+    cohortQuery,
+    excludeBounceQuery: filters.excludeBounce === true ? getExcludeBounceQuery(source) : '',
   };
 }
 

@@ -1,7 +1,6 @@
 import clickhouse from '@/lib/clickhouse';
 import { FILTER_COLUMNS, SESSION_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import { containsPattern } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
@@ -122,10 +121,10 @@ async function clickhouseQuery(
   const { type, limit = 500, offset = 0 } = parameters;
   let column = getPageviewColumn(type);
   const { rawQuery, parseFilters } = clickhouse;
-  const { filterQuery, cohortQuery, excludeBounceQuery, queryParams } = parseFilters({
-    ...filters,
-    websiteId,
-  });
+  const { useRawEvents, filterQuery, cohortQuery, excludeBounceQuery, queryParams } = parseFilters(
+    { ...filters, websiteId },
+    { pageviewMetric: type },
+  );
   const fullPathSearchQuery =
     type === 'fullPath' && filters.search
       ? `and positionCaseInsensitive(if(url_query != '', concat(url_path, '?', url_query), url_path), {fullPathSearch:String}) > 0`
@@ -133,7 +132,7 @@ async function clickhouseQuery(
 
   let sql = '';
   let excludeDomain = '';
-  if (type === 'fullPath' || hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
+  if (useRawEvents) {
     let entryExitQuery = '';
     let selectColumn = column;
 

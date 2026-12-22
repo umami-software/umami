@@ -1,6 +1,7 @@
 import { startOfMonth, subMonths } from 'date-fns';
 import { z } from 'zod';
 import { checkAuth } from '@/lib/auth';
+import { isPartialResetHour } from '@/lib/clickhouse-rollup';
 import { DEFAULT_PAGE_SIZE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import {
   getAllowedUnits,
@@ -157,15 +158,7 @@ export async function setWebsiteDate(websiteId: string, data: Record<string, any
     const resetAt = new Date(website.resetAt);
     data.startDate = maxDate(data.startDate, resetAt);
 
-    // ClickHouse's hourly rollup stamps rows at the start of the hour, and the reset hour also
-    // holds the events from before the reset. A range starting mid-hour at the reset would drop
-    // that whole hour, so read raw events for the first day. After that the missing hour is a small
-    // share of the range and the rollup is used again.
-    if (
-      +data.startDate === +resetAt &&
-      +resetAt % (60 * 60 * 1000) !== 0 &&
-      Date.now() - +resetAt < 24 * 60 * 60 * 1000
-    ) {
+    if (isPartialResetHour(data.startDate, resetAt)) {
       data.skipHourlyRollup = true;
     }
   }

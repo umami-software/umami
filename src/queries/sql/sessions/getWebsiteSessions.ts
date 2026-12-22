@@ -1,7 +1,6 @@
 import clickhouse from '@/lib/clickhouse';
 import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import { containsPattern } from '@/lib/search';
 import type { PageResult, QueryFilters, WebsiteSession } from '@/lib/types';
@@ -85,7 +84,7 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
 async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
   const { pagedRawQuery, parseFilters, getDateStringSQL } = clickhouse;
   const { search } = filters;
-  const { filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters(
+  const { useRawEvents, filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters(
     {
       ...filters,
       websiteId,
@@ -104,7 +103,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
     : '';
   let sql = '';
 
-  if (hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
+  if (useRawEvents) {
     sql = `
     select
       session_id as id,
