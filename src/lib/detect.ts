@@ -2,7 +2,7 @@ import path from 'node:path';
 import { browserName, detectOS } from 'detect-browser';
 import ipaddr from 'ipaddr.js';
 import isLocalhost from 'is-localhost-ip';
-import maxmind, { type AsnResponse, type Reader } from 'maxmind';
+import maxmind, { type AsnResponse, type CityResponse, type Reader } from 'maxmind';
 import { UAParser } from 'ua-parser-js';
 import { getIpAddress, stripPort } from '@/lib/ip';
 import { safeDecodeURIComponent } from '@/lib/url';
@@ -85,6 +85,21 @@ async function isLocalIp(ip: string) {
   }
 }
 
+function getCityDb(): Promise<Reader<CityResponse>> {
+  // Cache the promise so concurrent first requests share one load instead of each reading
+  // the ~50 MB file into memory. A failed load is not cached, so the next request retries.
+  globalThis[MAXMIND] ??= maxmind
+    .open<CityResponse>(
+      process.env.GEOLITE_DB_PATH || path.resolve(process.cwd(), 'geo', 'GeoLite2-City.mmdb'),
+    )
+    .catch(e => {
+      delete globalThis[MAXMIND];
+      throw e;
+    });
+
+  return globalThis[MAXMIND];
+}
+
 export async function getLocation(ip: string = '', headers: Headers, skipHeaders: boolean) {
   const cleanIp = stripPort(ip);
 
@@ -111,15 +126,7 @@ export async function getLocation(ip: string = '', headers: Headers, skipHeaders
   }
 
   // Database lookup
-  if (!globalThis[MAXMIND]) {
-    const dir = path.join(process.cwd(), 'geo');
-
-    globalThis[MAXMIND] = await maxmind.open(
-      process.env.GEOLITE_DB_PATH || path.resolve(dir, 'GeoLite2-City.mmdb'),
-    );
-  }
-
-  const result = globalThis[MAXMIND]?.get(cleanIp);
+  const result = (await getCityDb()).get(cleanIp);
 
   if (result) {
     const country = result.country?.iso_code ?? result?.registered_country?.iso_code;
