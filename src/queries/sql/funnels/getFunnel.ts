@@ -413,7 +413,7 @@ async function relationalQuery(
             join ordered_events we
                 on we.session_id = p.session_id and we.seq = p.seq + 1`
                 : `join website_event we
-                on l.session_id = we.session_id`
+                on l.session_id = we.session_id and we.event_id != l.event_id`
             }
             where we.website_id = {{websiteId::uuid}}
                 and we.created_at between l.created_at and ${getAddIntervalQuery(
@@ -603,7 +603,7 @@ async function clickhouseQuery(
                 ? `join next_events y
             on y.prev_event_id = x.event_id`
                 : `join level0 y
-            on x.session_id = y.session_id`
+            on x.session_id = y.session_id and y.event_id != x.event_id`
             }
             where y.created_at between x.created_at and x.created_at + interval ${window} minute
                 and y.event_type = ${eventType}

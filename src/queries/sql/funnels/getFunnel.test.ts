@@ -240,6 +240,7 @@ describe('getFunnel postgres branch', () => {
     const [query] = prismaRawQuery.mock.calls[0];
     expect(query).not.toContain('ordered_events');
     expect(query).toContain('join website_event we');
+    expect(query).toContain('on l.session_id = we.session_id and we.event_id != l.event_id');
   });
 
   // /page-1 -> /page-2 -> /contact must not count for /page-1 -> /contact in strict mode.
@@ -297,6 +298,7 @@ describe('getFunnel clickhouse branch', () => {
     expect(query).toContain(', level2 AS');
     expect(query).toContain('union all ');
     expect(query).toContain('and website_id = {websiteId:UUID}');
+    expect(query).toContain('on x.session_id = y.session_id and y.event_id != x.event_id');
     // step filter predicate uses param0/param1
     expect(query).toContain('url_path = {param0:String}');
     expect(query).toContain('y.url_path = {param1:String}');
