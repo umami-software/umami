@@ -3,6 +3,10 @@ export function escapeLikeValue(value: string) {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+export function containsPattern(value: string) {
+  return `%${escapeLikeValue(value)}%`;
+}
+
 // Values containing `*` match as a LIKE pattern where every `*` is a wildcard;
 // all other characters, including `%` and `_`, match literally.
 export function getWildcardMatch(value: string) {

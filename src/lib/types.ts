@@ -129,9 +129,6 @@ export interface QueryOptions {
   columns?: Record<string, string>;
   limit?: number;
   prefix?: string;
-  isCohort?: boolean;
-  cohortMatch?: string;
-  cohortActionName?: string;
 }
 
 export interface QueryFilters

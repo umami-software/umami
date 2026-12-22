@@ -185,6 +185,28 @@ test('applies a saved cohort that has no filters array', async () => {
   expect(filters).toHaveProperty('cohort_startDate');
 });
 
+test('reserves the cohort action key when another filter uses the same field', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: {
+      dateRange: '30day',
+      action: { type: 'path', value: '/signup' },
+      filters: [{ name: 'path', operator: 'c', value: 'sign' }],
+      match: 'any',
+    },
+  } as any);
+
+  const filters = await getQueryFilters(
+    { startAt: '1788220800000', endAt: '1788307200000', cohort: 'cohort-1' },
+    'website-1',
+  );
+
+  expect(filters).toMatchObject({
+    cohort_path: 'eq./signup',
+    cohort_path1: 'c.sign',
+    cohort_actionName: 'cohort_path',
+  });
+});
+
 // The action is one event or path, so a comma in its name must not turn it into two (#4926).
 test('keeps a comma in the action of a saved cohort', async () => {
   getWebsiteSegmentMock.mockResolvedValue({

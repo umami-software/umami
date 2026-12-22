@@ -223,7 +223,8 @@ export async function getQueryFilters(
       if (!['path', 'event'].includes(cohortParams.action.type)) {
         throw new Error('This cohort uses a retired action and must be updated.');
       }
-      cohortFilters.push({
+      // Reserve the unsuffixed key for the action, even when a filter uses the same field.
+      cohortFilters.unshift({
         name: `cohort_${cohortParams.action.type}`,
         operator: OPERATORS.equals,
         value: [cohortParams.action.value],

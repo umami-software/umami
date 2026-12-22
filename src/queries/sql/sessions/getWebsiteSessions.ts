@@ -1,14 +1,12 @@
 import clickhouse from '@/lib/clickhouse';
-import { EVENT_TYPE, FILTER_COLUMNS } from '@/lib/constants';
+import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
+import { containsPattern } from '@/lib/search';
 import type { PageResult, QueryFilters, WebsiteSession } from '@/lib/types';
 
 const FUNCTION_NAME = 'getWebsiteSessions';
-export const QUALIFIED_FILTER_COLUMNS = Object.fromEntries(
-  Object.entries(FILTER_COLUMNS).map(([key, value]) => [key, `website_event.${value}`]),
-);
 
 export async function getWebsiteSessions(
   ...args: [websiteId: string, filters: QueryFilters]
@@ -25,7 +23,7 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
   const { filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
     websiteId,
-    search: search ? `%${search}%` : undefined,
+    search: search ? containsPattern(search) : undefined,
   });
 
   const searchQuery = search
@@ -93,7 +91,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
       websiteId,
     },
     {
-      columns: QUALIFIED_FILTER_COLUMNS,
+      prefix: 'website_event.',
     },
   );
 
@@ -104,11 +102,6 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
            or (positionCaseInsensitive(website_event.os, {search:String}) > 0)
            or (positionCaseInsensitive(website_event.device, {search:String}) > 0))`
     : '';
-  const normalizedFilterQuery = filterQuery.replace(
-    /referrer_domain != hostname/g,
-    'website_event.referrer_domain != website_event.hostname',
-  );
-
   let sql = '';
 
   if (hasEventColumnFilter(filters) || filters.skipHourlyRollup) {
@@ -136,7 +129,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
     where website_id = {websiteId:UUID}
       and event_type != ${EVENT_TYPE.performance}
     ${dateQuery}
-    ${normalizedFilterQuery}
+    ${filterQuery}
     ${searchQuery}
     group by session_id
     order by lastAt desc, id
@@ -166,7 +159,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
     where website_id = {websiteId:UUID}
       and event_type != ${EVENT_TYPE.performance}
     ${dateQuery}
-    ${normalizedFilterQuery}
+    ${filterQuery}
     ${searchQuery}
     group by session_id
     order by lastAt desc, id

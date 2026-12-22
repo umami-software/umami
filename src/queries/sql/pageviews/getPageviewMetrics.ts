@@ -3,6 +3,7 @@ import { FILTER_COLUMNS, SESSION_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
+import { containsPattern } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
 
 const FUNCTION_NAME = 'getPageviewMetrics';
@@ -105,7 +106,9 @@ async function relationalQuery(
     {
       ...queryParams,
       ...parameters,
-      ...(type === 'fullPath' && filters.search ? { fullPathSearch: `%${filters.search}%` } : {}),
+      ...(type === 'fullPath' && filters.search
+        ? { fullPathSearch: containsPattern(filters.search) }
+        : {}),
     },
     FUNCTION_NAME,
   );
