@@ -6,3 +6,12 @@ import Papa from 'papaparse';
 export function toCsv(data: Record<string, unknown>[], config?: Record<string, unknown>) {
   return Papa.unparse(data, { ...config, escapeFormulae: true });
 }
+
+// Excel opens a CSV without a BOM as the system ANSI codepage, so Arabic, Persian and other
+// non-Latin text shows as mojibake. Files meant to be opened in a spreadsheet get the UTF-8 BOM.
+export function toSpreadsheetCsv(
+  data: Record<string, unknown>[],
+  config?: Record<string, unknown>,
+) {
+  return `\uFEFF${toCsv(data, config)}`;
+}

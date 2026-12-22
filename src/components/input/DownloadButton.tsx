@@ -2,7 +2,7 @@ import { Button } from '@umami/react-zen';
 import { IconLabel } from '@/components/common/IconLabel';
 import { useMessages } from '@/components/hooks';
 import { Download } from '@/components/icons';
-import { toCsv } from '@/lib/csv';
+import { toSpreadsheetCsv } from '@/lib/csv';
 
 export function DownloadButton({
   filename = 'data',
@@ -15,7 +15,7 @@ export function DownloadButton({
   const { t, labels } = useMessages();
 
   const handleClick = async () => {
-    downloadCsv(`${filename}.csv`, toCsv(data));
+    downloadCsv(`${filename}.csv`, toSpreadsheetCsv(data));
   };
 
   return (

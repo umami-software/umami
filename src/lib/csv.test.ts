@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { toCsv } from './csv';
+import { toCsv, toSpreadsheetCsv } from './csv';
 
 // Metric names such as UTM tags and event names are sent by visitors without signing in.
 // A CSV cell starting with a formula character would run as a formula when the downloaded
@@ -26,5 +26,17 @@ describe('toCsv', () => {
     expect(toCsv([{ name: '=1+1' }], { header: true, skipEmptyLines: true })).toBe(
       `name\r\n"'=1+1"`,
     );
+  });
+});
+
+// Arabic event names and page titles exported from a dashboard in Arabic opened as mojibake
+// in Excel because the file had no UTF-8 BOM.
+describe('toSpreadsheetCsv', () => {
+  test('starts with a UTF-8 BOM and keeps Arabic text and escaping', () => {
+    const csv = toSpreadsheetCsv([{ name: 'زيارة الصفحة', note: '=1+1' }]);
+    const bytes = new TextEncoder().encode(csv);
+
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(csv.slice(1)).toBe(`name,note\r\nزيارة الصفحة,"'=1+1"`);
   });
 });
