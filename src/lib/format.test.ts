@@ -56,6 +56,7 @@ test('stringToColor', () => {
 
 test('truncateString', () => {
   expect(format.truncateString('hello', 3)).toBe('hel');
+  expect(format.truncateString('a\0b\0c', 3)).toBe('abc');
   expect(format.truncateString(undefined, 3)).toBeUndefined();
 });
 

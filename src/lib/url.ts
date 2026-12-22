@@ -21,9 +21,9 @@ export function safeDecodeURI(s: string | undefined | null): string | undefined 
   }
 
   try {
-    return decodeURI(s);
+    return decodeURI(s).replaceAll('\0', '');
   } catch {
-    return s;
+    return s.replaceAll('\0', '');
   }
 }
 
@@ -33,9 +33,9 @@ export function safeDecodeURIComponent(s: string | undefined | null): string | u
   }
 
   try {
-    return decodeURIComponent(s);
+    return decodeURIComponent(s).replaceAll('\0', '');
   } catch {
-    return s;
+    return s.replaceAll('\0', '');
   }
 }
 

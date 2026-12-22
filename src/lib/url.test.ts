@@ -52,6 +52,12 @@ describe('safeDecodeURI', () => {
     expect(safeDecodeURI(null)).toBeNull();
     expect(safeDecodeURI(undefined)).toBeUndefined();
   });
+
+  test('strips decoded and raw NUL bytes', () => {
+    expect(safeDecodeURI('/file.php%00.jpg')).toBe('/file.php.jpg');
+    expect(safeDecodeURI('/file.php\0.jpg')).toBe('/file.php.jpg');
+    expect(safeDecodeURI('/file.php%00%')).toBe('/file.php%00%');
+  });
 });
 
 describe('safeDecodeURIComponent', () => {
@@ -67,6 +73,11 @@ describe('safeDecodeURIComponent', () => {
   test('passes through null and undefined', () => {
     expect(safeDecodeURIComponent(null)).toBeNull();
     expect(safeDecodeURIComponent(undefined)).toBeUndefined();
+  });
+
+  test('strips decoded and raw NUL bytes', () => {
+    expect(safeDecodeURIComponent('title%00here')).toBe('titlehere');
+    expect(safeDecodeURIComponent('title\0here')).toBe('titlehere');
   });
 });
 
