@@ -17,8 +17,8 @@ interface CollectorOptions {
     id?: string;
     salt?: string;
     url: string;
-    screen: string;
-    language: string;
+    screen?: string;
+    language?: string;
   };
   cache: () => string | undefined;
   updateCache: (cache: string) => void;

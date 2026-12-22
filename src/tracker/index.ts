@@ -228,6 +228,8 @@ export type UmamiConfig = {
   release?: string;
   environment?: string;
   performance?: boolean;
+  /** Doesn't read screen size, browser language or localStorage. */
+  minimal?: boolean;
   fetchCredentials?: RequestCredentials;
   [key: string]: unknown;
 };
@@ -254,27 +256,12 @@ type MetricEntry = PerformanceEntry & {
   value: number;
 };
 (window => {
-  const {
-    screen: { width, height },
-    navigator: { language, doNotTrack: ndnt, msDoNotTrack: msdnt },
-    location,
-    document,
-    history,
-    top,
-    doNotTrack,
-  } = window;
+  const { location, document, history, top } = window;
   const { currentScript, referrer } = document as TrackerDocument;
   const globalConfig = window.umamiConfig || {};
   if (!currentScript && !globalConfig.websiteId) return;
 
   const { hostname, href, origin } = location;
-
-  let localStorage: Storage | undefined;
-  try {
-    localStorage = href.startsWith('data:') ? undefined : window.localStorage;
-  } catch {
-    /* (DOMException) SecurityError: Access is denied for this document. */
-  }
 
   const _data = 'data-';
   const _false = 'false';
@@ -298,6 +285,19 @@ type MetricEntry = PerformanceEntry & {
       : (globalConfig as Record<string, unknown>).beforeSend;
     return typeof callback === 'function' ? (callback as BeforeSend) : undefined;
   };
+
+  // Leaves out everything the tracker would otherwise read from the visitor's device:
+  // screen size, browser language and localStorage.
+  const minimal = config('minimal') === _true;
+
+  let localStorage: Storage | undefined;
+  if (!minimal) {
+    try {
+      localStorage = href.startsWith('data:') ? undefined : window.localStorage;
+    } catch {
+      /* (DOMException) SecurityError: Access is denied for this document. */
+    }
+  }
 
   const website = config('website-id');
   const hostUrl = config('host-url');
@@ -323,7 +323,8 @@ type MetricEntry = PerformanceEntry & {
   if (!currentScript && !host) return;
 
   const endpoint = `${host.replace(/\/$/, '')}__COLLECT_API_ENDPOINT__`;
-  const screen = `${width}x${height}`;
+  const screen = minimal ? undefined : `${window.screen.width}x${window.screen.height}`;
+  const language = minimal ? undefined : window.navigator.language;
   const eventRegex = /data-umami-event-([\w-_]+)/;
   const eventNameAttribute = `${_data}umami-event`;
   const delayDuration = 300;
@@ -371,7 +372,8 @@ type MetricEntry = PerformanceEntry & {
   });
 
   const hasDoNotTrack = () => {
-    const dnt = doNotTrack || ndnt || msdnt;
+    const { doNotTrack, navigator } = window;
+    const dnt = doNotTrack || navigator.doNotTrack || navigator.msDoNotTrack;
     return dnt === 1 || dnt === '1' || dnt === 'yes';
   };
 

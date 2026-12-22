@@ -211,6 +211,8 @@ export type UmamiConfig = {
   release?: string;
   environment?: string;
   performance?: boolean;
+  /** Doesn't read screen size, browser language or localStorage. */
+  minimal?: boolean;
   fetchCredentials?: RequestCredentials;
   [key: string]: unknown;
 };
