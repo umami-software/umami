@@ -1,18 +1,18 @@
 import { DATA_TYPE, EVENT_COLUMNS, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import type {
+  EventPropertyFilter,
   Filter,
   Operator,
   PropertyFilter,
   QueryFilters,
   QueryOptions,
-  EventPropertyFilter,
   SessionPropertyFilter,
 } from '@/lib/types';
 
 const VALID_OPERATORS: Operator[] = Object.values(OPERATORS);
 const VALID_EVENT_DATA_TYPES = Object.values(DATA_TYPE);
-const EVENT_PROPERTY_FILTER_PARAM = /^epf\d+$/;
-const SESSION_PROPERTY_FILTER_PARAM = /^spf\d+$/;
+export const EVENT_PROPERTY_FILTER_PARAM = /^epf\d+$/;
+export const SESSION_PROPERTY_FILTER_PARAM = /^spf\d+$/;
 
 function isValidEventDataType(value: number): value is (typeof VALID_EVENT_DATA_TYPES)[number] {
   return VALID_EVENT_DATA_TYPES.includes(value as (typeof VALID_EVENT_DATA_TYPES)[number]);
@@ -200,10 +200,7 @@ export function parsePropertyFilters(
     const rawOperator = prefixedDotMatch ? prefixedDotMatch[2] : untypedDotMatch?.[1];
     const operator = resolveOperator(rawOperator);
 
-    if (
-      !operator ||
-      (explicitDataType !== undefined && !isValidEventDataType(explicitDataType))
-    ) {
+    if (!operator || (explicitDataType !== undefined && !isValidEventDataType(explicitDataType))) {
       return [];
     }
 
