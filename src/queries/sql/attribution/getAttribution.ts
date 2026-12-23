@@ -23,6 +23,36 @@ export interface AttributionResult {
   total: { pageviews: number; visitors: number; visits: number };
 }
 
+const CAMPAIGN_COLUMNS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_content',
+  'utm_term',
+  'gclid',
+  'fbclid',
+  'msclkid',
+  'ttclid',
+  'li_fat_id',
+  'twclid',
+];
+
+/**
+ * SQL conditions for the events that can be a session's last click: those with a source, which
+ * pages opened from within the site don't have. The converting event's own campaign counts. Its own
+ * referrer is only a fallback for sessions with no other source, so that returning from a payment
+ * page doesn't take the credit from the campaign or site that brought the visitor.
+ */
+function getLastClickConditions(siteDomain: string) {
+  const campaign = CAMPAIGN_COLUMNS.map(column => `we.${column} != ''`).join(' or ');
+  const referrer = `(we.referrer_domain != '' and we.referrer_domain != ${siteDomain})`;
+
+  return {
+    source: `(${campaign} or (${referrer} and we.created_at < e.max_dt))`,
+    fallback: referrer,
+  };
+}
+
 export async function getAttribution(
   ...args: [websiteId: string, parameters: AttributionParameters, filters: QueryFilters]
 ): Promise<AttributionResult> {
@@ -41,6 +71,8 @@ async function relationalQuery(
   const { rawQuery, parseFilters } = prisma;
   const eventType = type === 'path' ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
   const column = type === 'path' ? 'url_path' : 'event_name';
+  const modelEventMatch =
+    model === 'first-click' ? 'we.created_at = m.created_at' : 'we.event_id = m.event_id';
   const { filterQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
     ...parameters,
@@ -62,6 +94,8 @@ async function relationalQuery(
         group by 1),`;
 
   function getModelQuery(model: string) {
+    const { source, fallback } = getLastClickConditions(`regexp_replace(we.hostname, '^www.', '')`);
+
     return model === 'first-click'
       ? `\n
     model AS (select e.session_id,
@@ -73,15 +107,16 @@ async function relationalQuery(
           and we.created_at between {{startDate}} and {{endDate}}
     group by e.session_id)`
       : `\n
-    model AS (select e.session_id,
-        max(we.created_at) created_at
+    model AS (select distinct on (e.session_id) e.session_id, we.event_id
     from events e
     join website_event we
     on we.session_id = e.session_id
     where we.website_id = {{websiteId::uuid}}
           and we.created_at between {{startDate}} and {{endDate}}
-          and we.created_at < e.max_dt
-    group by e.session_id)`;
+          and we.created_at <= e.max_dt
+          and (${source} or ${fallback})
+    order by e.session_id, case when ${source} then 0 else 1 end,
+          we.created_at desc, we.event_id desc)`;
   }
 
   function getUTMQuery(utmColumn: string) {
@@ -91,7 +126,7 @@ async function relationalQuery(
         count(distinct we.session_id) as "value"
     from model m
     join website_event we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where we.website_id = {{websiteId::uuid}}
           and we.created_at between {{startDate}} and {{endDate}}
@@ -109,7 +144,7 @@ async function relationalQuery(
         count(distinct we.session_id) value
     from model m
     join website_event we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     join session s
     on s.session_id = m.session_id
@@ -137,7 +172,7 @@ async function relationalQuery(
         count(distinct we.session_id) as "value"
     from model m
     join website_event we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where we.website_id = {{websiteId::uuid}}
           and we.created_at between {{startDate}} and {{endDate}}
@@ -156,9 +191,11 @@ async function relationalQuery(
   ] as const;
 
   const dimensionCtes = dimensions
-    .map(([name, query]) => `
+    .map(
+      ([name, query]) => `
     ${name} AS (${query}
-    )`)
+    )`,
+    )
     .join(',');
   const totalQuery = `
     select
@@ -173,7 +210,10 @@ async function relationalQuery(
         and website_event.${column} = {{step}}
         ${filterQuery}`;
   const jsonDimensions = dimensions
-    .map(([name]) => `        '${name}', coalesce((select json_agg(dim_row order by dim_row.value desc) from ${name} dim_row), '[]'::json)`)
+    .map(
+      ([name]) =>
+        `        '${name}', coalesce((select json_agg(dim_row order by dim_row.value desc) from ${name} dim_row), '[]'::json)`,
+    )
     .join(',\n');
   const query = `
     ${eventQuery}
@@ -198,6 +238,8 @@ async function clickhouseQuery(
   const { rawQuery, parseFilters } = clickhouse;
   const eventType = type === 'path' ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
   const column = type === 'path' ? 'url_path' : 'event_name';
+  const modelEventMatch =
+    model === 'first-click' ? 'we.created_at = m.created_at' : 'we.event_id = m.event_id';
   const { filterQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
     ...parameters,
@@ -217,7 +259,7 @@ async function clickhouseQuery(
         where website_id = {websiteId:UUID}
           and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       ) we
-      on we.created_at = m.created_at
+      on ${modelEventMatch}
           and we.session_id = m.session_id
       where we.${utmColumn} != ''
       group by 1
@@ -243,9 +285,17 @@ async function clickhouseQuery(
       `;
     }
 
+    const { source, fallback } = getLastClickConditions(
+      `replaceRegexpOne(we.hostname, '^www.', '')`,
+    );
+
     return `
       model AS (select e.session_id,
-          max(we.created_at) created_at
+          if(
+            countIf(${source}) > 0,
+            argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), ${source}),
+            argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), ${fallback})
+          ) event_id
       from events e
       join (
         select *
@@ -254,8 +304,9 @@ async function clickhouseQuery(
           and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       ) we
       on we.session_id = e.session_id
-      where we.created_at < e.max_dt
-      group by e.session_id)
+      where we.created_at <= e.max_dt
+      group by e.session_id
+      having countIf(${source} or ${fallback}) > 0)
       `;
   }
 
@@ -289,7 +340,7 @@ async function clickhouseQuery(
       where website_id = {websiteId:UUID}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
     ) we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where we.referrer_domain != hostname
       and we.referrer_domain != ''
@@ -323,7 +374,7 @@ async function clickhouseQuery(
       where website_id = {websiteId:UUID}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
     ) we
-    on we.created_at = m.created_at
+    on ${modelEventMatch}
         and we.session_id = m.session_id
     where name != ''
     group by 1

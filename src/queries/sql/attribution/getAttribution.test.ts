@@ -108,16 +108,6 @@ describe('getAttribution postgres branch', () => {
     expect(referrerQuery).not.toContain('and we.created_at < e.max_dt');
   });
 
-  test('last-click model uses max(created_at) bounded by e.max_dt', async () => {
-    await getAttribution('website-1', { ...parameters, model: 'last-click' }, {});
-
-    const referrerQuery = prismaRawQuery.mock.calls
-      .map(c => c[0] as string)
-      .find(q => q.includes('we.referrer_domain') && q.includes('model AS'));
-    expect(referrerQuery).toContain('max(we.created_at) created_at');
-    expect(referrerQuery).toContain('and we.created_at < e.max_dt');
-  });
-
   test('returns the shaped attribution result object', async () => {
     prismaRawQuery.mockResolvedValueOnce([
       {
@@ -183,5 +173,79 @@ describe('getAttribution clickhouse branch', () => {
       .find(q => q.includes('we.referrer_domain') && q.includes('model AS'));
     expect(referrerQuery).toContain('min(we.created_at) created_at');
     expect(referrerQuery).not.toContain('where we.created_at < e.max_dt');
+  });
+});
+
+describe.each(['prisma', 'clickhouse'] as const)('last-click model on %s', mode => {
+  async function getModel(model: string) {
+    state.mode = mode;
+    await getAttribution('website-1', { ...parameters, model }, {});
+
+    const rawQuery = mode === 'prisma' ? prismaRawQuery : clickhouseRawQuery;
+    const query = rawQuery.mock.calls[0][0].replace(/\s+/g, ' ');
+
+    return query.slice(query.indexOf('model AS'));
+  }
+
+  test('looks for the latest event with a source, up to and including the conversion', async () => {
+    const query = await getModel('last-click');
+
+    expect(query).toContain('we.created_at <= e.max_dt');
+    // The latest event of any kind is usually an internal page, which has no source to credit.
+    expect(query).toContain(
+      mode === 'prisma'
+        ? "case when (we.utm_source != ''"
+        : "argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), (we.utm_source != ''",
+    );
+
+    for (const column of [
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_content',
+      'utm_term',
+      'gclid',
+      'fbclid',
+      'msclkid',
+      'ttclid',
+      'li_fat_id',
+      'twclid',
+      'referrer_domain',
+    ]) {
+      expect(query, column).toContain(`we.${column} != ''`);
+    }
+  });
+
+  test("uses the conversion's own referrer only when nothing earlier has a source", async () => {
+    const query = await getModel('last-click');
+    const strip = mode === 'prisma' ? 'regexp_replace' : 'replaceRegexpOne';
+    const referrer = `(we.referrer_domain != '' and we.referrer_domain != ${strip}(we.hostname, '^www.', ''))`;
+
+    expect(query).toContain(`or (${referrer} and we.created_at < e.max_dt))`);
+    expect(query).toContain(
+      mode === 'prisma'
+        ? `e.max_dt)) or ${referrer})`
+        : `argMaxIf(we.event_id, tuple(we.created_at, toString(we.event_id)), ${referrer})`,
+    );
+  });
+
+  test('selects one event id when source events share a timestamp', async () => {
+    const query = await getModel('last-click');
+
+    expect(query).toContain('on we.event_id = m.event_id');
+    expect(query).not.toContain('on we.created_at = m.created_at');
+    expect(query).toContain(
+      mode === 'prisma'
+        ? 'we.created_at desc, we.event_id desc'
+        : 'tuple(we.created_at, toString(we.event_id))',
+    );
+  });
+
+  test('does not change first click', async () => {
+    const query = await getModel('first-click');
+
+    expect(query).toContain('min(we.created_at) created_at');
+    expect(query).not.toContain('max_dt');
+    expect(query.slice(0, query.indexOf('group by e.session_id'))).not.toContain('utm_source');
   });
 });
