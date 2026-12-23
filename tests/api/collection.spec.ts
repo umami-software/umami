@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { CACHE_HEADER, UNKNOWN_UUID } from './helpers/constants';
+import { createWebsite, deleteWebsite } from './helpers/entities';
 import { HOSTNAME, PERSONAS } from './seed/dataset';
 
 const persona = PERSONAS[0];
@@ -24,6 +25,70 @@ function pageview(website: string, extra: Record<string, unknown> = {}) {
 
 test.describe('Collection', () => {
   test.describe.configure({ mode: 'serial' });
+
+  test('reports agree on visit duration, bounces and entry channels', async ({ api, admin }) => {
+    const { id } = await createWebsite(admin);
+    const startAt = Math.floor(Date.now() / 86400000) * 86400000 - 86400000;
+    const range = { startAt, endAt: startAt + 86400000 - 1, timezone: 'UTC', unit: 'hour' };
+    async function send(visitor: number, seconds: number, extra: Record<string, string> = {}) {
+      const result = await api.post(
+        '/api/send',
+        pageview(id, {
+          ip: `10.0.9.${visitor}`,
+          timestamp: startAt / 1000 + 3600 + seconds,
+          ...extra,
+        }),
+      );
+      expect(result.status).toBe(200);
+      expect(result.body.visitId).toBeTruthy();
+    }
+    async function report(path: string, params: Record<string, string> = {}) {
+      const result = await admin.get(`/api/websites/${id}/${path}`, {
+        params: { ...range, ...params },
+      });
+      expect(result.status).toBe(200);
+      return result.body;
+    }
+    function totals(row: Record<string, unknown>) {
+      return [row.pageviews ?? row.views, row.visitors, row.visits, row.bounces, row.totaltime].map(
+        Number,
+      );
+    }
+
+    try {
+      // A later referral must not replace a direct entry. A custom event can
+      // extend a visit, but cannot create one or supply its channel.
+      await send(1, 5, { name: 'start', referrer: 'https://chatgpt.com/' });
+      await send(1, 10);
+      await send(1, 30, { referrer: 'https://google.com/' });
+      await send(2, 40, { url: '/ai', referrer: 'https://chatgpt.com/' });
+      await send(2, 70, { url: '/checkout', name: 'purchase' });
+      await send(3, 80);
+      await send(4, 90, { name: 'custom-only' });
+
+      const expected = [4, 3, 3, 1, 55];
+      expect(totals(await report('stats'))).toEqual(expected);
+      expect(totals((await report('stats/series')).series[0])).toEqual(expected);
+      expect(totals((await report('breakdown', { fields: '["browser"]' }))[0])).toEqual(expected);
+      expect(totals((await report('metrics/expanded', { type: 'browser' }))[0])).toEqual(expected);
+      expect(totals(await report('stats', { excludeBounce: 'true' }))).toEqual([3, 2, 2, 0, 55]);
+      expect(await report('metrics', { type: 'channel' })).toEqual([
+        { x: 'direct', y: 2 },
+        { x: 'llm', y: 1 },
+      ]);
+      const channels = await report('metrics/expanded', { type: 'channel' });
+      expect(channels.map(({ name }) => name)).toEqual(['direct', 'llm']);
+      expect(channels.map(totals)).toEqual([
+        [3, 2, 2, 1, 25],
+        [1, 1, 1, 0, 30],
+      ]);
+      const ai = await report('ai-traffic', { path: '/checkout', conversion: 'purchase' });
+      expect(ai.summary).toMatchObject({ visits: 1, bounces: 0, totalTime: 30, conversions: 1 });
+      expect(ai.pages).toEqual([{ name: '/ai', visits: 1, conversions: 1 }]);
+    } finally {
+      await deleteWebsite(admin, id);
+    }
+  });
 
   test('POST /api/send records a pageview and returns a cache token', async ({ api, seed }) => {
     const response = await api.post('/api/send', pageview(seed.website.id));

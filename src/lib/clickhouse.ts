@@ -6,6 +6,7 @@ import { getEventSource, type RollupOptions } from './clickhouse-rollup';
 import { DEFAULT_PAGE_SIZE } from './constants';
 import { compileFilters, propertyFilters } from './sql-filters';
 import type { PropertyFilter, QueryFilters, QueryOptions } from './types';
+import { excludeBounceJoin } from './visit-sql';
 
 export const CLICKHOUSE_DATE_FORMATS = {
   // %i is unsupported by ClickHouse before v23.4. %T and %R work on both
@@ -120,32 +121,6 @@ function getCohortQuery(filterQuery?: string) {
     `;
 }
 
-function getExcludeBounceQuery(table: ReturnType<typeof getEventSource>) {
-  // Raw events count the same views and custom events as the hourly rollup's columns.
-  const raw = table === 'website_event';
-  const views = raw ? 'sumIf(1, event_type != 2)' : 'sum(views)';
-  const customEvents = raw
-    ? 'countIf(event_type = 2)'
-    : 'sumIf(length(event_name), event_type = 2)';
-
-  return `join
-    (select session_id as exclude_session_id, visit_id as exclude_visit_id
-    from ${table}
-    where website_id = {websiteId:UUID}
-      and created_at between {startDate:DateTime64} and {endDate:DateTime64}
-      and event_type != 5
-    group by session_id, visit_id
-    having ${views} > 1
-      or (
-        ${views} = 1
-        and ${customEvents} > 0
-      )
-    ) excludeBounce
-    on excludeBounce.exclude_session_id = website_event.session_id
-      and excludeBounce.exclude_visit_id = website_event.visit_id
-    `;
-}
-
 function parseFilters(filters: Record<string, any>, options?: QueryOptions & RollupOptions) {
   if (filters.timezone) filters = { ...filters, timezone: normalizeTimezone(filters.timezone) };
   const { filterQuery, queryParams, dateQuery, cohortFilterQuery } = compileFilters(
@@ -161,7 +136,10 @@ function parseFilters(filters: Record<string, any>, options?: QueryOptions & Rol
     queryParams,
     dateQuery,
     cohortQuery,
-    excludeBounceQuery: filters.excludeBounce === true ? getExcludeBounceQuery(source) : '',
+    excludeBounceQuery:
+      filters.excludeBounce === true
+        ? excludeBounceJoin(source === 'website_event' ? 'clickhouse' : 'hourly', dateQuery)
+        : '',
   };
 }
 

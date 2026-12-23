@@ -136,7 +136,7 @@ test.each([
   expect(excludeBounceQuery).toContain(
     raw ? 'from website_event\n' : 'from website_event_stats_hourly',
   );
-  expect(excludeBounceQuery).toContain(
-    raw ? 'countIf(event_type = 2)' : 'sumIf(length(event_name)',
-  );
+  expect(excludeBounceQuery).toContain(raw ? 'sumIf(1, event_type NOT IN (2, 5))' : 'sum(views)');
+  expect(excludeBounceQuery).toContain('countIf(event_type = 2)');
+  expect(excludeBounceQuery).not.toContain('event_name');
 });
