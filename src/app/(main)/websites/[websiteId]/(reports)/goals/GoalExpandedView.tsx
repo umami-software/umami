@@ -19,7 +19,7 @@ import {
   useGoalDefinitionQuery,
   useGoalSummaryQuery,
   useMessages,
-  useNavigation,
+  useShare,
 } from '@/components/hooks';
 import { ChartLine, Eye, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
@@ -45,8 +45,7 @@ interface GoalDefinition {
 /** The goal named by the `goal` URL parameter, opened over the goals list. */
 export function GoalModal({ websiteId }: { websiteId: string }) {
   const { id, close } = useReportModal('goal');
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const { data, isLoading } = useGoalDefinitionQuery(websiteId, id || '');
   // A link to a deleted goal, or to another website's, shows as unavailable.
   const definition =
@@ -78,7 +77,7 @@ export function GoalModal({ websiteId }: { websiteId: string }) {
       subtitle={definition && <GoalTarget {...definition.parameters} />}
       actions={
         definition &&
-        !isSharePage && (
+        !share && (
           <GoalEditButton
             websiteId={websiteId}
             id={definition.id}

@@ -1,10 +1,11 @@
 import { Checkbox, Field, FieldLabel, Row } from '@umami/react-zen';
 import { useId, useState } from 'react';
-import { useMessages, useNavigation } from '@/components/hooks';
+import { useMessages, useNavigation, useShare } from '@/components/hooks';
 import { ListFilter } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
 import { FilterEditForm } from '@/components/input/FilterEditForm';
 import { type FilterSet, replaceFilters } from '@/lib/filter-set';
+import { getSharePath } from '@/lib/share-sections';
 import styles from './WebsiteFilterButton.module.css';
 
 export function WebsiteFilterButton({
@@ -20,8 +21,10 @@ export function WebsiteFilterButton({
   const checkboxId = useId();
   const { updateParams, pathname, router, query } = useNavigation();
   const [excludeBounce, setExcludeBounce] = useState(!!query.excludeBounce);
-  const isOverview =
-    /^\/teams\/[^/]+\/websites\/[^/]+$/.test(pathname) || /^\/share\/[^/]+$/.test(pathname);
+  const share = useShare();
+  const isOverview = share
+    ? ['', 'overview'].includes(getSharePath(pathname))
+    : /^\/teams\/[^/]+\/websites\/[^/]+$/.test(pathname);
 
   const handleChange = (next: FilterSet) => {
     router.push(updateParams(replaceFilters(query, pathname, { ...next, excludeBounce })));

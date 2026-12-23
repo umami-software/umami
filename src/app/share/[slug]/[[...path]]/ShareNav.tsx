@@ -14,19 +14,16 @@ import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import {
-  isMetricsPath,
-  type NavSection,
-  useMessages,
   useMetricsNavItems,
   useNavigation,
   useShare,
+  useWebsiteNavItems,
 } from '@/components/hooks';
-import { AlignEndHorizontal, Clock, Eye, PanelLeft, Sheet, Tag, User } from '@/components/icons';
+import { PanelLeft } from '@/components/icons';
 import { LanguageButton } from '@/components/input/LanguageButton';
 import { PreferencesButton } from '@/components/input/PreferencesButton';
-import { Funnel, Gauge, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
-import { allowShareFilter, excludeShareFilterParam, getShareTheme } from '@/lib/share';
-import { buildPath, findSelectedNavKey } from '@/lib/url';
+import { getShareTheme } from '@/lib/share';
+import { getSharePath } from '@/lib/share-sections';
 import { ShareBranding } from './ShareBranding';
 
 export function ShareNav({
@@ -39,163 +36,15 @@ export function ShareNav({
   onItemClick?: () => void;
 }) {
   const share = useShare();
-  const { t, labels } = useMessages();
-  const { pathname, query } = useNavigation();
-  const isMetrics = isMetricsPath(pathname);
+  const { pathname } = useNavigation();
+  const isMetrics = getSharePath(pathname) === 'metrics';
   const metrics = useMetricsNavItems();
-  const { slug, parameters } = share;
-  const allowFilter = allowShareFilter(parameters);
-  const shareTheme = getShareTheme(parameters);
-
-  const renderPath = (path: string) =>
-    buildPath(`/share/${slug}${path}`, {
-      ...Object.fromEntries(
-        Object.entries(query).filter(([key]) => {
-          return allowFilter || !excludeShareFilterParam(key);
-        }),
-      ),
-      event: undefined,
-      compare: undefined,
-      theme: undefined,
-      view: undefined,
-      unit: undefined,
-      excludeBounce: undefined,
-    });
-
-  const allItems: (NavSection & { section: string })[] = [
-    {
-      section: 'traffic',
-      label: t(labels.traffic),
-      items: [
-        {
-          id: 'overview',
-          label: t(labels.overview),
-          icon: <Eye />,
-          path: renderPath(''),
-          exact: true,
-        },
-        {
-          id: 'events',
-          label: t(labels.events),
-          icon: <Lightning />,
-          path: renderPath('/events'),
-          children: [
-            { id: 'events-chart', label: t(labels.overview), path: renderPath('/events') },
-            {
-              id: 'events-activity',
-              label: t(labels.activity),
-              path: renderPath('/events/activity'),
-            },
-            {
-              id: 'events-properties',
-              label: t(labels.properties),
-              path: renderPath('/events/properties'),
-            },
-          ],
-        },
-        {
-          id: 'sessions',
-          label: t(labels.sessions),
-          icon: <User />,
-          path: renderPath('/sessions'),
-          children: [
-            {
-              id: 'sessions-activity',
-              label: t(labels.activity),
-              path: renderPath('/sessions'),
-            },
-            {
-              id: 'sessions-properties',
-              label: t(labels.properties),
-              path: renderPath('/sessions/properties'),
-            },
-          ],
-        },
-        {
-          id: 'compare',
-          label: t(labels.compare),
-          icon: <AlignEndHorizontal />,
-          path: renderPath('/compare'),
-        },
-        {
-          id: 'breakdown',
-          label: t(labels.breakdown),
-          icon: <Sheet />,
-          path: renderPath('/breakdown'),
-        },
-      ],
-    },
-    {
-      section: 'behavior',
-      label: t(labels.behavior),
-      items: [
-        { id: 'goals', label: t(labels.goals), icon: <Target />, path: renderPath('/goals') },
-        { id: 'funnels', label: t(labels.funnels), icon: <Funnel />, path: renderPath('/funnels') },
-        {
-          id: 'journeys',
-          label: t(labels.journeys),
-          icon: <Path />,
-          path: renderPath('/journeys'),
-        },
-        {
-          id: 'retention',
-          label: t(labels.retention),
-          icon: <Magnet />,
-          path: renderPath('/retention'),
-        },
-      ],
-    },
-    {
-      section: 'growth',
-      label: t(labels.growth),
-      items: [
-        { id: 'utm', label: t(labels.utm), icon: <Tag />, path: renderPath('/utm') },
-        { id: 'revenue', label: t(labels.revenue), icon: <Money />, path: renderPath('/revenue') },
-        {
-          id: 'attribution',
-          label: t(labels.attribution),
-          icon: <Network />,
-          path: renderPath('/attribution'),
-        },
-      ],
-    },
-    {
-      section: 'monitoring',
-      label: t(labels.monitoring),
-      items: [
-        {
-          id: 'realtime',
-          label: t(labels.realtime),
-          icon: <Clock />,
-          path: renderPath('/realtime'),
-        },
-        {
-          id: 'performance',
-          label: t(labels.performance),
-          icon: <Gauge />,
-          path: renderPath('/performance'),
-        },
-      ],
-    },
-  ];
-
-  // On the metrics page, the metrics replace the share's pages, under a way back to the overview.
+  const sections = useWebsiteNavItems(share.websiteId, share);
+  const shareTheme = getShareTheme(share.parameters);
   const items = isMetrics
     ? [{ label: '', items: [metrics.backItem] }, ...metrics.items]
-    : allItems
-        .map(section => ({
-          label: section.label,
-          items: section.items.filter(item => parameters[item.id] === true),
-        }))
-        .filter(section => section.items.length > 0);
-
-  // Sub-items come before their parent so they win when they share its path.
-  const selectedKey = isMetrics
-    ? metrics.selectedKey
-    : findSelectedNavKey(
-        items.flatMap(e => e.items),
-        pathname,
-      );
+    : sections.items;
+  const selectedKey = isMetrics ? metrics.selectedKey : sections.selectedKey;
 
   const isMobile = !!onItemClick;
 

@@ -19,6 +19,7 @@ import {
   useMessages,
   useMobile,
   useNavigation,
+  useShare,
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
@@ -30,6 +31,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { isMobile } = useMobile();
   const { formatValue } = useFormat();
   const { router, pathname, updateParams, replaceParams, query } = useNavigation();
+  const share = useShare();
   const { minDuration } = query;
   const isReplaysPath = pathname.endsWith('/replays');
   const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
@@ -50,7 +52,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     eventPropertyFilters.length === 0 &&
     !segment &&
     !cohort &&
-    !pathname.includes('/share');
+    !share;
 
   const handleCloseFilter = (param: string) => {
     router.push(updateParams({ [param]: undefined }));
