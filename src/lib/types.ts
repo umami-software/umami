@@ -132,6 +132,7 @@ export interface QueryOptions {
   columns?: Record<string, string>;
   limit?: number;
   prefix?: string;
+  negateBySession?: boolean;
 }
 
 export interface QueryFilters

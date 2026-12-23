@@ -62,6 +62,31 @@ function comparison(
   throw new Error('Unsupported field filter operator');
 }
 
+const oppositeOperators = new Map<Operator, Operator>([
+  [OPERATORS.notEquals, OPERATORS.equals],
+  [OPERATORS.doesNotContain, OPERATORS.contains],
+  [OPERATORS.notRegex, OPERATORS.regex],
+]);
+
+// A referrer or UTM tag is only on the landing page, so "is not" is true of nearly every other
+// event. When filters choose sessions, it has to mean that none of the session's events match.
+function noSessionEvent(db: Dialect, filters: Params, matches: (prefix: string) => string) {
+  return db === 'postgres'
+    ? `not exists (
+      select 1 from website_event excluded
+      where excluded.website_id = website_event.website_id
+        and excluded.session_id = website_event.session_id
+        ${dateFilter(db, filters, 'excluded.created_at')}
+        and ${matches('excluded.')}
+    )`
+    : `session_id not in (
+      select session_id from website_event
+      where website_id = {websiteId:UUID}
+        ${dateFilter(db, filters)}
+        and ${matches('')}
+    )`;
+}
+
 export function withoutFilter(filters: QueryFilters, field: keyof typeof FILTER_COLUMNS) {
   return Object.fromEntries(
     Object.entries(filters).filter(([key]) => key.replace(/\d+$/, '') !== field),
@@ -90,20 +115,26 @@ function compileFields(db: Dialect, filters: Params, params: Params, options: Qu
     const prefix =
       cohort || (db === 'postgres' && session) ? defaultPrefix : (options.prefix ?? defaultPrefix);
     const target = !cohort && options.columns?.[name] ? column : prefix + column;
-    let clause = comparison(db, target, operator, key, value, params, {
-      eventType: field === 'eventType',
-      nullable: field !== 'eventType',
-    });
+    const compare = (target: string, prefix: string, operator: Operator) => {
+      const clause = comparison(db, target, operator, key, value, params, {
+        eventType: field === 'eventType',
+        nullable: field !== 'eventType',
+      });
+      if (field !== 'referrer') return clause;
 
-    // A self-referral cannot satisfy this condition. It must not veto another
-    // condition in a match-any group.
-    if (field === 'referrer') {
+      // A self-referral cannot satisfy this condition. It must not veto another
+      // condition in a match-any group.
       const external =
         db === 'postgres'
           ? `(${target} != regexp_replace(${prefix}hostname, '^www.', '') or ${target} is null)`
           : `${target} != ${prefix}hostname`;
-      clause = `(${clause} and ${external})`;
-    }
+      return `(${clause} and ${external})`;
+    };
+    const opposite = oppositeOperators.get(operator);
+    const clause =
+      options.negateBySession && opposite && !cohort && !session && field !== 'eventType'
+        ? noSessionEvent(db, filters, prefix => compare(prefix + column, prefix, opposite))
+        : compare(target, prefix, operator);
 
     if (cohort) {
       const any = filters.cohort_match === 'any' && key !== filters.cohort_actionName;

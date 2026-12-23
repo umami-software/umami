@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { getGoal, getGoalBreakdown, getGoalSummary, getGoalsStats } from './getGoal';
+import type { QueryFilters } from '@/lib/types';
+import { getGoal, getGoalBreakdown, getGoalChart, getGoalSummary, getGoalsStats } from './getGoal';
 
 const { state, prismaRawQuery, clickhouseRawQuery } = vi.hoisted(() => ({
   state: { mode: 'prisma' as 'prisma' | 'clickhouse' },
@@ -200,5 +201,65 @@ describe.each([
   test('skips the query when there are no goals', async () => {
     expect(await getGoalsStats('website-1', [], baseParameters, {})).toEqual({});
     expect(rawQuery).not.toHaveBeenCalled();
+  });
+});
+
+// A landing page's referrer or UTM tags are not on the events after it, so checking the active
+// filters on the goal event would show no conversions.
+describe.each([
+  ['prisma', prismaRawQuery],
+  ['clickhouse', clickhouseRawQuery],
+] as const)('%s active filters', (mode, rawQuery) => {
+  const parameters = { ...baseParameters, type: 'event', value: 'signup' };
+  const goals = [{ id: 'a', type: 'event', value: 'signup' }];
+  const views: [string, (filters: QueryFilters) => Promise<unknown>][] = [
+    ['stats', filters => getGoal('website-1', parameters, filters)],
+    ['chart', filters => getGoalChart('website-1', parameters, filters)],
+    ['summary', filters => getGoalSummary('website-1', parameters, filters)],
+    [
+      'breakdown',
+      filters => getGoalBreakdown('website-1', { ...parameters, field: 'device' }, filters),
+    ],
+    ['list', filters => getGoalsStats('website-1', goals, parameters, filters)],
+  ];
+
+  beforeEach(() => {
+    state.mode = mode;
+  });
+
+  test.each(views)('only decide which sessions the %s measures', async (view, run) => {
+    await run({
+      utmSource: 'eq.newsletter',
+      cohort_path: 'eq./a',
+      cohort_startDate: baseParameters.startDate,
+      cohort_endDate: baseParameters.endDate,
+    } as QueryFilters);
+
+    const [sql] = rawQuery.mock.calls[0];
+    const [sessions, measured] = sql.split('visits AS');
+
+    expect(sessions).toContain('filtered_sessions AS');
+    expect(sessions).toMatch(/utm_source (=|IN)/);
+    expect(sessions).toContain('cohort');
+    expect(measured).not.toContain('utm_source');
+    expect(measured).not.toContain('cohort');
+    // Visits and goal events read the same sessions, so a rate can't pass 100%.
+    expect(measured.match(/in \(select session_id from filtered_sessions\)/g)).toHaveLength(
+      view === 'list' ? 1 : 2,
+    );
+  });
+
+  test.each(views)('leave the %s query alone when there are none', async (_view, run) => {
+    await run({});
+
+    expect(rawQuery.mock.calls[0][0]).not.toContain('filtered_sessions');
+  });
+
+  test('exclude a session when any of its events has the unwanted value', async () => {
+    await getGoal('website-1', parameters, { utmSource: 'neq.newsletter' } as QueryFilters);
+
+    expect(rawQuery.mock.calls[0][0]).toContain(
+      mode === 'prisma' ? 'not exists (' : 'session_id not in (',
+    );
   });
 });
