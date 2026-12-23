@@ -15,6 +15,8 @@ import { DATE_FORMATS, DATE_FUNCTIONS, formatDate, generateTimeSeries } from '@/
 
 export interface RevenueChartProps {
   data?: { x: string; t: string; y: number; count: number }[];
+  /** Revenue (`y`) or orders (`count`). Both add up across events and over time. */
+  metric?: 'sum' | 'count';
   mode?: 'period' | 'cumulative';
   chartType?: ChartType;
   showChartToggle?: boolean;
@@ -27,7 +29,8 @@ export interface RevenueChartProps {
 }
 
 export function RevenueChart({
-  data,
+  data: rows,
+  metric = 'sum',
   mode = 'period',
   chartType,
   showChartToggle,
@@ -46,6 +49,13 @@ export function RevenueChart({
   const isCumulative = mode === 'cumulative';
   const showToggle = !isCumulative && (showChartToggle ?? chartType === undefined);
   const activeChartType: ChartType = chartType ?? (showToggle ? savedChartType : 'bar');
+
+  const isOrders = metric === 'count';
+  // Postgres returns revenue as a decimal string, which would be joined instead of added.
+  const data = useMemo(
+    () => rows?.map(({ x, t, y, count }) => ({ x, t, y: Number(isOrders ? count : y) })),
+    [rows, isOrders],
+  );
 
   const chartData: any = useMemo(() => {
     if (!data?.length) return { datasets: [] };
@@ -95,7 +105,7 @@ export function RevenueChart({
         datasets: [
           {
             type: 'line',
-            label: t(labels.revenue),
+            label: t(isOrders ? labels.orders : labels.revenue),
             data: timeseries,
             backgroundColor: color.alpha(0.18).toRgbString(),
             borderColor: color.alpha(0.95).toRgbString(),
@@ -140,11 +150,13 @@ export function RevenueChart({
     maxDate,
     unit,
     dateLocale,
+    isOrders,
     isCumulative,
     activeChartType,
     colors.theme.primary,
     t,
     labels.revenue,
+    labels.orders,
   ]);
 
   const renderXLabel = useCallback(renderDateLabels(unit, locale), [unit, locale]);
@@ -158,7 +170,7 @@ export function RevenueChart({
       unit={unit}
       minDate={minDate}
       maxDate={maxDate}
-      currency={currency}
+      currency={isOrders ? undefined : currency}
       stacked={!isCumulative}
       renderXLabel={renderXLabel}
       height="400px"
