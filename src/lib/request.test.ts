@@ -3,6 +3,7 @@ import { checkAuth } from '@/lib/auth';
 import { fetchWebsite } from '@/lib/load';
 import { getWebsiteSegment } from '@/queries/prisma';
 import { getQueryFilters, parseRequest, resolvePeriodDateRange } from './request';
+import { withDateRange } from './schema';
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
@@ -50,6 +51,99 @@ test('resolves a timezone-aware period into UTC timestamps', () => {
     endAt: +new Date('2026-07-25T06:59:59.999Z'),
     timezone: 'America/Los_Angeles',
   });
+});
+
+// Runs a query string through the schema the analytics routes use, then builds the filters.
+async function requestDateRange(search: string) {
+  checkAuthMock.mockResolvedValue({ user: { id: 'user-1' } } as any);
+
+  const { query, error } = await parseRequest(
+    new Request(`http://localhost/api/websites/website-1/stats?${search}`),
+    withDateRange(),
+  );
+
+  if (error) {
+    return { status: error().status };
+  }
+
+  const { startDate, endDate, unit } = await getQueryFilters(query, 'website-1');
+
+  return { startDate: +startDate, endDate: +endDate, unit };
+}
+
+// 1788220800000 is 2026-09-01T00:00:00Z and 1788307200000 is 24 hours later.
+test.each([
+  ['date-times', 'startDate=2026-09-01T00:00:00.000Z&endDate=2026-09-02T00:00:00.000Z'],
+  [
+    'date-times with an offset',
+    'startDate=2026-08-31T20:00:00-04:00&endDate=2026-09-02T02:00%2B02:00',
+  ],
+  ['dates, read as midnight UTC', 'startDate=2026-09-01&endDate=2026-09-02'],
+  [
+    'a timezone, which does not move the range',
+    'startDate=2026-09-01&endDate=2026-09-02&timezone=Asia/Tokyo',
+  ],
+  ['an unpaired startAt, which is ignored', 'startAt=1&startDate=2026-09-01&endDate=2026-09-02'],
+])('reads startDate/endDate from the request: %s', async (_name, search) => {
+  expect(await requestDateRange(search)).toEqual({
+    startDate: 1788220800000,
+    endDate: 1788307200000,
+    unit: 'hour',
+  });
+});
+
+test('picks the unit from a startDate/endDate range', async () => {
+  // 92 days: hours are not allowed, days are the smallest unit.
+  const search = 'startDate=2026-06-01&endDate=2026-09-01';
+
+  expect((await requestDateRange(search)).unit).toBe('day');
+  expect((await requestDateRange(`${search}&unit=hour`)).unit).toBe('day');
+  expect((await requestDateRange(`${search}&unit=month`)).unit).toBe('month');
+});
+
+test('clamps a startDate/endDate range to the website reset date', async () => {
+  fetchWebsiteMock.mockResolvedValue({
+    id: 'website-1',
+    resetAt: new Date('2026-09-01T06:00:00.000Z'),
+  } as any);
+
+  expect(await requestDateRange('startDate=2026-09-01&endDate=2026-09-02')).toMatchObject({
+    startDate: 1788220800000 + 6 * 60 * 60 * 1000,
+    endDate: 1788307200000,
+  });
+});
+
+test('uses startAt/endAt when both forms are sent', async () => {
+  expect(
+    await requestDateRange(
+      'startAt=1788220800000&endAt=1788307200000&startDate=2020-01-01&endDate=2020-01-02',
+    ),
+  ).toEqual({ startDate: 1788220800000, endDate: 1788307200000, unit: 'hour' });
+  expect(await requestDateRange('startAt=0&endAt=60000')).toEqual({
+    startDate: 0,
+    endDate: 60000,
+    unit: 'minute',
+  });
+});
+
+test.each([
+  'startDate=2026-09-01',
+  'endDate=2026-09-02',
+  'startAt=1788220800000&endDate=2026-09-02',
+  'startDate=yesterday&endDate=2026-09-02',
+  'startDate=2026-09-01&endDate=2026-13-45',
+  'startDate=2026-09-01&endDate=2026-09-02&period=7day',
+])('rejects an incomplete, invalid or ambiguous range with a 400: %s', async search => {
+  expect(await requestDateRange(search)).toEqual({ status: 400 });
+});
+
+// List routes such as /api/boards have no date range.
+test('builds filters for a request without a date range', async () => {
+  const filters = await getQueryFilters({ search: 'docs' });
+
+  expect(filters.search).toBe('docs');
+  expect(+filters.startDate).toBeNaN();
+  expect(+filters.endDate).toBeNaN();
 });
 
 test("combines a saved segment's session property filters with active filters", async () => {
