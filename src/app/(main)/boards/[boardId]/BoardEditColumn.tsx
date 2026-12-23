@@ -84,7 +84,7 @@ export function BoardEditColumn({
   const renderedComponent = useMemo(() => {
     if (
       !component ||
-      (!entityId && !entityType && definition?.requiresWebsite !== false) ||
+      (!entityId && !entityType && definition?.entities !== 'none') ||
       isLoading ||
       isUnavailable
     ) {
@@ -94,7 +94,7 @@ export function BoardEditColumn({
     return (
       <BoardComponentRenderer config={component} websiteId={entityId} entityType={entityType} />
     );
-  }, [component, definition?.requiresWebsite, entityId, entityType, isLoading, isUnavailable]);
+  }, [component, definition?.entities, entityId, entityType, isLoading, isUnavailable]);
 
   const handleSelect = (config: BoardComponentConfig) => {
     onSetComponent(id, config);
@@ -283,7 +283,7 @@ export function BoardEditColumn({
         {!hasComponent ? (
           <Panel width="100%" height="100%" flexGrow={1} minHeight={`${MIN_ROW_HEIGHT}px`} />
         ) : renderedComponent ? (
-          !entityId && definition?.requiresWebsite !== false ? (
+          !entityId && definition?.entities !== 'none' ? (
             <Panel width="100%" flexGrow={1} justifyContent="center">
               {renderedComponent}
             </Panel>
