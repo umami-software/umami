@@ -1,9 +1,5 @@
-import { MAX_PAGING_RESULTS } from '@/lib/constants';
 import type { ReactQueryOptions } from '@/lib/types';
-import { useApi } from '../useApi';
-import { useDateParameters } from '../useDateParameters';
-import { useFilterParameters } from '../useFilterParameters';
-import { usePagedQuery } from '../usePagedQuery';
+import { usePagedAnalyticsQuery } from './useAnalyticsQuery';
 
 const EVENT_TYPES = {
   views: 1,
@@ -12,30 +8,12 @@ const EVENT_TYPES = {
 
 export function useWebsiteEventsQuery(
   websiteId: string,
-  params?: Record<string, any>,
+  params?: { view?: string },
   options?: ReactQueryOptions,
 ) {
-  const { get } = useApi();
-  const { startAt, endAt, unit, timezone } = useDateParameters();
-  const filters = useFilterParameters();
-
-  return usePagedQuery({
-    queryKey: [
-      'websites:events',
-      { websiteId, startAt, endAt, unit, timezone, ...filters, ...params },
-    ],
-    queryFn: pageParams =>
-      get(`/websites/${websiteId}/events`, {
-        startAt,
-        endAt,
-        unit,
-        timezone,
-        ...filters,
-        ...pageParams,
-        eventType: EVENT_TYPES[params.view],
-        maxResults: MAX_PAGING_RESULTS,
-      }),
-    enabled: !!websiteId,
-    ...options,
-  });
+  return usePagedAnalyticsQuery(
+    'events',
+    { websiteId, eventType: EVENT_TYPES[params?.view] },
+    { capped: true, ...options },
+  );
 }

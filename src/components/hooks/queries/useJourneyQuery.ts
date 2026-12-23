@@ -4,9 +4,17 @@ import type { JourneyParameters, JourneyResult } from '@/queries/sql/journeys/ge
 import { useAnalyticsQuery } from './useAnalyticsQuery';
 
 export function useJourneyQuery(
-  params: AnalyticsParameters &
+  {
+    eventType,
+    ...params
+  }: AnalyticsParameters &
     Partial<Omit<JourneyParameters, 'startDate' | 'endDate'>> & { eventType?: number },
   options?: ReactQueryOptions<JourneyResult[]>,
 ) {
-  return useAnalyticsQuery<JourneyResult[]>('journeys', params, options);
+  // Without a selected event type, journeys inherit the page filter.
+  return useAnalyticsQuery<JourneyResult[]>(
+    'journeys',
+    eventType === undefined ? params : { ...params, eventType },
+    options,
+  );
 }
