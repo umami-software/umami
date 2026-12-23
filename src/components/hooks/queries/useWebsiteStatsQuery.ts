@@ -19,12 +19,13 @@ export interface WebsiteStatsData {
 }
 
 export function useWebsiteStatsQuery(
-  { websiteId, compare }: { websiteId: string; compare?: string },
+  { websiteId, compare, segmentId }: { websiteId: string; compare?: string; segmentId?: string },
   options?: UseQueryOptions<WebsiteStatsData, Error, WebsiteStatsData>,
 ) {
   const { get, useQuery } = useApi();
   const { startAt, endAt } = useDateParameters();
-  const filters = useFilterParameters();
+  const boardFilters = useFilterParameters();
+  const filters = segmentId ? { ...boardFilters, segment: segmentId } : boardFilters;
 
   return useQuery<WebsiteStatsData>({
     queryKey: ['websites:stats', { websiteId, compare, startAt, endAt, ...filters }],

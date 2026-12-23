@@ -5,6 +5,7 @@ import { useAnalyticsQuery } from './useAnalyticsQuery';
 import { useFunnelQuery } from './useFunnelQuery';
 import { usePerformanceStatsQuery } from './usePerformanceStatsQuery';
 import { useUTMMetricsQuery } from './useUTMMetricsQuery';
+import { useWebsiteStatsQuery } from './useWebsiteStatsQuery';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), query: vi.fn((options: any) => options) }));
 vi.mock('../useApi', () => ({ useApi: () => ({ get: mocks.get, useQuery: mocks.query }) }));
@@ -18,6 +19,22 @@ vi.mock('../useModified', () => ({ useModified: () => ({ modified: 1 }) }));
 vi.mock('../useTimezone', () => ({
   useTimezone: () => ({ toUtc: (date: Date) => fromZonedTime(date, 'Asia/Tokyo') }),
 }));
+
+test('website metrics scope requests and cache entries to the selected segment', async () => {
+  for (const segmentId of [undefined, 'first', 'second']) {
+    renderHook(() => useWebsiteStatsQuery({ websiteId: 'w', segmentId }));
+    const options = mocks.query.mock.lastCall[0];
+    await options.queryFn();
+    const params = {
+      startAt: 1000,
+      endAt: 2000,
+      browser1: 'eq.Chrome',
+      ...(segmentId ? { segment: segmentId } : {}),
+    };
+    expect(mocks.get.mock.lastCall).toEqual(['/websites/w/stats', params]);
+    expect(options.queryKey).toEqual(['websites:stats', { websiteId: 'w', ...params }]);
+  }
+});
 
 test('saved funnels use ID stats with global dates, timezone, and filters', async () => {
   renderHook(() => useFunnelQuery({ websiteId: 'w', id: 'saved', steps: [] }));

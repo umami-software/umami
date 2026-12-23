@@ -42,6 +42,7 @@ export async function getWebsiteSegment(websiteId: string, segmentId: string) {
 export async function getWebsiteSegments(websiteId: string, type: string, filters?: QueryFilters) {
   return getSegments(
     {
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
       where: {
         websiteId,
         type,
