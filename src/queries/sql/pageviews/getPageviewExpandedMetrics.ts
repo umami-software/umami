@@ -1,11 +1,8 @@
 import clickhouse from '@/lib/clickhouse';
-import {
-  FILTER_COLUMNS,
-  GROUPED_DOMAINS,
-  SESSION_COLUMNS,
-} from '@/lib/constants';
+import { FILTER_COLUMNS, GROUPED_DOMAINS, SESSION_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
+import { containsPattern } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
 
 const FUNCTION_NAME = 'getPageviewExpandedMetrics';
@@ -139,8 +136,12 @@ async function relationalQuery(
     `,
     {
       ...queryParams,
-      ...(type === 'fullPath' && filters.search ? { fullPathSearch: `%${filters.search}%` } : {}),
-      ...(type === 'hostPath' && filters.search ? { hostPathSearch: `%${filters.search}%` } : {}),
+      ...(type === 'fullPath' && filters.search
+        ? { fullPathSearch: containsPattern(filters.search) }
+        : {}),
+      ...(type === 'hostPath' && filters.search
+        ? { hostPathSearch: containsPattern(filters.search) }
+        : {}),
     },
     FUNCTION_NAME,
   );

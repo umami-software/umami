@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getGoal, getGoalBreakdown, getGoalSummary, getGoalsStats } from './getGoal';
 
-const { state, prismaRawQuery, prismaParseFilters, clickhouseRawQuery, clickhouseParseFilters } =
-  vi.hoisted(() => ({
-    state: { mode: 'prisma' as 'prisma' | 'clickhouse' },
-    prismaRawQuery: vi.fn(),
-    prismaParseFilters: vi.fn(),
-    clickhouseRawQuery: vi.fn(),
-    clickhouseParseFilters: vi.fn(),
-  }));
+const { state, prismaRawQuery, clickhouseRawQuery } = vi.hoisted(() => ({
+  state: { mode: 'prisma' as 'prisma' | 'clickhouse' },
+  prismaRawQuery: vi.fn(),
+  clickhouseRawQuery: vi.fn(),
+}));
 
 vi.mock('@/lib/db', () => ({
   CLICKHOUSE: 'clickhouse',
@@ -16,21 +13,17 @@ vi.mock('@/lib/db', () => ({
   runQuery: vi.fn((queries: Record<string, () => unknown>) => queries[state.mode]()),
 }));
 
-vi.mock('@/lib/prisma', () => ({
-  default: { rawQuery: prismaRawQuery, parseFilters: prismaParseFilters },
-}));
+vi.mock('@/lib/prisma', async importOriginal => {
+  vi.stubEnv('DATABASE_URL', 'postgresql://localhost/umami_test');
+  const { default: prisma } = await importOriginal<typeof import('@/lib/prisma')>();
+  vi.unstubAllEnvs();
+  return { default: { ...prisma, rawQuery: prismaRawQuery } };
+});
 
-vi.mock('@/lib/clickhouse', () => ({
-  default: { rawQuery: clickhouseRawQuery, parseFilters: clickhouseParseFilters },
-}));
-
-const parseFiltersResult = {
-  queryParams: { websiteId: 'website-1' },
-  filterQuery: '',
-  dateQuery: '',
-  joinSessionQuery: '',
-  cohortQuery: '',
-};
+vi.mock('@/lib/clickhouse', async importOriginal => {
+  const { default: clickhouse } = await importOriginal<typeof import('@/lib/clickhouse')>();
+  return { default: { ...clickhouse, rawQuery: clickhouseRawQuery } };
+});
 
 const baseParameters = {
   startDate: new Date('2026-05-18T00:00:00.000Z'),
@@ -41,30 +34,43 @@ const baseParameters = {
 beforeEach(() => {
   prismaRawQuery.mockReset().mockResolvedValue([{ num: 1, total: 2 }]);
   clickhouseRawQuery.mockReset().mockResolvedValue([{ num: 1, total: 2 }]);
-  prismaParseFilters.mockReset().mockReturnValue(parseFiltersResult);
-  clickhouseParseFilters.mockReset().mockReturnValue(parseFiltersResult);
 });
 
 describe.each([
-  ['prisma', prismaRawQuery, prismaParseFilters, '{{value}}'],
-  ['clickhouse', clickhouseRawQuery, clickhouseParseFilters, '{value:String}'],
-] as const)('getGoal %s branch', (mode, rawQuery, parseFilters, param) => {
+  ['prisma', prismaRawQuery, '{{value}}'],
+  ['clickhouse', clickhouseRawQuery, '{value:String}'],
+] as const)('getGoal %s branch', (mode, rawQuery, param) => {
   beforeEach(() => {
     state.mode = mode;
+  });
+
+  test('counts all visits but restricts goal events to the goal type', async () => {
+    await getGoal(
+      'website-1',
+      { ...baseParameters, value: '/signup' },
+      { eventType: 2, path: 'c.50%' },
+    );
+    const [sql, params] = rawQuery.mock.calls[0];
+    const [visits, conversions] = sql.split('goal_events AS');
+    expect(visits).not.toContain('event_type');
+    expect(conversions).toContain('website_event.event_type = 1');
+    expect(visits).toContain('url_path');
+    expect(conversions).toContain('url_path');
+    expect(params.path).toBe(mode === 'prisma' ? '%50\\%%' : '50%');
   });
 
   test('values without * match exactly', async () => {
     await getGoal('website-1', { ...baseParameters, value: '/my_page' }, {});
 
     expect(rawQuery.mock.calls[0][0]).toContain(`and url_path = ${param}`);
-    expect(parseFilters).toHaveBeenCalledWith(expect.objectContaining({ value: '/my_page' }));
+    expect(rawQuery.mock.calls[0][1]).toEqual(expect.objectContaining({ value: '/my_page' }));
   });
 
   test('trailing * keeps its existing LIKE pattern', async () => {
     await getGoal('website-1', { ...baseParameters, value: '/blog/*' }, {});
 
     expect(rawQuery.mock.calls[0][0]).toContain(`and url_path like ${param}`);
-    expect(parseFilters).toHaveBeenCalledWith(expect.objectContaining({ value: '/blog/%' }));
+    expect(rawQuery.mock.calls[0][1]).toEqual(expect.objectContaining({ value: '/blog/%' }));
   });
 
   // An inner * used to fall through to `=` and silently match nothing.
@@ -72,7 +78,7 @@ describe.each([
     await getGoal('website-1', { ...baseParameters, value: '/blog/*/my_edit' }, {});
 
     expect(rawQuery.mock.calls[0][0]).toContain(`and url_path like ${param}`);
-    expect(parseFilters).toHaveBeenCalledWith(
+    expect(rawQuery.mock.calls[0][1]).toEqual(
       expect.objectContaining({ value: '/blog/%/my\\_edit' }),
     );
   });

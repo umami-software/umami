@@ -15,7 +15,7 @@ import {
   type GoalOverviewItem,
   useDateRange,
   useMessages,
-  useNavigation,
+  useShare,
   useTimezone,
 } from '@/components/hooks';
 import { Eye } from '@/components/icons';
@@ -40,8 +40,7 @@ export interface GoalsTableProps extends DataTableProps {
  */
 export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) {
   const { t, labels } = useMessages();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const { getHref } = useReportModal('goal');
   const { timezone } = useTimezone();
   const {
@@ -109,7 +108,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
       >
         {({ stats }: GoalOverviewItem) => <GoalConversion stats={stats} />}
       </DataColumn>
-      {!isSharePage && (
+      {!share && (
         <DataColumn id="actions" align="end" width="56px">
           {({ id, name }: any) => <GoalEditButton websiteId={websiteId} id={id} name={name} />}
         </DataColumn>

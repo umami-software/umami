@@ -3,7 +3,7 @@ import { type BreakdownField, EVENT_TYPE, FUNNEL_FIELDS } from '@/lib/constants'
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import { getFreeFilterKey } from '@/lib/params';
 import prisma from '@/lib/prisma';
-import { getWildcardMatch } from '@/lib/search';
+import { containsPattern, getWildcardMatch } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
 import {
   getBreakdownColumn,
@@ -349,10 +349,10 @@ async function relationalQuery(
         if (f.operator === 'neq') op = '!=';
         else if (f.operator === 'c') {
           op = 'ilike';
-          val = `%${val}%`;
+          val = containsPattern(val);
         } else if (f.operator === 'dnc') {
           op = 'not ilike';
-          val = `%${val}%`;
+          val = containsPattern(val);
         }
         extraParams[valParam] = val;
 
@@ -563,10 +563,10 @@ async function clickhouseQuery(
         if (f.operator === 'neq') op = '!=';
         else if (f.operator === 'c') {
           op = 'like';
-          val = `%${val}%`;
+          val = containsPattern(val);
         } else if (f.operator === 'dnc') {
           op = 'not like';
-          val = `%${val}%`;
+          val = containsPattern(val);
         }
         params[valParam] = val;
 

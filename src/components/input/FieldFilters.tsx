@@ -7,6 +7,7 @@ import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { type FieldGroup, useFields, useMessages, useMobile } from '@/components/hooks';
 import { FilterFieldNav } from '@/components/input/FilterFieldNav';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
+import { fieldName } from '@/lib/filter-set';
 import { isSearchOperator, joinFilterValues, splitFilterValues } from '@/lib/params';
 
 export interface FieldFiltersProps {
@@ -126,10 +127,10 @@ export function FieldFilters({
               <FilterRecord
                 key={`${filter.name}-${index}`}
                 websiteId={websiteId}
-                type={filter.name}
                 startDate={startDate}
                 endDate={endDate}
                 {...filter}
+                type={fieldName(filter.name)}
                 onSelect={(_name, operator) => handleSelect(index, operator)}
                 onRemove={() => handleRemove(index)}
                 onChange={(_name, val) => handleChange(index, val)}

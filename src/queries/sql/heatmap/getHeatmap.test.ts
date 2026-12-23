@@ -82,11 +82,11 @@ describe('getHeatmap path filters', () => {
   it.each([
     [
       'prisma',
-      'and h.url_path = ANY({{path}}) and ( h.url_path ilike {{path1}} or h.url_path ilike {{path2}} )',
+      'and ( h.url_path ilike {{path1}} or h.url_path ilike {{path2}} ) and h.url_path = ANY({{path}})',
     ],
     [
       'clickhouse',
-      'and h.url_path IN {path:Array(String)} and ( positionCaseInsensitive(h.url_path, {path1:String}) > 0 or positionCaseInsensitive(h.url_path, {path2:String}) > 0 )',
+      'and ( positionCaseInsensitive(h.url_path, {path1:String}) > 0 or positionCaseInsensitive(h.url_path, {path2:String}) > 0 ) and h.url_path IN {path:Array(String)}',
     ],
   ])('joins a match-any segment to the active path filter by and on %s', async (mode, expected) => {
     db.mode = mode;

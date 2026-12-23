@@ -8,8 +8,8 @@ import {
   useFormat,
   useMessages,
   useMobile,
-  useNavigation,
   useSessionDataQuery,
+  useShare,
   useWebsiteSessionQuery,
 } from '@/components/hooks';
 import { List, Tag, Video } from '@/components/icons';
@@ -40,11 +40,8 @@ export function SessionProfile({
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
   const { isMobile } = useMobile();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
-  const showDeleteButton = Boolean(
-    !isSharePage && config?.sessionDeletionEnabled && data?.canDelete,
-  );
+  const share = useShare();
+  const showDeleteButton = Boolean(!share && config?.sessionDeletionEnabled && data?.canDelete);
 
   const locationSummary = [data?.city, data?.country ? formatValue(data.country, 'country') : '']
     .filter(Boolean)
