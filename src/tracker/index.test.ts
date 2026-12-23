@@ -1101,3 +1101,47 @@ test('counts layout shifts still pending when the report is sent', async () => {
 
   expect(payload.cls).toBe(0.25);
 });
+
+describe('data-minimal', () => {
+  const load = async (dataset: Record<string, string>) => {
+    const script = document.createElement('script');
+    script.src = 'https://analytics.example.com/script.js';
+    Object.assign(script.dataset, { websiteId: 'website-id', ...dataset });
+    Object.defineProperties(document, {
+      currentScript: { configurable: true, value: script },
+      readyState: { configurable: true, value: 'complete' },
+    });
+
+    const reads = [
+      vi.spyOn(window, 'localStorage', 'get'),
+      vi.spyOn(window, 'screen', 'get'),
+      vi.spyOn(navigator, 'language', 'get'),
+    ];
+    const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await import('./index');
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+
+    return { reads, payload: JSON.parse(fetchMock.mock.calls[0][1].body).payload };
+  };
+
+  test('reads and sends no device information', async () => {
+    const { reads, payload } = await load({ minimal: 'true' });
+
+    for (const read of reads) expect(read).not.toHaveBeenCalled();
+    expect(payload).toMatchObject({ website: 'website-id' });
+    expect(payload).not.toHaveProperty('screen');
+    expect(payload).not.toHaveProperty('language');
+  });
+
+  test('is off by default', async () => {
+    const { reads, payload } = await load({});
+
+    for (const read of reads) expect(read).toHaveBeenCalled();
+    expect(payload).toMatchObject({
+      screen: expect.stringMatching(/^\d+x\d+$/),
+      language: 'en-US',
+    });
+  });
+});
