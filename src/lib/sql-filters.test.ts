@@ -133,6 +133,50 @@ describe.each(['postgres', 'clickhouse'] as const)('%s filter compilation', db =
     );
   });
 
+  // Only the landing page carries the tag, so "is not" is true of every other event of the session.
+  test.each([
+    ['neq', pg ? 'excluded.utm_source = ANY(' : 'utm_source IN {'],
+    ['dnc', pg ? 'excluded.utm_source ilike ' : 'positionCaseInsensitive(utm_source, '],
+    ['nre', pg ? 'excluded.utm_source ~* ' : "and match(utm_source, concat('(?i)', "],
+  ])('%s excludes the whole session when filters choose sessions', (operator, positive) => {
+    const filters = {
+      startDate: new Date('2026-12-01'),
+      endDate: new Date('2026-12-02'),
+      utmSource: `${operator}.newsletter`,
+      country: 'neq.US',
+      cohort_path: 'neq./a',
+    };
+    const row = compileFilters(db, filters);
+    const session = compileFilters(db, filters, { negateBySession: true });
+
+    expect(row.filterQuery).not.toContain('from website_event');
+    expect(session.filterQuery).toContain(
+      pg ? 'not exists (\n      select 1 from website_event excluded' : 'session_id not in (',
+    );
+    expect(session.filterQuery).toContain(positive);
+    expect(session.filterQuery).toContain(
+      pg ? 'excluded.created_at between' : 'and created_at between',
+    );
+    // A country is the same on every event, and cohorts pick their sessions separately.
+    expect(session.filterQuery.match(/from website_event/g)).toHaveLength(1);
+    expect(session.filterQuery).toContain(row.filterQuery.match(/and .*country.*/)[0]);
+    expect(session.cohortFilterQuery).toBe(row.cohortFilterQuery);
+    expect(session.queryParams).toEqual(row.queryParams);
+  });
+
+  test('session exclusion stays inside its match-any group and ignores self-referrals', () => {
+    const { filterQuery } = compileFilters(
+      db,
+      { referrer: 'neq.google.com', path: 'eq./a', match: 'any' },
+      { negateBySession: true },
+    );
+    expect(filterQuery).toMatch(
+      pg
+        ? /^and \(\n {2}not exists \([\s\S]*excluded\.hostname[\s\S]*\n {2}or website_event\.url_path/
+        : /^and \(\n {2}session_id not in \([\s\S]*!= hostname[\s\S]*\n {2}or url_path/,
+    );
+  });
+
   test('binds custom columns with the same operator that emitted their SQL', () => {
     const { filterQuery, queryParams } = compileFilters(
       db,
