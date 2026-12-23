@@ -256,7 +256,7 @@ describe.each([
   });
 
   test('exclude a session when any of its events has the unwanted value', async () => {
-    await getGoal('website-1', parameters, { utmSource: 'neq.newsletter' });
+    await getGoal('website-1', parameters, { utmSource: 'neq.newsletter' } as QueryFilters);
 
     expect(rawQuery.mock.calls[0][0]).toContain(
       mode === 'prisma' ? 'not exists (' : 'session_id not in (',

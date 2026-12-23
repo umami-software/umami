@@ -7,6 +7,8 @@ import { assertStatus, createWebsite, deleteWebsite } from './helpers/entities';
  *
  *   newsletter  4 visitors, 3 sign up
  *   google      6 visitors, 1 signs up
+ *
+ * The first visitor signs up for the `pro` plan, the other three for `free`.
  */
 const VISITORS = [
   ...[true, true, true, false].map(signup => ({ newsletter: true, signup })),
@@ -18,6 +20,7 @@ const DAY = 86_400;
 test.describe('Goal filters', () => {
   let websiteId = '';
   let goalId = '';
+  const saved = { segment: '', cohort: '' };
   let base = '';
   let range: { startAt: number; endAt: number };
 
@@ -51,7 +54,9 @@ test.describe('Goal filters', () => {
           ? event(0, '/?utm_source=newsletter')
           : event(0, '/', { referrer: 'https://www.google.com/' }),
         event(1, '/pricing'),
-        ...(signup ? [event(2, '/pricing', { name: 'signup' })] : []),
+        ...(signup
+          ? [event(2, '/pricing', { name: 'signup', data: { plan: index ? 'free' : 'pro' } })]
+          : []),
       ];
     });
     const batch = assertStatus(await admin.post('/api/batch', events), 200, 'ingest visitors');
@@ -59,13 +64,26 @@ test.describe('Goal filters', () => {
 
     const goal = await admin.post(`${base}/goals`, { name: 'Sign up', parameters: GOAL });
     goalId = assertStatus(goal, 200, 'create goal').body.id;
+
+    for (const [type, parameters] of [
+      ['segment', { filters: [{ name: 'utmSource', operator: 'neq', value: 'newsletter' }] }],
+      ['cohort', { filters: [], dateRange: '7day', action: GOAL }],
+    ] as const) {
+      const response = await admin.post(`${base}/segments`, { type, name: type, parameters });
+      saved[type] = assertStatus(response, 200, `create ${type}`).body.id;
+    }
   });
 
   test.afterAll(async ({ admin }) => {
     await deleteWebsite(admin, websiteId);
   });
 
-  const cases: [name: string, filters: Record<string, string>, num: number, total: number][] = [
+  const cases: [
+    name: string,
+    filters: Record<string, string> | (() => Record<string, string>),
+    num: number,
+    total: number,
+  ][] = [
     ['no filter', {}, 4, 10],
     ['a browser every visitor has', { browser: 'eq.firefox' }, 4, 10],
     ['a UTM source', { utmSource: 'eq.newsletter' }, 3, 4],
@@ -78,6 +96,16 @@ test.describe('Goal filters', () => {
     ['a page everyone saw, negated', { path: 'neq./pricing' }, 0, 0],
     ['the goal event', { event: 'eq.signup' }, 4, 4],
     ['not the goal event', { event: 'neq.signup' }, 0, 6],
+    ['an event property', { epf0: '1.eq.plan.pro' }, 1, 1],
+    ['not an event property', { epf0: '1.neq.plan.pro' }, 3, 3],
+    ['a segment without a UTM source', () => ({ segment: saved.segment }), 1, 6],
+    ['a cohort who signed up', () => ({ cohort: saved.cohort }), 4, 4],
+    [
+      'a cohort and a UTM source',
+      () => ({ cohort: saved.cohort, utmSource: 'eq.newsletter' }),
+      3,
+      3,
+    ],
     ['all: source and landing page', { utmSource: 'eq.newsletter', path: 'eq./' }, 3, 4],
     [
       'any: source or event',
@@ -95,7 +123,12 @@ test.describe('Goal filters', () => {
 
   for (const [name, filters, num, total] of cases) {
     test(`every goal view counts ${num} of ${total} for ${name}`, async ({ admin }) => {
-      const params = { ...range, unit: 'day', timezone: 'UTC', ...filters };
+      const params = {
+        ...range,
+        unit: 'day',
+        timezone: 'UTC',
+        ...(typeof filters === 'function' ? filters() : filters),
+      };
       const get = async (path: string, extra: Record<string, string> = {}) =>
         assertStatus(
           await admin.get(`${base}${path}`, { params: { ...params, ...extra } }),
