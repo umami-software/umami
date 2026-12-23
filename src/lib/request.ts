@@ -101,8 +101,10 @@ export async function getJsonBody(request: Request) {
 export function getRequestDateRange(query: Record<string, string>) {
   const { startAt, endAt, unit, timezone } = query;
 
-  const startDate = new Date(+startAt);
-  const endDate = new Date(+endAt);
+  // Take both ends from the same pair: startAt/endAt when complete, otherwise startDate/endDate.
+  const hasTimestamps = startAt != null && endAt != null;
+  const startDate = new Date(hasTimestamps ? +startAt : query.startDate);
+  const endDate = new Date(hasTimestamps ? +endAt : query.endDate);
 
   return {
     startDate,
