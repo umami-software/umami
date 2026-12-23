@@ -1,7 +1,8 @@
 import { Button, CardFooter, Column, List, ListItem, ListSection } from '@umami/react-zen';
 import { useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { type FieldGroup, useFields, useMessages } from '@/components/hooks';
+import { type FieldGroup, useFields, useMessages, useShare } from '@/components/hooks';
+import { allowShareDistinctId } from '@/lib/share';
 
 export function FieldSelectForm({
   selectedFields = [],
@@ -15,6 +16,8 @@ export function FieldSelectForm({
   const [selected, setSelected] = useState(selectedFields);
   const { t, labels } = useMessages();
   const { fields, groupLabels } = useFields();
+  const share = useShare();
+  const showDistinctId = !share || allowShareDistinctId(share.parameters);
 
   const handleChange = (value: string[]) => {
     setSelected(value);
@@ -26,7 +29,7 @@ export function FieldSelectForm({
   };
 
   const groupedFields = fields
-    .filter(field => field.name !== 'event')
+    .filter(field => field.name !== 'event' && (showDistinctId || field.name !== 'distinctId'))
     .reduce(
       (acc, field) => {
         const group = field.group;

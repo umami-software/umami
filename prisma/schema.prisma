@@ -136,12 +136,29 @@ model Website {
   sessionReplays      SessionReplay[]
   sessionReplaysSaved SessionReplaySaved[]
   heatmapEvents       HeatmapEvent[]
+  aiRequests          AiRequest[]
 
   @@index([userId])
   @@index([teamId])
   @@index([createdAt])
   @@index([createdBy])
   @@map("website")
+}
+
+model AiRequest {
+  websiteId    String   @map("website_id") @db.Uuid
+  requestId    String   @map("request_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  provider     String   @db.VarChar(32)
+  role         String   @db.VarChar(16)
+  verification String   @db.VarChar(16)
+  urlPath      String   @map("url_path") @db.VarChar(500)
+  status       Int      @db.SmallInt
+  website      Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@id([websiteId, requestId])
+  @@index([websiteId, createdAt])
+  @@map("ai_request")
 }
 
 model WebsiteEvent {

@@ -22,23 +22,26 @@ import {
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
-import { getReplayMinDuration } from '@/components/input/FilterEditForm';
-import {
-  isSearchOperator,
-  serializeSessionPropertyFilters,
-  serializeUniversalEventPropertyFilters,
-  splitFilterValues,
-} from '@/lib/params';
+import { getReplayMinDuration, removePropertyFilter, segmentFilters } from '@/lib/filter-set';
+import { isSearchOperator, splitFilterValues } from '@/lib/params';
 
 export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const { formatValue } = useFormat();
   const { router, pathname, updateParams, replaceParams, query } = useNavigation();
-  const { segment, cohort, minDuration } = query;
+  const { minDuration } = query;
   const isReplaysPath = pathname.endsWith('/replays');
   const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
-  const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
+  const {
+    filters,
+    eventPropertyFilters,
+    sessionPropertyFilters,
+    segment,
+    cohort,
+    match,
+    operatorLabels,
+  } = useFilters();
   const segmentQuery = useWebsiteSegmentQuery(websiteId, segment);
   const cohortQuery = useWebsiteSegmentQuery(websiteId, cohort);
   const missingSegment =
@@ -104,40 +107,8 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     router.push(replaceParams(isReplaysPath ? { minDuration: 0 } : undefined));
   };
 
-  const handleSessionPropertyFilterRemove = (index: number) => {
-    const clearedSessionPropertyFilters = Object.fromEntries(
-      Object.keys(query)
-        .filter(key => /^spf\d+$/.test(key))
-        .map(key => [key, undefined]),
-    );
-    const nextSessionPropertyFilters = sessionPropertyFilters.filter((_, i) => i !== index);
-
-    router.push(
-      updateParams({
-        ...clearedSessionPropertyFilters,
-        ...serializeSessionPropertyFilters(nextSessionPropertyFilters),
-      }),
-    );
-  };
-
-  const handleEventPropertyFilterRemove = (index: number) => {
-    const clearedEventPropertyFilters = Object.fromEntries(
-      Object.keys(query)
-        .filter(key => /^epf\d+$/.test(key))
-        .map(key => [key, undefined]),
-    );
-    const nextEventPropertyFilters = eventPropertyFilters.filter((_, i) => i !== index);
-
-    router.push(
-      updateParams({
-        ...clearedEventPropertyFilters,
-        ...serializeUniversalEventPropertyFilters(nextEventPropertyFilters),
-      }),
-    );
-  };
-
-  const handleSegmentRemove = (type: string) => {
-    router.push(updateParams({ [type]: undefined }));
+  const handlePropertyRemove = (group: 'session' | 'event', index: number) => {
+    router.push(updateParams(removePropertyFilter(query, group, index)));
   };
 
   if (
@@ -167,7 +138,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             value={[segmentQuery.data?.name || segment]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
-            onRemove={() => handleSegmentRemove('segment')}
+            onRemove={() => handleCloseFilter('segment')}
           />
         )}
         {showCohort && (
@@ -177,7 +148,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             value={[cohortQuery.data?.name || cohort]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
-            onRemove={() => handleSegmentRemove('cohort')}
+            onRemove={() => handleCloseFilter('cohort')}
           />
         )}
         {filters.map(filter => {
@@ -200,28 +171,28 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         })}
         {eventPropertyFilters.map((filter, index) => (
           <FilterItem
-            key={`epf${index}`}
-            name={`epf${index}`}
+            key={`event-${index}`}
+            name={`event-${index}`}
             label={`${t(labels.eventProperties)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
             value={
               isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
             }
             removeLabel={t(labels.remove)}
-            onRemove={() => handleEventPropertyFilterRemove(index)}
+            onRemove={() => handlePropertyRemove('event', index)}
           />
         ))}
         {sessionPropertyFilters.map((filter, index) => (
           <FilterItem
-            key={`spf${index}`}
-            name={`spf${index}`}
+            key={`session-${index}`}
+            name={`session-${index}`}
             label={`${t(labels.sessionData)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
             value={
               isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
             }
             removeLabel={t(labels.remove)}
-            onRemove={() => handleSessionPropertyFilterRemove(index)}
+            onRemove={() => handlePropertyRemove('session', index)}
           />
         ))}
         {replayMinDuration && (
@@ -281,8 +252,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             <SegmentEditForm
               websiteId={websiteId}
               onClose={() => setShowSaveSegment(false)}
-              filters={filters}
-              sessionPropertyFilters={sessionPropertyFilters}
+              {...segmentFilters({ filters, sessionPropertyFilters, match })}
             />
           </DialogContent>
         </Dialog>

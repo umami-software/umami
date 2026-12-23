@@ -1,7 +1,6 @@
 import clickhouse from '@/lib/clickhouse';
 import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 import type { WebsiteStatsData } from './getWebsiteStats';
@@ -81,18 +80,12 @@ async function clickhouseQuery(
 ): Promise<WebsiteStatsSeriesRow[]> {
   const { timezone = 'UTC', unit = 'day', excludeBounce } = filters;
   const { getDateSQL, parseFilters, rawQuery } = clickhouse;
-  const { filterQuery, cohortQuery, excludeBounceQuery, queryParams } = parseFilters({
-    ...filters,
-    websiteId,
-  });
+  const { useRawEvents, filterQuery, cohortQuery, excludeBounceQuery, queryParams } = parseFilters(
+    { ...filters, websiteId },
+    { bucketUnit: unit },
+  );
 
   const bounceQuery = excludeBounce ? '0' : 'sumIf(1, t.c = 1 and t.has_custom_event = 0)';
-  // The hourly rollup can't split an hour into minutes, and has no per-event columns to filter on.
-  const useRawEvents =
-    unit === 'minute' ||
-    hasEventColumnFilter(filters) ||
-    !!filters.eventPropertyFilters?.length ||
-    !!filters.skipHourlyRollup;
 
   const innerQuery = useRawEvents
     ? `

@@ -1,11 +1,19 @@
-import { pickRandom, random, randomInt, type WeightedOption, weightedRandom } from '../utils.js';
+import {
+  extraRandom,
+  pickRandom,
+  random,
+  randomInt,
+  type WeightedOption,
+  weightedRandom,
+} from '../utils.js';
 
-export type ReferrerType = 'direct' | 'organic' | 'social' | 'paid' | 'referral';
+export type ReferrerType = 'direct' | 'organic' | 'social' | 'paid' | 'referral' | 'ai';
 
 export interface ReferrerInfo {
   type: ReferrerType;
   domain: string | null;
   path: string | null;
+  query: string | null;
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
@@ -74,6 +82,60 @@ const organicCampaigns = [
   { source: 'partner', medium: 'referral', campaign: 'integration_launch' },
 ];
 
+// Share of would-be direct visits that come from an AI assistant instead, about 4% of all
+// visits. Taken from direct so the visit totals in other screenshots stay the same.
+const AI_SHARE_OF_DIRECT = 0.1;
+
+const aiAssistants: WeightedOption<string>[] = [
+  { value: 'chatgpt.com', weight: 0.52 },
+  { value: 'perplexity.ai', weight: 0.14 },
+  { value: 'claude.ai', weight: 0.1 },
+  { value: 'gemini.google.com', weight: 0.08 },
+  { value: 'copilot.microsoft.com', weight: 0.06 },
+  { value: 'chat.deepseek.com', weight: 0.04 },
+  { value: 'grok.com', weight: 0.03 },
+  { value: 'chat.mistral.ai', weight: 0.03 },
+];
+
+// One of each detection method the AI traffic report shows: a referrer, a ChatGPT
+// utm_source tag with or without a referrer, a Google AI Overviews link, and a ChatGPT ad.
+function getAiReferrer(result: ReferrerInfo): ReferrerInfo {
+  result.type = 'ai';
+  const kind = extraRandom();
+
+  if (kind < 0.05) {
+    result.domain = 'google.com';
+    result.path = '/';
+    result.query = 'googsrc=ai-uk';
+    return result;
+  }
+
+  if (kind < 0.08) {
+    result.domain = 'chatgpt.com';
+    result.path = '/';
+    result.query = `oppref=${Math.floor(extraRandom() * 1e9).toString(36)}`;
+    return result;
+  }
+
+  const domain = weightedRandom(aiAssistants, extraRandom);
+  const tag = domain === 'chatgpt.com' ? extraRandom() : 1;
+
+  // ChatGPT adds utm_source=chatgpt.com to the links it cites. Some arrive without a referrer.
+  if (tag < 0.15) {
+    result.utmSource = 'chatgpt.com';
+    result.query = 'utm_source=chatgpt.com';
+    return result;
+  }
+
+  result.domain = domain;
+  result.path = '/';
+  if (tag < 0.55) {
+    result.utmSource = 'chatgpt.com';
+    result.query = 'utm_source=chatgpt.com';
+  }
+  return result;
+}
+
 function generateClickId(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let result = '';
@@ -90,6 +152,7 @@ export function getRandomReferrer(): ReferrerInfo {
     type,
     domain: null,
     path: null,
+    query: null,
     utmSource: null,
     utmMedium: null,
     utmCampaign: null,
@@ -101,7 +164,10 @@ export function getRandomReferrer(): ReferrerInfo {
 
   switch (type) {
     case 'direct':
-      // No referrer data
+      // No referrer data, unless an AI assistant sent the visit
+      if (extraRandom() < AI_SHARE_OF_DIRECT) {
+        return getAiReferrer(result);
+      }
       break;
 
     case 'organic': {

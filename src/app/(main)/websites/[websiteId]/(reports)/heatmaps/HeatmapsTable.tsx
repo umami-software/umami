@@ -5,13 +5,15 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { TextLink } from '@/components/common/TextLink';
-import { useMessages } from '@/components/hooks';
+import { useMessages, useMobile } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPage } from '@/queries/sql';
 import { useReportModal } from '../ReportModal';
 import styles from './Heatmap.module.css';
 
 const PAGE_SIZE = 20;
+// On phones the number columns narrow so Pages, Visitors and Clicks fit without scrolling sideways.
+const PHONE_NUMBER_WIDTH = '80px';
 
 interface HeatmapPageRow {
   id: string;
@@ -38,6 +40,7 @@ export function HeatmapsTable({
 }: HeatmapsTableProps) {
   const { t, labels } = useMessages();
   const { getHref } = useReportModal('heatmap');
+  const { isPhone } = useMobile();
   const [pageIndex, setPageIndex] = useState(0);
   const [sorting, setSorting] = useState<DataTableSorting>([]);
 
@@ -80,7 +83,12 @@ export function HeatmapsTable({
         aria-busy={loading}
         emptyState={<Empty message={search ? 'No matching pages' : undefined} />}
       >
-        <DataColumn id="urlPath" label={t(labels.pages)} width="minmax(240px, 2fr)" sortable>
+        <DataColumn
+          id="urlPath"
+          label={t(labels.pages)}
+          width={isPhone ? 'minmax(0, 1fr)' : 'minmax(240px, 2fr)'}
+          sortable
+        >
           {(row: HeatmapPageRow) => (
             <Row overflow="hidden" minWidth="0">
               <TextLink
@@ -94,7 +102,13 @@ export function HeatmapsTable({
             </Row>
           )}
         </DataColumn>
-        <DataColumn id="sessions" label={t(labels.visitors)} align="end" width="120px" sortable>
+        <DataColumn
+          id="sessions"
+          label={t(labels.visitors)}
+          align="end"
+          width={isPhone ? PHONE_NUMBER_WIDTH : '120px'}
+          sortable
+        >
           {(row: HeatmapPageRow) => (
             <Text weight="bold" className="tabular-nums" title={String(row.sessions)}>
               {formatLongNumber(row.sessions)}
@@ -105,7 +119,7 @@ export function HeatmapsTable({
           id="count"
           label={mode === 'scroll' ? 'Scroll events' : 'Clicks'}
           align="end"
-          width="130px"
+          width={isPhone ? PHONE_NUMBER_WIDTH : '130px'}
           sortable
         >
           {(row: HeatmapPageRow) => (
@@ -115,7 +129,14 @@ export function HeatmapsTable({
           )}
         </DataColumn>
         {mode === 'click' && (
-          <DataColumn id="perVisitor" label="Clicks / visitor" align="end" width="140px" sortable>
+          <DataColumn
+            id="perVisitor"
+            label="Clicks / visitor"
+            align="end"
+            width="140px"
+            hidden={isPhone}
+            sortable
+          >
             {(row: HeatmapPageRow) => (
               <Text color="muted" className="tabular-nums">
                 {row.perVisitor.toFixed(1)}

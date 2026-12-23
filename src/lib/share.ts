@@ -8,6 +8,12 @@ export function allowShareFilter(parameters?: ShareParameters | null) {
   return parameters?.allowFilter !== false;
 }
 
+// distinctId values identify individual visitors, so a share only shows them when it exposes
+// the Sessions section. The metrics, breakdown and values routes enforce the same rule.
+export function allowShareDistinctId(parameters?: ShareParameters | null) {
+  return parameters?.sessions === true;
+}
+
 export function getShareTheme(parameters?: ShareParameters | null): ShareTheme | undefined {
   return parameters?.theme === 'light' || parameters?.theme === 'dark'
     ? parameters.theme

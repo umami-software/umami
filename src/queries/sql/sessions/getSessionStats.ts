@@ -1,6 +1,5 @@
 import clickhouse from '@/lib/clickhouse';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { hasEventColumnFilter } from '@/lib/params';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
 
@@ -52,15 +51,15 @@ async function clickhouseQuery(
 ): Promise<{ x: string; y: number }[]> {
   const { timezone = 'UTC', unit = 'day' } = filters;
   const { parseFilters, rawQuery, getDateSQL } = clickhouse;
-  const { filterQuery, cohortQuery, excludeBounceQuery, queryParams } = parseFilters({
-    ...filters,
-    websiteId,
-  });
+  const { useRawEvents, filterQuery, cohortQuery, excludeBounceQuery, queryParams } = parseFilters(
+    { ...filters, websiteId },
+    { bucketUnit: unit },
+  );
 
   const groupBy = includeTotal ? 'grouping sets ((t), ())' : 't';
   let sql = '';
 
-  if (hasEventColumnFilter(filters) || unit === 'minute' || filters.skipHourlyRollup) {
+  if (useRawEvents) {
     sql = `
     select
       g.t as x,
