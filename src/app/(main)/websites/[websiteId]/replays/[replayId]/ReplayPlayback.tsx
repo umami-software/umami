@@ -25,6 +25,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import Link from '@/components/common/Link';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import {
+  useConfig,
   useFormat,
   useMessages,
   useMobile,
@@ -38,6 +39,7 @@ import { touch } from '@/components/hooks/useModified';
 import { Bookmark, ChevronLeft, ChevronRight, Maximize, Minimize, X } from '@/components/icons';
 import { formatTime } from '@/lib/format';
 import { type ReplaySource, useReplays } from '@/store/replays';
+import { ReplayDeleteButton } from './ReplayDeleteButton';
 import styles from './ReplayPlayback.module.css';
 import { ReplayPlayer } from './ReplayPlayer';
 import { ReplaySaveForm } from './ReplaySaveForm';
@@ -172,9 +174,12 @@ export function ReplayPlayback({
   const { isMobile } = useMobile();
   const {
     router,
+    pathname,
     query: { replay: queryReplay },
     updateParams,
+    renderUrl,
   } = useNavigation();
+  const config = useConfig();
   const [savedState, setSavedState] = useState<{ replayId: string; isSaved: boolean } | null>(null);
   const [showSave, setShowSave] = useState(false);
   const { mutate } = useUpdateQuery(`/websites/${websiteId}/replays/saved/${replayId}`);
@@ -198,6 +203,10 @@ export function ReplayPlayback({
       router.replace(updateParams({ replay: id }), { scroll: false });
     },
     [router, updateParams],
+  );
+
+  const showDeleteButton = Boolean(
+    !pathname.includes('/share/') && config?.sessionDeletionEnabled && session?.canDelete,
   );
 
   const saved =
@@ -236,6 +245,14 @@ export function ReplayPlayback({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [prevReplay, nextReplay, navigateToReplay]);
+
+  const handleDelete = () => {
+    if (onClose) {
+      onClose();
+    } else {
+      router.push(renderUrl(`/websites/${websiteId}/replays`));
+    }
+  };
 
   const handleUnsave = () => {
     setSavedState({ replayId, isSaved: false });
@@ -449,6 +466,14 @@ export function ReplayPlayback({
                   </PopoverContent>
                 </Popover>
               ))}
+
+            {replay && showDeleteButton && (
+              <ReplayDeleteButton
+                websiteId={websiteId}
+                replayId={replayId}
+                onDelete={handleDelete}
+              />
+            )}
 
             {onToggleFullscreen && (
               <Tooltip>
