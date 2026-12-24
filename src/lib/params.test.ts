@@ -233,3 +233,36 @@ describe('filter value lists', () => {
     expect(filtersObjectToArray(params)).toMatchObject([{ value: 'a\\,b\\\\{1,2}' }]);
   });
 });
+
+// Text collected from a textarea keeps its line breaks. A filter on such a value must not be dropped.
+describe('filter values with line breaks', () => {
+  const value = 'Great product\nbut shipping\r\nwas slow';
+  const propertyFilters = [
+    { propertyName: 'comment', dataType: DATA_TYPE.string, operator: OPERATORS.equals, value },
+  ];
+
+  test('keeps universal event property filters', () => {
+    const params = serializeUniversalEventPropertyFilters(propertyFilters);
+
+    expect(parseUniversalEventPropertyFilters(params)).toEqual(propertyFilters);
+  });
+
+  test('keeps session property filters', () => {
+    const params = serializeSessionPropertyFilters(propertyFilters);
+
+    expect(parseSessionPropertyFilters(params)).toEqual(propertyFilters);
+  });
+
+  test('keeps typed and untyped property filters', () => {
+    expect(parsePropertyFilters(serializePropertyFilters(propertyFilters))).toEqual(
+      propertyFilters,
+    );
+    expect(parsePropertyFilters({ pf_comment: `eq.${value}` })).toEqual(propertyFilters);
+  });
+
+  test('keeps the operator of field filters', () => {
+    expect(filtersObjectToArray({ event: `neq.${value}` } as any)).toMatchObject([
+      { name: 'event', operator: OPERATORS.notEquals, value: [value] },
+    ]);
+  });
+});
