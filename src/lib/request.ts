@@ -17,10 +17,90 @@ import {
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
 } from '@/lib/params';
-import { badRequest, forbidden, unauthorized } from '@/lib/response';
+import { badRequest, forbidden, notFound, unauthorized } from '@/lib/response';
 import { allowShareFilter, excludeShareFilterParam } from '@/lib/share';
 import type { QueryFilters } from '@/lib/types';
+import { canViewSharedWebsiteFilters } from '@/permissions/share';
 import { getWebsiteSegment } from '@/queries/prisma';
+
+export class SegmentNotFoundError extends Error {
+  status = 404;
+  code: string;
+
+  constructor(public type: 'segment' | 'cohort') {
+    super(type === 'segment' ? 'Segment not found' : 'Cohort not found');
+    this.name = 'SegmentNotFoundError';
+    this.code = type === 'segment' ? 'segment-not-found' : 'cohort-not-found';
+  }
+}
+
+async function getSegmentParameters(
+  websiteId: string,
+  segmentId: string,
+  type: 'segment' | 'cohort',
+) {
+  // The lookup is scoped to the website, so an ID from another website is not found here.
+  const segment = await getWebsiteSegment(websiteId, segmentId);
+
+  if (!segment) {
+    throw new SegmentNotFoundError(type);
+  }
+
+  return (segment.parameters ?? {}) as Record<string, any>;
+}
+
+function getSegmentFilterRequest(url: URL, query: Record<string, any>, body: any) {
+  const pathname = url.pathname;
+  const websiteMatch = pathname.match(/\/(?:websites|realtime)\/([^/]+)/);
+
+  if (websiteMatch) {
+    return {
+      websiteId: decodeURIComponent(websiteMatch[1]),
+      filters: query,
+    };
+  }
+
+  // Compat report routes carry the website and its filters in the request body. Clients call
+  // them through the /api/reports rewrite, while the route itself lives under /compat.
+  if (pathname.includes('/reports/') && body?.websiteId && body?.filters) {
+    return { websiteId: body.websiteId, filters: body.filters };
+  }
+
+  return null;
+}
+
+async function getSegmentFilterError(url: URL, query: Record<string, any>, body: any, auth: any) {
+  const request = getSegmentFilterRequest(url, query, body);
+  const segmentId = request?.filters?.segment;
+  const cohortId = request?.filters?.cohort;
+
+  if (!request || (!segmentId && !cohortId)) {
+    return undefined;
+  }
+
+  // Match the segment endpoint's permission check so this does not reveal whether a segment
+  // exists to a caller who cannot view the website's filters. The route still returns its
+  // usual unauthorized response for that caller.
+  if (!(await canViewSharedWebsiteFilters(auth, request.websiteId))) {
+    return undefined;
+  }
+
+  try {
+    if (segmentId) {
+      await getSegmentParameters(request.websiteId, segmentId, 'segment');
+    }
+    if (cohortId) {
+      await getSegmentParameters(request.websiteId, cohortId, 'cohort');
+    }
+  } catch (error) {
+    if (error instanceof SegmentNotFoundError) {
+      return () => notFound({ message: error.message, code: error.code });
+    }
+    throw error;
+  }
+
+  return undefined;
+}
 
 export async function parseRequest(
   request: Request,
@@ -74,6 +154,10 @@ export async function parseRequest(
     if (auth?.shareToken && !allowShareFilter(auth.shareToken.parameters)) {
       removeFilterParams(query, options?.keepParams);
       removeFilterParams(body?.filters);
+    }
+
+    if (!error && auth) {
+      error = await getSegmentFilterError(url, query, body, auth);
     }
   }
 
@@ -183,8 +267,11 @@ export async function getQueryFilters(
     await setWebsiteDate(websiteId, dateRange);
 
     if (resolvedParams.segment) {
-      const segmentParams = (await getWebsiteSegment(websiteId, resolvedParams.segment))
-        ?.parameters as Record<string, any>;
+      const segmentParams = await getSegmentParameters(
+        websiteId,
+        resolvedParams.segment,
+        'segment',
+      );
 
       // Stored filter names are free-form, so keep only real filter columns. Otherwise a filter
       // named e.g. "timezone" would replace the validated request value on its way into SQL.
@@ -203,8 +290,11 @@ export async function getQueryFilters(
     }
 
     if (resolvedParams.cohort) {
-      const cohortParams = (await getWebsiteSegment(websiteId, resolvedParams.cohort))
-        ?.parameters as Record<string, any>;
+      const cohortParams = await getSegmentParameters(websiteId, resolvedParams.cohort, 'cohort');
+
+      if (!['path', 'event'].includes(cohortParams.action?.type)) {
+        throw new Error('This cohort uses a retired action and must be updated.');
+      }
 
       const { startDate, endDate } = parseDateRange(cohortParams.dateRange);
 
@@ -213,9 +303,6 @@ export async function getQueryFilters(
         name: `cohort_${name}`,
       }));
 
-      if (!['path', 'event'].includes(cohortParams.action.type)) {
-        throw new Error('This cohort uses a retired action and must be updated.');
-      }
       // Reserve the unsuffixed key for the action, even when a filter uses the same field.
       cohortFilters.unshift({
         name: `cohort_${cohortParams.action.type}`,
