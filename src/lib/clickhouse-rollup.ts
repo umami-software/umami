@@ -1,4 +1,4 @@
-import { EVENT_COLUMNS } from './constants';
+import { hasEventFilters } from './params';
 import type { QueryFilters } from './types';
 
 const HOUR = 60 * 60 * 1000;
@@ -29,9 +29,7 @@ export function getEventSource(
     options.bucketUnit === 'minute' ||
     options.pageviewMetric === 'fullPath' ||
     (options.rollup === 'unfiltered' && hasFilters) ||
-    Object.keys(filters).some(
-      key => filters[key] != null && EVENT_COLUMNS.includes(key.replace(/\d+$/, '')),
-    )
+    hasEventFilters(filters)
   ) {
     return 'website_event';
   }

@@ -21,10 +21,24 @@ export async function getValues(
 }
 
 async function relationalQuery(websiteId: string, column: string, filters: QueryFilters) {
-  const { rawQuery } = prisma;
-  const { startDate, endDate, search } = filters;
+  const { rawQuery, parseFilters } = prisma;
+  const { startDate, endDate, search, lockedFilters, timezone } = filters;
+  const isSessionColumn = SESSION_DB_COLUMNS.has(column);
+  const searchColumn = isSessionColumn ? column : `website_event.${column}`;
+  const {
+    joinSessionQuery = '',
+    filterQuery = '',
+    queryParams = {},
+  } = lockedFilters
+    ? parseFilters({
+        lockedFilters,
+        startDate,
+        endDate,
+        timezone,
+      })
+    : {};
 
-  const { searchQuery, params } = valueSearch('postgres', column, search);
+  const { searchQuery, params } = valueSearch('postgres', searchColumn, search);
   let excludeDomain = '';
 
   if (column === 'referrer_domain') {
@@ -32,7 +46,11 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
       and website_event.referrer_domain != ''`;
   }
 
-  if (SESSION_DB_COLUMNS.has(column)) {
+  if (isSessionColumn) {
+    const lockedSessionFilter = filterQuery
+      ? `and session.session_id in (select website_event.session_id from website_event ${joinSessionQuery} where website_event.website_id = {{websiteId::uuid}} and website_event.created_at between {{startDate}} and {{endDate}} ${filterQuery})`
+      : '';
+
     return rawQuery(
       `
       select ${column} as "value", count(*) as "count"
@@ -40,35 +58,46 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
       where website_id = {{websiteId::uuid}}
         and created_at between {{startDate}} and {{endDate}}
         ${searchQuery}
+        ${lockedSessionFilter}
       group by 1
       order by 2 desc
       limit 10
       `,
-      { websiteId, startDate, endDate, ...params },
+      { websiteId, startDate, endDate, ...params, ...queryParams },
       FUNCTION_NAME,
     );
   }
 
   return rawQuery(
     `
-    select ${column} as "value", count(*) as "count"
+    select website_event.${column} as "value", count(*) as "count"
     from website_event
+    ${joinSessionQuery}
     where website_event.website_id = {{websiteId::uuid}}
       and website_event.created_at between {{startDate}} and {{endDate}}
       ${searchQuery}
       ${excludeDomain}
+      ${filterQuery}
     group by 1
     order by 2 desc
     limit 10
     `,
-    { websiteId, startDate, endDate, ...params },
+    { websiteId, startDate, endDate, ...params, ...queryParams },
     FUNCTION_NAME,
   );
 }
 
 async function clickhouseQuery(websiteId: string, column: string, filters: QueryFilters) {
-  const { rawQuery } = clickhouse;
-  const { startDate, endDate, search } = filters;
+  const { rawQuery, parseFilters } = clickhouse;
+  const { startDate, endDate, search, lockedFilters, timezone } = filters;
+  const { filterQuery = '', queryParams = {} } = lockedFilters
+    ? parseFilters({
+        lockedFilters,
+        startDate,
+        endDate,
+        timezone,
+      })
+    : {};
 
   const { searchQuery, params } = valueSearch('clickhouse', column, search);
   let excludeDomain = '';
@@ -85,6 +114,7 @@ async function clickhouseQuery(websiteId: string, column: string, filters: Query
       and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       ${searchQuery}
       ${excludeDomain}
+      ${filterQuery}
     group by 1
     order by 2 desc
     limit 10
@@ -94,6 +124,7 @@ async function clickhouseQuery(websiteId: string, column: string, filters: Query
       startDate,
       endDate,
       ...params,
+      ...queryParams,
     },
     FUNCTION_NAME,
   );

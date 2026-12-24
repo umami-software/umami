@@ -71,3 +71,15 @@ test('the hourly report uses the original event times and summed views', async (
   expect(sql).toContain('max(max_time)');
   expect(sql).toContain('having view_count > 0');
 });
+
+test('clickhouse uses website_event instead of website_event_stats_hourly when lockedFilters has event columns', async () => {
+  vi.stubEnv('CLICKHOUSE_URL', 'http://localhost:8123');
+  const raw = vi.spyOn(clickhouse, 'rawQuery').mockResolvedValue([]);
+  await getWebsiteStats('website-1', {
+    ...range,
+    lockedFilters: { filters: { path: 'c./blog' } },
+  });
+  const [sql] = raw.mock.calls[0];
+  expect(sql).not.toContain('website_event_stats_hourly');
+  expect(sql).toContain('from website_event');
+});

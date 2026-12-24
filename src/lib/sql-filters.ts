@@ -261,11 +261,12 @@ export function propertyFilters(
   type: PropertyType = 'event',
   timezone?: string,
   scope: 'pivot' | 'page' = 'pivot',
+  paramPrefix?: string,
 ) {
   const pg = db === 'postgres';
   const grouped = scope === 'page';
   const event = type === 'event';
-  const prefix = grouped ? (event ? 'epf' : 'spf') : 'pf';
+  const prefix = paramPrefix ?? (grouped ? (event ? 'epf' : 'spf') : 'pf');
   const keys: string[] = [];
   const clauses: string[] = [];
   const params: Params = {};
@@ -338,10 +339,34 @@ export function compileFilters(db: Dialect, filters: Params, options?: QueryOpti
     filters.timezone,
     'page',
   );
+  const lockedFilters = (filters as QueryFilters).lockedFilters;
+  const lockedFields = lockedFilters?.filters
+    ? compileFields(db, { ...lockedFilters.filters, match: lockedFilters.match }, queryParams, {
+        ...options,
+        paramPrefix: 'locked_',
+      })
+    : { filterQuery: '', joinSession: false };
+  const lockedSession = propertyFilters(
+    db,
+    lockedFilters?.sessionPropertyFilters,
+    'session',
+    filters.timezone,
+    'page',
+    'locked_spf',
+  );
   return {
     ...fields,
-    filterQuery: [fields.filterQuery, event.sql, session.sql].filter(Boolean).join('\n'),
+    joinSession: fields.joinSession || lockedFields.joinSession,
+    filterQuery: [
+      fields.filterQuery,
+      event.sql,
+      session.sql,
+      lockedFields.filterQuery,
+      lockedSession.sql,
+    ]
+      .filter(Boolean)
+      .join('\n'),
     dateQuery: dateFilter(db, filters),
-    queryParams: Object.assign(queryParams, event.params, session.params),
+    queryParams: Object.assign(queryParams, event.params, session.params, lockedSession.params),
   };
 }
