@@ -93,9 +93,12 @@ test('overview requests honor share restrictions and leave page size to the endp
   checkRequest('goals/overview', { ...series, ...paging });
 });
 
-test('a session replay list uses only dates and paging, even when filters are allowed', () => {
+test('session replays use only dates and their own page in the request and cache', () => {
   renderHook(() => useSessionReplaysQuery('w', 's'));
-  checkRequest('sessions/s/replays', { ...series, ...paging });
+  checkRequest('sessions/s/replays', { ...series, page: 1 });
+
+  renderHook(() => useSessionReplaysQuery('w', 's', 3));
+  checkRequest('sessions/s/replays', { ...series, page: 3 });
 });
 
 test('metrics accept previous-period timestamps and an explicit local search reset', () => {

@@ -37,6 +37,7 @@ export interface DataGridProps {
   searchWidth?: number;
   allowSearch?: boolean;
   allowPaging?: boolean;
+  onPageChange?: (page: number) => void;
   autoFocus?: boolean;
   /**
    * Filters for the rows, shown right of search and before the view toggle: filter buttons
@@ -60,6 +61,7 @@ export function DataGrid({
   searchWidth = 280,
   allowSearch,
   allowPaging = true,
+  onPageChange,
   autoFocus,
   renderFilters,
   renderActions,
@@ -221,7 +223,7 @@ export function DataGrid({
             pageSize={data.pageSize}
             count={data.count}
             isCapped={data.isCapped}
-            onPageChange={handlePageChange}
+            onPageChange={onPageChange ?? handlePageChange}
           />
         </Row>
       )}
