@@ -7,7 +7,9 @@ import { useEventStatsQuery } from './useEventStatsQuery';
 import { useGoalsOverviewQuery } from './useGoalQuery';
 import { useJourneyQuery } from './useJourneyQuery';
 import { usePropertyDateSeriesQuery } from './usePropertyDateSeriesQuery';
+import { usePropertyFieldsQuery } from './usePropertyFieldsQuery';
 import { usePropertySeriesQuery } from './usePropertySeriesQuery';
+import { usePropertyValuesQuery } from './usePropertyValuesQuery';
 import { useReplaysQuery } from './useReplaysQuery';
 import { useRevenueSessionsQuery } from './useRevenueSessionsQuery';
 import { useSessionReplaysQuery } from './useSessionReplaysQuery';
@@ -118,6 +120,16 @@ test('event stats select the response data and omit time buckets and paging', ()
   const options = checkRequest('events/stats', { ...filters, ...range, search: 'abc' });
   expect(options.enabled).toBe(false);
   expect(options.select({ data: { events: 4 } })).toEqual({ events: 4 });
+});
+
+test('page view properties override the URL event type in requests and cache keys', () => {
+  const params = { ...series, ...filters, search: 'abc', eventType: 1 };
+
+  renderHook(() => usePropertyFieldsQuery('pageview', 'w'));
+  checkRequest('event-data/fields', params);
+
+  renderHook(() => usePropertyValuesQuery('pageview', 'w', 'page_topic'));
+  checkRequest('event-data/values', { ...params, propertyName: 'page_topic' });
 });
 
 test('session date properties ignore the event name and omit the unit', () => {
