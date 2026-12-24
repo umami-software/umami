@@ -30,9 +30,17 @@ vi.mock('@/components/hooks', async () => {
         replays: 'Replays',
         copy: 'Copy',
         close: 'Close',
+        previous: 'Previous',
+        next: 'Next',
+        session: 'Session',
       },
     }),
     useMobile: () => ({ isMobile: false }),
+    useNavigation: () => ({
+      router: { replace: vi.fn() },
+      query: {},
+      updateParams: (params: Record<string, string>) => `?${new URLSearchParams(params)}`,
+    }),
     useSessionDataQuery: () => mockUseSessionDataQuery(),
     useWebsiteSessionQuery: () => mockUseWebsiteSessionQuery(),
   };

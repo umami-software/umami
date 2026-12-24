@@ -93,6 +93,18 @@
   margin: -16px -16px -16px 0;
 }
 
+.counter {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.divider {
+  height: 20px;
+  margin: 0 4px;
+}
+
 .tabs {
   flex-grow: 1;
   gap: var(--section-gap);
