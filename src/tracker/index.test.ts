@@ -959,12 +959,22 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
   const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
   vi.stubGlobal('fetch', fetchMock);
 
+  // The browser sets activationStart only once the page is activated
+  const navigation = { responseStart: 50, activationStart: 0 };
+  vi.spyOn(performance, 'getEntriesByType').mockImplementation(((type: string) =>
+    type === 'navigation' ? [navigation] : []) as unknown as typeof performance.getEntriesByType);
+
   await import('./index');
 
+  // Entries recorded while prerendering arrive before activation
+  observers.find(o => o.type === 'navigation')?.callback({ getEntries: () => [{ ...navigation }] });
   observers
-    .find(o => o.type === 'navigation')
-    ?.callback({ getEntries: () => [{ responseStart: 50, activationStart: 2000 }] });
+    .find(o => o.type === 'paint')
+    ?.callback({
+      getEntries: () => [{ name: 'first-contentful-paint', startTime: 1500 }],
+    });
 
+  navigation.activationStart = 2000;
   Object.defineProperties(document, {
     prerendering: { configurable: true, value: false },
     visibilityState: { configurable: true, value: 'visible' },
@@ -972,11 +982,6 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
   document.dispatchEvent(new Event('prerenderingchange'));
   document.dispatchEvent(new Event('visibilitychange'));
 
-  observers
-    .find(o => o.type === 'paint')
-    ?.callback({
-      getEntries: () => [{ name: 'first-contentful-paint', startTime: 1500 }],
-    });
   observers
     .find(o => o.type === 'largest-contentful-paint')
     ?.callback({ getEntries: () => [{ startTime: 2300 }] });
@@ -995,7 +1000,7 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
     .filter(r => r.type === 'performance')
     .pop()?.payload;
 
-  expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
+  expect(perfPayload).toMatchObject({ ttfb: 0, fcp: 0, lcp: 300 });
 });
 
 test('sends errors with data-fetch-credentials', async () => {
@@ -1100,4 +1105,186 @@ test('counts layout shifts still pending when the report is sent', async () => {
   });
 
   expect(payload.cls).toBe(0.25);
+});
+
+describe('start time with a defer script', () => {
+  type ObserverCallback = (list: { getEntries: () => unknown[] }) => void;
+
+  // Loads the tracker at `interactive`, where a `defer` script runs. `dclStarted` says whether
+  // navigation timing shows DOMContentLoaded has already fired.
+  const loadAtInteractive = async ({ performance: perf = false, dclStarted = false } = {}) => {
+    const observers: { type: string; callback: ObserverCallback }[] = [];
+    vi.stubGlobal(
+      'PerformanceObserver',
+      class {
+        constructor(private callback: ObserverCallback) {}
+        observe({ type }: { type: string }) {
+          observers.push({ type, callback: this.callback });
+        }
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+    vi.spyOn(performance, 'getEntriesByType').mockImplementation(((type: string) =>
+      type === 'navigation'
+        ? [{ domContentLoadedEventStart: dclStarted ? 120 : 0, responseStart: 50 }]
+        : []) as unknown as typeof performance.getEntriesByType);
+
+    const script = document.createElement('script');
+    script.src = 'https://analytics.example.com/script.js';
+    script.dataset.websiteId = 'website-id';
+    script.dataset.beforeSend = 'laterDeferHook';
+    if (perf) script.dataset.performance = 'true';
+
+    Object.defineProperties(document, {
+      currentScript: { configurable: true, value: script },
+      readyState: { configurable: true, value: 'interactive' },
+      visibilityState: { configurable: true, value: 'visible' },
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await import('./index');
+
+    const requests = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
+    const deliver = (type: string, entries: unknown[]) =>
+      observers.find(o => o.type === type)?.callback({ getEntries: () => entries });
+    const lcp = (startTime: number) => deliver('largest-contentful-paint', [{ startTime }]);
+
+    return { requests, lcp, deliver };
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (window as unknown as Record<string, unknown>).laterDeferHook;
+  });
+
+  test('waits for DOMContentLoaded, so a beforeSend from a later defer script applies', async () => {
+    const { requests } = await loadAtInteractive();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(requests()).toEqual([]);
+
+    // A later `defer` script defines the hook before DOMContentLoaded
+    (window as unknown as Record<string, unknown>).laterDeferHook = (
+      _type: string,
+      payload: object,
+    ) => ({ ...payload, fromLaterScript: true });
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    await vi.waitFor(() => expect(requests()).toHaveLength(1));
+    expect(requests()[0]).toMatchObject({ type: 'event', payload: { fromLaterScript: true } });
+  });
+
+  test('starts right away when DOMContentLoaded has already fired', async () => {
+    const { requests } = await loadAtInteractive({ dclStarted: true });
+
+    await vi.waitFor(() => expect(requests()).toHaveLength(1));
+    expect(requests()[0]).toMatchObject({ type: 'event', payload: { website: 'website-id' } });
+  });
+
+  test('tracks a route change made before load', async () => {
+    const { requests } = await loadAtInteractive();
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    window.history.pushState({}, '', '/before-load');
+    const secondUrl = window.location.href;
+
+    await vi.waitFor(() => expect(requests().map(r => r.payload.url)).toContain(secondUrl));
+  });
+
+  test('counts a replaceState to another path during load as a new page view', async () => {
+    const { requests, lcp } = await loadAtInteractive({ performance: true });
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    const firstUrl = window.location.href;
+    await vi.waitFor(() => expect(requests()).toHaveLength(1));
+    lcp(900);
+
+    // An SPA router can navigate with replaceState before `load`
+    window.history.replaceState({}, '', '/replaced-before-load');
+    const secondUrl = window.location.href;
+
+    await vi.waitFor(() =>
+      expect(
+        requests()
+          .filter(r => r.type === 'event')
+          .map(r => r.payload.url),
+      ).toEqual([firstUrl, secondUrl]),
+    );
+    expect(requests().find(r => r.type === 'performance').payload).toMatchObject({
+      url: firstUrl,
+      lcp: 900,
+    });
+  });
+
+  test('keeps one page view when a script rewrites the URL before the tracker starts', async () => {
+    window.history.replaceState({}, '', '/landing?utm_source=newsletter');
+    const landingUrl = window.location.href;
+    const { requests } = await loadAtInteractive();
+
+    // A later defer script removes the tracking parameters, then hydration repeats the URL
+    window.history.replaceState({}, '', '/landing');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    window.history.replaceState({}, '', '/landing');
+
+    // Wait past the tracker's 300ms page view delay so a second view would show up
+    await new Promise(resolve => setTimeout(resolve, 500));
+    expect(requests()).toHaveLength(1);
+    expect(requests()[0].payload.url).toBe(landingUrl);
+  });
+
+  test('tracks back navigation when the router calls replaceState in its popstate handler', async () => {
+    const { requests } = await loadAtInteractive();
+    const firstUrl = window.location.href;
+    // The router's listener runs before the tracker's, as it was added first
+    window.addEventListener('popstate', () => window.history.replaceState({}, '', location.href));
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    window.history.pushState({}, '', '/page-b');
+    await vi.waitFor(() => expect(requests()).toHaveLength(2));
+
+    window.history.back();
+
+    await vi.waitFor(() => expect(requests()).toHaveLength(3));
+    expect(requests()[2].payload.url).toBe(firstUrl);
+  });
+
+  test('reports performance 10 seconds after load, not after DOMContentLoaded', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { requests } = await loadAtInteractive({ performance: true });
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    const performanceReports = () => requests().filter(r => r.type === 'performance');
+
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(performanceReports()).toEqual([]);
+
+    window.dispatchEvent(new Event('load'));
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(performanceReports()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(performanceReports()).toHaveLength(1);
+  });
+
+  test("reports the first page's performance under its own URL when the route changes before load", async () => {
+    const { requests, lcp, deliver } = await loadAtInteractive({ performance: true });
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    const firstUrl = window.location.href;
+    const performanceReports = () => requests().filter(r => r.type === 'performance');
+    lcp(900);
+
+    window.history.pushState({}, '', '/second-before-load');
+    const secondUrl = window.location.href;
+    await vi.waitFor(() => expect(performanceReports()).toHaveLength(1));
+    expect(performanceReports()[0].payload).toMatchObject({ url: firstUrl, lcp: 900 });
+
+    // The original document's navigation entry arrives once it finishes loading
+    deliver('navigation', [{ responseStart: 250 }]);
+    window.history.pushState({}, '', '/third');
+
+    await vi.waitFor(() => expect(performanceReports()).toHaveLength(2));
+    expect(performanceReports()[1].payload.url).toBe(secondUrl);
+    expect(performanceReports()[1].payload).not.toHaveProperty('ttfb');
+  });
 });
