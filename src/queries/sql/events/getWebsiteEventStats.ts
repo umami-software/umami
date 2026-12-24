@@ -14,7 +14,7 @@ export interface WebsiteEventStatsData {
 
 export async function getWebsiteEventStats(
   ...args: [websiteId: string, filters: QueryFilters]
-): Promise<WebsiteEventStatsData[]> {
+): Promise<WebsiteEventStatsData> {
   return runQuery({
     [PRISMA]: () => relationalQuery(...args),
     [CLICKHOUSE]: () => clickhouseQuery(...args),
@@ -24,7 +24,7 @@ export async function getWebsiteEventStats(
 async function relationalQuery(
   websiteId: string,
   filters: QueryFilters,
-): Promise<WebsiteEventStatsData[]> {
+): Promise<WebsiteEventStatsData> {
   const { parseFilters, rawQuery } = prisma;
   const { filterQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
     ...filters,
@@ -54,7 +54,7 @@ async function relationalQuery(
 async function clickhouseQuery(
   websiteId: string,
   filters: QueryFilters,
-): Promise<WebsiteEventStatsData[]> {
+): Promise<WebsiteEventStatsData> {
   const { rawQuery, parseFilters } = clickhouse;
   const { useRawEvents, filterQuery, cohortQuery, queryParams } = parseFilters(
     { ...filters, websiteId },
