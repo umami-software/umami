@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { afterAll, afterEach, vi } from 'vitest';
 import { resetTestNavigation } from './navigation';
+
+const initialEnv = { ...process.env };
 
 configure({ testIdAttribute: 'data-test' });
 
@@ -60,5 +62,24 @@ window.IntersectionObserver = IntersectionObserver;
 afterEach(() => {
   cleanup();
   resetTestNavigation();
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
+afterAll(() => {
+  for (const key of Object.keys(process.env)) {
+    if (!(key in initialEnv)) {
+      delete process.env[key];
+    }
+  }
+  for (const [key, value] of Object.entries(initialEnv)) {
+    if (value === undefined) {
+      delete process.env[key];
+    } else if (process.env[key] !== value) {
+      process.env[key] = value;
+    }
+  }
 });
