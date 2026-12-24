@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
 import {
+  useConfig,
   useLoginQuery,
   useMessages,
   useModified,
@@ -18,6 +19,7 @@ import {
   useUserTeamsQuery,
 } from '@/components/hooks';
 import { ROLES } from '@/lib/constants';
+import { WebsiteClearDataForm } from './WebsiteClearDataForm';
 import { WebsiteDeleteForm } from './WebsiteDeleteForm';
 import { WebsiteResetForm } from './WebsiteResetForm';
 import { WebsiteTransferForm } from './WebsiteTransferForm';
@@ -32,6 +34,18 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
   const [showTransfer, setShowTransfer] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const config = useConfig();
+  const canClearData = !!config?.dataDeletionEnabled;
+  const [showClear, setShowClear] = useState(false);
+  const [isClearBusy, setIsClearBusy] = useState(false);
+
+  const handleClearOpenChange = (open: boolean) => {
+    // A running delete must finish or stop before the dialog can close.
+    if (!open && isClearBusy) {
+      return;
+    }
+    setShowClear(open);
+  };
 
   const canTransferWebsite =
     (
@@ -95,6 +109,32 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
                 websiteId={websiteId}
                 onSave={handleReset}
                 onClose={() => setShowReset(false)}
+              />
+            </DialogContent>
+          </Dialog>
+        </ActionForm>
+      </CardContent>
+
+      <CardContent className="py-5">
+        <ActionForm
+          label={t(labels.deleteData)}
+          description={t(
+            canClearData ? messages.deleteDataWarning : messages.deleteDataUnavailable,
+          )}
+        >
+          <Dialog open={showClear} onOpenChange={handleClearOpenChange}>
+            <DialogTrigger render={<Button variant="outline" disabled={!canClearData} />}>
+              {t(labels.deleteData)}
+            </DialogTrigger>
+            <DialogContent showCloseButton={false} style={{ width: 440, maxWidth: '100%' }}>
+              <DialogHeader>
+                <DialogTitle>{t(labels.deleteData)}</DialogTitle>
+              </DialogHeader>
+              <WebsiteClearDataForm
+                websiteId={websiteId}
+                onSave={handleReset}
+                onClose={() => handleClearOpenChange(false)}
+                onBusyChange={setIsClearBusy}
               />
             </DialogContent>
           </Dialog>
