@@ -475,7 +475,17 @@
     "never": "Mai",
     "copy": "Copia",
     "authorize": "Autorizza",
-    "deny": "Nega"
+    "deny": "Nega",
+    "host-path": "Host e percorso",
+    "minimize": "Riduci",
+    "pause": "Pausa",
+    "next": "Successivo",
+    "skip-inactive": "Salta inattività",
+    "fullscreen": "Schermo intero",
+    "exit-fullscreen": "Esci da schermo intero",
+    "playback-speed": "Velocità di riproduzione",
+    "view-session": "Visualizza sessione",
+    "unsave-replay": "Rimuovi replay salvato"
   },
   "message": {
     "default-date-range-description": "L'intervallo di date selezionato all'apertura di una dashboard.",
@@ -577,7 +587,8 @@
     "two-factor-active-description": "Il tuo account è protetto con l'autenticazione a due fattori. Ogni accesso richiede un codice dalla tua app di autenticazione.",
     "api-key-created": "Copia subito la tua chiave API. Non potrai più visualizzarla.",
     "no-api-keys": "Non hai ancora creato chiavi API.",
-    "two-factor-error-not-configured": "L'autenticazione a due fattori non è disponibile perché al server manca una TWO_FACTOR_ENCRYPTION_KEY valida. Contatta l'amministratore per ricevere assistenza."
+    "two-factor-error-not-configured": "L'autenticazione a due fattori non è disponibile perché al server manca una TWO_FACTOR_ENCRYPTION_KEY valida. Contatta l'amministratore per ricevere assistenza.",
+    "replay-unavailable": "Replay non disponibile."
   },
   "errorTracking": {
     "title": "Errori",
