@@ -235,6 +235,26 @@ describe('parseDateRange', () => {
     expect(result.unit).toBe('day');
   });
 
+  test('extends an all time range to the current hour', () => {
+    const start = new Date('2026-01-01T00:00:00Z');
+    const end = new Date('2026-07-24T08:00:00Z'); // latest event when "All time" was selected
+    const value = `${getDateRangeValue(start, end)}:all`;
+
+    const result = parseDateRange(value);
+    expect(result.startDate).toEqual(start);
+    expect(result.endDate).toEqual(endOfHour(NOW));
+    expect(result.value).toBe(value);
+  });
+
+  test('extends an all time range on the same clock as other ranges in a timezone', () => {
+    const start = new Date('2026-01-01T00:00:00Z');
+    const end = new Date('2026-07-20T00:00:00Z');
+    const timezone = 'Asia/Tokyo';
+
+    const result = parseDateRange(`${getDateRangeValue(start, end)}:all`, '', 'en-US', timezone);
+    expect(result.endDate).toEqual(parseDateRange('24hour', '', 'en-US', timezone).endDate);
+  });
+
   test('range unit reflects minimum unit of the span', () => {
     const start = new Date('2026-01-01T00:00:00Z');
     const end = new Date('2026-01-01T00:30:00Z'); // 30 minutes

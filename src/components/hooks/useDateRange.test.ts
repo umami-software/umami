@@ -105,3 +105,29 @@ describe('useDateRange dateCompare', () => {
     expect(result.current.isCustomRange).toBe(false);
   });
 });
+
+describe('useDateRange all time', () => {
+  test('includes activity after the option was selected', () => {
+    const start = new Date('2026-01-01T00:00:00');
+    mockQuery.date = `range:${+start}:${+NOW}:all`;
+    const { result, rerender } = renderHook(() => useDateRange());
+
+    vi.advanceTimersByTime(4 * HOUR);
+    rerender();
+
+    expect(result.current.isAllTime).toBe(true);
+    expect(result.current.dateRange.startDate).toEqual(start);
+    expect(+result.current.dateRange.endDate).toBeGreaterThanOrEqual(Date.now());
+  });
+
+  test('keeps the end date of a custom range', () => {
+    const start = new Date('2026-01-01T00:00:00');
+    mockQuery.date = `range:${+start}:${+NOW}`;
+    const { result, rerender } = renderHook(() => useDateRange());
+
+    vi.advanceTimersByTime(4 * HOUR);
+    rerender();
+
+    expect(result.current.dateRange.endDate).toEqual(NOW);
+  });
+});

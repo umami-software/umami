@@ -197,7 +197,7 @@ export function parseDateRange(
   }
 
   if (value.startsWith('range')) {
-    const [, startTime, endTime] = value.split(':');
+    const [, startTime, endTime, rangeType] = value.split(':');
 
     const startTimestamp = Number(startTime);
     const endTimestamp = Number(endTime);
@@ -207,10 +207,18 @@ export function parseDateRange(
     }
 
     const startDate = new Date(startTimestamp);
-    const endDate = new Date(endTimestamp);
+    let endDate = new Date(endTimestamp);
 
     if (!isValid(startDate) || !isValid(endDate)) {
       return null;
+    }
+
+    // "All time" keeps going: the stored end is only the latest event when the option was selected.
+    // The end of the hour, as in the hour ranges, keeps the range stable between renders.
+    if (rangeType === 'all') {
+      const now = timezone ? toZonedTime(nowValue, timezone) : nowValue;
+
+      endDate = max([endDate, endOfHour(now)]);
     }
 
     const unit = getMinimumUnit(startDate, endDate, true);
