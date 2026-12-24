@@ -54,6 +54,7 @@ vi.mock('@/components/common/ComboBox', () => ({
 vi.mock('@/components/hooks', () => ({
   useMessages: () => ({
     t: (value: string) => value,
+    labels: { value: 'Value' },
     messages: { noResultsFound: 'No results found' },
   }),
   useWebsiteValuesQuery: (params: unknown) => {
@@ -92,10 +93,28 @@ beforeEach(() => {
   queryMock.mockClear();
 });
 
+test('has a translated accessible name that a caller can override', () => {
+  const { rerender } = render(
+    <LookupField websiteId="website-1" type="path" value="" onChange={() => {}} />,
+  );
+  expect(screen.getByRole('textbox', { name: 'Value' })).toBeInTheDocument();
+
+  rerender(
+    <LookupField
+      aria-label="Path"
+      websiteId="website-1"
+      type="path"
+      value=""
+      onChange={() => {}}
+    />,
+  );
+  expect(screen.getByRole('textbox', { name: 'Path' })).toBeInTheDocument();
+});
+
 test('offers a manually entered funnel value as a selectable option', () => {
   render(<TestLookupField />);
 
-  fireEvent.change(screen.getByLabelText('LookupField'), { target: { value: '/blog/*' } });
+  fireEvent.change(screen.getByLabelText('Value'), { target: { value: '/blog/*' } });
 
   expect(screen.getByText('/blog/*')).toBeInTheDocument();
 });
@@ -103,7 +122,7 @@ test('offers a manually entered funnel value as a selectable option', () => {
 test('controls ComboBox value and retains wildcard paths when allowCustomValue is true', () => {
   render(<TestLookupField />);
 
-  const input = screen.getByLabelText('LookupField');
+  const input = screen.getByLabelText('Value');
   fireEvent.change(input, { target: { value: '*/page/detail/*' } });
 
   expect(input).toHaveValue('*/page/detail/*');
@@ -114,7 +133,7 @@ test('controls ComboBox value and retains wildcard paths when allowCustomValue i
 test('retains custom wildcard path after blur when allowCustomValue is true', () => {
   render(<TestLookupField />);
 
-  const input = screen.getByLabelText('LookupField');
+  const input = screen.getByLabelText('Value');
   fireEvent.change(input, { target: { value: '*/page/detail/*' } });
   fireEvent.blur(input);
 
@@ -126,7 +145,7 @@ test('updates value, search query, and triggers onValueChange when selecting an 
   const onValueChange = vi.fn();
   render(<TestLookupField onValueChange={onValueChange} />);
 
-  const input = screen.getByLabelText('LookupField');
+  const input = screen.getByLabelText('Value');
   const option = screen.getByRole('button', { name: '/pricing' });
   fireEvent.click(option);
 
