@@ -1,8 +1,8 @@
 import clickhouse from '@/lib/clickhouse';
-import { HEATMAP_EVENT_TYPE, OPERATORS } from '@/lib/constants';
+import { HEATMAP_EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
-import { filtersObjectToArray } from '@/lib/params';
 import prisma from '@/lib/prisma';
+import { heatmapFilters } from '@/lib/sql-filters';
 import type { QueryFilters } from '@/lib/types';
 import { getWebsite } from '@/queries/prisma';
 
@@ -331,12 +331,11 @@ async function clickhouseQuery(
     FUNCTION_NAME,
   );
 
-  const pages: HeatmapPage[] = pageRows
-    .map(p => ({
-      urlPath: p.urlPath,
-      count: Number(p.count),
-      sessions: Number(p.sessions),
-    }));
+  const pages: HeatmapPage[] = pageRows.map(p => ({
+    urlPath: p.urlPath,
+    count: Number(p.count),
+    sessions: Number(p.sessions),
+  }));
 
   if (!urlPath) {
     return { mode, pages, points: [], snapshot: null, scroll: emptyScroll() };
@@ -761,141 +760,15 @@ function pickScrollSnapshotViewport(
   };
 }
 
-function getHeatmapPathFilters(filters: QueryFilters) {
-  return filtersObjectToArray(filters).filter(filter => filter.name === 'path');
-}
-
-function omitHeatmapPathFilters(filters: QueryFilters): QueryFilters {
-  return Object.fromEntries(
-    Object.entries(filters).filter(([key]) => key.replace(/\d+$/, '') !== 'path'),
-  ) as QueryFilters;
-}
-
-function getHeatmapPathFilterQuery(clauses: string[], filters: QueryFilters) {
-  const groups = { request: [] as string[], segment: [] as string[] };
-
-  getHeatmapPathFilters(filters).forEach(({ name, paramName }, index) => {
-    if (clauses[index]) {
-      const isSegment = filters.segmentKeys?.includes(paramName ?? name);
-
-      groups[isSegment ? 'segment' : 'request'].push(clauses[index]);
-    }
-  });
-
-  const joinGroup = (group: string[], match?: string) => {
-    if (!group.length) {
-      return '';
-    }
-
-    return match === 'any'
-      ? `and (\n        ${group.join('\n        or ')}\n      )`
-      : `and ${group.join('\n      and ')}`;
-  };
-
-  return [joinGroup(groups.request, filters.match), joinGroup(groups.segment, filters.segmentMatch)]
-    .filter(Boolean)
-    .join('\n      ');
-}
-
-function getRelationalHeatmapPathFilterContext(filters: QueryFilters) {
-  const pathFilters = getHeatmapPathFilters(filters);
-
-  if (!pathFilters.length) {
-    return { filterQuery: '', queryParams: {} };
-  }
-
-  const clauses = pathFilters.map(({ operator, paramName, name }) => {
-    const key = paramName ?? name;
-
-    switch (operator) {
-      case OPERATORS.equals:
-        return `h.url_path = ANY({{${key}}})`;
-      case OPERATORS.notEquals:
-        return `h.url_path != ALL({{${key}}})`;
-      case OPERATORS.contains:
-        return `h.url_path ilike {{${key}}}`;
-      case OPERATORS.doesNotContain:
-        return `h.url_path not ilike {{${key}}}`;
-      case OPERATORS.regex:
-        return `h.url_path ~* {{${key}}}`;
-      case OPERATORS.notRegex:
-        return `h.url_path !~* {{${key}}}`;
-      default:
-        return '';
-    }
-  });
-
-  const queryParams = Object.fromEntries(
-    pathFilters.map(({ operator, value, paramName, name }) => {
-      const key = paramName ?? name;
-
-      if (operator === OPERATORS.contains || operator === OPERATORS.doesNotContain) {
-        return [key, `%${value}%`];
-      }
-
-      if (operator === OPERATORS.equals || operator === OPERATORS.notEquals) {
-        return [key, Array.isArray(value) ? value : [value]];
-      }
-
-      return [key, Array.isArray(value) ? value[0] : value];
-    }),
-  );
-
-  return { filterQuery: getHeatmapPathFilterQuery(clauses, filters), queryParams };
-}
-
-function getClickhouseHeatmapPathFilterContext(filters: QueryFilters) {
-  const pathFilters = getHeatmapPathFilters(filters);
-
-  if (!pathFilters.length) {
-    return { filterQuery: '', queryParams: {} };
-  }
-
-  const clauses = pathFilters.map(({ operator, paramName, name }) => {
-    const key = paramName ?? name;
-
-    switch (operator) {
-      case OPERATORS.equals:
-        return `h.url_path IN {${key}:Array(String)}`;
-      case OPERATORS.notEquals:
-        return `h.url_path NOT IN {${key}:Array(String)}`;
-      case OPERATORS.contains:
-        return `positionCaseInsensitive(h.url_path, {${key}:String}) > 0`;
-      case OPERATORS.doesNotContain:
-        return `positionCaseInsensitive(h.url_path, {${key}:String}) = 0`;
-      case OPERATORS.regex:
-        return `match(h.url_path, concat('(?i)', {${key}:String}))`;
-      case OPERATORS.notRegex:
-        return `not match(h.url_path, concat('(?i)', {${key}:String}))`;
-      default:
-        return '';
-    }
-  });
-
-  const queryParams = Object.fromEntries(
-    pathFilters.map(({ operator, value, paramName, name }) => {
-      const key = paramName ?? name;
-
-      if (operator === OPERATORS.equals || operator === OPERATORS.notEquals) {
-        return [key, Array.isArray(value) ? value : [value]];
-      }
-
-      return [key, Array.isArray(value) ? value[0] : value];
-    }),
-  );
-
-  return { filterQuery: getHeatmapPathFilterQuery(clauses, filters), queryParams };
-}
-
 function getRelationalHeatmapFilterContext(
   websiteId: string,
   filters: QueryFilters,
 ): HeatmapFilterContext {
   const { parseFilters } = prisma;
-  const pathFilterContext = getRelationalHeatmapPathFilterContext(filters);
+  const pathFilterContext = heatmapFilters('postgres', filters);
   const { filterQuery, cohortQuery, excludeBounceQuery, joinSessionQuery, queryParams } =
     parseFilters({
-      ...omitHeatmapPathFilters(filters),
+      ...pathFilterContext.visitFilters,
       websiteId,
     });
 
@@ -933,9 +806,9 @@ function getClickhouseHeatmapFilterContext(
   filters: QueryFilters,
 ): HeatmapFilterContext {
   const { parseFilters } = clickhouse;
-  const pathFilterContext = getClickhouseHeatmapPathFilterContext(filters);
+  const pathFilterContext = heatmapFilters('clickhouse', filters);
   const { filterQuery, cohortQuery, excludeBounceQuery, queryParams } = parseFilters({
-    ...omitHeatmapPathFilters(filters),
+    ...pathFilterContext.visitFilters,
     websiteId,
   });
 

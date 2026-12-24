@@ -2,7 +2,7 @@ import { Column, Grid, Icon, Row, Text } from '@umami/react-zen';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
-import { useGoalQuery, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import { useGoalQuery, useMessages, useMobile, useShare } from '@/components/hooks';
 import { ChevronRight, Eye } from '@/components/icons';
 import { Lightning, Target } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
@@ -43,8 +43,7 @@ export function Goal({
   href,
 }: GoalProps) {
   const { t, labels } = useMessages();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const { isMobile } = useMobile();
   const query = useGoalQuery(
     {
@@ -98,9 +97,7 @@ export function Goal({
           </Row>
         </Column>
         <Row alignItems="center" gap="1" className="relative z-10">
-          {allowEdit && !isSharePage && (
-            <GoalEditButton websiteId={websiteId} id={id} name={name} />
-          )}
+          {allowEdit && !share && <GoalEditButton websiteId={websiteId} id={id} name={name} />}
         </Row>
       </Grid>
       <LoadingPanel

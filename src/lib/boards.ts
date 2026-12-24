@@ -1,7 +1,3 @@
-import {
-  isBoardComponentFixedEntityOnly,
-  isBoardComponentSupportedByEntityType,
-} from './boardComponentCompatibility';
 import type { Board, BoardComponentConfig, BoardParameters, ShareParameters } from './types';
 
 export const BOARD_TYPES = {
@@ -199,22 +195,6 @@ export function getResolvedComponentEntity(
   }
 
   return getComponentEntity(config);
-}
-
-export function isBoardComponentSupported(
-  componentType: string,
-  entityType?: BoardEntityType,
-  boardType?: BoardType,
-) {
-  if (!isBoardComponentSupportedByEntityType(componentType, entityType)) {
-    return false;
-  }
-
-  if (boardType && isScopedBoardType(boardType) && isBoardComponentFixedEntityOnly(componentType)) {
-    return false;
-  }
-
-  return true;
 }
 
 export function getFirstBoardComponentEntity(

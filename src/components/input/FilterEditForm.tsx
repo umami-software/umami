@@ -21,44 +21,27 @@ import { useFilterFormLayout } from '@/components/input/useFilterFormLayout';
 import { PropertyFilters } from '@/components/property-data/PropertyFilters';
 import { Lightning } from '@/components/svg';
 import { getBoardEntityIds, getBoardType, isOpenBoardType } from '@/lib/boards';
-import type { EventPropertyFilter, SessionPropertyFilter } from '@/lib/types';
+import {
+  DEFAULT_REPLAY_MIN_DURATION,
+  type FilterSet,
+  getReplayMinDuration,
+} from '@/lib/filter-set';
 import { isEventsPagePath } from '@/lib/url';
-
-export const DEFAULT_REPLAY_MIN_DURATION = '5';
-
-export function getReplayMinDuration(value: unknown): string {
-  if (value === '0') {
-    return '';
-  }
-
-  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
-    return DEFAULT_REPLAY_MIN_DURATION;
-  }
-
-  return Number(value) > 0 ? value : DEFAULT_REPLAY_MIN_DURATION;
-}
 
 export interface FilterEditFormProps {
   websiteId?: string;
-  onChange?: (params: {
-    filters: any[];
-    eventPropertyFilters: EventPropertyFilter[];
-    sessionPropertyFilters: SessionPropertyFilter[];
-    segment?: string;
-    cohort?: string;
-    match?: string;
-    minDuration?: number;
-  }) => void;
+  onChange?: (params: FilterSet) => void;
   onClose?: () => void;
 }
 
 export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormProps) {
   const minDurationId = useId();
   const {
-    query: { segment, cohort, match, minDuration },
+    query: { minDuration },
     pathname,
   } = useNavigation();
-  const { filters, eventPropertyFilters, sessionPropertyFilters } = useFilters();
+  const { filters, eventPropertyFilters, sessionPropertyFilters, segment, cohort, match } =
+    useFilters();
   const { t, labels, messages } = useMessages();
   const [currentFilters, setCurrentFilters] = useState(filters);
   const [currentEventPropertyFilters, setCurrentEventPropertyFilters] =

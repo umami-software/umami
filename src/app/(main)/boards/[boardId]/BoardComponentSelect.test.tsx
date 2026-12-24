@@ -64,6 +64,7 @@ describe('BoardComponentPreview', () => {
 
       expect(screen.getByRole('heading', { name: def.name })).toBeInTheDocument();
       expect(screen.getByText('Mock preview description')).toBeInTheDocument();
+      expect(screen.queryByText('Preview unavailable')).not.toBeInTheDocument();
       expect(screen.queryByText('Sample data')).not.toBeInTheDocument();
 
       unmount();

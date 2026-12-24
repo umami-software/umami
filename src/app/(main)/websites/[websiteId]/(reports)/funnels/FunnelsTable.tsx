@@ -12,7 +12,7 @@ import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSk
 import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
 import { TextLink } from '@/components/common/TextLink';
-import { type FunnelOverviewItem, useMessages, useNavigation } from '@/components/hooks';
+import { type FunnelOverviewItem, useMessages, useShare } from '@/components/hooks';
 import { ArrowRight, Eye } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
@@ -36,8 +36,7 @@ export interface FunnelsTableProps extends DataTableProps {
  */
 export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTableProps) {
   const { t, labels } = useMessages();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const { getHref } = useReportModal('funnel');
 
   return (
@@ -94,7 +93,7 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
       >
         {({ stats }: FunnelOverviewItem) => <FunnelConversion stats={stats} />}
       </DataColumn>
-      {!isSharePage && (
+      {!share && (
         <DataColumn id="actions" align="end" width="56px">
           {({ id, name }: any) => <FunnelEditButton websiteId={websiteId} id={id} name={name} />}
         </DataColumn>

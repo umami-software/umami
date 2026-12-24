@@ -1,7 +1,6 @@
-import { keepPreviousData, type UseQueryOptions } from '@tanstack/react-query';
-import { useDateParameters } from '@/components/hooks/useDateParameters';
-import { useApi } from '../useApi';
-import { useFilterParameters } from '../useFilterParameters';
+import { keepPreviousData } from '@tanstack/react-query';
+import type { ReactQueryOptions } from '@/lib/types';
+import { useAnalyticsQuery } from './useAnalyticsQuery';
 
 export interface RevenueStatsData {
   sum: number;
@@ -28,27 +27,11 @@ export function useRevenueStatsQuery(
     currency: string;
     compare?: string;
   },
-  options?: UseQueryOptions<RevenueStatsData, Error, RevenueStatsData>,
+  options?: ReactQueryOptions<RevenueStatsData>,
 ) {
-  const { get, useQuery } = useApi();
-  const { startAt, endAt } = useDateParameters();
-  const filters = useFilterParameters({ includePagination: false });
-
-  return useQuery<RevenueStatsData>({
-    queryKey: [
-      'websites:revenue:stats',
-      { websiteId, currency, compare, startAt, endAt, ...filters },
-    ],
-    queryFn: () =>
-      get(`/websites/${websiteId}/revenue/stats`, {
-        currency,
-        compare,
-        startAt,
-        endAt,
-        ...filters,
-      }),
-    enabled: !!(websiteId && currency),
-    placeholderData: keepPreviousData,
-    ...options,
-  });
+  return useAnalyticsQuery<RevenueStatsData>(
+    'revenue/stats',
+    { websiteId, currency, compare },
+    { placeholderData: keepPreviousData, dates: 'range', ready: !!currency, ...options },
+  );
 }

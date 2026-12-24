@@ -1,8 +1,6 @@
 import { EVENT_TYPE } from '@/lib/constants';
 import type { ReactQueryOptions } from '@/lib/types';
-import { useApi } from '../useApi';
-import { useDateParameters } from '../useDateParameters';
-import { useFilterParameters } from '../useFilterParameters';
+import { useAnalyticsQuery } from './useAnalyticsQuery';
 
 export type PropertyDataSource = 'event' | 'session';
 export type PropertyLookupSource = PropertyDataSource | 'pageview';
@@ -13,31 +11,13 @@ export function usePropertyFieldsQuery(
   eventName?: string,
   options?: ReactQueryOptions,
 ) {
-  const { get, useQuery } = useApi();
-  const { startAt, endAt, unit, timezone } = useDateParameters();
-  const filters = useFilterParameters({ includePagination: false });
-  const params = source === 'pageview' ? { ...filters, eventType: EVENT_TYPE.pageView } : filters;
-
-  return useQuery<any>({
-    queryKey: [
-      `websites:${source}-data:fields`,
-      { websiteId, eventName, startAt, endAt, unit, timezone, ...params },
-    ],
-    queryFn: () =>
-      get(
-        source !== 'session'
-          ? `/websites/${websiteId}/event-data/fields`
-          : `/websites/${websiteId}/session-data/properties`,
-        {
-          ...params,
-          ...(source === 'event' && eventName ? { eventName } : {}),
-          startAt,
-          endAt,
-          unit,
-          timezone,
-        },
-      ),
-    enabled: !!websiteId,
-    ...options,
-  });
+  return useAnalyticsQuery(
+    source === 'session' ? 'session-data/properties' : 'event-data/fields',
+    {
+      websiteId,
+      ...(source === 'event' && eventName && { eventName }),
+      ...(source === 'pageview' && { eventType: EVENT_TYPE.pageView }),
+    },
+    options,
+  );
 }

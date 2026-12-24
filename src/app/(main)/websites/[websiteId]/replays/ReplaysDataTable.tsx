@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { DataGrid } from '@/components/common/DataGrid';
 import { useNavigation, useReplaysQuery } from '@/components/hooks';
-import { DEFAULT_REPLAY_MIN_DURATION } from '@/components/input/FilterEditForm';
+import { getReplayMinDuration } from '@/lib/filter-set';
 import { ReplaysTable } from './ReplaysTable';
 
 export function ReplaysDataTable({
@@ -12,10 +12,7 @@ export function ReplaysDataTable({
   renderFilters?: () => ReactNode;
 }) {
   const { query } = useNavigation();
-  const minDuration =
-    typeof query.minDuration === 'string' && /^\d+$/.test(query.minDuration)
-      ? query.minDuration
-      : DEFAULT_REPLAY_MIN_DURATION;
+  const minDuration = getReplayMinDuration(query.minDuration) || '0';
   const queryResult = useReplaysQuery(websiteId, { minDuration });
 
   return (

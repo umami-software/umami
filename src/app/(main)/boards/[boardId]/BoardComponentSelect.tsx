@@ -35,7 +35,6 @@ import {
   type BoardEntityType,
   type BoardType,
   getComponentEntity,
-  isBoardComponentSupported,
   isOpenBoardType,
 } from '@/lib/boards';
 import type { BoardComponentConfig } from '@/lib/types';
@@ -43,55 +42,13 @@ import { BoardEventPropertyField } from '../BoardEventPropertyField';
 import {
   type ComponentDefinition,
   type ConfigField,
-  getComponentDefinitions,
+  getComponentDefinition,
+  getComponentGroups,
+  getDefaultConfigValues,
+  isBoardComponentSupported,
 } from '../boardComponentRegistry';
 import { resetEventPropertyValues } from '../eventPropertyConfig';
 import { BoardComponentPreview } from './BoardComponentPreview';
-
-const COMPONENT_GROUP_ORDER: string[] = [
-  'Traffic',
-  'Events',
-  'Behavior',
-  'Realtime',
-  'Growth',
-  'Revenue',
-  'Content',
-];
-
-function getDefaultConfigValues(
-  def: ComponentDefinition,
-  config?: BoardComponentConfig,
-  entityType?: BoardEntityType,
-) {
-  const defaults: Record<string, any> = {};
-
-  for (const field of def.configFields ?? []) {
-    defaults[field.name] = field.defaultValue;
-  }
-
-  if (def.defaultProps) {
-    Object.assign(defaults, def.defaultProps);
-  }
-
-  for (const field of def.configFields ?? []) {
-    if (field.type !== 'select' && field.type !== 'segmented') {
-      continue;
-    }
-
-    const options = (entityType && field.optionsByEntityType?.[entityType]) ?? field.options;
-    const currentValue = defaults[field.name];
-
-    if (options?.length && !options.some(option => String(option.value) === String(currentValue))) {
-      defaults[field.name] = options[0].value;
-    }
-  }
-
-  if (config?.props) {
-    Object.assign(defaults, config.props);
-  }
-
-  return defaults;
-}
 
 export function BoardComponentSelect({
   teamId,
@@ -123,11 +80,10 @@ export function BoardComponentSelect({
   const [description, setDescription] = useState('');
   const [search, setSearch] = useState('');
 
-  const allDefinitions = useMemo(() => getComponentDefinitions(), []);
   const isOpenType = isOpenBoardType(boardType);
   const activeEntityType = isOpenType ? selectedEntityType : boardEntityType;
   const isSelectedDefSupported = selectedDef
-    ? isBoardComponentSupported(selectedDef.type, activeEntityType, boardType)
+    ? isBoardComponentSupported(selectedDef, activeEntityType, boardType)
     : false;
 
   useEffect(() => {
@@ -135,7 +91,7 @@ export function BoardComponentSelect({
       return;
     }
 
-    const definition = allDefinitions.find(def => def.type === initialConfig.type);
+    const definition = getComponentDefinition(initialConfig.type);
 
     if (!definition) {
       return;
@@ -150,7 +106,6 @@ export function BoardComponentSelect({
     setDescription(initialConfig.description || '');
   }, [
     initialConfig,
-    allDefinitions,
     boardEntityId,
     boardEntityType,
     initialEntity.entityId,
@@ -184,7 +139,7 @@ export function BoardComponentSelect({
     setSelectedEntityType(nextEntityType);
     setSelectedEntityId(undefined);
 
-    if (selectedDef && isBoardComponentSupported(selectedDef.type, nextEntityType, boardType)) {
+    if (selectedDef && isBoardComponentSupported(selectedDef, nextEntityType, boardType)) {
       setConfigValues(getDefaultConfigValues(selectedDef, undefined, nextEntityType));
     } else {
       setSelectedDef(null);
@@ -194,13 +149,13 @@ export function BoardComponentSelect({
     }
   };
 
-  const needsWebsite = selectedDef?.requiresWebsite !== false;
-  const resolvedEntityType = needsWebsite
+  const needsEntity = selectedDef?.entities !== 'none';
+  const resolvedEntityType = needsEntity
     ? isOpenType
       ? selectedEntityType
       : boardEntityType
     : undefined;
-  const resolvedEntityId = needsWebsite
+  const resolvedEntityId = needsEntity
     ? isOpenType
       ? selectedEntityId
       : boardEntityId
@@ -266,11 +221,7 @@ export function BoardComponentSelect({
   ];
 
   const handleAdd = () => {
-    if (
-      !selectedDef ||
-      !isSelectedDefSupported ||
-      (needsWebsite && isOpenType && !resolvedEntityId)
-    )
+    if (!selectedDef || !isSelectedDefSupported || (needsEntity && isOpenType && !resolvedEntityId))
       return;
 
     const props: Record<string, any> = {};
@@ -289,7 +240,7 @@ export function BoardComponentSelect({
 
     const config: BoardComponentConfig = {
       type: selectedDef.type,
-      ...(needsWebsite && isOpenType && resolvedEntityId
+      ...(needsEntity && isOpenType && resolvedEntityId
         ? { entityType: resolvedEntityType, entityId: resolvedEntityId }
         : {}),
       title,
@@ -329,60 +280,13 @@ export function BoardComponentSelect({
     return options.find((option: { id: string; name: string }) => option.id === selectedId)?.name;
   }, [reportFields, configValues, reportOptionsByType]);
 
-  const missingEntity = !!selectedDef && needsWebsite && isOpenType && !resolvedEntityId;
+  const missingEntity = !!selectedDef && needsEntity && isOpenType && !resolvedEntityId;
   const canSave = !!selectedDef && isSelectedDefSupported && hasRequiredConfig && !missingEntity;
 
-  const availableDefinitions = useMemo(
-    () =>
-      allDefinitions.filter(
-        def =>
-          def.type === selectedDef?.type ||
-          isBoardComponentSupported(def.type, activeEntityType, boardType),
-      ),
-    [allDefinitions, selectedDef?.type, activeEntityType, boardType],
+  const groupedDefinitions = useMemo(
+    () => getComponentGroups(boardType, activeEntityType, search, selectedDef?.type),
+    [boardType, activeEntityType, search, selectedDef?.type],
   );
-
-  const filteredDefinitions = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) {
-      return availableDefinitions;
-    }
-
-    return availableDefinitions.filter(
-      def =>
-        def.name.toLowerCase().includes(query) ||
-        def.description.toLowerCase().includes(query) ||
-        (def.group ?? '').toLowerCase().includes(query),
-    );
-  }, [availableDefinitions, search]);
-
-  const groupedDefinitions = useMemo(() => {
-    const order = new Map(COMPONENT_GROUP_ORDER.map((group, index) => [group, index]));
-    const groups = new Map<string, ComponentDefinition[]>();
-
-    for (const def of filteredDefinitions) {
-      const group = def.group ?? 'Other';
-      const items = groups.get(group) ?? [];
-      items.push(def);
-      groups.set(group, items);
-    }
-
-    return Array.from(groups.entries())
-      .sort(([a], [b]) => {
-        const left = order.get(a) ?? Number.MAX_SAFE_INTEGER;
-        const right = order.get(b) ?? Number.MAX_SAFE_INTEGER;
-
-        if (left !== right) {
-          return left - right;
-        }
-
-        return a.localeCompare(b);
-      })
-      .map(([group, definitions]) => ({
-        group,
-        definitions,
-      }));
-  }, [filteredDefinitions]);
 
   const configFields = selectedDef?.configFields ?? [];
 
@@ -539,7 +443,7 @@ export function BoardComponentSelect({
               )}
             </Box>
           </Row>
-          {selectedDef && !needsWebsite && (
+          {selectedDef && !needsEntity && (
             <Text size="xs" color="muted">
               No source required
             </Text>

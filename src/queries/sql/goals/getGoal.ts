@@ -3,6 +3,7 @@ import { type BreakdownField, EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import { getWildcardMatch } from '@/lib/search';
+import { withoutFilter } from '@/lib/sql-filters';
 import type { QueryFilters } from '@/lib/types';
 import {
   getBreakdownColumn,
@@ -222,19 +223,12 @@ async function relationalQuery(
   const { operator, value: paramValue } = getWildcardMatch(value);
 
   const { filterQuery, dateQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
-    ...filters,
+    ...withoutFilter(filters, 'eventType'),
     websiteId,
     value: paramValue,
     startDate,
     endDate,
-    eventType,
   });
-
-  const excludeEventTypeFilterQuery = filterQuery
-    .split('\n')
-    .filter(filter => !filter.includes('event_type'))
-    .join('\n')
-    .trim();
 
   return rawQuery(
     `
@@ -245,7 +239,7 @@ async function relationalQuery(
       ${joinSessionQuery}
       where website_event.website_id = {{websiteId::uuid}}
       ${dateQuery}
-      ${excludeEventTypeFilterQuery}
+      ${filterQuery}
     )
     , goal_events AS (
       select website_event.session_id, website_event.created_at
@@ -253,6 +247,7 @@ async function relationalQuery(
       ${cohortQuery}
       ${joinSessionQuery}
       where website_event.website_id = {{websiteId::uuid}}
+        and website_event.event_type = ${eventType}
         and ${column} ${operator} {{value}}
         ${dateQuery}
         ${filterQuery}
@@ -277,19 +272,12 @@ async function clickhouseQuery(
   const { operator, value: paramValue } = getWildcardMatch(value);
 
   const { filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters({
-    ...filters,
+    ...withoutFilter(filters, 'eventType'),
     websiteId,
     value: paramValue,
     startDate,
     endDate,
-    eventType,
   });
-
-  const excludeEventTypeFilterQuery = filterQuery
-    .split('\n')
-    .filter(filter => !filter.includes('event_type'))
-    .join('\n')
-    .trim();
 
   return rawQuery(
     `
@@ -299,13 +287,14 @@ async function clickhouseQuery(
       ${cohortQuery}
       where website_id = {websiteId:UUID}
         ${dateQuery}
-        ${excludeEventTypeFilterQuery}
+        ${filterQuery}
     ),
     goal_events AS (
       select website_event.session_id as session_id, website_event.created_at as created_at
       from website_event
       ${cohortQuery}
       where website_id = {websiteId:UUID}
+        and website_event.event_type = ${eventType}
         and ${column} ${operator} {value:String}
         ${dateQuery}
         ${filterQuery}
@@ -371,14 +360,6 @@ interface GoalMatch {
 }
 
 // The goal's own event type filter goes in its match, so the shared scan keeps every visit.
-function withoutEventTypeFilter(filterQuery: string) {
-  return filterQuery
-    .split('\n')
-    .filter(filter => !filter.includes('event_type'))
-    .join('\n')
-    .trim();
-}
-
 async function relationalGoalsStatsQuery(
   websiteId: string,
   matches: GoalMatch[],
@@ -387,7 +368,7 @@ async function relationalGoalsStatsQuery(
 ): Promise<any[]> {
   const { rawQuery, parseFilters } = prisma;
   const { filterQuery, dateQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
-    ...filters,
+    ...withoutFilter(filters, 'eventType'),
     websiteId,
     startDate,
     endDate,
@@ -411,7 +392,7 @@ async function relationalGoalsStatsQuery(
       ${joinSessionQuery}
       where website_event.website_id = {{websiteId::uuid}}
       ${dateQuery}
-      ${withoutEventTypeFilter(filterQuery)}
+      ${filterQuery}
     )
     select count(distinct session_id) as total,
       ${counts}
@@ -429,7 +410,7 @@ async function clickhouseGoalsStatsQuery(
 ): Promise<any[]> {
   const { rawQuery, parseFilters } = clickhouse;
   const { filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters({
-    ...filters,
+    ...withoutFilter(filters, 'eventType'),
     websiteId,
     startDate,
     endDate,
@@ -451,7 +432,7 @@ async function clickhouseGoalsStatsQuery(
       ${cohortQuery}
       where website_id = {websiteId:UUID}
         ${dateQuery}
-        ${withoutEventTypeFilter(filterQuery)}
+        ${filterQuery}
     )
     select uniqExact(session_id) as total,
       ${counts}

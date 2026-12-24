@@ -233,6 +233,20 @@ test.describe('Sessions', () => {
     expect(denied.status).toBe(401);
   });
 
+  test('session totals apply an event property without an event name filter', async ({
+    admin,
+    seed,
+  }) => {
+    const response = await admin.get(`/api/websites/${seed.website.id}/sessions/stats`, {
+      params: dateRange(seed, { epf0: '2.gt.quantity.1' }),
+    });
+
+    // Only the nine backdated purchases have quantity > 1.
+    expect(response.status).toBe(200);
+    expect(response.body.events.value).toBe(9);
+    expect(response.body.pageviews.value).toBe(0);
+  });
+
   test('GET /api/websites/{websiteId}/sessions/weekly returns a 7x24 grid', async ({
     admin,
     share,

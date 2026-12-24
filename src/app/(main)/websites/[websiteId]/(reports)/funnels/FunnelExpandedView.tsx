@@ -10,7 +10,7 @@ import {
   useFunnelQuery,
   useFunnelTimesQuery,
   useMessages,
-  useNavigation,
+  useShare,
 } from '@/components/hooks';
 import { ChartLine, ListOrdered, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
@@ -42,8 +42,7 @@ export function useFunnelStats(websiteId: string, id: string) {
 export function FunnelModal({ websiteId }: { websiteId: string }) {
   const { t, labels } = useMessages();
   const { id, close } = useReportModal('funnel');
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const { data, isLoading } = useFunnelDefinitionQuery(websiteId, id || '');
   // A link to a deleted funnel, or to another website's, shows as unavailable.
   const definition =
@@ -89,7 +88,7 @@ export function FunnelModal({ websiteId }: { websiteId: string }) {
       }
       actions={
         definition &&
-        !isSharePage && (
+        !share && (
           <FunnelEditButton
             websiteId={websiteId}
             id={definition.id}

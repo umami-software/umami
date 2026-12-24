@@ -97,7 +97,7 @@ export function FilterRecord({
 
   return (
     <Column gap="2">
-      <Label>{fields.find(f => f.name === name)?.label}</Label>
+      <Label>{fields.find(f => f.name === type)?.label}</Label>
       <Grid columns="1fr auto" gap>
         <Grid columns={{ base: '1fr', md: '200px 1fr' }} gap>
           <Select items={operatorItems} value={operator} onValueChange={handleSelectOperator}>

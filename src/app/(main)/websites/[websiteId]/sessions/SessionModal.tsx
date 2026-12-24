@@ -2,8 +2,8 @@
 import { Dialog, DialogContent } from '@umami/react-zen';
 import { SessionProfile } from '@/app/(main)/websites/[websiteId]/sessions/SessionProfile';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { useNavigation } from '@/components/hooks';
-import { useApp } from '@/store/app';
+import { useNavigation, useShare } from '@/components/hooks';
+import { allowShareSection } from '@/lib/share-sections';
 import styles from './SessionModal.module.css';
 
 export interface SessionModalProps {
@@ -14,17 +14,11 @@ export interface SessionModalProps {
 export function SessionModal({ websiteId, className }: SessionModalProps) {
   const {
     router,
-    pathname,
     query: { session },
     updateParams,
   } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
-  const shareParameters = useApp((state: any) => state.share?.parameters);
-  // Session detail is only served to shares that include the Sessions section.
-  const hasSectionParameters = Object.entries(shareParameters ?? {}).some(
-    ([key, value]) => key !== 'allowFilter' && typeof value === 'boolean',
-  );
-  const canViewSession = !hasSectionParameters || shareParameters?.sessions === true;
+  const share = useShare();
+  const canViewSession = !share || allowShareSection(share, 'sessions');
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       router.replace(updateParams({ session: undefined }), { scroll: false });
@@ -41,7 +35,7 @@ export function SessionModal({ websiteId, className }: SessionModalProps) {
           <SessionProfile
             websiteId={websiteId}
             sessionId={session}
-            showReplays={!isSharePage}
+            showReplays={!share}
             onClose={() => handleOpenChange(false)}
           />
         </OverlayScrollArea>

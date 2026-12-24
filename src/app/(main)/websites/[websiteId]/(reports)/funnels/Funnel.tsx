@@ -2,12 +2,7 @@ import { Badge, Column, Grid, Icon, Row, Text } from '@umami/react-zen';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { FunnelStepsSkeleton } from '@/components/common/LoadingSkeletons';
-import {
-  useFunnelQuery,
-  useFunnelTimesQuery,
-  useMessages,
-  useNavigation,
-} from '@/components/hooks';
+import { useFunnelQuery, useFunnelTimesQuery, useMessages, useShare } from '@/components/hooks';
 import { ChevronRight } from '@/components/icons';
 import { Funnel as FunnelIcon } from '@/components/svg';
 import type { FunnelResult, FunnelTimesData } from '@/queries/sql/funnels/getFunnel';
@@ -40,8 +35,7 @@ export function Funnel({
   times: preloadedTimes,
 }: FunnelProps) {
   const { t, labels } = useMessages();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const query = useFunnelQuery(
     {
       websiteId,
@@ -92,9 +86,7 @@ export function Funnel({
           </Row>
         </Column>
         <Row alignItems="center" gap="1" className="relative z-10">
-          {allowEdit && !isSharePage && (
-            <FunnelEditButton websiteId={websiteId} id={id} name={name} />
-          )}
+          {allowEdit && !share && <FunnelEditButton websiteId={websiteId} id={id} name={name} />}
         </Row>
       </Grid>
       <LoadingPanel
