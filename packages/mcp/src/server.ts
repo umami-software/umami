@@ -35,7 +35,10 @@ export interface CreateUmamiMcpServerOptions {
 export function createUmamiMcpServer(options: CreateUmamiMcpServerOptions) {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
-    { instructions: SERVER_INSTRUCTIONS },
+    {
+      instructions: SERVER_INSTRUCTIONS,
+      capabilities: { tools: { listChanged: false } },
+    },
   );
   const context: ToolContext = {
     client: options.client,
