@@ -206,6 +206,28 @@ export async function deleteUser(userId: string) {
     });
   }
 
+  // Reports on websites that outlive the user, such as team websites, go to the website's owner.
+  // Any that are left still have to be deleted, since a report cannot exist without its user.
+  const reportWebsites = await client.website.findMany({
+    where: { id: { notIn: websiteIds }, reports: { some: { userId } } },
+    select: {
+      id: true,
+      userId: true,
+      teamId: true,
+      team: {
+        select: { members: { where: { role: ROLES.teamOwner }, select: { userId: true } } },
+      },
+    },
+  });
+
+  const reportTransfers = reportWebsites
+    .filter(website => !teamIds.includes(website.teamId))
+    .map(website => ({
+      websiteId: website.id,
+      ownerId: website.userId ?? website.team?.members[0]?.userId,
+    }))
+    .filter(({ ownerId }) => ownerId);
+
   return transaction([
     client.eventData.deleteMany({
       where: { websiteId: { in: websiteIds } },
@@ -240,6 +262,9 @@ export async function deleteUser(userId: string) {
         },
       },
     }),
+    ...reportTransfers.map(({ websiteId, ownerId }) =>
+      client.report.updateMany({ data: { userId: ownerId }, where: { userId, websiteId } }),
+    ),
     client.report.deleteMany({
       where: {
         OR: [
