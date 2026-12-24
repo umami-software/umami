@@ -1,9 +1,9 @@
 import { Box, Column, Grid, Icon, Row, Text } from '@umami/react-zen';
-import { useMessages, useMobile, useOperatorLabels } from '@/components/hooks';
+import { useFields, useMessages, useMobile, useOperatorLabels } from '@/components/hooks';
 import { Clock, Eye, TrendingDown } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
-import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
+import type { FunnelResult, FunnelStepFilter } from '@/queries/sql/funnels/getFunnel';
 import { formatDuration, formatPercent } from './format';
 
 /**
@@ -20,7 +20,14 @@ export function FunnelSteps({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const operatorLabels = useOperatorLabels();
+  const { fields } = useFields();
   const first = data[0]?.visitors || 0;
+
+  // An event step's unmarked filters are event properties, whose names are shown as they are.
+  const getFilterName = (stepType: string, { source, property }: FunnelStepFilter) =>
+    stepType === 'path' || source === 'field'
+      ? (fields.find(({ name }) => name === property)?.label ?? property)
+      : property;
 
   return (
     <Column>
@@ -64,7 +71,7 @@ export function FunnelSteps({
                   </Row>
                   {filters?.map((filter, filterIndex) => (
                     <Text key={filterIndex} size="sm" color="muted" truncate>
-                      {`${filter.property} ${operatorLabels[filter.operator] ?? filter.operator} ${filter.value}`}
+                      {`${getFilterName(type, filter)} ${operatorLabels[filter.operator] ?? filter.operator} ${filter.value}`}
                     </Text>
                   ))}
                 </Column>

@@ -1,28 +1,11 @@
 import { ENTITY_TYPE } from '@/lib/constants';
+import { allowShareSection, type ShareSection } from '@/lib/share-sections';
 import type { Auth, ShareParameters } from '@/lib/types';
 import { canViewWebsite } from './website';
 
-export type ShareSection =
-  | 'overview'
-  | 'events'
-  | 'sessions'
-  | 'realtime'
-  | 'performance'
-  | 'compare'
-  | 'breakdown'
-  | 'goals'
-  | 'funnels'
-  | 'journeys'
-  | 'retention'
-  | 'utm'
-  | 'revenue'
-  | 'attribution';
+export type { ShareSection } from '@/lib/share-sections';
 
 type ShareSectionInput = ShareSection | ShareSection[];
-
-// Board components never show per-visitor session data, so it is excluded from what a
-// board share can read, whatever section flags the share's parameters contain.
-const BOARD_SHARE_EXCLUDED_SECTIONS: ShareSection[] = ['sessions'];
 
 function isBoardShare(auth: Auth | null | undefined) {
   return auth?.shareToken?.shareType === ENTITY_TYPE.board;
@@ -63,24 +46,7 @@ export async function canViewWebsiteSection(
   }
 
   const sections = Array.isArray(section) ? section : [section];
-  const hasSectionParameters = Object.entries(shareToken.parameters ?? {}).some(
-    ([key, value]) => key !== 'allowFilter' && typeof value === 'boolean',
-  );
-
-  if (!hasSectionParameters) {
-    if (isBoardShare(auth)) {
-      return sections.some(key => !BOARD_SHARE_EXCLUDED_SECTIONS.includes(key));
-    }
-
-    return true;
-  }
-
-  // Section flags on a board share never unlock the excluded sections.
-  return sections.some(
-    key =>
-      shareToken.parameters?.[key] === true &&
-      !(isBoardShare(auth) && BOARD_SHARE_EXCLUDED_SECTIONS.includes(key)),
-  );
+  return sections.some(key => allowShareSection(shareToken, key));
 }
 
 // For endpoints that return individual event or visitor rows rather than aggregates.

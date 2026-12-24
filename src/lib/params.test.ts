@@ -4,14 +4,15 @@ import {
   addSearchFilter,
   filtersArrayToObject,
   filtersObjectToArray,
-  hasEventColumnFilter,
   hasEventFilters,
+  joinFilterValues,
   parsePropertyFilters,
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
   serializePropertyFilters,
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
+  splitFilterValues,
 } from './params';
 
 describe('session property filter params', () => {
@@ -212,17 +213,46 @@ describe('numbered filter keys', () => {
     ).toEqual({ path: 'eq./a', path1: 'eq./b', path2: 'eq./c' });
   });
 
-  // Removing the first of two path filters leaves only path1 in the URL.
-  test('recognizes an event column filter by its numbered key', () => {
-    expect(hasEventColumnFilter({ path1: 'eq./a' })).toBe(true);
-    expect(hasEventColumnFilter({ country1: 'eq.US', startDate: new Date() })).toBe(false);
-  });
-
   test('adds a table search without replacing the filter on that field', () => {
     const filters = { path: 'eq./pricing' } as any;
 
     addSearchFilter(filters, 'path', 'blog');
 
     expect(filters).toEqual({ path: 'eq./pricing', path1: 'c.blog', searchKey: 'path1' });
+  });
+});
+
+// A page title such as "Shoes, Bags & More" is one value, not two (#4926).
+describe('filter value lists', () => {
+  test.each([
+    [['Shoes, Bags & More']],
+    [['Shoes, Bags & More', 'Home']],
+    [['C:\\temp', 'ends with \\', ',', '\\,']],
+    [['']],
+  ])('keeps every value intact: %j', values => {
+    expect(splitFilterValues(joinFilterValues(values))).toEqual(values);
+  });
+
+  test('reads lists from links and segments saved before commas were escaped', () => {
+    expect(splitFilterValues('chrome,firefox')).toEqual(['chrome', 'firefox']);
+    expect(splitFilterValues('C:\\temp,/home')).toEqual(['C:\\temp', '/home']);
+  });
+
+  test('keeps a value with a comma whole when a segment is turned into query params', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+  });
+
+  test('does not unescape text searches, so regex escapes survive', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.regex, value: 'a\\,b\\\\{1,2}' },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([{ value: 'a\\,b\\\\{1,2}' }]);
   });
 });

@@ -19,6 +19,8 @@
 }
 
 .pagePathPrefix {
+  /* Give up space before the leaf, so the part that tells pages apart stays readable. */
+  flex: 0 1000 auto;
   min-width: 1ch;
   overflow: hidden;
   text-overflow: ellipsis;

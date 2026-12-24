@@ -440,6 +440,16 @@ export const operationDescriptions: Record<string, OperationDescription> = {
     summary: 'Get active website visitors',
     description: 'Returns the number of visitors active on the website in the last few minutes.',
   },
+  'GET /api/websites/{websiteId}/ai-requests': {
+    summary: 'Get automated document requests grouped by provider and verification',
+    description:
+      "Returns document requests from AI crawlers and agents reported by the site's server or CDN, counted by provider, role, verification method, path and HTTP status. Visitor filters do not apply. enabled is false when no AI_AGENT_KEYS secret is configured for the website. At most 500 rows are returned; truncated is true when more matched.",
+  },
+  'GET /api/websites/{websiteId}/ai-traffic': {
+    summary: 'Get AI traffic, engagement and referral breakdowns',
+    description:
+      'Returns visits from AI assistants and AI search with engagement totals, visits over time by provider, and breakdowns by provider, entry page, channel and detection method. Each visit is credited once, by its first recognized pageview. Set conversion to an event name to count visits that triggered it. Entry pages are limited to 500; truncated is true when more matched.',
+  },
   'GET /api/websites/{websiteId}/annotations': {
     summary: 'List website annotations',
     description:
@@ -598,7 +608,7 @@ export const operationDescriptions: Record<string, OperationDescription> = {
   'GET /api/websites/{websiteId}/export': {
     summary: 'Export website analytics',
     description:
-      'Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries.',
+      'Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries. Each CSV contains the top 500 rows by default; set limit to return up to 10,000.',
   },
   'GET /api/websites/{websiteId}/funnels': {
     summary: 'Get website funnels',

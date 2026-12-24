@@ -4,7 +4,13 @@ import { uuid } from '@/lib/crypto';
 import { getRecorderConfig, getRecorderEnabled } from '@/lib/recorder';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, ok, serverError, unauthorized } from '@/lib/response';
-import { canDeleteWebsite, canUpdateWebsite, canViewSharedWebsite } from '@/permissions';
+import { DEFAULT_SHARE_SECTIONS } from '@/lib/share-sections';
+import {
+  canDeleteWebsite,
+  canUpdateWebsite,
+  canViewAuthenticatedWebsite,
+  canViewSharedWebsite,
+} from '@/permissions';
 import {
   createShare,
   deleteSharesByEntityId,
@@ -32,6 +38,12 @@ export async function GET(
   }
 
   const website = await getWebsite(websiteId);
+
+  // shareId is the slug of the website's newest share, which can open more than the caller's own
+  // share, so share link holders don't get it.
+  if (website && !(await canViewAuthenticatedWebsite(auth, websiteId))) {
+    return json({ ...website, shareId: null });
+  }
 
   return json(website);
 }
@@ -89,7 +101,7 @@ export async function POST(
           shareType: ENTITY_TYPE.website,
           name: website.name,
           slug: shareId,
-          parameters: { overview: true, events: true },
+          parameters: DEFAULT_SHARE_SECTIONS,
         })
       : await getShareByEntityId(websiteId);
 

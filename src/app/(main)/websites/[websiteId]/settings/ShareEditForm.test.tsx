@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { labels, messages } from '@/components/messages';
+import { SHARE_GROUPS } from '@/lib/share-sections';
 import { render, screen, waitFor } from '@/test/render';
-import { SHARE_NAV_ITEMS } from './constants';
 import { ShareEditForm } from './ShareEditForm';
 
 const mockPost = vi.fn();
@@ -43,9 +43,21 @@ describe('ShareEditForm', () => {
     expect(screen.getByText(labels.pages)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: labels.selectAll })).toBeInTheDocument();
 
-    for (const section of SHARE_NAV_ITEMS) {
+    for (const section of SHARE_GROUPS) {
       expect(screen.getByText(labels[section.section])).toBeInTheDocument();
     }
+  });
+
+  test('editing a sparse share keeps omitted sections disabled', async () => {
+    mockGet.mockResolvedValueOnce({
+      name: 'Goals only',
+      slug: 'slug',
+      parameters: { goals: true },
+    });
+    render(<ShareEditForm shareId="share-1" />);
+    expect(await screen.findByRole('checkbox', { name: labels.goals })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: labels.overview })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: labels.events })).not.toBeChecked();
   });
 
   test('toggles all pages between Select all and Clear all', async () => {

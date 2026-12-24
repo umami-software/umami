@@ -80,10 +80,10 @@ async function clickhouseQuery(
   const { limit } = parameters;
   const { timezone = 'UTC', unit = 'day' } = filters;
   const { rawQuery, getDateSQL, parseFilters } = clickhouse;
-  const { filterQuery, cohortQuery, queryParams } = parseFilters({
-    ...filters,
-    websiteId,
-  });
+  const { useRawEvents, filterQuery, cohortQuery, queryParams } = parseFilters(
+    { ...filters, websiteId },
+    { bucketUnit: unit, rollup: 'unfiltered' },
+  );
 
   const limitQuery = limit
     ? `and event_name in (
@@ -100,7 +100,7 @@ async function clickhouseQuery(
 
   let sql = '';
 
-  if (filterQuery || cohortQuery || filters.skipHourlyRollup) {
+  if (useRawEvents) {
     sql = `
     select
       event_name x,

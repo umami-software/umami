@@ -1,6 +1,6 @@
 'use client';
 import { Column, Grid, Row, useTheme } from '@umami/react-zen';
-import { usePathname, useRouter } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BoardViewPage } from '@/app/(main)/boards/[boardId]/BoardViewPage';
 import { LinkPage } from '@/app/(main)/links/[linkId]/LinkPage';
@@ -28,15 +28,20 @@ import { WebsiteHeader } from '@/app/(main)/websites/[websiteId]/WebsiteHeader';
 import { WebsitePage } from '@/app/(main)/websites/[websiteId]/WebsitePage';
 import { WebsiteProvider } from '@/app/(main)/websites/WebsiteProvider';
 import { PageBody } from '@/components/common/PageBody';
-import { useShare } from '@/components/hooks';
+import { useNavigation, useShare } from '@/components/hooks';
 import { MobileMenuButton } from '@/components/input/MobileMenuButton';
 import { ENTITY_TYPE } from '@/lib/constants';
 import { getShareTheme } from '@/lib/share';
+import {
+  getSharePath,
+  resolveSharePage,
+  type SharePageKey,
+  shareSectionUrl,
+} from '@/lib/share-sections';
 import { ShareFooter } from './ShareFooter';
 import { ShareNav } from './ShareNav';
 
-const PAGE_COMPONENTS: Record<string, React.ComponentType<{ websiteId: string }>> = {
-  '': WebsitePage,
+const PAGE_COMPONENTS: Record<SharePageKey, React.ComponentType<{ websiteId: string }>> = {
   overview: WebsitePage,
   metrics: WebsiteMetricsPage,
   events: EventsPage,
@@ -57,17 +62,6 @@ const PAGE_COMPONENTS: Record<string, React.ComponentType<{ websiteId: string }>
   attribution: AttributionPage,
 };
 
-function getSharePath(pathname: string) {
-  const segments = pathname.split('/').slice(3).filter(Boolean);
-
-  // If first segment looks like a domain name, skip it
-  if (segments[0]?.includes('.')) {
-    segments.shift();
-  }
-
-  return segments.join('/');
-}
-
 export function SharePage() {
   const [navCollapsed, setNavCollapsed] = useState(
     () => typeof window !== 'undefined' && localStorage.getItem('share:navCollapsed') === 'true',
@@ -79,10 +73,9 @@ export function SharePage() {
   };
   const share = useShare();
   const { initTheme } = useTheme();
-  const router = useRouter();
-  const pathname = usePathname();
+  const { router, pathname, query } = useNavigation();
   const path = getSharePath(pathname);
-  const { slug, websiteId, boardId, pixelId, linkId, parameters = {}, shareType } = share;
+  const { websiteId, boardId, pixelId, linkId, parameters = {}, shareType } = share;
   const shareTheme = getShareTheme(parameters);
 
   useEffect(() => {
@@ -93,22 +86,24 @@ export function SharePage() {
     };
   }, [shareTheme, initTheme]);
 
-  // Check if the requested path is allowed. The metrics page is the overview's full lists, so it
-  // is allowed whenever the overview is.
-  const pageKey = path || '';
-  const isMetrics = pageKey === 'metrics';
-  const isAllowed =
-    pageKey === '' ||
-    isMetrics ||
-    // Sub-pages (e.g. events/activity) are allowed whenever their parent page is.
-    (Object.hasOwn(PAGE_COMPONENTS, pageKey) && parameters[pageKey.split('/')[0]] === true);
-
+  const isWebsite = shareType === ENTITY_TYPE.website;
+  const route = isWebsite ? resolveSharePage(path, parameters) : null;
+  const isMetrics = path === 'metrics';
   // A link or pixel's metrics page is laid out like a website page, with the metrics in the nav.
   const entityMetricsPage = !isMetrics ? null : shareType === ENTITY_TYPE.pixel && pixelId ? (
     <PixelMetricsPage pixelId={pixelId} showHeaderActions={false} />
   ) : shareType === ENTITY_TYPE.link && linkId ? (
     <LinkMetricsPage linkId={linkId} showHeaderActions={false} />
   ) : null;
+
+  const redirect = isWebsite ? route?.redirect : path && !entityMetricsPage ? '' : undefined;
+  const target = redirect === undefined ? null : shareSectionUrl(share, redirect, query);
+
+  useEffect(() => {
+    if (target) router.replace(target);
+  }, [router, target]);
+
+  if (target) return null;
 
   const entityPage = entityMetricsPage ? null : shareType === ENTITY_TYPE.board && boardId ? (
     <BoardViewPage boardId={boardId} showActions={false} />
@@ -117,12 +112,6 @@ export function SharePage() {
   ) : shareType === ENTITY_TYPE.link && linkId ? (
     <LinkPage linkId={linkId} showHeaderActions={false} />
   ) : null;
-
-  useEffect(() => {
-    if (!isAllowed) {
-      router.replace(`/share/${slug}`);
-    }
-  }, [isAllowed, slug, router]);
 
   if (entityPage) {
     return (
@@ -133,11 +122,8 @@ export function SharePage() {
     );
   }
 
-  if (!isAllowed) {
-    return null;
-  }
-
-  const PageComponent = PAGE_COMPONENTS[pageKey] || WebsitePage;
+  const PageComponent = route?.page && PAGE_COMPONENTS[route.page];
+  if (!entityMetricsPage && !PageComponent) return notFound();
 
   return (
     <Grid columns={{ base: '1fr', lg: `${navCollapsed ? '60px' : '240px'} 1fr` }} width="100%">

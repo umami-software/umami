@@ -28,6 +28,7 @@ import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyF
 import { X } from '@/components/icons';
 import { DATA_TYPE, OPERATORS } from '@/lib/constants';
 import { getMaxSelectableDate } from '@/lib/date';
+import { joinFilterValues, splitFilterValues } from '@/lib/params';
 import type { Operator, PropertyFilter } from '@/lib/types';
 
 const STRING_OPERATORS: Operator[] = [
@@ -106,7 +107,7 @@ export function PropertyFilterRecord({
   const filteredValues = search
     ? values.filter(v => v.toLowerCase().includes(search.toLowerCase()))
     : values;
-  const selected = filter.value ? filter.value.split(',').filter(Boolean) : [];
+  const selected = filter.value ? splitFilterValues(filter.value).filter(Boolean) : [];
   // Also list the selected values, so a saved value missing from the results keeps its badge.
   const selectItems = [...new Set([...values, ...selected])].map(v => ({ id: v, name: v }));
 
@@ -237,7 +238,7 @@ export function PropertyFilterRecord({
               multiple
               items={selectItems}
               value={selected}
-              onValueChange={vals => onChange({ ...filter, value: vals.join(',') })}
+              onValueChange={vals => onChange({ ...filter, value: joinFilterValues(vals) })}
               isLoading={isLoading}
               placeholder={t(labels.select)}
               searchPlaceholder={t(labels.search)}

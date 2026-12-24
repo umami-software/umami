@@ -5,7 +5,10 @@ import type { TIME_UNIT } from './date';
 
 export type ObjectValues<T> = T[keyof T];
 
-export type ReactQueryOptions<T = any> = Omit<UseQueryOptions<T, Error, T>, 'queryKey' | 'queryFn'>;
+export type ReactQueryOptions<T = any, TSelected = T> = Omit<
+  UseQueryOptions<T, Error, TSelected>,
+  'queryKey' | 'queryFn'
+>;
 
 export type TimeUnit = ObjectValues<typeof TIME_UNIT>;
 export type Role = ObjectValues<typeof ROLES>;
@@ -139,9 +142,6 @@ export interface QueryOptions {
   limit?: number;
   prefix?: string;
   paramPrefix?: string;
-  isCohort?: boolean;
-  cohortMatch?: string;
-  cohortActionName?: string;
 }
 
 export interface LockedFilterGroup {

@@ -2,7 +2,7 @@ import clickhouse from '@/lib/clickhouse';
 import { FILTER_COLUMNS, SESSION_COLUMNS } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
-import { escapeLikeValue } from '@/lib/search';
+import { valueSearch } from '@/lib/sql-filters';
 import type { QueryFilters } from '@/lib/types';
 
 const SESSION_DB_COLUMNS = new Set(
@@ -21,8 +21,7 @@ export async function getValues(
 }
 
 async function relationalQuery(websiteId: string, column: string, filters: QueryFilters) {
-  const { rawQuery, getSearchSQL, parseFilters } = prisma;
-  const params = {};
+  const { rawQuery, parseFilters } = prisma;
   const { startDate, endDate, search, lockedFilters, timezone } = filters;
   const isSessionColumn = SESSION_DB_COLUMNS.has(column);
   const searchColumn = isSessionColumn ? column : `website_event.${column}`;
@@ -39,30 +38,12 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
       })
     : {};
 
-  let searchQuery = '';
+  const { searchQuery, params } = valueSearch('postgres', searchColumn, search);
   let excludeDomain = '';
 
   if (column === 'referrer_domain') {
     excludeDomain = `and website_event.referrer_domain != regexp_replace(website_event.hostname, '^www.', '')
       and website_event.referrer_domain != ''`;
-  }
-
-  if (search) {
-    if (search.includes(',')) {
-      searchQuery = `AND (${search
-        .split(',')
-        .slice(0, 5)
-        .map((value: string, index: number) => {
-          const key = `search${index}`;
-
-          params[key] = `%${escapeLikeValue(value)}%`;
-
-          return getSearchSQL(searchColumn, key).replace('and ', '');
-        })
-        .join(' OR ')})`;
-    } else {
-      searchQuery = getSearchSQL(searchColumn);
-    }
   }
 
   if (isSessionColumn) {
@@ -82,14 +63,7 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
       order by 2 desc
       limit 10
       `,
-      {
-        websiteId,
-        startDate,
-        endDate,
-        search: `%${escapeLikeValue(search ?? '')}%`,
-        ...params,
-        ...queryParams,
-      },
+      { websiteId, startDate, endDate, ...params, ...queryParams },
       FUNCTION_NAME,
     );
   }
@@ -108,21 +82,13 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
     order by 2 desc
     limit 10
     `,
-    {
-      websiteId,
-      startDate,
-      endDate,
-      search: `%${escapeLikeValue(search ?? '')}%`,
-      ...params,
-      ...queryParams,
-    },
+    { websiteId, startDate, endDate, ...params, ...queryParams },
     FUNCTION_NAME,
   );
 }
 
 async function clickhouseQuery(websiteId: string, column: string, filters: QueryFilters) {
-  const { rawQuery, getSearchSQL, parseFilters } = clickhouse;
-  const params = {};
+  const { rawQuery, parseFilters } = clickhouse;
   const { startDate, endDate, search, lockedFilters, timezone } = filters;
   const { filterQuery = '', queryParams = {} } = lockedFilters
     ? parseFilters({
@@ -133,29 +99,11 @@ async function clickhouseQuery(websiteId: string, column: string, filters: Query
       })
     : {};
 
-  let searchQuery = '';
+  const { searchQuery, params } = valueSearch('clickhouse', column, search);
   let excludeDomain = '';
 
   if (column === 'referrer_domain') {
     excludeDomain = `and referrer_domain != hostname and referrer_domain != ''`;
-  }
-
-  if (search) {
-    if (search.includes(',')) {
-      searchQuery = `AND (${search
-        .split(',')
-        .slice(0, 5)
-        .map((value: string, index: number) => {
-          const key = `search${index}`;
-
-          params[key] = value;
-
-          return getSearchSQL(column, key).replace('and ', '');
-        })
-        .join(' OR ')})`;
-    } else {
-      searchQuery = getSearchSQL(column);
-    }
   }
 
   return rawQuery(
@@ -175,7 +123,6 @@ async function clickhouseQuery(websiteId: string, column: string, filters: Query
       websiteId,
       startDate,
       endDate,
-      search,
       ...params,
       ...queryParams,
     },

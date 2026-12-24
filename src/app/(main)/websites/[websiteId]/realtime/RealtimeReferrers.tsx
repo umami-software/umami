@@ -5,7 +5,7 @@ import { Empty } from '@/components/common/Empty';
 import { Favicon } from '@/components/common/Favicon';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
-import { useMessages } from '@/components/hooks';
+import { useMessages, useMobile } from '@/components/hooks';
 import { percentFilter } from '@/lib/filters';
 import { decodePunycodeDomain, formatLongNumber } from '@/lib/format';
 import type { RealtimeData } from '@/lib/types';
@@ -28,6 +28,7 @@ export function RealtimeReferrers({
   loading?: boolean;
 }) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
 
   const rows = useMemo<RealtimeReferrerRow[]>(() => {
     const referrers = data?.referrers || {};
@@ -80,8 +81,10 @@ export function RealtimeReferrers({
             );
           }}
         </DataColumn>
-        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-          {(row: RealtimeReferrerRow) => <PercentageProgress value={row.percent} />}
+        <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+          {(row: RealtimeReferrerRow) => (
+            <PercentageProgress value={row.percent} showBar={!isPhone} />
+          )}
         </DataColumn>
         <DataColumn id="count" label={t(labels.views)} align="end" width="88px">
           {(row: RealtimeReferrerRow) => (

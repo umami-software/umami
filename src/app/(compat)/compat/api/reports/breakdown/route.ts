@@ -17,6 +17,15 @@ export async function POST(request: Request) {
     return unauthorized();
   }
 
+  // distinctId values identify individual visitors, so they are only available
+  // to shares that expose the Sessions section.
+  if (
+    (body.parameters as { fields?: string[] }).fields?.includes('distinctId') &&
+    !(await canViewWebsiteSection(auth, websiteId, 'sessions'))
+  ) {
+    return unauthorized();
+  }
+
   const parameters = await setWebsiteDate(websiteId, body.parameters);
   const filters = await getQueryFilters(body.filters, websiteId, auth);
 

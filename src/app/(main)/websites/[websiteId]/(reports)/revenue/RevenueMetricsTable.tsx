@@ -7,6 +7,7 @@ import {
   type RevenueMetricType,
   useLoadingRows,
   useMessages,
+  useMobile,
   useRevenueMetricsQuery,
 } from '@/components/hooks';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
@@ -40,6 +41,7 @@ export function RevenueMetricsTable({
   enabled = true,
 }: RevenueMetricsTableProps) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { data, isLoading, isFetching, error } = useRevenueMetricsQuery(
     websiteId,
     { type, currency },
@@ -99,8 +101,8 @@ export function RevenueMetricsTable({
             </Row>
           )}
         </DataColumn>
-        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-          {(row: RevenueMetricRow) => <PercentageProgress value={row.percent} />}
+        <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+          {(row: RevenueMetricRow) => <PercentageProgress value={row.percent} showBar={!isPhone} />}
         </DataColumn>
         <DataColumn id="count" label={t(labels.revenue)} align="end" width="112px">
           {(row: RevenueMetricRow) => (

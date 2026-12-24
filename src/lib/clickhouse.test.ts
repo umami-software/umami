@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import clickhouse, { CLICKHOUSE_DATE_FORMATS } from './clickhouse';
+import { DATA_TYPE, OPERATORS } from './constants';
 
 describe('CLICKHOUSE_DATE_FORMATS', () => {
   test('uses date format tokens compatible with ClickHouse 22.8 and newer', () => {
@@ -133,4 +134,26 @@ test('parseFilters joins a table search by and when the active filters match any
     'and ( url_path IN {path:Array(String)} or country IN {country:Array(String)} ) ' +
       'and positionCaseInsensitive(url_path, {path1:String}) > 0',
   );
+});
+
+// A value that contains a comma must reach the query as one value (#4926).
+test('parseFilters keeps commas inside exact filter values', () => {
+  const property = {
+    propertyName: 'category',
+    dataType: DATA_TYPE.string,
+    operator: OPERATORS.equals,
+    value: 'Shoes\\, Bags,Hats',
+  } as const;
+  const { queryParams } = clickhouse.parseFilters({
+    title: 'eq.Shoes\\, Bags & More,Home',
+    eventPropertyFilters: [property],
+    sessionPropertyFilters: [property],
+  });
+
+  expect(queryParams).toMatchObject({ title: ['Shoes, Bags & More', 'Home'] });
+  expect(
+    Object.values(queryParams).filter(
+      value => Array.isArray(value) && value[0] === 'Shoes, Bags' && value[1] === 'Hats',
+    ),
+  ).toHaveLength(2);
 });

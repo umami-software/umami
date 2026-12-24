@@ -20,12 +20,14 @@ import {
   useDateRange,
   useMessages,
   useNavigation,
+  useShare,
   useTimezone,
   useWebsiteMetricsQuery,
 } from '@/components/hooks';
 import { ChangeLabel } from '@/components/metrics/ChangeLabel';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
 import { formatNumber } from '@/lib/format';
+import { allowShareDistinctId } from '@/lib/share';
 
 // How many previous-period rows to look up changes in. The previous table shows only the top
 // rows, and a current row missing from those may still have had visitors.
@@ -40,6 +42,8 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
     updateParams,
     query: { view = 'path' },
   } = useNavigation();
+  const share = useShare();
+  const showDistinctId = !share || allowShareDistinctId(share.parameters);
   const { startDate, endDate } = dateCompare;
 
   const params = {
@@ -197,11 +201,15 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
           label: t(labels.hostname),
           title: t(labels.hostname),
         },
-        {
-          id: 'distinctId',
-          label: t(labels.distinctId),
-          title: t(labels.distinctId),
-        },
+        ...(showDistinctId
+          ? [
+              {
+                id: 'distinctId',
+                label: t(labels.distinctId),
+                title: t(labels.distinctId),
+              },
+            ]
+          : []),
         {
           id: 'tag',
           label: t(labels.tags),

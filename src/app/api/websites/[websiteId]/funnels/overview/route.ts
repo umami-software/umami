@@ -1,4 +1,4 @@
-import { funnelParametersSchema, funnelsOverviewQuerySchema } from '@/lib/analytics-schema';
+import { funnelsOverviewQuerySchema, savedFunnelParametersSchema } from '@/lib/analytics-schema';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { json, unauthorized } from '@/lib/response';
 import { canViewWebsiteSection } from '@/permissions';
@@ -30,7 +30,7 @@ export async function GET(
   // A funnel whose saved parameters no longer parse is listed without stats.
   const data = await Promise.all(
     result.data.map(async funnel => {
-      const parsed = funnelParametersSchema.safeParse(funnel.parameters);
+      const parsed = savedFunnelParametersSchema.safeParse(funnel.parameters);
 
       if (!parsed.success) {
         return { ...funnel, stats: null, times: null };

@@ -1,5 +1,5 @@
 import type { Report } from '@/generated/prisma/client';
-import { type AnalyticsParameters, serializeAnalyticsQuery } from '@/lib/analytics-query';
+import type { AnalyticsParameters } from '@/lib/analytics-query';
 import type { ReactQueryOptions } from '@/lib/types';
 import type {
   FunnelBreakdownData,
@@ -9,12 +9,7 @@ import type {
   FunnelStep,
   FunnelTimesData,
 } from '@/queries/sql/funnels/getFunnel';
-import { useApi } from '../useApi';
-import { useDateParameters } from '../useDateParameters';
-import { useFilterParameters } from '../useFilterParameters';
-import { useModified } from '../useModified';
-import { usePagedQuery } from '../usePagedQuery';
-import { useAnalyticsQuery } from './useAnalyticsQuery';
+import { useAnalyticsQuery, usePagedAnalyticsQuery } from './useAnalyticsQuery';
 
 /** A saved funnel in the funnel list, with its stats for the page's date range and filters. */
 export type FunnelOverviewItem = Omit<Report, 'parameters'> & {
@@ -33,18 +28,7 @@ export function useFunnelsOverviewQuery(
   { websiteId }: { websiteId: string },
   options?: ReactQueryOptions,
 ) {
-  const { get } = useApi();
-  const { startAt, endAt, timezone, unit } = useDateParameters();
-  const filters = useFilterParameters({ includePagination: false });
-  const { modified } = useModified('websites:funnels');
-  const query = serializeAnalyticsQuery({ startAt, endAt, timezone, unit, ...filters });
-
-  return usePagedQuery<FunnelOverviewItem[]>({
-    queryKey: ['websites:funnels:overview', { websiteId, ...query, modified }],
-    queryFn: params => get(`/websites/${websiteId}/funnels/overview`, { ...query, ...params }),
-    enabled: !!websiteId,
-    ...options,
-  });
+  return usePagedAnalyticsQuery<FunnelOverviewItem[]>('funnels/overview', { websiteId }, options);
 }
 
 export function useFunnelQuery(

@@ -31,7 +31,12 @@ import { FieldFilters } from '@/components/input/FieldFilters';
 import { ShareFormSkeleton } from '@/components/share/ShareFormSkeleton';
 import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 import { ENTITY_TYPE } from '@/lib/constants';
-import { SHARE_NAV_ITEMS } from './constants';
+import {
+  DEFAULT_SHARE_SECTIONS,
+  getShareSectionIds,
+  SHARE_GROUPS,
+  SHARE_SECTION_IDS,
+} from '@/lib/share-sections';
 
 export function ShareEditForm({
   shareId,
@@ -86,11 +91,9 @@ export function ShareEditForm({
 
   const handleSubmit = async (data: any) => {
     const parameters: Record<string, any> = {};
-    SHARE_NAV_ITEMS.forEach(section => {
-      section.items.forEach(item => {
-        parameters[item.id] = data[item.id] ?? false;
-      });
-    });
+    for (const id of SHARE_SECTION_IDS) {
+      parameters[id] = data[id] ?? false;
+    }
     parameters.allowFilter = data.allowFilter ?? true;
     parameters.theme = data.theme === 'system' ? undefined : data.theme;
 
@@ -136,7 +139,7 @@ export function ShareEditForm({
             <Skeleton style={{ width: 80, height: 32 }} />
           </Row>
           <Grid columns={{ base: '1fr', sm: 'repeat(2, 1fr)' }} gapX="4" gapY="4">
-            {SHARE_NAV_ITEMS.map(section => (
+            {SHARE_GROUPS.map(section => (
               <Column key={section.section} gap="2">
                 <Skeleton style={{ width: 64, height: 12 }} />
                 <Column gap="1.5">
@@ -163,26 +166,21 @@ export function ShareEditForm({
     filters: share?.parameters?.filters || [],
     match: share?.parameters?.match || 'all',
   };
-  SHARE_NAV_ITEMS.forEach(section => {
-    section.items.forEach(item => {
-      const defaultSelected = item.id === 'overview' || item.id === 'events';
-      defaultValues[item.id] = share?.parameters?.[item.id] ?? defaultSelected;
-    });
-  });
-
-  // Get all item ids for validation
-  const allItemIds = SHARE_NAV_ITEMS.flatMap(section => section.items.map(item => item.id));
+  const selected = getShareSectionIds(isEditing ? share?.parameters : DEFAULT_SHARE_SECTIONS);
+  for (const id of SHARE_SECTION_IDS) {
+    defaultValues[id] = selected.includes(id);
+  }
 
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={defaultValues}>
       {({ watch, setValue }) => {
         const values = watch();
-        const hasSelection = allItemIds.some(id => values[id]);
-        const allSelected = allItemIds.every(id => values[id]);
+        const hasSelection = SHARE_SECTION_IDS.some(id => values[id]);
+        const allSelected = SHARE_SECTION_IDS.every(id => values[id]);
 
         const handleToggleAll = () => {
           const next = !allSelected;
-          allItemIds.forEach(id => {
+          SHARE_SECTION_IDS.forEach(id => {
             setValue(id, next, { shouldDirty: true });
           });
         };
@@ -203,10 +201,10 @@ export function ShareEditForm({
                 </Button>
               </Row>
               <Grid columns={{ base: '1fr', sm: 'repeat(2, 1fr)' }} gapX="4" gapY="4">
-                {SHARE_NAV_ITEMS.map(section => (
+                {SHARE_GROUPS.map(section => (
                   <Column key={section.section} gap="2">
                     <Text size="xs" weight="medium" color="muted">
-                      {t((labels as any)[section.section])}
+                      {t(labels[section.section])}
                     </Text>
                     <Column gap="1.5">
                       {section.items.map(item => {
@@ -230,7 +228,7 @@ export function ShareEditForm({
                                     checked={checked}
                                     onCheckedChange={field.onChange}
                                   />
-                                  {t((labels as any)[item.label])}
+                                  {t(labels[item.id])}
                                 </FieldLabel>
                               );
                             }}

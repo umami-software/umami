@@ -57,9 +57,9 @@ export const MetricCard = ({
 }: MetricCardProps) => {
   const joined = useMetricsBarJoined();
   const bordered = borderedProp ?? !joined;
-  const diff = value - change;
-  const pct = diff !== 0 ? ((value - diff) / diff) * 100 : value !== 0 ? 100 : 0;
   const x = Number(value) || 0;
+  const diff = x - change;
+  const pct = diff !== 0 ? ((x - diff) / diff) * 100 : x !== 0 ? 100 : 0;
   const p = Number(pct) || 0;
 
   const handleKeyDown = (e: KeyboardEvent) => {

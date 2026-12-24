@@ -1,6 +1,5 @@
-import { FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
-import { parseSessionPropertyFilters, parseUniversalEventPropertyFilters } from '@/lib/params';
-import { isEventsPagePath, safeDecodeURIComponent } from '@/lib/url';
+import { OPERATORS } from '@/lib/constants';
+import { readFilters } from '@/lib/filter-set';
 import { useShare } from './context/useShare';
 import { useFields } from './useFields';
 import { useMessages } from './useMessages';
@@ -66,35 +65,11 @@ export function useFilters() {
     uuid: [OPERATORS.equals],
   };
 
-  const filters = allowFilter
-    ? Object.keys(query).reduce((arr, key) => {
-        const baseName = key.replace(/\d+$/, '');
-        if (FILTER_COLUMNS[baseName]) {
-          let operator = 'eq';
-          let value = safeDecodeURIComponent(query[key]);
-          const label = fields.find(({ name }) => name === baseName)?.label;
-
-          const match = value.match(/^([a-z]+)\.(.*)/);
-
-          if (match) {
-            operator = match[1];
-            value = match[2];
-          }
-
-          return arr.concat({
-            name: key,
-            type: baseName,
-            operator,
-            value,
-            label,
-          });
-        }
-        return arr;
-      }, [])
-    : [];
-  const eventPropertyFilters =
-    allowFilter && isEventsPagePath(pathname) ? parseUniversalEventPropertyFilters(query) : [];
-  const sessionPropertyFilters = allowFilter ? parseSessionPropertyFilters(query) : [];
+  const current = readFilters(query, pathname, allowFilter);
+  const filters = current.filters.map(filter => ({
+    ...filter,
+    label: fields.find(field => field.name === filter.type)?.label,
+  }));
 
   const getFilters = (type: string) => {
     return (
@@ -109,11 +84,10 @@ export function useFilters() {
   return {
     fields,
     operators,
+    ...current,
     filters,
     lockedFilters,
     lockedSegment,
-    eventPropertyFilters,
-    sessionPropertyFilters,
     operatorLabels,
     typeFilters,
     getFilters,

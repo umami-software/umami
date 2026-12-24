@@ -1,20 +1,16 @@
 import JSZip from 'jszip';
-import Papa from 'papaparse';
+import { toCsv } from '@/lib/csv';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { json, unauthorized } from '@/lib/response';
-import { pagingParams, withDateRange } from '@/lib/schema';
 import { canViewAuthenticatedWebsite } from '@/permissions';
 import { getEventMetrics, getPageviewMetrics, getSessionMetrics } from '@/queries/sql';
+import { exportQuerySchema } from '../analytics-schema';
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ websiteId: string }> },
 ) {
-  const schema = withDateRange({
-    ...pagingParams,
-  });
-
-  const { auth, query, error } = await parseRequest(request, schema);
+  const { auth, query, error } = await parseRequest(request, exportQuerySchema);
 
   if (error) {
     return error();
@@ -26,46 +22,22 @@ export async function GET(
     return unauthorized();
   }
 
+  const { limit } = query;
   const filters = await getQueryFilters(query, websiteId, auth);
 
   const [events, pages, referrers, browsers, os, devices, countries] = await Promise.all([
-    getEventMetrics(websiteId, { type: 'event' }, filters),
-    getPageviewMetrics(websiteId, { type: 'path' }, filters),
-    getPageviewMetrics(websiteId, { type: 'referrer' }, filters),
-    getSessionMetrics(websiteId, { type: 'browser' }, filters),
-    getSessionMetrics(websiteId, { type: 'os' }, filters),
-    getSessionMetrics(websiteId, { type: 'device' }, filters),
-    getSessionMetrics(websiteId, { type: 'country' }, filters),
+    getEventMetrics(websiteId, { type: 'event', limit }, filters),
+    getPageviewMetrics(websiteId, { type: 'path', limit }, filters),
+    getPageviewMetrics(websiteId, { type: 'referrer', limit }, filters),
+    getSessionMetrics(websiteId, { type: 'browser', limit }, filters),
+    getSessionMetrics(websiteId, { type: 'os', limit }, filters),
+    getSessionMetrics(websiteId, { type: 'device', limit }, filters),
+    getSessionMetrics(websiteId, { type: 'country', limit }, filters),
   ]);
 
   const zip = new JSZip();
 
-  // Prefix cells whose first character is a formula trigger with a single quote
-  // to prevent CSV formula injection when opened in spreadsheet applications.
-  const FORMULA_TRIGGERS = new Set(['=', '+', '-', '@', '\t', '\r']);
-
-  const sanitizeCsvValue = (value: unknown): unknown => {
-    if (typeof value === 'string' && value.length > 0 && FORMULA_TRIGGERS.has(value[0])) {
-      return `'${value}`;
-    }
-    return value;
-  };
-
-  const sanitizeRow = (row: Record<string, unknown>): Record<string, unknown> => {
-    const sanitized: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(row)) {
-      sanitized[key] = sanitizeCsvValue(value);
-    }
-    return sanitized;
-  };
-
-  const parse = (data: any) => {
-    const sanitized = Array.isArray(data) ? data.map(sanitizeRow) : data;
-    return Papa.unparse(sanitized, {
-      header: true,
-      skipEmptyLines: true,
-    });
-  };
+  const parse = (data: any) => toCsv(data, { header: true, skipEmptyLines: true });
 
   zip.file('events.csv', parse(events));
   zip.file('pages.csv', parse(pages));

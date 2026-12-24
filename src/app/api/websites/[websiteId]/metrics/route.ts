@@ -47,6 +47,12 @@ export async function GET(
   }
 
   const { type, limit, offset, search } = query;
+  // distinctId values identify individual visitors, so they are only available
+  // to shares that expose the Sessions section.
+  if (type === 'distinctId' && !(await canViewWebsiteSection(auth, websiteId, 'sessions'))) {
+    return unauthorized();
+  }
+
   const filters = await getQueryFilters(query, websiteId, auth);
 
   if (search) {

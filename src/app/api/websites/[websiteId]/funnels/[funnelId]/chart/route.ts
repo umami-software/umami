@@ -1,4 +1,4 @@
-import { funnelParametersSchema, savedStatsQuerySchema } from '@/lib/analytics-schema';
+import { savedFunnelParametersSchema, savedStatsQuerySchema } from '@/lib/analytics-schema';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { badRequest, json, notFound, unauthorized } from '@/lib/response';
 import { canViewReport, canViewWebsiteSection } from '@/permissions';
@@ -16,7 +16,7 @@ export async function GET(
   const report = await getReport(funnelId);
   if (!report || report.websiteId !== websiteId || report.type !== 'funnel') return notFound();
   if (!(await canViewReport(auth, report))) return unauthorized();
-  const parsed = funnelParametersSchema.safeParse(report.parameters);
+  const parsed = savedFunnelParametersSchema.safeParse(report.parameters);
   if (!parsed.success) return badRequest();
   const filters = await getQueryFilters(query, websiteId, auth);
   const parameters = { ...parsed.data, ...filters } as FunnelChartParameters;

@@ -377,9 +377,7 @@ type MetricEntry = PerformanceEntry & {
 
   /* Event handlers */
 
-  const trackUrlChange = (url?: string | URL | null) => {
-    if (!url) return;
-
+  const trackUrlChange = (url: string) => {
     const normalized = normalize(url);
 
     // The URL may already have been handled by the pushState/replaceState hook
@@ -400,8 +398,9 @@ type MetricEntry = PerformanceEntry & {
     }
   };
 
-  const handlePush = (_state: unknown, _title: string, url?: string | URL | null) =>
-    trackUrlChange(url);
+  const handlePush = (_state: unknown, _title: string, url?: string | URL | null) => {
+    if (url) trackUrlChange(location.href);
+  };
 
   // Back/Forward navigations fire `popstate` without touching pushState or
   // replaceState, so they need their own listener. `location.href` is read at
@@ -533,6 +532,9 @@ type MetricEntry = PerformanceEntry & {
     if (!initialized) {
       initialized = true;
       if (autoPageview) track();
+      // A script may have rewritten the URL since this one ran. The first page view keeps the
+      // landing URL; later events and route changes use the URL the browser shows now.
+      currentUrl = normalize(location.href);
       handlePathChanges();
       handleClicks();
       if (perf) initPerformance();
@@ -575,7 +577,6 @@ type MetricEntry = PerformanceEntry & {
     let sent = false;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let isInitialLoad = true;
-    let activationStart = 0;
     let pageStartTime = 0;
 
     const getEntriesByType = (type: string): MetricEntry[] => {
@@ -614,27 +615,26 @@ type MetricEntry = PerformanceEntry & {
       }
     };
 
-    // TTFB
+    // TTFB, FCP and LCP hold raw timestamps until sendPerformance measures them from activation.
+    // Only the first page has them. After a route change before `load`, the original document's
+    // navigation entry can still arrive, and it must not count toward the new page.
     observe('navigation', entry => {
-      activationStart = entry.activationStart || 0;
-      metrics.ttfb = Math.max(entry.responseStart - activationStart, 0);
+      if (isInitialLoad) metrics.ttfb = entry.responseStart;
     });
 
-    // FCP
     observe('paint', entry => {
       if (
         isInitialLoad &&
         entry.name === 'first-contentful-paint' &&
         entry.startTime < firstHiddenTime
       ) {
-        metrics.fcp = Math.max(entry.startTime - activationStart, 0);
+        metrics.fcp = entry.startTime;
       }
     });
 
-    // LCP
     observe('largest-contentful-paint', entry => {
       if (isInitialLoad && entry.startTime < firstHiddenTime) {
-        metrics.lcp = Math.max(entry.startTime - activationStart, 0);
+        metrics.lcp = entry.startTime;
       }
     });
 
@@ -710,7 +710,7 @@ type MetricEntry = PerformanceEntry & {
       if (metrics.ttfb === undefined) {
         const navigation = getEntriesByType('navigation')?.[0];
         if (navigation) {
-          metrics.ttfb = Math.max(navigation.responseStart - (navigation.activationStart || 0), 0);
+          metrics.ttfb = navigation.responseStart;
         }
       }
 
@@ -719,7 +719,7 @@ type MetricEntry = PerformanceEntry & {
           entry => entry.name === 'first-contentful-paint',
         );
         if (fcpEntry && fcpEntry.startTime < firstHiddenTime) {
-          metrics.fcp = Math.max(fcpEntry.startTime - activationStart, 0);
+          metrics.fcp = fcpEntry.startTime;
         }
       }
 
@@ -727,7 +727,7 @@ type MetricEntry = PerformanceEntry & {
         const lcpEntries = getEntriesByType('largest-contentful-paint');
         const lcpEntry = lcpEntries?.[lcpEntries.length - 1];
         if (lcpEntry && lcpEntry.startTime < firstHiddenTime) {
-          metrics.lcp = Math.max(lcpEntry.startTime - activationStart, 0);
+          metrics.lcp = lcpEntry.startTime;
         }
       }
     };
@@ -745,9 +745,19 @@ type MetricEntry = PerformanceEntry & {
       }
       metrics.duration = Math.round(performance.now() - pageStartTime);
 
+      // A prerendered page counts from activation. Read it now: an entry recorded while the page
+      // was still prerendering arrives before the browser sets activationStart.
+      const activationStart = getEntriesByType('navigation')[0]?.activationStart || 0;
+      const fromActivation: Record<string, number> = {};
+      for (const name of ['ttfb', 'fcp', 'lcp']) {
+        if (metrics[name] !== undefined) {
+          fromActivation[name] = Math.max(metrics[name] - activationStart, 0);
+        }
+      }
+
       sent = true;
       if (timeoutId) clearTimeout(timeoutId);
-      send({ ...getPayload(), ...metrics }, 'performance');
+      send({ ...getPayload(), ...metrics, ...fromActivation }, 'performance');
     };
 
     flushPerformance = () => {
@@ -756,7 +766,6 @@ type MetricEntry = PerformanceEntry & {
       Object.keys(metrics).forEach(k => {
         delete metrics[k];
       });
-      activationStart = 0;
       pageStartTime = performance.now();
       clsSessionValue = 0;
       clsSessionEntries = [];
@@ -765,7 +774,17 @@ type MetricEntry = PerformanceEntry & {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(sendPerformance, 10000);
     };
-    timeoutId = setTimeout(sendPerformance, 10000);
+
+    // Report 10s after `load`, so slow images still count toward LCP. A route change or a
+    // hidden tab before then reports early, like it does after `load`.
+    const startReportTimer = () => {
+      if (!sent && timeoutId === undefined) timeoutId = setTimeout(sendPerformance, 10000);
+    };
+    if (document.readyState === 'complete') {
+      startReportTimer();
+    } else {
+      window.addEventListener('load', startReportTimer, { once: true });
+    }
 
     const onVisibilityChange = (event: Event) => {
       if (document.visibilityState === 'hidden') {
@@ -822,11 +841,25 @@ type MetricEntry = PerformanceEntry & {
     void identify(distinctId);
   }
 
+  // Start once the DOM is parsed and every `defer` script has run, without waiting for images.
+  // A `defer` script runs at `interactive` before DOMContentLoaded, so `interactive` alone isn't enough.
+  const hasDomContentLoaded = () =>
+    document.readyState === 'complete' ||
+    (document.readyState === 'interactive' &&
+      ((performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)
+        ?.domContentLoadedEventStart ?? 0) > 0);
+
   if (autoTrack && !trackingDisabled()) {
-    if (document.readyState === 'complete') {
+    if (hasDomContentLoaded()) {
       init();
     } else {
-      document.addEventListener('readystatechange', init, true);
+      document.addEventListener('DOMContentLoaded', init, true);
+      // Without navigation timing, a script run after DOMContentLoaded waits for `complete`
+      document.addEventListener(
+        'readystatechange',
+        () => document.readyState === 'complete' && init(),
+        true,
+      );
     }
   }
 })(window as TrackerWindow);

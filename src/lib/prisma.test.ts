@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { DATA_TYPE, OPERATORS } from './constants';
 
 process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
 delete process.env.DATABASE_REPLICA_URL;
@@ -115,6 +116,8 @@ describe('getDateStringSQL timezone formatting', () => {
   });
 });
 
+const getFilterQuery = (filters: Record<string, any>) => prisma.parseFilters(filters).filterQuery;
+
 describe('getFilterQuery null handling', () => {
   // ClickHouse stores a missing value as '', so negative filters must keep those rows on
   // PostgreSQL too, e.g. "does not match .+" finds sessions without a distinct ID (#4596).
@@ -123,13 +126,11 @@ describe('getFilterQuery null handling', () => {
     ['does not contain', 'dnc.user', "coalesce(session.distinct_id, '') not ilike {{distinctId}}"],
     ['does not match regex', 'nre..+', "coalesce(session.distinct_id, '') !~* {{distinctId}}"],
   ])('treats a missing value as an empty string for %s', (_label, value, clause) => {
-    expect(prisma.getFilterQuery({ distinctId: value })).toContain(`and ${clause}`);
+    expect(getFilterQuery({ distinctId: value })).toContain(`and ${clause}`);
   });
 
   test('keeps positive filters on the bare column so they can use indexes', () => {
-    expect(prisma.getFilterQuery({ country: 'US' })).toContain(
-      'and session.country = ANY({{country}})',
-    );
+    expect(getFilterQuery({ country: 'US' })).toContain('and session.country = ANY({{country}})');
   });
 });
 
@@ -140,7 +141,7 @@ describe('getFilterQuery segment group', () => {
   test('joins a match-any segment to the active filters by and', () => {
     expect(
       normalize(
-        prisma.getFilterQuery({
+        getFilterQuery({
           browser: 'eq.chrome',
           path: 'eq./pricing',
           path1: 'eq./signup',
@@ -157,7 +158,7 @@ describe('getFilterQuery segment group', () => {
   test('keeps a match-all segment required when the active filters match any', () => {
     expect(
       normalize(
-        prisma.getFilterQuery({
+        getFilterQuery({
           browser: 'eq.chrome',
           os: 'eq.Linux',
           path: 'eq./pricing',
@@ -174,7 +175,7 @@ describe('getFilterQuery segment group', () => {
 
 // A table search lists only matching rows, whatever the active filters match on.
 test('getFilterQuery joins a table search by and when the active filters match any', () => {
-  const query = prisma.getFilterQuery({
+  const query = getFilterQuery({
     path: 'eq./pricing',
     country: 'eq.US',
     path1: 'c.blog',
@@ -355,4 +356,26 @@ describe('parseFilters lockedFilters isolation', () => {
       locked_spf_val_0: ['pro'],
     });
   });
+});
+
+// A value that contains a comma must reach the query as one value (#4926).
+test('parseFilters keeps commas inside exact filter values', () => {
+  const property = {
+    propertyName: 'category',
+    dataType: DATA_TYPE.string,
+    operator: OPERATORS.equals,
+    value: 'Shoes\\, Bags,Hats',
+  } as const;
+  const { queryParams } = prisma.parseFilters({
+    title: 'eq.Shoes\\, Bags & More,Home',
+    eventPropertyFilters: [property],
+    sessionPropertyFilters: [property],
+  });
+
+  expect(queryParams).toMatchObject({ title: ['Shoes, Bags & More', 'Home'] });
+  expect(
+    Object.values(queryParams).filter(
+      value => Array.isArray(value) && value[0] === 'Shoes, Bags' && value[1] === 'Hats',
+    ),
+  ).toHaveLength(2);
 });

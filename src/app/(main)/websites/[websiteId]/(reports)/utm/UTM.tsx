@@ -11,7 +11,7 @@ import { Pager } from '@/components/common/Pager';
 import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { SortableLabel } from '@/components/common/SortableLabel';
-import { useLocale, useMessages, useUTMMetricsQuery } from '@/components/hooks';
+import { useLocale, useMessages, useMobile, useUTMMetricsQuery } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { CHART_COLORS } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
@@ -73,6 +73,7 @@ export function getUtmDimension(param: string) {
 
 export function UTM({ websiteId, startDate, endDate }: UTMProps) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { locale } = useLocale();
   const [param, setParam] = useState<UTMDimensionParam>('utm_source');
   const [search, setSearch] = useState('');
@@ -209,8 +210,12 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
                       </Row>
                     )}
                   </DataColumn>
-                  <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-                    {(row: UTMRow) => <PercentageProgress value={row.percent} />}
+                  <DataColumn
+                    id="percent"
+                    align="end"
+                    width={isPhone ? 'auto' : 'minmax(0, 136px)'}
+                  >
+                    {(row: UTMRow) => <PercentageProgress value={row.percent} showBar={!isPhone} />}
                   </DataColumn>
                   <DataColumn
                     id="views"

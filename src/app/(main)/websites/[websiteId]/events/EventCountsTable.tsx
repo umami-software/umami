@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { PercentageProgress } from '@/components/common/PercentageBar';
-import { useMessages, useWebsiteMetricsQuery } from '@/components/hooks';
+import { useMessages, useMobile, useWebsiteMetricsQuery } from '@/components/hooks';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
@@ -18,6 +18,7 @@ interface EventRow {
 /** Each event's count and share of the table total, with the name linking to a filter. */
 export function EventCountsTable({ websiteId, limit }: { websiteId: string; limit?: number }) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { data, isLoading, isFetching, error } = useWebsiteMetricsQuery(websiteId, {
     type: 'event',
     limit,
@@ -54,8 +55,8 @@ export function EventCountsTable({ websiteId, limit }: { websiteId: string; limi
           </Row>
         )}
       </DataColumn>
-      <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-        {(row: EventRow) => <PercentageProgress value={row.percent} />}
+      <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+        {(row: EventRow) => <PercentageProgress value={row.percent} showBar={!isPhone} />}
       </DataColumn>
       {/* A fixed width keeps the separator lined up, since each row is its own grid. */}
       <DataColumn id="count" label={t(labels.count)} align="end" width="96px">

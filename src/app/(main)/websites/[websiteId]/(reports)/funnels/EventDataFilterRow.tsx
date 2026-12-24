@@ -8,6 +8,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
   useDebounce,
@@ -15,8 +16,17 @@ import {
 import { endOfDay, subMonths } from 'date-fns';
 import { useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
-import { useApi, useMessages, useMobile } from '@/components/hooks';
+import { useApi, useFields, useMessages, useMobile } from '@/components/hooks';
 import { X } from '@/components/icons';
+import { LookupField } from '@/components/input/LookupField';
+import { SESSION_COLUMNS } from '@/lib/constants';
+
+// Session fields are the same on every step, so they belong in the page filters. A step's own value
+// already picks its page or event, and page views have no event name.
+const EXCLUDED_FIELDS = {
+  path: [...SESSION_COLUMNS, 'event', 'path'],
+  event: [...SESSION_COLUMNS, 'event'],
+};
 
 export function getEventDataDateRange() {
   return {
@@ -151,6 +161,8 @@ function OperatorSelect({
 }
 
 export interface EventDataFilterRowProps {
+  isField: boolean;
+  stepType: 'path' | 'event';
   stepIndex: number;
   filterIndex: number;
   websiteId: string;
@@ -160,6 +172,8 @@ export interface EventDataFilterRowProps {
 }
 
 export function EventDataFilterRow({
+  isField,
+  stepType,
   stepIndex,
   filterIndex,
   websiteId,
@@ -170,27 +184,84 @@ export function EventDataFilterRow({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [propertyName, setPropertyName] = useState(initialProperty ?? '');
+  const { fields, groupLabels } = useFields();
+  // A filter saved with an excluded field still lists it, so it can be read and changed.
+  const availableFields = fields.filter(
+    ({ name }) => name === propertyName || !EXCLUDED_FIELDS[stepType].includes(name),
+  );
+  const fieldGroups = groupLabels
+    .map(group => ({ ...group, fields: availableFields.filter(f => f.group === group.key) }))
+    .filter(group => group.fields.length > 0);
+  const prefix = `steps.${stepIndex}.filters.${filterIndex}`;
+  const propertyInput = (
+    <FormField name={`${prefix}.property`} rules={{ required: t(labels.required) }}>
+      {isField ? (
+        ({ field, context }) => (
+          <Select
+            items={availableFields.map(({ name, label }) => ({ value: name, label }))}
+            value={field.value || null}
+            onValueChange={value => {
+              field.onChange(value);
+              setPropertyName(String(value));
+              context.setValue(`${prefix}.value`, '');
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder={t(labels.select)} />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {fieldGroups.map(({ key, label, fields }) => (
+                <SelectGroup key={key}>
+                  <SelectLabel>{label}</SelectLabel>
+                  {fields.map(({ name, filterLabel }) => (
+                    <SelectItem key={name} value={name}>
+                      {filterLabel}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        )
+      ) : (
+        <PropertySelect
+          websiteId={websiteId}
+          eventName={eventName}
+          onPropertyChange={setPropertyName}
+        />
+      )}
+    </FormField>
+  );
+  const valueInput = (
+    <FormField
+      name={`${prefix}.value`}
+      rules={isField ? { required: t(labels.required) } : undefined}
+    >
+      {isField ? (
+        ({ field }) => (
+          <LookupField
+            key={propertyName}
+            websiteId={websiteId}
+            type={propertyName}
+            allowCustomValue
+            {...field}
+          />
+        )
+      ) : (
+        <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
+      )}
+    </FormField>
+  );
 
   if (isMobile) {
     return (
       <Grid columns="1fr auto" gap alignItems="start">
         <Column gap>
-          <FormField
-            name={`steps.${stepIndex}.filters.${filterIndex}.property`}
-            rules={{ required: t(labels.required) }}
-          >
-            <PropertySelect
-              websiteId={websiteId}
-              eventName={eventName}
-              onPropertyChange={v => setPropertyName(v)}
-            />
-          </FormField>
+          {propertyInput}
           <FormField name={`steps.${stepIndex}.filters.${filterIndex}.operator`}>
             <OperatorSelect />
           </FormField>
-          <FormField name={`steps.${stepIndex}.filters.${filterIndex}.value`}>
-            <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
-          </FormField>
+          {valueInput}
         </Column>
         <Button variant="outline" onClick={onRemove}>
           <Icon size="sm">
@@ -203,28 +274,13 @@ export function EventDataFilterRow({
 
   return (
     <Grid columns="1fr auto 1fr auto" gap>
-      <Column style={{ minWidth: 0 }}>
-        <FormField
-          name={`steps.${stepIndex}.filters.${filterIndex}.property`}
-          rules={{ required: t(labels.required) }}
-        >
-          <PropertySelect
-            websiteId={websiteId}
-            eventName={eventName}
-            onPropertyChange={v => setPropertyName(v)}
-          />
-        </FormField>
-      </Column>
+      <Column style={{ minWidth: 0 }}>{propertyInput}</Column>
       <Column style={{ minWidth: 0 }}>
         <FormField name={`steps.${stepIndex}.filters.${filterIndex}.operator`}>
           <OperatorSelect />
         </FormField>
       </Column>
-      <Column style={{ minWidth: 0, overflow: 'hidden' }}>
-        <FormField name={`steps.${stepIndex}.filters.${filterIndex}.value`}>
-          <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
-        </FormField>
-      </Column>
+      <Column style={{ minWidth: 0, overflow: 'hidden' }}>{valueInput}</Column>
       <Button variant="outline" onClick={onRemove}>
         <Icon size="sm">
           <X />
