@@ -1,5 +1,18 @@
 'use client';
-import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import {
+  Badge,
+  Button,
+  Icon,
+  Separator,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
+import { useCallback, useEffect } from 'react';
 import { CopyButton } from '@/components/common/CopyButton';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
@@ -8,11 +21,13 @@ import {
   useFormat,
   useMessages,
   useMobile,
+  useNavigation,
   useSessionDataQuery,
   useShare,
   useWebsiteSessionQuery,
 } from '@/components/hooks';
-import { List, Tag, Video } from '@/components/icons';
+import { ChevronLeft, ChevronRight, List, Tag, Video } from '@/components/icons';
+import { useSessions } from '@/store/sessions';
 import { SessionActivity } from './SessionActivity';
 import { SessionAvatar } from './SessionAvatar';
 import { SessionData } from './SessionData';
@@ -41,6 +56,68 @@ export function SessionProfile({
   const { formatValue } = useFormat();
   const { isMobile } = useMobile();
   const share = useShare();
+  const {
+    router,
+    query: { session: querySession },
+    updateParams,
+  } = useNavigation();
+  const sessions = useSessions(state => state.sessions);
+  const sessionsWebsiteId = useSessions(state => state.websiteId);
+
+  const navigationSessions = sessionsWebsiteId === websiteId ? sessions : [];
+  const currentIndex = navigationSessions.findIndex(s => s.id === sessionId);
+  const prevSession = currentIndex > 0 ? navigationSessions[currentIndex - 1] : null;
+  const nextSession =
+    currentIndex !== -1 && currentIndex < navigationSessions.length - 1
+      ? navigationSessions[currentIndex + 1]
+      : null;
+  // Only a session opened from a multi-item list can step to the next one; elsewhere hide arrows.
+  const showNavigation = currentIndex !== -1 && navigationSessions.length > 1;
+
+  const navigateToSession = useCallback(
+    (id: string) => {
+      if (querySession) {
+        router.replace(updateParams({ session: id }), { scroll: false });
+      } else {
+        router.replace(`/websites/${websiteId}/sessions/${id}`, { scroll: false });
+      }
+    },
+    [querySession, router, updateParams, websiteId],
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+
+      if (
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.isComposing ||
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"], [role="listbox"], [role="menu"], [role="slider"]',
+        )
+      ) {
+        return;
+      }
+
+      if (e.key === 'ArrowLeft' && prevSession) {
+        e.preventDefault();
+        navigateToSession(prevSession.id);
+      } else if (e.key === 'ArrowRight' && nextSession) {
+        e.preventDefault();
+        navigateToSession(nextSession.id);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [prevSession, nextSession, navigateToSession]);
+
+  const prevLabel = `${t(labels.previous)} ${t(labels.session).toLowerCase()}`;
+  const nextLabel = `${t(labels.next)} ${t(labels.session).toLowerCase()}`;
   const showDeleteButton = Boolean(!share && config?.sessionDeletionEnabled && data?.canDelete);
 
   const locationSummary = [data?.city, data?.country ? formatValue(data.country, 'country') : '']
@@ -94,13 +171,63 @@ export function SessionProfile({
 
           <OverlayScrollArea className={styles.main}>
             <div className={styles.mainContent}>
-              {showDeleteButton && (
+              {(showNavigation || showDeleteButton) && (
                 <div className={styles.actions}>
-                  <SessionDeleteButton
-                    websiteId={websiteId}
-                    sessionId={sessionId}
-                    onSave={onClose}
-                  />
+                  {showNavigation && (
+                    <>
+                      <span className={styles.counter}>
+                        {currentIndex + 1} / {navigationSessions.length}
+                      </span>
+                      <Tooltip>
+                        <TooltipTrigger
+                          delay={0}
+                          render={
+                            <Button
+                              aria-label={prevLabel}
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={!prevSession}
+                              onClick={() => prevSession && navigateToSession(prevSession.id)}
+                            />
+                          }
+                        >
+                          <Icon>
+                            <ChevronLeft />
+                          </Icon>
+                        </TooltipTrigger>
+                        <TooltipContent>{prevLabel}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger
+                          delay={0}
+                          render={
+                            <Button
+                              aria-label={nextLabel}
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={!nextSession}
+                              onClick={() => nextSession && navigateToSession(nextSession.id)}
+                            />
+                          }
+                        >
+                          <Icon>
+                            <ChevronRight />
+                          </Icon>
+                        </TooltipTrigger>
+                        <TooltipContent>{nextLabel}</TooltipContent>
+                      </Tooltip>
+                      {showDeleteButton && (
+                        <Separator orientation="vertical" className={styles.divider} />
+                      )}
+                    </>
+                  )}
+                  {showDeleteButton && (
+                    <SessionDeleteButton
+                      websiteId={websiteId}
+                      sessionId={sessionId}
+                      onSave={onClose}
+                    />
+                  )}
                 </div>
               )}
 
