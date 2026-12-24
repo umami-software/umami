@@ -25,15 +25,12 @@ export function MonthSelect({ date = new Date(), onChange }) {
     label: String(currentYear - i),
   }));
 
+  // Build from the 1st: keeping day 31 in a shorter month would move into the next one.
   const handleMonthChange = (month: number) => {
-    const d = new Date(date);
-    d.setMonth(month);
-    onChange?.(d);
+    onChange?.(new Date(year, month, 1));
   };
   const handleYearChange = (year: number) => {
-    const d = new Date(date);
-    d.setFullYear(year);
-    onChange?.(d);
+    onChange?.(new Date(year, month, 1));
   };
 
   return (
