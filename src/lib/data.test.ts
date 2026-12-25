@@ -15,6 +15,22 @@ describe('isValidDateValue', () => {
     expect(isValidDateValue('2026-01-01T25:00:00Z')).toBe(false);
   });
 
+  // Date.parse rolls a day past the end of the month into the next month instead of
+  // failing, so these used to be stored as a different date than the one sent.
+  test('rejects days that do not exist in their month', () => {
+    expect(isValidDateValue('2026-02-30T00:00:00Z')).toBe(false);
+    expect(isValidDateValue('2025-02-29T00:00:00Z')).toBe(false);
+    expect(isValidDateValue('2026-04-31T00:00:00Z')).toBe(false);
+    expect(isValidDateValue('2024-02-29T00:00:00Z')).toBe(true);
+  });
+
+  test('a day that does not exist is stored as a string, not shifted', () => {
+    const [entry] = flattenJSON({ when: '2026-02-30T00:00:00Z' });
+
+    expect(entry.dataType).toBe(DATA_TYPE.string);
+    expect(getStoredStringValue(entry.value, entry.dataType)).toBe('2026-02-30T00:00:00Z');
+  });
+
   test('impossible datetimes are stored as strings instead of throwing', () => {
     const [entry] = flattenJSON({ when: '2026-13-01T00:00:00Z' });
 
