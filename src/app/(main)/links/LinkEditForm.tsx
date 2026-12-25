@@ -60,11 +60,6 @@ export function LinkEditForm({
         onSave?.();
         onClose?.();
       },
-    }).catch(err => {
-      // The form already displays this validation error from the mutation.
-      if (err?.code !== 'duplicate-slug') {
-        throw err;
-      }
     });
   };
 

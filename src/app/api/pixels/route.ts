@@ -71,8 +71,8 @@ export async function POST(request: Request) {
     const result = await createPixel(data);
 
     return json(result);
-  } catch (e) {
-    if (e instanceof Error && /unique constraint failed.*slug/i.test(e.message)) {
+  } catch (e: any) {
+    if (e.message.toLowerCase().includes('unique constraint') && e.message.includes('slug')) {
       return badRequest({ code: 'duplicate-slug', message: 'That slug is already taken.' });
     }
 
