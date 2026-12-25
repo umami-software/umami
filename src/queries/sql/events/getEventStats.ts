@@ -24,6 +24,37 @@ export async function getEventStats(
   });
 }
 
+function parseLimit(limit?: number | string): number | undefined {
+  const parsed = Number(limit);
+
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+// Keep all time buckets for the top N event names within the already-filtered series,
+// avoiding an unfiltered second scan and running after arrayJoin on ClickHouse rollups.
+function withEventLimit(seriesQuery: string, limit?: number | string): string {
+  const maxEvents = parseLimit(limit);
+
+  if (!maxEvents) {
+    return `${seriesQuery}\n    order by t`;
+  }
+
+  return `
+    select x, t, y
+    from (
+      select x, t, y, dense_rank() over (order by total desc, x) as rnk
+      from (
+        select x, t, y, sum(y) over (partition by x) as total
+        from (
+          ${seriesQuery}
+        ) as grouped
+      ) as totals
+    ) as ranked
+    where rnk <= ${maxEvents}
+    order by t
+  `;
+}
+
 async function relationalQuery(
   websiteId: string,
   parameters: EventStatsParameters,
@@ -37,23 +68,9 @@ async function relationalQuery(
     websiteId,
   });
 
-  const limitQuery = limit
-    ? `and event_name in (
-    select event_name
-    from website_event
-    where website_id = {{websiteId::uuid}}
-      and created_at between {{startDate}} and {{endDate}}
-      and event_type = 2
-    group by event_name
-    order by count(*) desc
-    limit ${limit}
-  )`
-    : '';
-
-  return rawQuery(
-    `
+  const seriesQuery = `
     select
-      event_name x,
+      website_event.event_name x,
       ${getDateSQL('website_event.created_at', unit, timezone)} t,
       count(*) y
     from website_event
@@ -63,13 +80,9 @@ async function relationalQuery(
       and website_event.created_at between {{startDate}} and {{endDate}}
       and website_event.event_type = 2
       ${filterQuery}
-      ${limitQuery}
-    group by 1, 2
-    order by 2
-    `,
-    queryParams,
-    FUNCTION_NAME,
-  );
+    group by 1, 2`;
+
+  return rawQuery(withEventLimit(seriesQuery, limit), queryParams, FUNCTION_NAME);
 }
 
 async function clickhouseQuery(
@@ -85,23 +98,8 @@ async function clickhouseQuery(
     { bucketUnit: unit, rollup: 'unfiltered' },
   );
 
-  const limitQuery = limit
-    ? `and event_name in (
-    select event_name
-    from website_event
-    where website_id = {websiteId:UUID}
-      and created_at between {startDate:DateTime64} and {endDate:DateTime64}
-      and event_type = 2
-    group by event_name
-    order by count(*) desc
-    limit ${limit}
-  )`
-    : '';
-
-  let sql = '';
-
-  if (useRawEvents) {
-    sql = `
+  const seriesQuery = useRawEvents
+    ? `
     select
       event_name x,
       ${getDateSQL('created_at', unit, timezone)} t,
@@ -112,12 +110,8 @@ async function clickhouseQuery(
       and created_at between {startDate:DateTime64} and {endDate:DateTime64}
       and event_type = 2
       ${filterQuery}
-      ${limitQuery}
-    group by x, t
-    order by t
-    `;
-  } else {
-    sql = `
+    group by x, t`
+    : `
     select
       event_name x,
       ${getDateSQL('created_at', unit, timezone)} t,
@@ -129,12 +123,8 @@ async function clickhouseQuery(
       where website_id = {websiteId:UUID}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
         and event_type = 2
-        ${limitQuery}
     ) as g
-    group by x, t
-    order by t
-    `;
-  }
+    group by x, t`;
 
-  return rawQuery(sql, queryParams, FUNCTION_NAME);
+  return rawQuery(withEventLimit(seriesQuery, limit), queryParams, FUNCTION_NAME);
 }
