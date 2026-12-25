@@ -68,6 +68,76 @@ export function withoutFilter(filters: QueryFilters, field: keyof typeof FILTER_
   );
 }
 
+function entryDateFilter(db: Dialect, filters: Params, isCohort: boolean) {
+  if (isCohort) {
+    const { cohort_startDate, cohort_endDate, timezone } = filters;
+    if (!cohort_startDate) return '';
+    const date = (key: string) => {
+      if (db === 'postgres') return `{{${key}}}`;
+      const ref = `{${key}:DateTime64}`;
+      return timezone ? `toTimezone(${ref},{timezone:String})` : ref;
+    };
+    return cohort_endDate
+      ? `and created_at between ${date('cohort_startDate')} and ${date('cohort_endDate')}`
+      : `and created_at >= ${date('cohort_startDate')}`;
+  }
+
+  return dateFilter(db, filters, 'created_at');
+}
+
+function entryFilter(
+  db: Dialect,
+  operator: Operator,
+  key: string,
+  value: string | string[],
+  filters: Params,
+  params: Params,
+  isCohort: boolean,
+) {
+  const pg = db === 'postgres';
+  const condition = comparison(
+    db,
+    pg ? 'entry_page.url_path' : 'entry_url_path',
+    operator,
+    key,
+    value,
+    params,
+    { nullable: true },
+  );
+  const dateQuery = entryDateFilter(db, filters, isCohort);
+
+  if (pg) {
+    return `website_event.visit_id in (
+    select entry_page.visit_id
+    from (
+      select distinct on (visit_id)
+        visit_id,
+        url_path
+      from website_event
+      where website_id = {{websiteId::uuid}}
+        ${dateQuery}
+        and event_type NOT IN (2, 5)
+      order by visit_id, created_at asc
+    ) entry_page
+    where ${condition}
+  )`;
+  }
+
+  return `website_event.visit_id in (
+    select visit_id
+    from (
+      select visit_id,
+        argMin(url_path, created_at) as entry_url_path
+      from website_event
+      where website_id = {websiteId:UUID}
+        ${dateQuery}
+        and event_type NOT IN (2, 5)
+      group by visit_id
+    )
+    where ${condition}
+  )`;
+}
+
 function compileFields(db: Dialect, filters: Params, params: Params, options: QueryOptions = {}) {
   const active: string[] = [];
   const segment: string[] = [];
@@ -86,23 +156,30 @@ function compileFields(db: Dialect, filters: Params, params: Params, options: Qu
 
     const session = SESSION_COLUMNS.includes(field);
     if (!cohort && (session || field === 'referrer')) joinSession = true;
-    const defaultPrefix = db === 'postgres' ? (session ? 'session.' : 'website_event.') : '';
-    const prefix =
-      cohort || (db === 'postgres' && session) ? defaultPrefix : (options.prefix ?? defaultPrefix);
-    const target = !cohort && options.columns?.[name] ? column : prefix + column;
-    let clause = comparison(db, target, operator, key, value, params, {
-      eventType: field === 'eventType',
-      nullable: field !== 'eventType',
-    });
+    let clause: string;
+    if (field === 'entry') {
+      clause = entryFilter(db, operator, key, value, filters, params, cohort);
+    } else {
+      const defaultPrefix = db === 'postgres' ? (session ? 'session.' : 'website_event.') : '';
+      const prefix =
+        cohort || (db === 'postgres' && session)
+          ? defaultPrefix
+          : (options.prefix ?? defaultPrefix);
+      const target = !cohort && options.columns?.[name] ? column : prefix + column;
+      clause = comparison(db, target, operator, key, value, params, {
+        eventType: field === 'eventType',
+        nullable: field !== 'eventType',
+      });
 
-    // A self-referral cannot satisfy this condition. It must not veto another
-    // condition in a match-any group.
-    if (field === 'referrer') {
-      const external =
-        db === 'postgres'
-          ? `(${target} != regexp_replace(${prefix}hostname, '^www.', '') or ${target} is null)`
-          : `${target} != ${prefix}hostname`;
-      clause = `(${clause} and ${external})`;
+      // A self-referral cannot satisfy this condition. It must not veto another
+      // condition in a match-any group.
+      if (field === 'referrer') {
+        const external =
+          db === 'postgres'
+            ? `(${target} != regexp_replace(${prefix}hostname, '^www.', '') or ${target} is null)`
+            : `${target} != ${prefix}hostname`;
+        clause = `(${clause} and ${external})`;
+      }
     }
 
     if (cohort) {

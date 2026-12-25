@@ -142,4 +142,105 @@ describe.each(['postgres', 'clickhouse'] as const)('%s filter compilation', db =
     expect(filterQuery).toContain('and event_data.data_key');
     expect(queryParams.propertyName).toEqual(['plan', 'tier']);
   });
+
+  test.each([
+    [
+      'eq./pricing',
+      pg ? 'entry_page.url_path = ANY({{entry}})' : 'entry_url_path IN {entry:Array(String)}',
+      ['/pricing'],
+    ],
+    [
+      'neq./pricing',
+      pg
+        ? "coalesce(entry_page.url_path, '') != ALL({{entry}})"
+        : 'entry_url_path NOT IN {entry:Array(String)}',
+      ['/pricing'],
+    ],
+    [
+      'c./blog',
+      pg
+        ? 'entry_page.url_path ilike {{entry}}'
+        : 'positionCaseInsensitive(entry_url_path, {entry:String}) > 0',
+      pg ? '%/blog%' : '/blog',
+    ],
+    [
+      'dnc./blog',
+      pg
+        ? "coalesce(entry_page.url_path, '') not ilike {{entry}}"
+        : 'positionCaseInsensitive(entry_url_path, {entry:String}) = 0',
+      pg ? '%/blog%' : '/blog',
+    ],
+    [
+      're.^/pricing',
+      pg
+        ? 'entry_page.url_path ~* {{entry}}'
+        : "match(entry_url_path, concat('(?i)', {entry:String}))",
+      '^/pricing',
+    ],
+    [
+      'nre.^/pricing',
+      pg
+        ? "coalesce(entry_page.url_path, '') !~* {{entry}}"
+        : "not match(entry_url_path, concat('(?i)', {entry:String}))",
+      '^/pricing',
+    ],
+  ])('compiles entry filter for %s against first non-event pageview', (value, condition, bound) => {
+    const { filterQuery, queryParams } = compileFilters(db, {
+      websiteId: 'website-1',
+      entry: value,
+    });
+
+    expect(filterQuery).toContain('website_event.visit_id in (');
+    expect(filterQuery).toContain(
+      pg ? 'select distinct on (visit_id)' : 'argMin(url_path, created_at) as entry_url_path',
+    );
+    expect(filterQuery).toContain('and event_type NOT IN (2, 5)');
+    expect(filterQuery).toContain(condition);
+    expect(queryParams.entry).toEqual(bound);
+  });
+
+  test('includes date bounds, timezone conversion, and cohort bounds for entry filters', () => {
+    const startDate = new Date('2026-01-01T00:00:00Z');
+    const endDate = new Date('2026-01-02T00:00:00Z');
+    const { filterQuery, cohortFilterQuery } = compileFilters(db, {
+      websiteId: 'website-1',
+      startDate,
+      endDate,
+      timezone: 'UTC',
+      entry: 'eq./pricing',
+      cohort_startDate: startDate,
+      cohort_endDate: endDate,
+      cohort_entry: 'eq./landing',
+    });
+
+    expect(filterQuery).toContain(
+      pg
+        ? 'and created_at between {{startDate}} and {{endDate}}'
+        : 'and created_at between toTimezone({startDate:DateTime64},{timezone:String}) and toTimezone({endDate:DateTime64},{timezone:String})',
+    );
+    expect(cohortFilterQuery).toContain(
+      pg
+        ? 'and created_at between {{cohort_startDate}} and {{cohort_endDate}}'
+        : 'and created_at between toTimezone({cohort_startDate:DateTime64},{timezone:String}) and toTimezone({cohort_endDate:DateTime64},{timezone:String})',
+    );
+  });
+
+  test('supports match any grouping and multiple entry filters', () => {
+    const { filterQuery } = compileFilters(db, {
+      match: 'any',
+      entry: 'eq./pricing',
+      entry1: 'c./blog',
+      browser: 'eq.chrome',
+    });
+
+    expect(filterQuery).toContain('and (\n  website_event.visit_id in (');
+    expect(filterQuery).toContain(
+      pg
+        ? 'entry_page.url_path ilike {{entry1}}'
+        : 'positionCaseInsensitive(entry_url_path, {entry1:String}) > 0',
+    );
+    expect(filterQuery).toContain(
+      pg ? 'or session.browser = ANY({{browser}})' : 'or browser IN {browser:Array(String)}',
+    );
+  });
 });
