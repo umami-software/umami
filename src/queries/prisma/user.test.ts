@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { deleteUser, getUserByUsername } from './user';
 
-const { findUniqueMock, findWebsitesMock, findTeamsMock, transactionMock } = vi.hoisted(() => ({
-  findUniqueMock: vi.fn(),
-  findWebsitesMock: vi.fn(),
-  findTeamsMock: vi.fn(),
-  transactionMock: vi.fn(),
-}));
+const { clientMock, findUniqueMock, findWebsitesMock, findTeamsMock, transactionMock } = vi.hoisted(
+  () => ({
+    clientMock: {} as Record<string, any>,
+    findUniqueMock: vi.fn(),
+    findWebsitesMock: vi.fn(),
+    findTeamsMock: vi.fn(),
+    transactionMock: vi.fn(),
+  }),
+);
 
 vi.mock('@/lib/prisma', () => {
   // Writes return a description of themselves, so a test can read what the transaction receives.
@@ -19,7 +22,7 @@ vi.mock('@/lib/prisma', () => {
 
   return {
     default: {
-      client: {
+      client: Object.assign(clientMock, {
         user: { ...model('user'), findUnique: findUniqueMock },
         website: { ...model('website'), findMany: findWebsitesMock },
         team: { ...model('team'), findMany: findTeamsMock },
@@ -38,7 +41,7 @@ vi.mock('@/lib/prisma', () => {
             'websiteEvent',
           ].map(name => [name, model(name)]),
         ),
-      },
+      }),
       transaction: transactionMock,
     },
   };
@@ -148,5 +151,23 @@ describe('deleteUser', () => {
     ];
 
     expect(await getReportWrites(websites, [{ id: 'owned-team' }])).toEqual([deleteRemaining]);
+  });
+
+  test('finds a report that a lagging replica does not show yet', async () => {
+    const saved = [teamWebsite('team-website', 'team', 'team-owner')];
+    clientMock.$primary = () => ({ website: { findMany: async () => saved } });
+
+    try {
+      expect(await getReportWrites([])).toEqual([
+        {
+          name: 'report.updateMany',
+          data: { userId: 'team-owner' },
+          where: { userId: 'leaver', websiteId: 'team-website' },
+        },
+        deleteRemaining,
+      ]);
+    } finally {
+      delete clientMock.$primary;
+    }
   });
 });

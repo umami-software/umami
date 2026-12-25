@@ -208,7 +208,9 @@ export async function deleteUser(userId: string) {
 
   // Reports on websites that outlive the user, such as team websites, go to the website's owner.
   // Any that are left still have to be deleted, since a report cannot exist without its user.
-  const reportWebsites = await client.website.findMany({
+  // Read from the primary: a report that a lagging replica does not show yet would be deleted below.
+  const primary = '$primary' in client ? client.$primary() : client;
+  const reportWebsites = await primary.website.findMany({
     where: { id: { notIn: websiteIds }, reports: { some: { userId } } },
     select: {
       id: true,
