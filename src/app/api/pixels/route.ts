@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { uuid } from '@/lib/crypto';
 import { isEntityIdInUse } from '@/lib/entity';
 import { getQueryFilters, parseRequest } from '@/lib/request';
-import { badRequest, json, unauthorized } from '@/lib/response';
+import { badRequest, json, serverError, unauthorized } from '@/lib/response';
 import { pagingParams, searchParams, sortingParams } from '@/lib/schema';
 import { canCreateTeamWebsite, canCreateWebsite } from '@/permissions';
 import { createPixel, getUserPixels } from '@/queries/prisma';
@@ -67,7 +67,15 @@ export async function POST(request: Request) {
     data.userId = auth.user.id;
   }
 
-  const result = await createPixel(data);
+  try {
+    const result = await createPixel(data);
 
-  return json(result);
+    return json(result);
+  } catch (e: any) {
+    if (e.message.toLowerCase().includes('unique constraint') && e.message.includes('slug')) {
+      return badRequest({ code: 'duplicate-slug', message: 'That slug is already taken.' });
+    }
+
+    return serverError(e);
+  }
 }

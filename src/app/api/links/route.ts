@@ -3,7 +3,7 @@ import { uuid } from '@/lib/crypto';
 import { isEntityIdInUse } from '@/lib/entity';
 import { fetchAccount, fetchTeam } from '@/lib/load';
 import { getQueryFilters, parseRequest } from '@/lib/request';
-import { badRequest, forbidden, json, unauthorized } from '@/lib/response';
+import { badRequest, forbidden, json, serverError, unauthorized } from '@/lib/response';
 import { pagingParams, searchParams, sortingParams } from '@/lib/schema';
 import { canCreateCloudLinks } from '@/lib/subscription';
 import { isValidLinkUrl } from '@/lib/url';
@@ -87,7 +87,15 @@ export async function POST(request: Request) {
     data.userId = auth.user.id;
   }
 
-  const result = await createLink(data);
+  try {
+    const result = await createLink(data);
 
-  return json(result);
+    return json(result);
+  } catch (e: any) {
+    if (e.message.toLowerCase().includes('unique constraint') && e.message.includes('slug')) {
+      return badRequest({ code: 'duplicate-slug', message: 'That slug is already taken.' });
+    }
+
+    return serverError(e);
+  }
 }
