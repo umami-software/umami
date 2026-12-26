@@ -113,7 +113,7 @@ const PropertiesButton = props => {
           </Icon>
         </Row>
       </PopoverTrigger>
-      <PopoverContent side="right" sideOffset={8}>
+      <PopoverContent side="right" sideOffset={8} style={{ width: 'auto' }}>
         <EventData {...props} />
       </PopoverContent>
     </Popover>

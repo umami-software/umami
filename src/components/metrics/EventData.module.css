@@ -1,0 +1,23 @@
+/* The popover sets --available-width and --available-height: the room beside its trigger. */
+.scroll {
+  max-height: calc(var(--available-height, 100vh) - 32px);
+}
+
+/*
+ * Flows down each column before starting the next. The browser drops columns that don't fit,
+ * down to one on phones.
+ */
+.list {
+  width: min(
+    calc(var(--column-count) * 240px + (var(--column-count) - 1) * 24px),
+    max(240px, calc(var(--available-width, 100vw) - 32px)),
+    calc(100vw - 64px)
+  );
+  columns: 200px var(--column-count);
+  column-gap: 24px;
+}
+
+.item {
+  break-inside: avoid;
+  padding-bottom: 12px;
+}
