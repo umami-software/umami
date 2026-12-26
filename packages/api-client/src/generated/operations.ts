@@ -1576,6 +1576,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -1631,6 +1632,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -1673,6 +1675,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -1850,6 +1853,7 @@ export const operations = {
       'compare',
       'period',
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2030,6 +2034,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2072,6 +2077,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2129,6 +2135,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2171,6 +2178,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2211,6 +2219,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2251,6 +2260,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2304,6 +2314,7 @@ export const operations = {
       'offset',
       'search',
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2346,6 +2357,7 @@ export const operations = {
       'compare',
       'period',
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2380,6 +2392,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2419,6 +2432,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2460,6 +2474,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2568,6 +2583,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2779,6 +2795,7 @@ export const operations = {
     pathParams: ['websiteId', 'funnelId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2818,6 +2835,7 @@ export const operations = {
     pathParams: ['websiteId', 'funnelId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2856,6 +2874,7 @@ export const operations = {
     pathParams: ['websiteId', 'funnelId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2894,6 +2913,7 @@ export const operations = {
     pathParams: ['websiteId', 'funnelId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2932,6 +2952,7 @@ export const operations = {
     pathParams: ['websiteId', 'goalId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -2971,6 +2992,7 @@ export const operations = {
     pathParams: ['websiteId', 'goalId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -3009,6 +3031,7 @@ export const operations = {
     pathParams: ['websiteId', 'goalId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -3047,6 +3070,7 @@ export const operations = {
     pathParams: ['websiteId', 'goalId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -3169,6 +3193,7 @@ export const operations = {
       'compare',
       'period',
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -3328,6 +3353,7 @@ export const operations = {
       'compare',
       'period',
       'path',
+      'entry',
       'referrer',
       'title',
       'query',
@@ -3362,6 +3388,7 @@ export const operations = {
     pathParams: ['websiteId'],
     queryParams: [
       'path',
+      'entry',
       'referrer',
       'title',
       'query',

@@ -44,7 +44,10 @@ export function visitTotals(
 
 // Dimensions are SQL expressions supplied by the report. Each group gets its
 // own visit, so a visit spanning two time buckets can contribute to both.
-type Grouping = 'total' | 'series' | { dimensions: Record<string, string>; joinSession: boolean };
+type Grouping =
+  | 'total'
+  | 'series'
+  | { dimensions: Record<string, string>; joinSession: boolean; joinEntry?: boolean };
 
 export function visitRows(
   db: VisitDialect,
@@ -79,6 +82,31 @@ export function visitRows(
   const projection = Object.entries(dimensions)
     .map(([key, expression]) => `${expression} as "${key}",`)
     .join(' ');
+  const entryJoinQuery =
+    typeof group === 'object' && group.joinEntry
+      ? pg
+        ? `join (
+        select distinct on (visit_id)
+          visit_id,
+          url_path as entry_url_path
+        from website_event
+        where website_event.website_id = {{websiteId::uuid}}
+          ${parsed.dateQuery}
+          and website_event.event_type NOT IN (2, 5)
+        order by visit_id, created_at asc
+      ) entry_page
+      on entry_page.visit_id = website_event.visit_id`
+        : `join (
+        select visit_id,
+          argMin(url_path, created_at) as entry_url_path
+        from website_event
+        where website_id = {websiteId:UUID}
+          ${parsed.dateQuery}
+          and event_type NOT IN (2, 5)
+        group by visit_id
+      ) entry_page
+      on entry_page.visit_id = website_event.visit_id`
+      : '';
   const sql = `
     select ${projection}
       ${prefix}session_id, ${prefix}visit_id,
@@ -87,6 +115,7 @@ export function visitRows(
     ${parsed.cohortQuery}
     ${parsed.excludeBounceQuery}
     ${'joinSessionQuery' in parsed ? parsed.joinSessionQuery : ''}
+    ${entryJoinQuery}
     where ${prefix}website_id = ${pg ? '{{websiteId::uuid}}' : '{websiteId:UUID}'}
       ${parsed.dateQuery}
       and ${prefix}event_type != ${EVENT_TYPE.performance}

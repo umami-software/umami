@@ -29,8 +29,14 @@ export async function getBreakdown(
       websiteId,
       { ...filters, startDate, endDate },
       {
-        dimensions: Object.fromEntries(fields.map(name => [name, FILTER_COLUMNS[name]])),
+        dimensions: Object.fromEntries(
+          fields.map(name => [
+            name,
+            name === 'entry' ? 'entry_page.entry_url_path' : FILTER_COLUMNS[name],
+          ]),
+        ),
         joinSession: fields.some(name => SESSION_COLUMNS.includes(name)),
+        joinEntry: fields.includes('entry'),
       },
     );
     return {
