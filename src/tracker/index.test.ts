@@ -944,3 +944,91 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
 
   expect(perfPayload).toMatchObject({ fcp: 0, lcp: 300 });
 });
+
+test('reports a zero CLS when layout shifts are observed but none occur', async () => {
+  class MockPerformanceObserver {
+    observe() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+  window.dispatchEvent(new Event('pagehide'));
+
+  await vi.waitFor(() => {
+    expect(
+      fetchMock.mock.calls.some(([, init]) => JSON.parse(init.body).type === 'performance'),
+    ).toBe(true);
+  });
+
+  const perfPayload = fetchMock.mock.calls
+    .map(([, init]) => JSON.parse(init.body))
+    .filter(r => r.type === 'performance')
+    .pop()?.payload;
+
+  expect(perfPayload.cls).toBe(0);
+});
+
+test('omits CLS when layout shift observation is unsupported', async () => {
+  class MockPerformanceObserver {
+    observe({ type }: { type: string }) {
+      if (type === 'layout-shift') {
+        throw new TypeError('Unsupported entry type');
+      }
+    }
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'website-id';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+  window.dispatchEvent(new Event('pagehide'));
+
+  await vi.waitFor(() => {
+    expect(
+      fetchMock.mock.calls.some(([, init]) => JSON.parse(init.body).type === 'performance'),
+    ).toBe(true);
+  });
+
+  const perfPayload = fetchMock.mock.calls
+    .map(([, init]) => JSON.parse(init.body))
+    .filter(r => r.type === 'performance')
+    .pop()?.payload;
+
+  expect(perfPayload.cls).toBeUndefined();
+});
