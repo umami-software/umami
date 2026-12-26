@@ -607,8 +607,10 @@ type MetricEntry = PerformanceEntry & {
           (list.getEntries() as MetricEntry[]).forEach(callback);
         });
         observer.observe({ type, buffered: true });
+        return true;
       } catch {
         /* not supported */
+        return false;
       }
     };
 
@@ -639,7 +641,7 @@ type MetricEntry = PerformanceEntry & {
     // CLS - session windows algorithm (gap < 1s, max 5s duration; report worst window)
     let clsSessionValue = 0;
     let clsSessionEntries: MetricEntry[] = [];
-    observe('layout-shift', entry => {
+    const clsObserved = observe('layout-shift', entry => {
       if (!entry.hadRecentInput) {
         const lastEntry = clsSessionEntries[clsSessionEntries.length - 1];
         const firstEntry = clsSessionEntries[0];
@@ -659,6 +661,9 @@ type MetricEntry = PerformanceEntry & {
         }
       }
     });
+    if (clsObserved) {
+      metrics.cls = 0;
+    }
 
     // INP - group by interactionId, 98th percentile, 40ms threshold
     let interactions: Record<number, number> = {};
@@ -739,6 +744,9 @@ type MetricEntry = PerformanceEntry & {
       Object.keys(metrics).forEach(k => {
         delete metrics[k];
       });
+      if (clsObserved) {
+        metrics.cls = 0;
+      }
       activationStart = 0;
       pageStartTime = performance.now();
       clsSessionValue = 0;
