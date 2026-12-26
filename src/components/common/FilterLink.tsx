@@ -1,5 +1,5 @@
 import { Icon, Row, Text } from '@umami/react-zen';
-import { type HTMLAttributes, type ReactNode, useState } from 'react';
+import { type HTMLAttributes, type ReactNode } from 'react';
 import Link from '@/components/common/Link';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { ExternalLink } from '@/components/icons';
@@ -22,7 +22,6 @@ export function FilterLink({
   icon,
   wrapEmptyLabel = true,
 }: FilterLinkProps) {
-  const [showLink, setShowLink] = useState(false);
   const { t, labels } = useMessages();
   const { updateParams, query } = useNavigation();
   const { active, selected, params } = filterLink(query, type, value);
@@ -32,8 +31,7 @@ export function FilterLink({
       alignItems="center"
       gap
       color={active && !selected ? 'muted' : undefined}
-      onMouseOver={() => setShowLink(true)}
-      onMouseOut={() => setShowLink(false)}
+      className="group"
     >
       {icon}
       {!value && (
@@ -48,8 +46,14 @@ export function FilterLink({
           </Link>
         </Text>
       )}
-      {externalUrl && showLink && (
-        <a href={externalUrl} target="_blank" rel="noreferrer noopener">
+      {externalUrl && (
+        <a
+          href={externalUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label="Open URL"
+          className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+        >
           <Icon color="muted">
             <ExternalLink />
           </Icon>
