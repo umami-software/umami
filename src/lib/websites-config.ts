@@ -21,7 +21,7 @@ const LOG_PREFIX = '[websites-config]';
 const WEBSITE_ID_NAMESPACE = '5b0d8f5e-7c1a-4d0e-9f6b-2e4a1c3d8b70';
 
 const websiteSchema = z.object({
-  id: z.uuid().optional(),
+  id: z.uuid().toLowerCase().optional(),
   name: z.string().trim().min(1).max(100),
   domain: z
     .string()
@@ -29,8 +29,8 @@ const websiteSchema = z.object({
     .toLowerCase()
     .regex(DOMAIN_REGEX, 'Must be a domain like example.com')
     .max(500),
-  owner: z.string().trim().min(1).default('admin'),
-  teamId: z.uuid().optional(),
+  owner: z.string().trim().toLowerCase().min(1).default('admin'),
+  teamId: z.uuid().toLowerCase().optional(),
   replayConfig: replayConfigInputSchema.optional(),
 });
 
@@ -61,15 +61,21 @@ export function parseWebsitesConfig(text: string): WebsitesConfig {
     );
   }
 
-  const ids = new Set<string>();
+  const seen = new Set<string>();
 
   for (const site of result.data.websites) {
-    if (site.id) {
-      if (ids.has(site.id)) {
-        throw new Error(`Website id ${site.id} is listed more than once.`);
-      }
-      ids.add(site.id);
+    // Without an id, the domain and its team or owner identify the website.
+    const scope = site.teamId ? `team:${site.teamId}` : `user:${site.owner}`;
+    const key = site.id ?? `${scope}/${site.domain}`;
+
+    if (seen.has(key)) {
+      throw new Error(
+        site.id
+          ? `Website id ${site.id} is listed more than once.`
+          : `Website ${site.domain} is listed more than once. Give each entry its own id.`,
+      );
     }
+    seen.add(key);
   }
 
   return result.data;

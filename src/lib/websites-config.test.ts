@@ -90,6 +90,44 @@ websites:
 `),
     ).toThrow(/more than once/);
   });
+
+  test('rejects entries without an id that share a domain and owner', () => {
+    expect(() =>
+      parseWebsitesConfig(`
+websites:
+  - { name: A, domain: docs.example.com }
+  - { name: B, domain: DOCS.example.com, owner: ADMIN }
+`),
+    ).toThrow(/docs\.example\.com is listed more than once/);
+  });
+
+  test('ignores case in ids', () => {
+    const id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+
+    expect(() =>
+      parseWebsitesConfig(`
+websites:
+  - { id: ${id}, name: A, domain: a.example.com }
+  - { id: ${id.toUpperCase()}, name: B, domain: b.example.com }
+`),
+    ).toThrow(/more than once/);
+
+    const { websites } = parseWebsitesConfig(
+      `websites: [{ name: A, domain: a.example.com, teamId: ${id.toUpperCase()} }]`,
+    );
+
+    expect(websites[0].teamId).toBe(id);
+  });
+
+  test('allows the same domain for different owners', () => {
+    const config = parseWebsitesConfig(`
+websites:
+  - { name: A, domain: docs.example.com }
+  - { name: B, domain: docs.example.com, owner: jane }
+`);
+
+    expect(config.websites).toHaveLength(2);
+  });
 });
 
 describe('provisionWebsites', () => {
