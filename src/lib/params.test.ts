@@ -1,11 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { DATA_TYPE, OPERATORS } from './constants';
 import {
+  addSearchFilter,
+  filtersArrayToObject,
   filtersObjectToArray,
+  joinFilterValues,
+  parsePropertyFilters,
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
+  serializePropertyFilters,
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
+  splitFilterValues,
 } from './params';
 
 describe('session property filter params', () => {
@@ -137,5 +143,93 @@ describe('filtersObjectToArray', () => {
     );
 
     expect(filter.prefix).toBe('e.');
+  });
+});
+
+describe('property filter params', () => {
+  const filter = (propertyName: string, value = 'x') => ({
+    propertyName,
+    dataType: DATA_TYPE.string,
+    operator: OPERATORS.equals,
+    value,
+  });
+
+  test('keeps the trailing digits of a property name', () => {
+    const filters = [filter('player-1'), filter('step2', 'b'), filter('item_10', 'c')];
+
+    expect(parsePropertyFilters(serializePropertyFilters(filters))).toEqual(filters);
+  });
+
+  test('tells repeated filters of one name from a name that ends in a digit', () => {
+    const filters = [filter('a', '1'), filter('a', '2'), filter('a1', '3'), filter('a1', '4')];
+    const params = serializePropertyFilters(filters);
+
+    expect(Object.keys(params)).toHaveLength(4);
+    expect(parsePropertyFilters(params)).toEqual(filters);
+  });
+
+  test('keeps the key format of names without a trailing digit', () => {
+    const params = serializePropertyFilters([filter('plan'), filter('plan'), filter('plan')]);
+
+    expect(Object.keys(params)).toEqual(['pf_plan', 'pf_plan1', 'pf_plan2']);
+  });
+});
+
+// Filters on the same field are keyed path, path1, path2... The key must never hide a filter.
+describe('numbered filter keys', () => {
+  const pathFilter = (name: string, value: string) =>
+    ({ name, operator: OPERATORS.equals, value }) as any;
+
+  test('keeps every filter when one is added to filters that are already numbered', () => {
+    expect(
+      filtersArrayToObject([
+        pathFilter('path', '/a'),
+        pathFilter('path1', '/b'),
+        pathFilter('path', '/c'),
+      ]),
+    ).toEqual({ path: 'eq./a', path1: 'eq./b', path2: 'eq./c' });
+  });
+
+  test('adds a table search without replacing the filter on that field', () => {
+    const filters = { path: 'eq./pricing' } as any;
+
+    addSearchFilter(filters, 'path', 'blog');
+
+    expect(filters).toEqual({ path: 'eq./pricing', path1: 'c.blog', searchKey: 'path1' });
+  });
+});
+
+// A page title such as "Shoes, Bags & More" is one value, not two (#4926).
+describe('filter value lists', () => {
+  test.each([
+    [['Shoes, Bags & More']],
+    [['Shoes, Bags & More', 'Home']],
+    [['C:\\temp', 'ends with \\', ',', '\\,']],
+    [['']],
+  ])('keeps every value intact: %j', values => {
+    expect(splitFilterValues(joinFilterValues(values))).toEqual(values);
+  });
+
+  test('reads lists from links and segments saved before commas were escaped', () => {
+    expect(splitFilterValues('chrome,firefox')).toEqual(['chrome', 'firefox']);
+    expect(splitFilterValues('C:\\temp,/home')).toEqual(['C:\\temp', '/home']);
+  });
+
+  test('keeps a value with a comma whole when a segment is turned into query params', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+  });
+
+  test('does not unescape text searches, so regex escapes survive', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.regex, value: 'a\\,b\\\\{1,2}' },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([{ value: 'a\\,b\\\\{1,2}' }]);
   });
 });

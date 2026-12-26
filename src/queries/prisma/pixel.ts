@@ -76,7 +76,10 @@ export async function updatePixel(pixelId: string, data: any) {
 }
 
 export async function deletePixel(pixelId: string) {
-  const pixel = await prisma.client.pixel.delete({ where: { id: pixelId } });
+  const [, pixel] = await prisma.transaction([
+    prisma.client.share.deleteMany({ where: { entityId: pixelId } }),
+    prisma.client.pixel.delete({ where: { id: pixelId } }),
+  ]);
 
   await removePixelFromCache(pixel.slug);
 

@@ -8,7 +8,21 @@ export default async function ({
 }) {
   const { websiteId, sessionId } = await params;
 
-  return <SessionProfile websiteId={websiteId} sessionId={sessionId} />;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '400px',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-lg, 8px)',
+        backgroundColor: 'var(--card)',
+        overflow: 'clip',
+      }}
+    >
+      <SessionProfile websiteId={websiteId} sessionId={sessionId} />
+    </div>
+  );
 }
 
 export const metadata: Metadata = {

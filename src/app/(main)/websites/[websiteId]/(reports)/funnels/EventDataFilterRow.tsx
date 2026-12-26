@@ -4,17 +4,29 @@ import {
   FormField,
   Grid,
   Icon,
-  ListItem,
-  Loading,
   Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
   useDebounce,
 } from '@umami/react-zen';
 import { endOfDay, subMonths } from 'date-fns';
 import { useState } from 'react';
 import { ComboBox } from '@/components/common/ComboBox';
-import { Empty } from '@/components/common/Empty';
-import { useApi, useMessages, useMobile } from '@/components/hooks';
+import { useApi, useFields, useMessages, useMobile } from '@/components/hooks';
 import { X } from '@/components/icons';
+import { LookupField } from '@/components/input/LookupField';
+import { SESSION_COLUMNS } from '@/lib/constants';
+
+// Session fields are the same on every step, so they belong in the page filters. A step's own value
+// already picks its page or event, and page views have no event name.
+const EXCLUDED_FIELDS = {
+  path: [...SESSION_COLUMNS, 'event', 'path'],
+  event: [...SESSION_COLUMNS, 'event'],
+};
 
 export function getEventDataDateRange() {
   return {
@@ -27,17 +39,16 @@ function PropertySelect({
   websiteId,
   eventName,
   value,
-  onChange,
+  onValueChange,
   onPropertyChange,
 }: {
   websiteId: string;
   eventName?: string;
   value?: string;
-  onChange?: (value: string) => void;
+  onValueChange?: (value: string) => void;
   onPropertyChange?: (value: string) => void;
 }) {
   const { get, useQuery } = useApi();
-  const { t, messages } = useMessages();
   const [search, setSearch] = useState(value ?? '');
   const searchValue = useDebounce(search, 300);
   const { startAt, endAt } = getEventDataDateRange();
@@ -65,23 +76,11 @@ function PropertySelect({
       inputValue={value}
       onInputValueChange={v => {
         setSearch(v);
-        onChange?.(v);
+        onValueChange?.(v);
         onPropertyChange?.(v);
       }}
-      renderEmptyState={() =>
-        isLoading ? (
-          <Loading placement="center" icon="dots" />
-        ) : (
-          <Empty message={t(messages.noResultsFound)} />
-        )
-      }
-    >
-      {properties.map(p => (
-        <ListItem key={p} id={p}>
-          {p}
-        </ListItem>
-      ))}
-    </ComboBox>
+      isLoading={isLoading}
+    />
   );
 }
 
@@ -90,16 +89,15 @@ function ValueSelect({
   eventName,
   propertyName,
   value,
-  onChange,
+  onValueChange,
 }: {
   websiteId: string;
   eventName?: string;
   propertyName?: string;
   value?: string;
-  onChange?: (value: string) => void;
+  onValueChange?: (value: string) => void;
 }) {
   const { get, useQuery } = useApi();
-  const { t, messages } = useMessages();
   const { startAt, endAt } = getEventDataDateRange();
 
   const { data, isLoading } = useQuery<Array<{ value: string; total: number }>>({
@@ -122,44 +120,49 @@ function ValueSelect({
       items={values}
       inputValue={value}
       onInputValueChange={v => {
-        onChange?.(v);
+        onValueChange?.(v);
       }}
-      renderEmptyState={() =>
-        isLoading ? (
-          <Loading placement="center" icon="dots" />
-        ) : (
-          <Empty message={t(messages.noResultsFound)} />
-        )
-      }
-    >
-      {values.map(v => (
-        <ListItem key={v} id={v}>
-          {v}
-        </ListItem>
-      ))}
-    </ComboBox>
+      isLoading={isLoading}
+    />
   );
 }
 
 function OperatorSelect({
   value = 'eq',
-  onChange,
+  onValueChange,
 }: {
   value?: string;
-  onChange?: (value: string) => void;
+  onValueChange?: (value: string) => void;
 }) {
   const { t, labels } = useMessages();
+  const items = [
+    { value: 'eq', label: t(labels.is) },
+    { value: 'neq', label: t(labels.isNot) },
+    { value: 'c', label: t(labels.contains) },
+    { value: 'dnc', label: t(labels.doesNotContain) },
+  ];
+
   return (
-    <Select value={value} onChange={v => onChange?.(v as string)}>
-      <ListItem id="eq">{t(labels.is)}</ListItem>
-      <ListItem id="neq">{t(labels.isNot)}</ListItem>
-      <ListItem id="c">{t(labels.contains)}</ListItem>
-      <ListItem id="dnc">{t(labels.doesNotContain)}</ListItem>
+    <Select items={items} value={value} onValueChange={v => onValueChange?.(v as string)}>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false}>
+        <SelectGroup>
+          {items.map(item => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
     </Select>
   );
 }
 
 export interface EventDataFilterRowProps {
+  isField: boolean;
+  stepType: 'path' | 'event';
   stepIndex: number;
   filterIndex: number;
   websiteId: string;
@@ -169,6 +172,8 @@ export interface EventDataFilterRowProps {
 }
 
 export function EventDataFilterRow({
+  isField,
+  stepType,
   stepIndex,
   filterIndex,
   websiteId,
@@ -179,29 +184,86 @@ export function EventDataFilterRow({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const [propertyName, setPropertyName] = useState(initialProperty ?? '');
+  const { fields, groupLabels } = useFields();
+  // A filter saved with an excluded field still lists it, so it can be read and changed.
+  const availableFields = fields.filter(
+    ({ name }) => name === propertyName || !EXCLUDED_FIELDS[stepType].includes(name),
+  );
+  const fieldGroups = groupLabels
+    .map(group => ({ ...group, fields: availableFields.filter(f => f.group === group.key) }))
+    .filter(group => group.fields.length > 0);
+  const prefix = `steps.${stepIndex}.filters.${filterIndex}`;
+  const propertyInput = (
+    <FormField name={`${prefix}.property`} rules={{ required: t(labels.required) }}>
+      {isField ? (
+        ({ field, context }) => (
+          <Select
+            items={availableFields.map(({ name, label }) => ({ value: name, label }))}
+            value={field.value || null}
+            onValueChange={value => {
+              field.onChange(value);
+              setPropertyName(String(value));
+              context.setValue(`${prefix}.value`, '');
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder={t(labels.select)} />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {fieldGroups.map(({ key, label, fields }) => (
+                <SelectGroup key={key}>
+                  <SelectLabel>{label}</SelectLabel>
+                  {fields.map(({ name, filterLabel }) => (
+                    <SelectItem key={name} value={name}>
+                      {filterLabel}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        )
+      ) : (
+        <PropertySelect
+          websiteId={websiteId}
+          eventName={eventName}
+          onPropertyChange={setPropertyName}
+        />
+      )}
+    </FormField>
+  );
+  const valueInput = (
+    <FormField
+      name={`${prefix}.value`}
+      rules={isField ? { required: t(labels.required) } : undefined}
+    >
+      {isField ? (
+        ({ field }) => (
+          <LookupField
+            key={propertyName}
+            websiteId={websiteId}
+            type={propertyName}
+            allowCustomValue
+            {...field}
+          />
+        )
+      ) : (
+        <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
+      )}
+    </FormField>
+  );
 
   if (isMobile) {
     return (
       <Grid columns="1fr auto" gap alignItems="start">
         <Column gap>
-          <FormField
-            name={`steps.${stepIndex}.filters.${filterIndex}.property`}
-            rules={{ required: t(labels.required) }}
-          >
-            <PropertySelect
-              websiteId={websiteId}
-              eventName={eventName}
-              onPropertyChange={v => setPropertyName(v)}
-            />
-          </FormField>
+          {propertyInput}
           <FormField name={`steps.${stepIndex}.filters.${filterIndex}.operator`}>
             <OperatorSelect />
           </FormField>
-          <FormField name={`steps.${stepIndex}.filters.${filterIndex}.value`}>
-            <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
-          </FormField>
+          {valueInput}
         </Column>
-        <Button onPress={onRemove}>
+        <Button variant="outline" onClick={onRemove}>
           <Icon size="sm">
             <X />
           </Icon>
@@ -212,29 +274,14 @@ export function EventDataFilterRow({
 
   return (
     <Grid columns="1fr auto 1fr auto" gap>
-      <Column style={{ minWidth: 0 }}>
-        <FormField
-          name={`steps.${stepIndex}.filters.${filterIndex}.property`}
-          rules={{ required: t(labels.required) }}
-        >
-          <PropertySelect
-            websiteId={websiteId}
-            eventName={eventName}
-            onPropertyChange={v => setPropertyName(v)}
-          />
-        </FormField>
-      </Column>
+      <Column style={{ minWidth: 0 }}>{propertyInput}</Column>
       <Column style={{ minWidth: 0 }}>
         <FormField name={`steps.${stepIndex}.filters.${filterIndex}.operator`}>
           <OperatorSelect />
         </FormField>
       </Column>
-      <Column style={{ minWidth: 0, overflow: 'hidden' }}>
-        <FormField name={`steps.${stepIndex}.filters.${filterIndex}.value`}>
-          <ValueSelect websiteId={websiteId} eventName={eventName} propertyName={propertyName} />
-        </FormField>
-      </Column>
-      <Button onPress={onRemove}>
+      <Column style={{ minWidth: 0, overflow: 'hidden' }}>{valueInput}</Column>
+      <Button variant="outline" onClick={onRemove}>
         <Icon size="sm">
           <X />
         </Icon>

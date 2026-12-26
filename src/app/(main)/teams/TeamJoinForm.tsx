@@ -1,7 +1,7 @@
 import {
   Button,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
   TextField,
@@ -31,10 +31,12 @@ export function TeamJoinForm({ onSave, onClose }: { onSave: () => void; onClose:
       >
         <TextField autoComplete="off" />
       </FormField>
-      <FormButtons>
-        <Button onPress={onClose}>{t(labels.cancel)}</Button>
-        <FormSubmitButton variant="primary">{t(labels.join)}</FormSubmitButton>
-      </FormButtons>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          {t(labels.cancel)}
+        </Button>
+        <FormSubmitButton>{t(labels.join)}</FormSubmitButton>
+      </DialogFooter>
     </Form>
   );
 }

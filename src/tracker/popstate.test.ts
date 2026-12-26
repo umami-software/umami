@@ -24,11 +24,11 @@ test('tracks one page view per browser back/forward navigation (popstate)', asyn
       .map(request => request.payload.url as string);
 
   const pageA = window.location.href;
-  const pageB = new URL('/page-b', pageA).href;
 
   await vi.waitFor(() => expect(pageviewUrls()).toEqual([pageA]));
 
-  window.history.pushState({}, '', '/page-b');
+  window.history.pushState({}, '', 'docs/page-b');
+  const pageB = window.location.href;
   await vi.waitFor(() => expect(pageviewUrls()).toEqual([pageA, pageB]));
 
   window.history.back();

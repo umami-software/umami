@@ -51,12 +51,12 @@ export function Pager({ page, pageSize, count, isCapped, onPageChange }: PagerPr
               })}
             </Text>
             <Row gap="1">
-              <Button variant="outline" onPress={() => handlePageChange(-1)} isDisabled={firstPage}>
+              <Button variant="outline" onClick={() => handlePageChange(-1)} disabled={firstPage}>
                 <Icon size="sm" rotate={180}>
                   <ChevronRight />
                 </Icon>
               </Button>
-              <Button variant="outline" onPress={() => handlePageChange(1)} isDisabled={lastPage}>
+              <Button variant="outline" onClick={() => handlePageChange(1)} disabled={lastPage}>
                 <Icon size="sm">
                   <ChevronRight />
                 </Icon>

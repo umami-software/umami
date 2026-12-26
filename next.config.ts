@@ -224,11 +224,14 @@ export default withNextIntl({
   },
   basePath,
   output: isVercel ? undefined : 'standalone',
+  // Don't let `next dev` write AI agent instructions into AGENTS.md.
+  agentRules: false,
   typescript: {
     ignoreBuildErrors: true,
   },
   experimental: {
     useTypeScriptCli: true,
+    agentUpgrade: false,
   },
   async headers() {
     return headers;

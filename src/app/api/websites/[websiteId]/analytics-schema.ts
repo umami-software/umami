@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { filterParams, pagingParams, searchParams, withDateRange } from '@/lib/schema';
+import { filterParams, int32Param, pagingParams, searchParams, withDateRange } from '@/lib/schema';
 
 /** Shared request/response schemas for the analytics routes under /api/websites/{websiteId}. */
 
@@ -26,6 +26,12 @@ export const metricsQuerySchema = withDateRange({
   ...filterParams,
 }).meta({ id: 'MetricsQuery' });
 
+export const exportQuerySchema = withDateRange({
+  limit: int32Param.max(10000).default(500).meta({
+    description: 'Maximum number of rows in each CSV, up to 10,000.',
+  }),
+}).meta({ id: 'ExportQuery' });
+
 export const websiteStatsValuesSchema = z
   .object({
     pageviews: z.number(),
@@ -43,6 +49,24 @@ export const websiteStatsSchema = websiteStatsValuesSchema
     }),
   })
   .meta({ id: 'WebsiteStats' });
+
+const statsSeriesSchema = z.object({
+  series: z.array(
+    websiteStatsValuesSchema.extend({
+      x: z.string().meta({ description: 'Bucket start (ISO date/time).' }),
+    }),
+  ),
+  startDate: z.iso.datetime(),
+  endDate: z.iso.datetime(),
+});
+
+export const websiteStatsSeriesSchema = statsSeriesSchema
+  .extend({
+    compare: statsSeriesSchema
+      .optional()
+      .meta({ description: 'Present when `compare` was requested.' }),
+  })
+  .meta({ id: 'WebsiteStatsSeries' });
 
 export const timeSeriesPointSchema = z
   .object({

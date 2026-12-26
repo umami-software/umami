@@ -43,6 +43,7 @@ export function MetricLabel({ type, data }: MetricLabelProps) {
       return <PathMetricLabel type={type} data={data} />;
 
     case 'fullPath':
+    case 'hostPath':
       return <FullPathMetricLabel data={data} />;
 
     case 'device':

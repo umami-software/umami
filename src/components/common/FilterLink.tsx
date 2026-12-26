@@ -3,6 +3,7 @@ import { type HTMLAttributes, type ReactNode, useState } from 'react';
 import Link from '@/components/common/Link';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { ExternalLink } from '@/components/icons';
+import { filterLink } from '@/lib/filter-set';
 
 export interface FilterLinkProps extends HTMLAttributes<HTMLDivElement> {
   type: string;
@@ -24,8 +25,7 @@ export function FilterLink({
   const [showLink, setShowLink] = useState(false);
   const { t, labels } = useMessages();
   const { updateParams, query } = useNavigation();
-  const active = query[type] !== undefined;
-  const selected = query[type] === value;
+  const { active, selected, params } = filterLink(query, type, value);
 
   return (
     <Row
@@ -43,7 +43,7 @@ export function FilterLink({
       )}
       {value && (
         <Text title={label || value} truncate weight={active && selected ? 'bold' : undefined}>
-          <Link href={updateParams({ [type]: `eq.${value}` })} replace>
+          <Link href={updateParams(params)} replace>
             {label || value}
           </Link>
         </Text>

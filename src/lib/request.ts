@@ -1,6 +1,7 @@
 import { startOfMonth, subMonths } from 'date-fns';
 import { z } from 'zod';
 import { checkAuth } from '@/lib/auth';
+import { isPartialResetHour } from '@/lib/clickhouse-rollup';
 import { DEFAULT_PAGE_SIZE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import {
   getAllowedUnits,
@@ -12,17 +13,19 @@ import {
 import { fetchAccount, fetchWebsite } from '@/lib/load';
 import {
   filtersArrayToObject,
+  getFreeFilterKey,
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
 } from '@/lib/params';
 import { badRequest, forbidden, unauthorized } from '@/lib/response';
+import { allowShareFilter, excludeShareFilterParam } from '@/lib/share';
 import type { QueryFilters } from '@/lib/types';
 import { getWebsiteSegment } from '@/queries/prisma';
 
 export async function parseRequest(
   request: Request,
   schema?: any,
-  options?: { skipAuth?: boolean; allowTwoFactorSetup?: boolean },
+  options?: { skipAuth?: boolean; allowTwoFactorSetup?: boolean; keepParams?: string[] },
 ): Promise<any> {
   const url = new URL(request.url);
   let query = Object.fromEntries(url.searchParams);
@@ -67,9 +70,24 @@ export async function parseRequest(
           message: 'Two-factor authentication setup is required',
         });
     }
+
+    if (auth?.shareToken && !allowShareFilter(auth.shareToken.parameters)) {
+      removeFilterParams(query, options?.keepParams);
+      removeFilterParams(body?.filters);
+    }
   }
 
   return { url, query, body, auth, error };
+}
+
+// Applies a share's disabled Filters setting to the request. Routes list in keepParams the
+// params they need for something other than filtering, such as the events page's view tabs.
+function removeFilterParams(params?: Record<string, any>, keepParams: string[] = []) {
+  for (const key of Object.keys(params ?? {})) {
+    if (excludeShareFilterParam(key) && !keepParams.includes(key)) {
+      delete params[key];
+    }
+  }
 }
 
 export async function getJsonBody(request: Request) {
@@ -137,7 +155,12 @@ export async function setWebsiteDate(websiteId: string, data: Record<string, any
   }
 
   if (website?.resetAt) {
-    data.startDate = maxDate(data.startDate, new Date(website?.resetAt));
+    const resetAt = new Date(website.resetAt);
+    data.startDate = maxDate(data.startDate, resetAt);
+
+    if (isPartialResetHour(data.startDate, resetAt)) {
+      data.skipHourlyRollup = true;
+    }
   }
 
   return data;
@@ -153,7 +176,8 @@ export async function getQueryFilters(
   const eventPropertyFilters = parseUniversalEventPropertyFilters(resolvedParams);
   const sessionPropertyFilters = parseSessionPropertyFilters(resolvedParams);
 
-  let match = resolvedParams?.match;
+  const segmentKeys: string[] = [];
+  let segmentMatch: QueryFilters['segmentMatch'];
 
   if (websiteId) {
     await setWebsiteDate(websiteId, dateRange);
@@ -164,12 +188,18 @@ export async function getQueryFilters(
 
       // Stored filter names are free-form, so keep only real filter columns. Otherwise a filter
       // named e.g. "timezone" would replace the validated request value on its way into SQL.
-      Object.assign(filters, getRequestFilters(filtersArrayToObject(segmentParams.filters)));
-      sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
+      const segmentFilters = getRequestFilters(filtersArrayToObject(segmentParams.filters));
 
-      if (segmentParams.match) {
-        match = segmentParams.match;
+      // A segment can filter on the same field as the request, so give it the next free key.
+      for (const [name, value] of Object.entries(segmentFilters)) {
+        const key = getFreeFilterKey(filters, name);
+
+        filters[key] = value;
+        segmentKeys.push(key);
       }
+
+      segmentMatch = segmentParams.match;
+      sessionPropertyFilters.push(...(segmentParams.sessionPropertyFilters ?? []));
     }
 
     if (resolvedParams.cohort) {
@@ -186,10 +216,11 @@ export async function getQueryFilters(
       if (!['path', 'event'].includes(cohortParams.action.type)) {
         throw new Error('This cohort uses a retired action and must be updated.');
       }
-      cohortFilters.push({
+      // Reserve the unsuffixed key for the action, even when a filter uses the same field.
+      cohortFilters.unshift({
         name: `cohort_${cohortParams.action.type}`,
         operator: OPERATORS.equals,
-        value: cohortParams.action.value,
+        value: [cohortParams.action.value],
       });
 
       Object.assign(filters, {
@@ -211,7 +242,9 @@ export async function getQueryFilters(
   return {
     ...dateRange,
     ...filters,
-    match,
+    match: resolvedParams?.match,
+    segmentKeys,
+    segmentMatch,
     minDuration: resolvedParams?.minDuration,
     eventPropertyFilters,
     sessionPropertyFilters,

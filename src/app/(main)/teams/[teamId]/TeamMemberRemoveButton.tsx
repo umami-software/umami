@@ -30,7 +30,14 @@ export function TeamMemberRemoveButton({
   };
 
   return (
-    <DialogButton icon={<Trash />} title={t(labels.confirm)} variant="quiet" width="400px">
+    <DialogButton
+      icon={<Trash />}
+      title={t(labels.confirm)}
+      aria-label={t(labels.remove)}
+      tooltip={t(labels.remove)}
+      variant="ghost"
+      width="400px"
+    >
       {({ close }) => (
         <ConfirmationForm
           message={t.rich(messages.confirmRemove, {
@@ -42,7 +49,7 @@ export function TeamMemberRemoveButton({
           onConfirm={handleConfirm.bind(null, close)}
           onClose={close}
           buttonLabel={t(labels.remove)}
-          buttonVariant="danger"
+          buttonVariant="destructive"
         />
       )}
     </DialogButton>

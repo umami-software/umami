@@ -52,3 +52,19 @@ test.each([
 
   expect(screen.getByDisplayValue('Blog performance')).toBeInTheDocument();
 });
+
+test('opens a new segment with Match any and labels repeated fields from older segments', () => {
+  mockSegment = undefined;
+  render(
+    <SegmentEditForm
+      websiteId="website-1"
+      match="any"
+      filters={[
+        { name: 'path', operator: 'c', value: 'blog' },
+        { name: 'path1', operator: 'c', value: 'docs' },
+      ]}
+    />,
+  );
+  expect(screen.getByText('matchAny').closest('button')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByText('Path')).toHaveLength(2);
+});

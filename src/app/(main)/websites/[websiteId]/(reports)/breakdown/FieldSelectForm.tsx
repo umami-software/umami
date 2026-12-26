@@ -1,6 +1,8 @@
-import { Button, Column, Grid, List, ListItem, ListSection } from '@umami/react-zen';
+import { Button, CardFooter, Column, List, ListItem, ListSection } from '@umami/react-zen';
 import { useState } from 'react';
-import { type FieldGroup, useFields, useMessages } from '@/components/hooks';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
+import { type FieldGroup, useFields, useMessages, useShare } from '@/components/hooks';
+import { allowShareDistinctId } from '@/lib/share';
 
 export function FieldSelectForm({
   selectedFields = [],
@@ -14,6 +16,8 @@ export function FieldSelectForm({
   const [selected, setSelected] = useState(selectedFields);
   const { t, labels } = useMessages();
   const { fields, groupLabels } = useFields();
+  const share = useShare();
+  const showDistinctId = !share || allowShareDistinctId(share.parameters);
 
   const handleChange = (value: string[]) => {
     setSelected(value);
@@ -21,11 +25,11 @@ export function FieldSelectForm({
 
   const handleApply = () => {
     onChange?.(selected);
-    onClose();
+    onClose?.();
   };
 
   const groupedFields = fields
-    .filter(field => field.name !== 'event')
+    .filter(field => field.name !== 'event' && (showDistinctId || field.name !== 'distinctId'))
     .reduce(
       (acc, field) => {
         const group = field.group;
@@ -39,29 +43,31 @@ export function FieldSelectForm({
     );
 
   return (
-    <Column gap="6">
-      <Column gap="3" overflowY="auto" maxHeight="400px">
-        <List value={selected} onChange={handleChange} selectionMode="multiple">
-          {groupLabels.map(({ key: groupKey, label }) => {
-            const groupFields = groupedFields[groupKey];
-            return (
-              <ListSection key={groupKey} title={label}>
-                {groupFields.map(field => (
-                  <ListItem key={field.name} id={field.name}>
-                    {field.filterLabel}
-                  </ListItem>
-                ))}
-              </ListSection>
-            );
-          })}
-        </List>
-      </Column>
-      <Grid columns="1fr 1fr" gap>
-        <Button onPress={onClose}>{t(labels.cancel)}</Button>
-        <Button onPress={handleApply} variant="primary">
-          {t(labels.apply)}
+    <Column className="[--card-spacing:--spacing(4)]">
+      <OverlayScrollArea style={{ maxHeight: 400 }}>
+        <Column gap="3" padding="4">
+          <List value={selected} onValueChange={handleChange} selectionMode="multiple">
+            {groupLabels.map(({ key: groupKey, label }) => {
+              const groupFields = groupedFields[groupKey];
+              return (
+                <ListSection key={groupKey} title={label}>
+                  {groupFields.map(field => (
+                    <ListItem key={field.name} value={field.name}>
+                      {field.filterLabel}
+                    </ListItem>
+                  ))}
+                </ListSection>
+              );
+            })}
+          </List>
+        </Column>
+      </OverlayScrollArea>
+      <CardFooter className="justify-end gap-2 border-t bg-muted/50 py-(--card-spacing)">
+        <Button variant="outline" onClick={onClose}>
+          {t(labels.cancel)}
         </Button>
-      </Grid>
+        <Button onClick={handleApply}>{t(labels.apply)}</Button>
+      </CardFooter>
     </Column>
   );
 }

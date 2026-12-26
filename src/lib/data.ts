@@ -1,4 +1,4 @@
-import { DATA_TYPE, DATETIME_REGEX, FIELD_LENGTH } from './constants';
+import { DATA_TYPE, DATETIME_REGEX, FIELD_LENGTH, MAX_DATA_KEYS } from './constants';
 import { truncateString } from './format';
 import type { DynamicDataType } from './types';
 
@@ -21,7 +21,9 @@ export function flattenJSON(eventData: Record<string, any>): KeyValueData[] {
     });
   }
 
-  return flatten(eventData, '');
+  // Each key is stored as its own row, so only the first MAX_DATA_KEYS (the documented
+  // limit of 50 properties) are kept.
+  return flatten(eventData, '').slice(0, MAX_DATA_KEYS);
 }
 
 export function isValidDateValue(value: string) {

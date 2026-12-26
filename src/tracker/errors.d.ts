@@ -6,6 +6,7 @@ export interface ErrorCaptureOptions {
 }
 interface CollectorOptions {
   endpoint: string;
+  credentials: RequestCredentials;
   enabled: boolean;
   disabled: () => boolean;
   context: () => {
@@ -27,4 +28,3 @@ interface CollectorOptions {
 export declare function createErrorCollector(options: CollectorOptions): {
   captureException: (error: unknown, config?: ErrorCaptureOptions) => Promise<void>;
 };
-export {};

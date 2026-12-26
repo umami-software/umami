@@ -1,12 +1,12 @@
 'use client';
-import { Column, Row } from '@umami/react-zen';
+import { Button, Column, Popover, PopoverContent, PopoverTrigger, Row } from '@umami/react-zen';
 import { useState } from 'react';
 import { FieldSelectForm } from '@/app/(main)/websites/[websiteId]/(reports)/breakdown/FieldSelectForm';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
+import { IconLabel } from '@/components/common/IconLabel';
 import { Panel } from '@/components/common/Panel';
 import { useBreakdownQuery, useDateRange, useMessages, useTimezone } from '@/components/hooks';
 import { ListCheck } from '@/components/icons';
-import { DialogButton } from '@/components/input/DialogButton';
 import { DownloadButton } from '@/components/input/DownloadButton';
 import { Breakdown } from './Breakdown';
 
@@ -23,14 +23,20 @@ export function BreakdownPage({ websiteId }: { websiteId: string }) {
   return (
     <Column gap>
       <WebsiteControls websiteId={websiteId} />
-      <Row alignItems="center" justifyContent="flex-start">
-        <FieldsButton value={fields} onChange={setFields} />
-      </Row>
       <Panel
-        height="900px"
-        overflow="auto"
+        backgroundColor="page"
+        border="none"
+        borderRadius="none"
+        paddingX="0"
+        paddingY="0"
         allowFullscreen
-        toolbar={<DownloadButton filename="breakdown" data={data} />}
+        toolbar={
+          <Row alignItems="center" justifyContent="space-between" flexGrow={1} gap>
+            <FieldsButton value={fields} onChange={setFields} />
+            <DownloadButton filename="breakdown" data={data} />
+          </Row>
+        }
+        style={{ overflowX: 'hidden', overflowY: 'auto' }}
       >
         <Breakdown
           websiteId={websiteId}
@@ -43,20 +49,28 @@ export function BreakdownPage({ websiteId }: { websiteId: string }) {
   );
 }
 
-const FieldsButton = ({ value, onChange }) => {
+const FieldsButton = ({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+}) => {
   const { t, labels } = useMessages();
+  const [open, setOpen] = useState(false);
 
   return (
-    <DialogButton
-      icon={<ListCheck />}
-      label={t(labels.fields)}
-      width="400px"
-      minHeight="300px"
-      variant="outline"
-    >
-      {({ close }) => {
-        return <FieldSelectForm selectedFields={value} onChange={onChange} onClose={close} />;
-      }}
-    </DialogButton>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button variant="outline" />}>
+        <IconLabel icon={<ListCheck />} label={t(labels.fields)} />
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="start" className="w-80 gap-0 overflow-hidden p-0">
+        <FieldSelectForm
+          selectedFields={value}
+          onChange={onChange}
+          onClose={() => setOpen(false)}
+        />
+      </PopoverContent>
+    </Popover>
   );
 };

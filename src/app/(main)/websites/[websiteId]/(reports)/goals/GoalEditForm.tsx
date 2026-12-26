@@ -1,17 +1,18 @@
 import {
   Button,
   Column,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
   Grid,
   Label,
-  Loading,
+  Row,
+  Skeleton,
   TextField,
 } from '@umami/react-zen';
 import { useGoalDefinitionQuery, useMessages, useMobile, useUpdateQuery } from '@/components/hooks';
-import { ActionSelect } from '@/components/input/ActionSelect';
+import { ActionToggle } from '@/components/input/ActionToggle';
 import { LookupField } from '@/components/input/LookupField';
 
 export function GoalEditForm({
@@ -46,7 +47,7 @@ export function GoalEditForm({
   };
 
   if (id && !data) {
-    return <Loading placement="absolute" />;
+    return <GoalEditFormSkeleton isMobile={isMobile} />;
   }
 
   const defaultValues = {
@@ -69,7 +70,7 @@ export function GoalEditForm({
               {isMobile ? (
                 <Column gap style={{ minWidth: 0 }}>
                   <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
-                    <ActionSelect />
+                    <ActionToggle />
                   </FormField>
                   <FormField name="parameters.value" rules={{ required: t(labels.required) }}>
                     {({ field }) => {
@@ -85,10 +86,10 @@ export function GoalEditForm({
                   </FormField>
                 </Column>
               ) : (
-                <Grid columns="260px 1fr" gap>
+                <Grid columns="auto 1fr" gap>
                   <Column style={{ minWidth: 0 }}>
                     <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
-                      <ActionSelect />
+                      <ActionToggle />
                     </FormField>
                   </Column>
                   <Column style={{ minWidth: 0 }}>
@@ -109,15 +110,49 @@ export function GoalEditForm({
               )}
             </Column>
 
-            <FormButtons>
-              <Button onPress={onClose} isDisabled={isPending}>
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose} disabled={isPending}>
                 {t(labels.cancel)}
               </Button>
               <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
-            </FormButtons>
+            </DialogFooter>
           </>
         );
       }}
     </Form>
+  );
+}
+
+function GoalEditFormSkeleton({ isMobile }: { isMobile?: boolean }) {
+  const label = <Skeleton style={{ width: 72, height: 14 }} />;
+  const input = <Skeleton style={{ width: '100%', height: 36 }} />;
+  // About the width of the action toggle, which sizes to its labels.
+  const action = <Skeleton style={{ width: 270, height: 36 }} />;
+
+  return (
+    <Column aria-busy="true" data-test="goal-edit-form-skeleton" gap="6">
+      <Column gap="2">
+        {label}
+        {input}
+      </Column>
+      <Column gap="2">
+        {label}
+        {isMobile ? (
+          <Column gap>
+            {action}
+            {input}
+          </Column>
+        ) : (
+          <Grid columns="auto 1fr" gap>
+            {action}
+            {input}
+          </Grid>
+        )}
+      </Column>
+      <Row justifyContent="flex-end" gap="2">
+        <Skeleton style={{ width: 80, height: 36 }} />
+        <Skeleton style={{ width: 80, height: 36 }} />
+      </Row>
+    </Column>
   );
 }

@@ -57,17 +57,37 @@ describe('getColor', () => {
 });
 
 describe('getThemeColors', () => {
-  test('builds a color structure for the light theme', () => {
+  test('builds a color structure for the light theme using default Tailwind blue and neutral', () => {
     const result = getThemeColors('light');
 
-    expect(result.colors.theme).toMatchObject({ primary: '#2680eb' });
-    expect(result.colors.map.baseColor).toBe('#2680eb');
+    expect(result.colors.theme).toMatchObject({ primary: '#2b7fff', fill: '#fafafa' });
+    expect(result.colors.map.baseColor).toBe('#2b7fff');
     expect(result.colors.chart.views.backgroundColor).toContain('rgba');
     expect(result.colors.chart.text).toBeDefined();
   });
 
   test('builds a color structure for the dark theme', () => {
     const result = getThemeColors('dark');
-    expect(result.colors.theme).toMatchObject({ fill: '#191919' });
+    expect(result.colors.theme).toMatchObject({ primary: '#2b7fff', fill: '#171717' });
+  });
+
+  test('derives chart and map shades from the selected accent and base colors', () => {
+    const result = getThemeColors('light', 'pink', 'slate');
+
+    expect(result.colors.theme).toMatchObject({ primary: '#f6339a', fill: '#f8fafc' });
+    expect(result.colors.map.baseColor).toBe('#f6339a');
+    expect(result.colors.map.fillColor).toBe('#f8fafc');
+    expect(result.colors.chart.visitors.backgroundColor).toBe('rgba(246, 51, 154, 0.6)');
+    expect(result.colors.chart.views.backgroundColor).toBe('rgba(246, 51, 154, 0.4)');
+  });
+
+  test('uses the base scale contrast color when the neutral accent is selected', () => {
+    const light = getThemeColors('light', 'neutral', 'zinc');
+    const dark = getThemeColors('dark', 'neutral', 'zinc');
+
+    expect(light.colors.theme.primary).toBe('#18181b');
+    expect(dark.colors.theme.primary).toBe('#e4e4e7');
+    expect(light.colors.map.baseColor).toBe('#18181b');
+    expect(dark.colors.map.baseColor).toBe('#e4e4e7');
   });
 });

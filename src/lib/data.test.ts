@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DATA_TYPE, FIELD_LENGTH } from './constants';
+import { DATA_TYPE, FIELD_LENGTH, MAX_DATA_KEYS } from './constants';
 import { flattenJSON, getDisplayValue, getStoredStringValue, isValidDateValue } from './data';
 
 // An impossible date classified as a date makes toISOString throw after the event row is written.
@@ -74,5 +74,36 @@ describe('getDisplayValue', () => {
 
   test('returns an empty string when nothing is stored', () => {
     expect(getDisplayValue({ dataType: DATA_TYPE.string, stringValue: null })).toBe('');
+  });
+});
+
+// Every flattened key becomes its own stored row, so an unbounded payload turns one small
+// request into thousands of rows. The limit matches the documented 50 properties.
+describe('flattenJSON key limit', () => {
+  const keys = (count: number, prefix = 'k') =>
+    Object.fromEntries(Array.from({ length: count }, (_, i) => [`${prefix}${i}`, i]));
+
+  test('keeps every key up to the limit', () => {
+    expect(MAX_DATA_KEYS).toBe(50);
+    expect(flattenJSON(keys(MAX_DATA_KEYS))).toHaveLength(MAX_DATA_KEYS);
+  });
+
+  test('keeps only the first keys past the limit', () => {
+    const result = flattenJSON(keys(10_000));
+
+    expect(result).toHaveLength(MAX_DATA_KEYS);
+    expect(result[0].key).toBe('k0');
+    expect(result[MAX_DATA_KEYS - 1].key).toBe(`k${MAX_DATA_KEYS - 1}`);
+  });
+
+  test('counts nested keys toward the limit', () => {
+    const result = flattenJSON({ a: keys(40), b: keys(40) });
+
+    expect(result).toHaveLength(MAX_DATA_KEYS);
+    expect(result.at(-1)?.key).toBe('b.k9');
+  });
+
+  test('counts an array as one key', () => {
+    expect(flattenJSON({ list: Array.from({ length: 500 }, (_, i) => i) })).toHaveLength(1);
   });
 });

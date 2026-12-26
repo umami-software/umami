@@ -8,6 +8,7 @@ import {
   SOCIAL_DOMAINS,
   VIDEO_DOMAINS,
 } from '@/lib/constants';
+import { getAiTraffic } from './getAiTraffic';
 import { getChannelMetrics } from './getChannelMetrics';
 
 const { state, prismaRawQuery, prismaParseFilters, clickhouseRawQuery, clickhouseParseFilters } =
@@ -34,6 +35,10 @@ vi.mock('@/lib/prisma', () => ({
 
 vi.mock('@/lib/clickhouse', () => ({
   default: {
+    get enabled() {
+      return state.mode === 'clickhouse';
+    },
+    getDateSQL: () => 'created_at',
     rawQuery: clickhouseRawQuery,
     parseFilters: clickhouseParseFilters,
   },
@@ -62,15 +67,15 @@ beforeEach(() => {
 });
 
 describe('getChannelMetrics postgres branch', () => {
-  test('builds the channel classification CTE with parseFilters fragments injected', async () => {
+  test('builds the channel classification query with parseFilters fragments injected', async () => {
     await getChannelMetrics('website-1', {});
 
     expect(prismaRawQuery).toHaveBeenCalledTimes(1);
     const [query, params, tag] = prismaRawQuery.mock.calls[0];
 
-    expect(query).toContain('WITH prefix AS');
-    expect(query).toContain('channels as');
-    expect(query).toContain('visit_channels as');
+    expect(query).toContain(
+      "order by case when channel != '' then 0 else 1 end, created_at, event_id",
+    );
     expect(query).toContain('where website_event.website_id = {{websiteId::uuid}}');
     expect(query).toContain('and website_event.event_type NOT IN (2, 5)');
     // parseFilters fragments are interpolated verbatim
@@ -87,7 +92,9 @@ describe('getChannelMetrics postgres branch', () => {
     await getChannelMetrics('website-1', {});
     const [query] = prismaRawQuery.mock.calls[0];
 
-    expect(query).toContain("when referrer_domain = '' and url_query = '' then 'direct'");
+    expect(query).toContain(
+      "when coalesce(referrer_domain, '') = '' and coalesce(url_query, '') = '' then 'direct'",
+    );
     expect(query).toContain("then 'paidAds'");
     expect(query).toContain("utm_medium ilike '%affiliate%' then 'affiliate'");
     expect(query).toContain("utm_medium ilike '%sms%' or utm_source ilike '%sms%' then 'sms'");
@@ -159,6 +166,14 @@ describe('getChannelMetrics clickhouse branch', () => {
     state.mode = 'clickhouse';
   });
 
+  test('AI landing pages break timestamp ties in PostgreSQL UUID order too', async () => {
+    await getAiTraffic('website-1', {});
+    const [query] = clickhouseRawQuery.mock.calls[0];
+    expect(query).toContain(
+      "order by case when channel != '' then 0 else 1 end, created_at, toString(event_id)",
+    );
+  });
+
   test('builds the multiSearchAny channel query with parseFilters fragments', async () => {
     await getChannelMetrics('website-1', {});
 
@@ -166,7 +181,9 @@ describe('getChannelMetrics clickhouse branch', () => {
     expect(prismaRawQuery).not.toHaveBeenCalled();
     const [query, params, tag] = clickhouseRawQuery.mock.calls[0];
 
-    expect(query).toContain('WITH channels as');
+    expect(query).toContain(
+      "argMinIf(channel, tuple(case when channel != '' then 0 else 1 end, created_at, toString(event_id))",
+    );
     expect(query).toContain('where website_id = {websiteId:UUID}');
     expect(query).toContain('and event_type NOT IN (2, 5)');
     expect(query).toContain(

@@ -4,7 +4,7 @@ const filterValue = z
   .string()
   .min(1)
   .describe(
-    'Exact match by default. Prefix with an operator for other comparisons: "neq.value" (not equals), "c.value" (contains), "dnc.value" (does not contain), "re.regex", "nre.regex". Comma-separate multiple exact values: "chrome,firefox".',
+    'Exact match by default. Prefix with an operator for other comparisons: "neq.value" (not equals), "c.value" (contains), "dnc.value" (does not contain), "re.regex", "nre.regex". Comma-separate multiple exact values: "chrome,firefox". Escape a comma inside an exact value with a backslash: "Shoes\\, Bags".',
   );
 
 export const filtersSchema = z

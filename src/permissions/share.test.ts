@@ -48,6 +48,39 @@ test('canViewWebsiteSection denies the sessions section to board shares', async 
   );
 });
 
+// A board can include websites its creator can only view, and anyone who can edit the board
+// can set share parameters through the API. Section flags on a board share must not unlock
+// sessions, or the creator could publish sessions they couldn't share from the website.
+test('canViewWebsiteSection denies sessions to board shares even with a sessions flag', async () => {
+  const auth = {
+    shareToken: {
+      shareType: ENTITY_TYPE.board,
+      websiteIds: ['website-1'],
+      parameters: { sessions: true, events: true },
+    },
+  };
+
+  await expect(canViewWebsiteSection(auth, 'website-1', 'sessions')).resolves.toBe(false);
+  await expect(canViewWebsiteSection(auth, 'website-1', 'events')).resolves.toBe(true);
+});
+
+// Website shares are created by users who can update the website, so their flags still apply.
+test('canViewWebsiteSection allows sessions to website shares with a sessions flag', async () => {
+  await expect(
+    canViewWebsiteSection(
+      {
+        shareToken: {
+          shareType: ENTITY_TYPE.website,
+          websiteId: 'website-1',
+          parameters: { sessions: true },
+        },
+      },
+      'website-1',
+      'sessions',
+    ),
+  ).resolves.toBe(true);
+});
+
 // Legacy website shares without section flags keep their existing all-sections behavior.
 test('canViewWebsiteSection keeps all sections for website shares without section flags', async () => {
   await expect(

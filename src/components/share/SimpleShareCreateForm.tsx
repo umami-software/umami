@@ -1,16 +1,15 @@
 import {
   Button,
   Column,
+  DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
-  Row,
-  Switch,
   TextField,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { useApi, useMessages, useModified } from '@/components/hooks';
-import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
+import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
 
 export function SimpleShareCreateForm({
   createPath,
@@ -55,38 +54,22 @@ export function SimpleShareCreateForm({
       error={getErrorMessage(error)}
       defaultValues={{ name: '', allowFilter: true, theme: 'system' }}
     >
-      {({ watch, setValue }) => (
-        <Column gap="4">
+      {({ watch }) => (
+        <Column gap="6">
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
             <TextField autoComplete="off" autoFocus />
           </FormField>
-          <Row gap="6">
-            <FormField label={t(labels.filters)} name="allowFilter">
-              <Switch
-                isSelected={watch('allowFilter')}
-                onChange={value => setValue('allowFilter', value, { shouldDirty: true })}
-              >
-                {t(labels.filtersEnabled)}
-              </Switch>
-            </FormField>
-            <FormField label={t(labels.theme)} name="theme">
-              <ThemeModeSelector
-                value={watch('theme')}
-                includeSystem
-                onChange={value => setValue('theme', value, { shouldDirty: true })}
-              />
-            </FormField>
-          </Row>
-          <Row justifyContent="flex-end" gap="3">
+          <ShareSettingsFields />
+          <DialogFooter>
             {onCancel && (
-              <Button isDisabled={isPending} onPress={onCancel}>
+              <Button variant="outline" disabled={isPending} onClick={onCancel}>
                 {t(labels.cancel)}
               </Button>
             )}
-            <FormSubmitButton variant="primary" isDisabled={isPending}>
+            <FormSubmitButton disabled={isPending || !watch('name')}>
               {t(labels.add)}
             </FormSubmitButton>
-          </Row>
+          </DialogFooter>
         </Column>
       )}
     </Form>

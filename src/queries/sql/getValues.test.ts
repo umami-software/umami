@@ -16,15 +16,12 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/prisma', () => ({
   default: {
     rawQuery: prismaRawQuery,
-    getSearchSQL: (column: string, param = 'search') => `and ${column} ilike {{${param}}}`,
   },
 }));
 
 vi.mock('@/lib/clickhouse', () => ({
   default: {
     rawQuery: clickhouseRawQuery,
-    getSearchSQL: (column: string, param = 'search') =>
-      `and positionCaseInsensitive(${column}, {${param}:String}) > 0`,
   },
 }));
 
@@ -70,6 +67,13 @@ describe('getValues postgres branch', () => {
     await getValues('website-1', 'url_path', { ...filters, search: '50%' });
 
     expect(prismaRawQuery.mock.calls[0][1].search).toBe('%50\\%%');
+  });
+
+  test('empty terms do not turn a search into a match for every row', async () => {
+    await getValues('website-1', 'browser', { ...filters, search: ',Chrome,,' });
+    const [sql, params] = prismaRawQuery.mock.calls[0];
+    expect(sql).toContain('and browser ilike {{search}}');
+    expect(params.search).toBe('%Chrome%');
   });
 
   // Multi-term values used to be passed without %, turning substring search into exact match.

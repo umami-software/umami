@@ -1,10 +1,21 @@
 'use client';
-import { Column, Grid, ListItem, Row, Select } from '@umami/react-zen';
+import {
+  Column,
+  Field,
+  FieldLabel,
+  Grid,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@umami/react-zen';
 import { useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { Panel } from '@/components/common/Panel';
 import { useDateRange, useMessages, useTimezone } from '@/components/hooks';
-import { FilterButtons } from '@/components/input/FilterButtons';
+import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteValueComboBox } from '@/components/input/WebsiteValueComboBox';
 import { Journey } from './Journey';
 
@@ -24,17 +35,17 @@ export function JourneysPage({ websiteId }: { websiteId: string }) {
   const stepType = view === 'events' ? 'event' : 'path';
   const additionalStepType = view === 'all' ? 'event' : undefined;
 
-  const buttons = [
+  const viewItems = [
     {
-      id: 'all',
+      value: 'all',
       label: t(labels.all),
     },
     {
-      id: 'views',
+      value: 'views',
       label: t(labels.views),
     },
     {
-      id: 'events',
+      value: 'events',
       label: t(labels.events),
     },
   ];
@@ -43,18 +54,23 @@ export function JourneysPage({ websiteId }: { websiteId: string }) {
     <Column gap>
       <WebsiteControls websiteId={websiteId} />
       <Grid columns="repeat(3, 1fr)" gap>
-        <Select
-          label={t(labels.steps)}
-          value={steps}
-          defaultValue={steps}
-          onChange={value => setSteps(Number(value))}
-        >
-          {JOURNEY_STEPS.map(step => (
-            <ListItem key={step} id={step}>
-              {step}
-            </ListItem>
-          ))}
-        </Select>
+        <Field>
+          <FieldLabel>{t(labels.steps)}</FieldLabel>
+          <Select value={steps} onValueChange={value => setSteps(Number(value))}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectGroup>
+                {JOURNEY_STEPS.map(step => (
+                  <SelectItem key={step} value={step}>
+                    {step}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
         <Column>
           <WebsiteValueComboBox
             label={t(labels.startStep)}
@@ -80,10 +96,12 @@ export function JourneysPage({ websiteId }: { websiteId: string }) {
           />
         </Column>
       </Grid>
-      <Row justifyContent="flex-end">
-        <FilterButtons items={buttons} value={view} onChange={setView} />
-      </Row>
-      <Panel height="900px" allowFullscreen>
+      <Panel
+        height="900px"
+        allowFullscreen
+        // Small, to match the panel's own toolbar buttons.
+        toolbar={<SegmentedControl items={viewItems} value={view} onChange={setView} size="sm" />}
+      >
         <Journey
           websiteId={websiteId}
           startDate={startDate}

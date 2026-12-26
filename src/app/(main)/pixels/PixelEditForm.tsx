@@ -1,16 +1,20 @@
 import {
   Button,
+  Card,
+  CardContent,
+  CardFooter,
   Column,
+  DialogFooter,
   Form,
   FormField,
   FormSubmitButton,
-  Icon,
   Label,
   Loading,
   Row,
   TextField,
 } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
+import { IconLabel } from '@/components/common/IconLabel';
 import { useConfig, useMessages, usePixelQuery } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
 import { RefreshCw } from '@/components/icons';
@@ -42,11 +46,14 @@ export function PixelEditForm({
   const pixelsUrl = config?.pixelsUrl;
   const hostUrl = pixelsUrl || PIXELS_URL;
   const { data, isLoading } = usePixelQuery(pixelId);
-  const [slug, setSlug] = useState(generateId());
+  const [defaultSlug] = useState(generateId());
+  const resetRef = useRef<((values?: any) => void) | null>(null);
+  const isDialog = Boolean(onClose);
 
-  const handleSubmit = async (data: any) => {
-    await mutateAsync(data, {
+  const handleSubmit = async (formData: any) => {
+    await mutateAsync(formData, {
       onSuccess: async () => {
+        resetRef.current?.(formData);
         toast(t(messages.saved));
         touch('pixels');
         touch(`pixel:${pixelId}`);
@@ -56,28 +63,28 @@ export function PixelEditForm({
     });
   };
 
-  const handleSlug = () => {
-    const slug = generateId();
-
-    setSlug(slug);
-
-    return slug;
-  };
-
-  useEffect(() => {
-    if (data) {
-      setSlug(data.slug);
-    }
-  }, [data]);
-
   if (pixelId && isLoading) {
-    return <Loading placement="absolute" />;
+    return isDialog ? (
+      <Loading placement="absolute" />
+    ) : (
+      <Card className="relative min-h-24">
+        <Loading placement="absolute" />
+      </Card>
+    );
   }
 
   return (
-    <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={{ slug, ...data }}>
-      {({ setValue }) => {
-        return (
+    <Form
+      onSubmit={handleSubmit}
+      error={getErrorMessage(error)}
+      defaultValues={pixelId ? undefined : { slug: defaultSlug }}
+      values={pixelId && data ? data : undefined}
+    >
+      {({ formState: { isDirty }, reset, setValue, watch }) => {
+        resetRef.current = reset;
+        const slug = watch('slug') || defaultSlug;
+
+        const fields = (
           <>
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" />
@@ -99,27 +106,44 @@ export function PixelEditForm({
                 <TextField
                   value={`${hostUrl}/${slug}`}
                   autoComplete="off"
-                  isReadOnly
+                  readOnly
                   allowCopy
                   style={{ width: '100%' }}
                 />
-                <Button onPress={() => setValue('slug', handleSlug(), { shouldDirty: true })}>
-                  <Icon>
-                    <RefreshCw />
-                  </Icon>
+                <Button
+                  variant="outline"
+                  onClick={() => setValue('slug', generateId(), { shouldDirty: true })}
+                >
+                  <IconLabel icon={<RefreshCw />} label={t(labels.regenerate)} />
                 </Button>
               </Row>
             </Column>
+          </>
+        );
 
-            <Row justifyContent="flex-end" paddingTop="3" gap="3">
-              {onClose && (
-                <Button isDisabled={isPending} onPress={onClose}>
+        if (isDialog) {
+          return (
+            <>
+              {fields}
+              <DialogFooter>
+                <Button variant="outline" disabled={isPending} onClick={onClose}>
                   {t(labels.cancel)}
                 </Button>
-              )}
-              <FormSubmitButton isDisabled={false}>{t(labels.save)}</FormSubmitButton>
-            </Row>
-          </>
+                <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
+              </DialogFooter>
+            </>
+          );
+        }
+
+        return (
+          <Card>
+            <CardContent className="gap-6">{fields}</CardContent>
+            <CardFooter className="justify-end">
+              <FormSubmitButton variant="outline" disabled={!isDirty}>
+                {t(labels.save)}
+              </FormSubmitButton>
+            </CardFooter>
+          </Card>
         );
       }}
     </Form>

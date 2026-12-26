@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { useDateRange, useMessages, useTimezone } from '@/components/hooks';
 import type { RevenueStatsData } from '@/components/hooks/queries/useRevenueStatsQuery';
 import { MetricCard } from '@/components/metrics/MetricCard';
@@ -6,8 +7,10 @@ import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { formatLongCurrency, formatLongNumber } from '@/lib/format';
 
 export interface RevenueMetricsBarProps {
-  data: RevenueStatsData;
+  data?: RevenueStatsData;
   currency: string;
+  loading?: boolean;
+  error?: unknown;
 }
 
 interface RevenueMetricItem {
@@ -18,11 +21,21 @@ interface RevenueMetricItem {
   tooltip?: ReactNode;
 }
 
-export function RevenueMetricsBar({ data, currency }: RevenueMetricsBarProps) {
+export function RevenueMetricsBar({
+  data,
+  currency,
+  loading = false,
+  error,
+}: RevenueMetricsBarProps) {
   const { t, labels } = useMessages();
   const { timezone } = useTimezone();
   const { isAllTime, hasComparison } = useDateRange({ timezone });
-  const { sum, count, average, unique_count, arpu, comparison } = data;
+
+  if (error && !loading) {
+    return <ErrorMessage />;
+  }
+
+  const { sum = 0, count = 0, average = 0, unique_count = 0, arpu = 0, comparison } = data || {};
 
   const metrics: RevenueMetricItem[] = [
     {
@@ -70,7 +83,7 @@ export function RevenueMetricsBar({ data, currency }: RevenueMetricsBarProps) {
   ];
 
   return (
-    <MetricsBar>
+    <MetricsBar aria-busy={loading}>
       {metrics.map(({ label, value, change, formatValue, tooltip }) => {
         return (
           <MetricCard
@@ -81,6 +94,7 @@ export function RevenueMetricsBar({ data, currency }: RevenueMetricsBarProps) {
             change={change}
             formatValue={formatValue}
             showChange={!isAllTime && hasComparison}
+            loading={loading}
           />
         );
       })}

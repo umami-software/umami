@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
+import { DASHBOARD_CONFIG } from '@/lib/constants';
 import { initialState, saveDashboard, useDashboard } from './dashboard';
+import { getUserConfig } from './user-config';
 
 beforeEach(() => {
   useDashboard.setState({ ...initialState }, true);
@@ -23,10 +25,11 @@ describe('saveDashboard', () => {
     expect(state.websiteOrder).toEqual(['a', 'b']);
   });
 
-  test('persists the resulting state to storage', () => {
+  // The dashboard layout is a user setting, so it must reach the user config to follow the user
+  // to other browsers.
+  test('saves the resulting state to the user config', () => {
     saveDashboard({ editing: true });
 
-    const stored = JSON.parse(localStorage.getItem('umami.dashboard') as string);
-    expect(stored.editing).toBe(true);
+    expect(getUserConfig(DASHBOARD_CONFIG).editing).toBe(true);
   });
 });

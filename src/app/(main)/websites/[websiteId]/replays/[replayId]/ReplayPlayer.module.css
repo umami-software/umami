@@ -1,0 +1,170 @@
+.player {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--card);
+}
+
+.fill {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.inline {
+  height: clamp(320px, 55dvh, 580px);
+}
+
+.player:fullscreen {
+  width: 100dvw;
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+  background-color: var(--background);
+}
+
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+  background-color: var(--card);
+}
+
+.player:fullscreen .stage {
+  padding: 16px;
+}
+
+.viewport {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 6px);
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px -4px rgb(0 0 0 / 0.12);
+  cursor: pointer;
+}
+
+.mount {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mount :global(.replayer-wrapper) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: top left;
+}
+
+.mount :global(.replayer-wrapper > iframe) {
+  display: block;
+  border: none;
+  pointer-events: none;
+}
+
+.mount :global(.replayer-mouse::after) {
+  background: var(--primary);
+}
+
+.mount :global(.replayer-mouse.touch-device) {
+  border-color: color-mix(in oklch, var(--primary) 0%, transparent);
+}
+
+.mount :global(.replayer-mouse.touch-device.touch-active) {
+  border-color: var(--primary);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--border);
+  background-color: var(--card);
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sliderWrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding-block: 4px;
+}
+
+.time {
+  flex-shrink: 0;
+  min-width: 38px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  line-height: 1;
+}
+
+.timeEnd {
+  text-align: right;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skipToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skipLabel {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .stage {
+    padding: 12px;
+  }
+
+  .controls {
+    padding: 10px 14px 12px;
+    gap: 8px;
+  }
+
+  .group {
+    gap: 8px;
+  }
+
+  .skipLabel {
+    font-size: 0.75rem;
+  }
+}

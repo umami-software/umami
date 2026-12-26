@@ -1,7 +1,7 @@
 import {
   Button,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
   TextField,
@@ -40,14 +40,12 @@ export function TeamAddForm({
           <UserSelect buttonProps={{ style: { outline: 'none' } }} />
         </FormField>
       )}
-      <FormButtons>
-        <Button isDisabled={isPending} onPress={onClose}>
+      <DialogFooter>
+        <Button variant="outline" disabled={isPending} onClick={onClose}>
           {t(labels.cancel)}
         </Button>
-        <FormSubmitButton variant="primary" isDisabled={isPending}>
-          {t(labels.save)}
-        </FormSubmitButton>
-      </FormButtons>
+        <FormSubmitButton disabled={isPending}>{t(labels.save)}</FormSubmitButton>
+      </DialogFooter>
     </Form>
   );
 }

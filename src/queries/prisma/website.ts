@@ -286,6 +286,7 @@ export async function resetWebsite(websiteId: string) {
         where: { id: websiteId },
         data: {
           resetAt: new Date(),
+          aiRequests: { deleteMany: {} },
         },
       });
 
@@ -331,6 +332,7 @@ export async function deleteWebsite(websiteId: string) {
         ? await tx.website.update({
             data: {
               deletedAt: new Date(),
+              aiRequests: { deleteMany: {} },
             },
             where: { id: websiteId },
           })

@@ -76,6 +76,21 @@ describe('getPageviewExpandedMetrics postgres branch', () => {
     expect(query).not.toContain('event_type = 2');
     expect(getTimestampDiffSQL).not.toHaveBeenCalled();
   });
+
+  test('hostPath counts the same path on different hosts as separate rows', async () => {
+    const { getPageviewExpandedMetrics, prismaRawQuery } = await loadModule({ mode: 'prisma' });
+
+    await getPageviewExpandedMetrics('website-1', { type: 'hostPath' }, {
+      search: 'pricing',
+    } as any);
+
+    const [query, params] = prismaRawQuery.mock.calls[0];
+
+    expect(query).toContain('website_event.hostname || website_event.url_path as "name"');
+    expect(query).toContain('group by website_event.hostname, website_event.url_path,');
+    expect(query).toContain("and website_event.hostname != ''");
+    expect(params.hostPathSearch).toBe('%pricing%');
+  });
 });
 
 describe('getPageviewExpandedMetrics clickhouse branch', () => {
@@ -95,5 +110,24 @@ describe('getPageviewExpandedMetrics clickhouse branch', () => {
     expect(query).not.toContain('max(created_at) max_time');
     expect(query).not.toContain('sum(max_time-min_time)');
     expect(query).not.toContain('event_type = 2');
+  });
+
+  test('hostPath counts the same path on different hosts as separate rows', async () => {
+    const { getPageviewExpandedMetrics, clickhouseRawQuery } = await loadModule({
+      mode: 'clickhouse',
+    });
+
+    await getPageviewExpandedMetrics('website-1', { type: 'hostPath' }, {
+      search: 'pricing',
+    } as any);
+
+    const [query, params] = clickhouseRawQuery.mock.calls[0];
+
+    expect(query).toContain('concat(hostname, url_path) name');
+    expect(query).toContain("and hostname != ''");
+    expect(query).toContain(
+      'positionCaseInsensitive(concat(hostname, url_path), {hostPathSearch:String})',
+    );
+    expect(params.hostPathSearch).toBe('pricing');
   });
 });

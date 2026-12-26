@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import clickhouse from '@/lib/clickhouse';
 
 const parseFiltersResult = {
   queryParams: { websiteId: 'website-1' },
@@ -7,18 +8,13 @@ const parseFiltersResult = {
   cohortQuery: 'join cohort on cohort.session_id = website_event.session_id',
 };
 
-async function loadModule({
-  mode,
-}: {
-  mode: 'prisma' | 'clickhouse';
-}) {
+async function loadModule({ mode }: { mode: 'prisma' | 'clickhouse' }) {
   vi.resetModules();
 
   const state = { mode };
   const prismaRawQuery = vi.fn().mockResolvedValue([{}]);
   const prismaParseFilters = vi.fn().mockReturnValue(parseFiltersResult);
   const clickhouseRawQuery = vi.fn().mockResolvedValue([{}]);
-  const clickhouseParseFilters = vi.fn().mockReturnValue(parseFiltersResult);
 
   vi.doMock('@/lib/db', () => ({
     CLICKHOUSE: 'clickhouse',
@@ -34,10 +30,7 @@ async function loadModule({
   }));
 
   vi.doMock('@/lib/clickhouse', () => ({
-    default: {
-      rawQuery: clickhouseRawQuery,
-      parseFilters: clickhouseParseFilters,
-    },
+    default: { ...clickhouse, rawQuery: clickhouseRawQuery },
   }));
 
   const mod = await import('./getWebsiteEventStats');
@@ -91,34 +84,9 @@ describe('getWebsiteEventStats', () => {
   });
 
   test('clickhouse uses the hourly rollup when there are no extra filters', async () => {
-    vi.resetModules();
+    const { getWebsiteEventStats, clickhouseRawQuery } = await loadModule({ mode: 'clickhouse' });
 
-    const clickhouseRawQuery = vi.fn().mockResolvedValue([{}]);
-
-    vi.doMock('@/lib/db', () => ({
-      CLICKHOUSE: 'clickhouse',
-      PRISMA: 'prisma',
-      runQuery: vi.fn((queries: Record<string, () => unknown>) => queries.clickhouse()),
-    }));
-
-    vi.doMock('@/lib/prisma', () => ({
-      default: {},
-    }));
-
-    vi.doMock('@/lib/clickhouse', () => ({
-      default: {
-        rawQuery: clickhouseRawQuery,
-        parseFilters: vi.fn().mockReturnValue({
-          queryParams: { websiteId: 'website-1' },
-          filterQuery: '',
-          cohortQuery: '',
-        }),
-      },
-    }));
-
-    const { getWebsiteEventStats } = await import('./getWebsiteEventStats');
-
-    await getWebsiteEventStats('website-1', {} as any);
+    await getWebsiteEventStats('website-1', {});
 
     const [query] = clickhouseRawQuery.mock.calls[0];
 

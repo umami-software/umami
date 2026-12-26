@@ -8,7 +8,7 @@ export function TypeIcon({
   unknown,
   children,
 }: {
-  type: 'browser' | 'country' | 'device' | 'os';
+  type: 'ai' | 'browser' | 'country' | 'device' | 'os';
   value: string;
   unknown?: boolean;
   children?: ReactNode;

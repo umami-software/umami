@@ -48,6 +48,40 @@ test.describe('Analytics', () => {
     expect(Number(none.body.pageviews)).toBe(0);
   });
 
+  test('contains treats % and _ literally on repeated fields', async ({ admin, seed }) => {
+    const path = `/api/websites/${seed.website.id}/stats`;
+    for (const [term, matches] of [
+      ['pricing', true],
+      ['pr_cing', false],
+      ['pr%ing', false],
+    ] as const) {
+      const result = await admin.get(path, {
+        params: dateRange(seed, { path: 'eq./pricing', path1: `c.${term}` }),
+      });
+      expect(result.status).toBe(200);
+      expect(Number(result.body.pageviews) > 0).toBe(matches);
+    }
+  });
+
+  test('multiple property filters must match the same purchase', async ({ admin, seed }) => {
+    const path = `/api/websites/${seed.website.id}/events`;
+    for (const [currency, expected] of [
+      ['USD', 9],
+      ['U_D', 0],
+    ] as const) {
+      const result = await admin.get(path, {
+        params: dateRange(seed, {
+          event: 'eq.purchase',
+          epf0: `1.c.currency.${currency}`,
+          epf1: '2.gt.quantity.1',
+          epf2: '5.c.items.sku-1',
+        }),
+      });
+      expect(result.status).toBe(200);
+      expect(Number(result.body.count)).toBe(expected);
+    }
+  });
+
   test('GET /api/websites/{websiteId}/stats validates params and permissions', async ({
     admin,
     api,

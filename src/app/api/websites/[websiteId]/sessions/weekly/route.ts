@@ -13,6 +13,7 @@ export async function GET(
     startAt: z.coerce.number().int(),
     endAt: z.coerce.number().int(),
     timezone: timezoneParam,
+    type: z.enum(['visitors', 'views']).optional(),
     ...filterParams,
   });
 
@@ -30,7 +31,7 @@ export async function GET(
 
   const filters = await getQueryFilters(query, websiteId);
 
-  const data = await getWeeklyTraffic(websiteId, filters);
+  const data = await getWeeklyTraffic(websiteId, filters, query.type);
 
   return json(data);
 }

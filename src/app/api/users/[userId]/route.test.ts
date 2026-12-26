@@ -3,7 +3,7 @@ import { parseRequest } from '@/lib/request';
 import { getUser, updateUser } from '@/queries/prisma';
 import { POST } from './route';
 
-vi.mock('@/lib/password', () => ({ hashPassword: (value: string) => `hashed:${value}` }));
+vi.mock('@/lib/password', () => ({ hashPassword: async (value: string) => `hashed:${value}` }));
 vi.mock('@/lib/request', () => ({ parseRequest: vi.fn() }));
 vi.mock('@/permissions', () => ({
   canDeleteUser: vi.fn(),

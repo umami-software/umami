@@ -1,13 +1,16 @@
 import { isBefore, startOfMinute, subMinutes } from 'date-fns';
 import { useMemo, useRef } from 'react';
+import type { ChartType } from '@/components/charts/Chart';
 import { useTimezone } from '@/components/hooks';
 import { DEFAULT_ANIMATION_DURATION, REALTIME_RANGE } from '@/lib/constants';
 import type { RealtimeData } from '@/lib/types';
 import { PageviewsChart } from './PageviewsChart';
 
 export interface RealtimeChartProps {
-  data: RealtimeData;
+  data?: RealtimeData;
   unit: string;
+  chartType?: ChartType;
+  loading?: boolean;
   className?: string;
 }
 

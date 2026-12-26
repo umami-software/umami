@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { toZonedTime } from 'date-fns-tz';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DATE_RANGE_CONFIG } from '@/lib/constants';
-import { setItem } from '@/lib/storage';
+import { removeUserConfig, setUserConfig } from '@/store/user-config';
 
 const { mockQuery } = vi.hoisted(() => ({
   mockQuery: { date: '0day', compare: 'prev' },
@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   mockQuery.date = '0day';
-  localStorage.clear();
+  removeUserConfig(DATE_RANGE_CONFIG);
 });
 
 describe('useDateRange dateCompare', () => {
@@ -98,7 +98,7 @@ describe('useDateRange dateCompare', () => {
 
   test('falls back safely to default date range when saved date is unknown', () => {
     mockQuery.date = '';
-    setItem(DATE_RANGE_CONFIG, 'invalid');
+    setUserConfig(DATE_RANGE_CONFIG, 'invalid');
     const { result } = renderHook(() => useDateRange());
 
     expect(result.current.dateRange.value).toBe('24hour');

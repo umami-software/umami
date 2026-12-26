@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isWebsiteLimitReached } from '@/lib/load';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
 import { canTransferWebsiteToTeam, canTransferWebsiteToUser } from '@/permissions';
@@ -27,6 +28,10 @@ export async function POST(
       return unauthorized();
     }
 
+    if (!auth.user.isAdmin && (await isWebsiteLimitReached(userId))) {
+      return unauthorized({ message: 'Website limit reached.' });
+    }
+
     const website = await transferWebsite(websiteId, {
       userId,
       teamId: null,
@@ -36,6 +41,10 @@ export async function POST(
   } else if (teamId) {
     if (!(await canTransferWebsiteToTeam(auth, websiteId, teamId))) {
       return unauthorized();
+    }
+
+    if (!auth.user.isAdmin && (await isWebsiteLimitReached(auth.user.id, teamId))) {
+      return unauthorized({ message: 'Website limit reached.' });
     }
 
     const website = await transferWebsite(websiteId, {

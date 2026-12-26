@@ -1,7 +1,7 @@
 import { List, ListItem } from '@umami/react-zen';
-import { Empty } from '@/components/common/Empty';
 import { IconLabel } from '@/components/common/IconLabel';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { ListSkeleton } from '@/components/common/LoadingSkeletons';
 import { useWebsiteSegmentsQuery } from '@/components/hooks';
 import { ChartPie, UserPlus } from '@/components/icons';
 
@@ -25,15 +25,29 @@ export function SegmentFilters({
   };
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} overflowY="auto">
-      {data?.data?.length === 0 && <Empty />}
-      <List selectionMode="single" value={[segmentId]} onChange={id => handleChange(id[0])}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      isEmpty={!data?.data?.length}
+      renderLoading={() => <ListSkeleton icon />}
+    >
+      {/* Capped so a selected row doesn't stretch across the whole dialog. */}
+      <List
+        selectionMode="single"
+        value={[segmentId]}
+        onValueChange={ids => handleChange(ids[0])}
+        style={{ maxWidth: 400 }}
+      >
         {data?.data?.map(item => {
           return (
-            <ListItem key={item.id} id={item.id}>
-              <IconLabel icon={type === 'segment' ? <ChartPie /> : <UserPlus />}>
-                {item.name}
-              </IconLabel>
+            <ListItem key={item.id} value={item.id}>
+              <IconLabel
+                icon={type === 'segment' ? <ChartPie /> : <UserPlus />}
+                label={item.name}
+                labelProps={{ truncate: true, title: item.name }}
+                style={{ minWidth: 0 }}
+              />
             </ListItem>
           );
         })}

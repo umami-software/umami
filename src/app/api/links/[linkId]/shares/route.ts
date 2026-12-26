@@ -23,7 +23,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ link
   const { linkId } = await params;
   const { page, pageSize, search } = query;
 
-  if (!(await canViewLink(auth, linkId))) {
+  // Listing returns every share slug, so it requires a signed-in user's own access.
+  // A share token for this link does not grant it.
+  if (!(await canViewLink({ user: auth.user }, linkId))) {
     return unauthorized();
   }
 
