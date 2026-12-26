@@ -101,3 +101,14 @@ describe('collectionSchema timestamp', () => {
     expect(parse({ timestamp: 1e15 }).success).toBe(false);
   });
 });
+
+describe('collectionSchema idempotencyKey', () => {
+  test('accepts a key of 1 to 255 characters', () => {
+    expect(parse({ idempotencyKey: 'order-1' }).success).toBe(true);
+    expect(parse({ idempotencyKey: 'a'.repeat(255) }).success).toBe(true);
+  });
+
+  test.each(['', 'a'.repeat(256), 1])('rejects an invalid key', idempotencyKey => {
+    expect(parse({ idempotencyKey }).success).toBe(false);
+  });
+});

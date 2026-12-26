@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client';
 import clickhouse from '@/lib/clickhouse';
 import { FIELD_LENGTH } from '@/lib/constants';
 import { uuid } from '@/lib/crypto';
@@ -15,17 +16,20 @@ export interface SaveRevenueArgs {
   createdAt: Date;
 }
 
-export async function saveRevenue(data: SaveRevenueArgs) {
+export async function saveRevenue(data: SaveRevenueArgs, tx?: Prisma.TransactionClient) {
   return runQuery({
-    [PRISMA]: () => relationalQuery(data),
+    [PRISMA]: () => relationalQuery(data, tx),
     [CLICKHOUSE]: () => clickhouseQuery(data),
   });
 }
 
-async function relationalQuery(data: SaveRevenueArgs) {
+async function relationalQuery(
+  data: SaveRevenueArgs,
+  client = prisma.client as Prisma.TransactionClient,
+) {
   const { websiteId, sessionId, eventId, eventName, currency, revenue, createdAt } = data;
 
-  await prisma.client.revenue.create({
+  await client.revenue.create({
     data: {
       id: uuid(),
       websiteId,

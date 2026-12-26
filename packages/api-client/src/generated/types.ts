@@ -9786,6 +9786,8 @@ export interface operations {
                 hostname?: string;
                 /** @description Unique identifier of the resource. */
                 id?: string;
+                /** @description Identifies one event or performance measurement so it can be sent again safely. A key counts once per website, link or pixel for at least 24 hours. */
+                idempotencyKey?: string;
                 inp?: number;
                 ip?: string;
                 /** @description Preferred language reported by the visitor browser. */
