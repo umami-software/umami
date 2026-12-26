@@ -39,11 +39,16 @@ export function EventsTable(props: DataTableProps) {
   };
 
   return (
-    <DataTable {...props}>
+    <DataTable {...props} className="min-w-[960px]">
       <DataColumn id="event" label={t(labels.event)} width="2fr">
         {(row: any) => {
           return (
-            <Row alignItems="center" gap="2" wrap="nowrap" style={{ minWidth: 0 }}>
+            <Row
+              alignItems="center"
+              gap="2"
+              wrap={props.displayMode === 'cards' ? 'wrap' : 'nowrap'}
+              style={{ minWidth: 0 }}
+            >
               <Row style={{ flexShrink: 0 }}>
                 <IconLabel
                   icon={row.eventName ? <Lightning /> : <Eye />}
