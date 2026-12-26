@@ -1,4 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { DATAGRID_DISPLAY_MODE_CONFIG } from '@/lib/constants';
+import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { render, screen } from '@/test/render';
 import { EventsDataTable } from './EventsDataTable';
 
@@ -45,9 +47,17 @@ test('shows events as cards on mobile, where the table columns do not fit', () =
   expect(container.querySelector('table')).not.toBeInTheDocument();
 });
 
-test('shows events as a table on desktop', () => {
-  const { container } = render(<EventsDataTable websiteId="site-1" />);
+test('always shows events as a table on desktop, with no view toggle', () => {
+  // A card view the user picked on another grid must not apply here.
+  setUserConfig(DATAGRID_DISPLAY_MODE_CONFIG, 'cards');
 
-  expect(screen.getByText('signup')).toBeInTheDocument();
-  expect(container.querySelector('tbody tr')).toBeInTheDocument();
+  try {
+    const { container } = render(<EventsDataTable websiteId="site-1" />);
+
+    expect(screen.getByText('signup')).toBeInTheDocument();
+    expect(container.querySelector('tbody tr')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Switch to card view')).not.toBeInTheDocument();
+  } finally {
+    removeUserConfig(DATAGRID_DISPLAY_MODE_CONFIG);
+  }
 });
