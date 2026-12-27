@@ -67,20 +67,19 @@ async function relationalQuery(
   }
 
   if (type === 'entry' || type === 'exit') {
-    const aggregrate = type === 'entry' ? 'min' : 'max';
+    const order = type === 'entry' ? 'asc' : 'desc';
 
     entryExitQuery = `
       join (
-        select visit_id,
-            ${aggregrate}(created_at) target_created_at
+        select distinct on (visit_id)
+          event_id
         from website_event
         where website_event.website_id = {{websiteId::uuid}}
           and website_event.created_at between {{startDate}} and {{endDate}}
           and website_event.event_type NOT IN (2, 5)
-        group by visit_id
+        order by visit_id, created_at ${order}
       ) x
-      on x.visit_id = website_event.visit_id
-          and x.target_created_at = website_event.created_at
+      on x.event_id = website_event.event_id
     `;
   }
 

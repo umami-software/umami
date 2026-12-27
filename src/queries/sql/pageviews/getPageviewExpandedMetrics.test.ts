@@ -91,6 +91,20 @@ describe('getPageviewExpandedMetrics postgres branch', () => {
     expect(query).toContain("and website_event.hostname != ''");
     expect(params.hostPathSearch).toBe('%pricing%');
   });
+
+  test.each([
+    ['entry', 'asc'],
+    ['exit', 'desc'],
+  ])('%s picks one event per visit by its id', async (type, order) => {
+    const { getPageviewExpandedMetrics, prismaRawQuery } = await loadModule({ mode: 'prisma' });
+
+    await getPageviewExpandedMetrics('website-1', { type }, {});
+
+    const [query] = prismaRawQuery.mock.calls[0];
+
+    expect(query).toContain(`order by visit_id, created_at ${order}`);
+    expect(query).toContain('on x.event_id = website_event.event_id');
+  });
 });
 
 describe('getPageviewExpandedMetrics clickhouse branch', () => {
