@@ -86,7 +86,10 @@ export function createKeyValue(key: string, value: any): KeyValueData {
       break;
     case 'object':
       dataType = DATA_TYPE.array;
-      processedValue = JSON.stringify(value);
+      // Postgres jsonb rejects NUL characters and unpaired surrogates (half of a cut emoji).
+      processedValue = JSON.stringify(value, (_, item) =>
+        typeof item === 'string' ? item.replaceAll('\u0000', '').toWellFormed() : item,
+      );
       break;
     default:
       dataType = DATA_TYPE.string;
