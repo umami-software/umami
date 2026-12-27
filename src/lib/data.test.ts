@@ -50,6 +50,13 @@ describe('array values with characters jsonb rejects', () => {
 
     expect(entry.value).toBe('["😀","\ufffd"]');
   });
+
+  test('cleans the keys of objects inside an array', () => {
+    const half = '😀'.slice(0, 1);
+    const [entry] = flattenJSON({ tags: [{ 'a\u0000b': 'c', [half]: [{ [half]: 1 }] }] });
+
+    expect(entry.value).toBe('[{"ab":"c","\ufffd":[{"\ufffd":1}]}]');
+  });
 });
 
 describe('getDisplayValue', () => {
