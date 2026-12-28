@@ -184,17 +184,16 @@ async function clickhouseQuery(
     const aggregrate = type === 'entry' ? 'argMin' : 'argMax';
 
     entryExitQuery = `
-      JOIN (select visit_id,
-          ${aggregrate}(url_path, created_at) url_path,
-          ${aggregrate}(url_query, created_at) url_query
+      JOIN (select visit_id as target_visit_id,
+          ${aggregrate}(url_path, created_at) as target_url_path
       from website_event
       where website_id = {websiteId:UUID}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
         and event_type NOT IN (2, 5)
       group by visit_id) x
-      ON x.visit_id = website_event.visit_id`;
+      ON x.target_visit_id = website_event.visit_id`;
 
-    selectColumn = `x.url_path`;
+    selectColumn = `x.target_url_path`;
   } else if (type === 'fullPath') {
     selectColumn = `if(url_query != '', concat(url_path, '?', url_query), url_path)`;
   } else if (type === 'hostPath') {
