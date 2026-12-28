@@ -37,6 +37,16 @@ function contains(db: Dialect, field: string, values: string[]) {
   return values.length > 1 ? `(${conditions})` : conditions;
 }
 
+// Matches whole domain labels, so `t.co` does not match `microsoft.com`.
+// More labels may follow: `ebay.com` covers `ebay.com.au`, `google.` any country.
+export function containsDomain(db: Dialect, field: string, values: string[]) {
+  return contains(
+    db,
+    `concat('.', ${field}, '.')`,
+    values.map(value => `.${value}${value.endsWith('.') ? '' : '.'}`),
+  );
+}
+
 export function channelPrefix(
   db: Dialect,
   field: 'utm_medium' | 'website_event.utm_medium' = 'utm_medium',
@@ -70,7 +80,7 @@ export function aiSignals(db: Dialect) {
 
 export function channelCase(db: Dialect, revenue = false) {
   const { google, ad, assistant } = aiSignals(db);
-  const domains = (values: string[]) => contains(db, 'referrer_domain', values);
+  const domains = (values: string[]) => containsDomain(db, 'referrer_domain', values);
   const medium = (value: string) => contains(db, 'utm_medium', [value]);
   const stripWww = db === 'postgres' ? 'regexp_replace' : 'replaceRegexpOne';
   const normalized = (column: string) => `${stripWww}(lower(${column}), '^www[.]', '')`;
@@ -81,7 +91,7 @@ export function channelCase(db: Dialect, revenue = false) {
   return `case
     ${revenue && db === 'clickhouse' ? "when tracked = 0 then 'unknown'" : ''}
     when ${direct} then 'direct'
-    when ${ad} or ${contains(db, 'url_query', PAID_AD_PARAMS)} then 'paidAds'
+    when ${ad} or ${contains(db, "concat('&', url_query)", PAID_AD_PARAMS)} then 'paidAds'
     when ${medium('affiliate')} then 'affiliate'
     when ${medium('sms')} or ${contains(db, 'utm_source', ['sms'])} then 'sms'
     when ${medium('mail')} then 'email'

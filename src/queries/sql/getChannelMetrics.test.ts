@@ -66,6 +66,9 @@ beforeEach(() => {
   clickhouseRawQuery.mockResolvedValue([]);
 });
 
+// Domain rules match whole labels, so the pattern is padded with dots.
+const padDomain = (val: string) => `.${val}${val.endsWith('.') ? '' : '.'}`;
+
 describe('getChannelMetrics postgres branch', () => {
   test('builds the channel classification query with parseFilters fragments injected', async () => {
     await getChannelMetrics('website-1', {});
@@ -114,20 +117,22 @@ describe('getChannelMetrics postgres branch', () => {
       val.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_').replace(/'/g, "''");
 
     for (const val of PAID_AD_PARAMS) {
-      expect(query).toContain(`url_query ilike '%${escapeLike(val)}%'`);
+      expect(query).toContain(`concat('&', url_query) ilike '%${escapeLike(val)}%'`);
     }
-    for (const val of SEARCH_DOMAINS) {
+    for (const val of LLM_DOMAINS) {
       expect(query).toContain(`referrer_domain ilike '%${escapeLike(val)}%'`);
     }
     for (const domainList of [
-      LLM_DOMAINS,
+      SEARCH_DOMAINS,
       SOCIAL_DOMAINS,
       EMAIL_DOMAINS,
       SHOPPING_DOMAINS,
       VIDEO_DOMAINS,
     ]) {
       for (const val of domainList) {
-        expect(query).toContain(`referrer_domain ilike '%${escapeLike(val)}%'`);
+        expect(query).toContain(
+          `concat('.', referrer_domain, '.') ilike '%${escapeLike(padDomain(val))}%'`,
+        );
       }
     }
     // referral clause uses a literal array, not a constant
@@ -155,7 +160,7 @@ describe('getChannelMetrics postgres branch', () => {
     const escapeLike = (val: string) =>
       val.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_').replace(/'/g, "''");
 
-    for (const val of [...PAID_AD_PARAMS, ...LLM_DOMAINS, ...SEARCH_DOMAINS]) {
+    for (const val of [...PAID_AD_PARAMS, ...LLM_DOMAINS, ...SEARCH_DOMAINS.map(padDomain)]) {
       expect(query).toContain(`'%${escapeLike(val)}%'`);
     }
   });
@@ -204,13 +209,13 @@ describe('getChannelMetrics clickhouse branch', () => {
     const [query] = clickhouseRawQuery.mock.calls[0];
 
     expect(query).toContain(
-      `multiSearchAny(lower(url_query), [${PAID_AD_PARAMS.map(v => `'${v}'`).join(', ')}])`,
+      `multiSearchAny(lower(concat('&', url_query)), [${PAID_AD_PARAMS.map(v => `'${v}'`).join(', ')}])`,
     );
     expect(query).toContain(
       `multiSearchAny(lower(referrer_domain), [${LLM_DOMAINS.map(v => `'${v}'`).join(', ')}])`,
     );
     expect(query).toContain(
-      `multiSearchAny(lower(referrer_domain), [${SEARCH_DOMAINS.map(v => `'${v}'`).join(', ')}])`,
+      `multiSearchAny(lower(concat('.', referrer_domain, '.')), [${SEARCH_DOMAINS.map(v => `'${padDomain(v)}'`).join(', ')}])`,
     );
   });
 
@@ -220,7 +225,7 @@ describe('getChannelMetrics clickhouse branch', () => {
     await getChannelMetrics('website-1', {});
     const [query] = clickhouseRawQuery.mock.calls[0];
 
-    for (const val of [...VIDEO_DOMAINS, ...SHOPPING_DOMAINS]) {
+    for (const val of [...VIDEO_DOMAINS, ...SHOPPING_DOMAINS].map(padDomain)) {
       const escaped = val.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       expect(query).toContain(`'${escaped}'`);
     }

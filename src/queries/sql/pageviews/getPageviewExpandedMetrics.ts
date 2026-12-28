@@ -4,6 +4,7 @@ import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import { containsPattern } from '@/lib/search';
 import type { QueryFilters } from '@/lib/types';
+import { containsDomain } from '../channel';
 
 const FUNCTION_NAME = 'getPageviewExpandedMetrics';
 
@@ -254,8 +255,7 @@ export function toClickHouseGroupedReferrer(
     'CASE',
     ...domains.map(group => {
       const matches = Array.isArray(group.match) ? group.match : [group.match];
-      const formattedArray = matches.map(m => `'${m}'`).join(', ');
-      return `  WHEN multiSearchAny(${column}, [${formattedArray}]) != 0 THEN '${group.domain}'`;
+      return `  WHEN ${containsDomain('clickhouse', column, matches)} THEN '${group.domain}'`;
     }),
     "  ELSE 'Other'",
     'END',
@@ -271,15 +271,11 @@ export function toPostgresGroupedReferrer(
     ...domains.map(group => {
       const matches = Array.isArray(group.match) ? group.match : [group.match];
 
-      return `WHEN ${toPostgresLikeClause(column, matches)} THEN '${group.domain}'`;
+      return `WHEN ${containsDomain('postgres', column, matches)} THEN '${group.domain}'`;
     }),
     "  ELSE 'Other'",
     'END',
   ].join('\n');
-}
-
-function toPostgresLikeClause(column: string, arr: string[]) {
-  return arr.map(val => `${column} ilike '%${val.replace(/'/g, "''")}%'`).join(' OR\n  ');
 }
 
 function getPageviewColumn(type: string) {
