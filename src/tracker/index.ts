@@ -601,6 +601,14 @@ type MetricEntry = PerformanceEntry & {
 
     let firstHiddenTime = getFirstHiddenTime();
 
+    const supportsEntryType = (type: string) => {
+      try {
+        return Boolean(PerformanceObserver.supportedEntryTypes?.includes(type));
+      } catch {
+        return false;
+      }
+    };
+
     const observe = (type: string, callback: (entry: MetricEntry) => void) => {
       try {
         const observer = new PerformanceObserver(list => {
@@ -641,7 +649,9 @@ type MetricEntry = PerformanceEntry & {
     // CLS - session windows algorithm (gap < 1s, max 5s duration; report worst window)
     let clsSessionValue = 0;
     let clsSessionEntries: MetricEntry[] = [];
-    const clsObserved = observe('layout-shift', entry => {
+    const clsObserved =
+      supportsEntryType('layout-shift') &&
+      observe('layout-shift', entry => {
       if (!entry.hadRecentInput) {
         const lastEntry = clsSessionEntries[clsSessionEntries.length - 1];
         const firstEntry = clsSessionEntries[0];

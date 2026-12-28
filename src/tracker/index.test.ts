@@ -947,6 +947,7 @@ test('records LCP and FCP relative to activation for a prerendered page', async 
 
 test('reports a zero CLS when layout shifts are observed but none occur', async () => {
   class MockPerformanceObserver {
+    static supportedEntryTypes = ['layout-shift'];
     observe() {}
     disconnect() {}
     takeRecords() {
@@ -989,11 +990,8 @@ test('reports a zero CLS when layout shifts are observed but none occur', async 
 
 test('omits CLS when layout shift observation is unsupported', async () => {
   class MockPerformanceObserver {
-    observe({ type }: { type: string }) {
-      if (type === 'layout-shift') {
-        throw new TypeError('Unsupported entry type');
-      }
-    }
+    static supportedEntryTypes = ['paint'];
+    observe() {}
     disconnect() {}
     takeRecords() {
       return [];
@@ -1031,4 +1029,113 @@ test('omits CLS when layout shift observation is unsupported', async () => {
     .pop()?.payload;
 
   expect(perfPayload.cls).toBeUndefined();
+});
+
+test('resets CLS to zero after SPA navigation when supported', async () => {
+  type ObserverCallback = (list: { getEntries: () => unknown[] }) => void;
+  const observers: { type: string; callback: ObserverCallback }[] = [];
+
+  class MockPerformanceObserver {
+    static supportedEntryTypes = ['layout-shift'];
+    private callback: ObserverCallback;
+    constructor(callback: ObserverCallback) {
+      this.callback = callback;
+    }
+    observe({ type }: { type: string }) {
+      observers.push({ type, callback: this.callback });
+    }
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'cls-supported-nav';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+
+  observers
+    .find(o => o.type === 'layout-shift')
+    ?.callback({
+      getEntries: () => [{ hadRecentInput: false, startTime: 100, duration: 50, value: 0.25 }],
+    });
+
+  window.history.pushState({}, '', '/cls-supported-next');
+  window.dispatchEvent(new Event('pagehide'));
+
+  const getPerfPayloads = () =>
+    fetchMock.mock.calls
+      .map(([, init]) => JSON.parse(init.body))
+      .filter(r => r.type === 'performance' && r.payload.website === 'cls-supported-nav')
+      .map(r => r.payload);
+
+  await vi.waitFor(() => {
+    expect(getPerfPayloads().length).toBe(2);
+  });
+
+  const perfPayloads = getPerfPayloads();
+  expect(perfPayloads[0].cls).toBe(0.25);
+  expect(new URL(perfPayloads[1].url).pathname).toBe('/cls-supported-next');
+  expect(perfPayloads[1].cls).toBe(0);
+});
+
+test('keeps CLS omitted after SPA navigation when unsupported', async () => {
+  class MockPerformanceObserver {
+    static supportedEntryTypes = ['paint'];
+    observe() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+
+  vi.stubGlobal('PerformanceObserver', MockPerformanceObserver);
+
+  const script = document.createElement('script');
+  script.src = 'https://analytics.example.com/script.js';
+  script.dataset.websiteId = 'cls-unsupported-nav';
+  script.dataset.performance = 'true';
+
+  Object.defineProperties(document, {
+    currentScript: { configurable: true, value: script },
+    readyState: { configurable: true, value: 'complete' },
+    visibilityState: { configurable: true, value: 'visible' },
+  });
+
+  const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+  vi.stubGlobal('fetch', fetchMock);
+
+  await import('./index');
+
+  window.history.pushState({}, '', '/cls-unsupported-next');
+  window.dispatchEvent(new Event('pagehide'));
+
+  const getPerfPayloads = () =>
+    fetchMock.mock.calls
+      .map(([, init]) => JSON.parse(init.body))
+      .filter(r => r.type === 'performance' && r.payload.website === 'cls-unsupported-nav')
+      .map(r => r.payload);
+
+  await vi.waitFor(() => {
+    expect(getPerfPayloads().length).toBe(2);
+  });
+
+  const perfPayloads = getPerfPayloads();
+  expect(perfPayloads[0].cls).toBeUndefined();
+  expect(new URL(perfPayloads[1].url).pathname).toBe('/cls-unsupported-next');
+  expect(perfPayloads[1].cls).toBeUndefined();
 });
