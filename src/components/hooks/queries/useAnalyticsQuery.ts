@@ -45,7 +45,10 @@ export function useAnalyticsQuery<T = any, TSelected = T>(
     endDate,
     startAt = defaults.startAt,
     endAt = defaults.endAt,
-    timezone = dates === 'range' ? undefined : defaults.timezone,
+    // Always send the timezone, aggregates included: date property filters
+    // compare calendar dates in this timezone, so omitting it made the
+    // cards (range) disagree with the chart series (#5026).
+    timezone = defaults.timezone,
     unit = dates === 'series' ? defaults.unit : undefined,
     ...rest
   } = params;

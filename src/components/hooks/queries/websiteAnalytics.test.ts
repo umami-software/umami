@@ -104,6 +104,7 @@ test('metrics accept previous-period timestamps and an explicit local search res
   );
   const options = checkRequest('metrics', {
     ...filters,
+    timezone: 'UTC',
     type: 'country',
     page: '2',
     pageSize: '20',
@@ -115,7 +116,12 @@ test('metrics accept previous-period timestamps and an explicit local search res
 
 test('event stats select the response data and omit time buckets and paging', () => {
   renderHook(() => useEventStatsQuery({ websiteId: 'w' }, { enabled: false }));
-  const options = checkRequest('events/stats', { ...filters, ...range, search: 'abc' });
+  const options = checkRequest('events/stats', {
+    ...filters,
+    ...range,
+    timezone: 'UTC',
+    search: 'abc',
+  });
   expect(options.enabled).toBe(false);
   expect(options.select({ data: { events: 4 } })).toEqual({ events: 4 });
 });

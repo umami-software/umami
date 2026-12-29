@@ -5,6 +5,7 @@ import { useAnalyticsQuery } from './useAnalyticsQuery';
 import { useFunnelQuery } from './useFunnelQuery';
 import { usePerformanceStatsQuery } from './usePerformanceStatsQuery';
 import { useUTMMetricsQuery } from './useUTMMetricsQuery';
+import { useWebsiteStatsQuery } from './useWebsiteStatsQuery';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), query: vi.fn((options: any) => options) }));
 vi.mock('../useApi', () => ({ useApi: () => ({ get: mocks.get, useQuery: mocks.query }) }));
@@ -70,4 +71,16 @@ test('converts page dates from profile-timezone wall-clock time to UTC', () => {
     startAt: +fromZonedTime(startDate, 'Asia/Tokyo'),
     endAt: +fromZonedTime(endDate, 'Asia/Tokyo'),
   });
+});
+
+// Regression test (#5026): aggregate stats omitted the timezone that the chart
+// series sends, so date property filters compared calendar dates in UTC for
+// the cards and in the profile timezone for the chart.
+test('website stats send the timezone like the chart series', async () => {
+  renderHook(() => useWebsiteStatsQuery({ websiteId: 'w' }));
+  await mocks.query.mock.lastCall[0].queryFn();
+  expect(mocks.get.mock.lastCall).toEqual([
+    '/websites/w/stats',
+    { startAt: 1000, endAt: 2000, timezone: 'UTC', browser1: 'eq.Chrome' },
+  ]);
 });
