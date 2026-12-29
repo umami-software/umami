@@ -356,13 +356,24 @@ async function relationalQuery(
         }
         extraParams[valParam] = val;
 
+        const alias = `_ed${stepIndex}_${fi}`;
+        // Numbers are stored padded to four decimals (19.9900), so an equality
+        // filter must ignore trailing zeros on both sides: typing 19.99, 19.990
+        // or picking the 19.9900 suggestion should all match the same row.
+        const normalized = (expr: string) =>
+          `case when ${expr} like '%.%' then rtrim(rtrim(${expr}, '0'), '.') else ${expr} end`;
+        const condition =
+          op === '=' || op === '!='
+            ? `case when ${alias}.data_type = 2 then ${normalized(`${alias}.string_value`)} ${op} ${normalized(`{{${valParam}}}`)} else ${alias}.string_value ${op} {{${valParam}}} end`
+            : `case when ${alias}.data_type = 2 then replace(${alias}.string_value, '.0000', '') else ${alias}.string_value end ${op} {{${valParam}}}`;
+
         return `and exists (
-          select 1 from event_data _ed${stepIndex}_${fi}
-          where _ed${stepIndex}_${fi}.website_event_id = ${eventAlias}.event_id
-            and _ed${stepIndex}_${fi}.website_id = {{websiteId::uuid}}
-            and _ed${stepIndex}_${fi}.created_at between {{startDate}} and {{endDate}}
-            and _ed${stepIndex}_${fi}.data_key = {{${keyParam}}}
-            and case when _ed${stepIndex}_${fi}.data_type = 2 then replace(_ed${stepIndex}_${fi}.string_value, '.0000', '') else _ed${stepIndex}_${fi}.string_value end ${op} {{${valParam}}}
+          select 1 from event_data ${alias}
+          where ${alias}.website_event_id = ${eventAlias}.event_id
+            and ${alias}.website_id = {{websiteId::uuid}}
+            and ${alias}.created_at between {{startDate}} and {{endDate}}
+            and ${alias}.data_key = {{${keyParam}}}
+            and ${condition}
         )`;
       })
       .join('\n');
@@ -570,12 +581,20 @@ async function clickhouseQuery(
         }
         params[valParam] = val;
 
+        // Same trailing-zero normalization as the Postgres query above.
+        const normalized = (expr: string) =>
+          `if(position('.' in ${expr}) > 0, replaceRegexpOne(replaceRegexpOne(${expr}, '0+$', ''), '[.]$', ''), ${expr})`;
+        const condition =
+          op === '=' || op === '!='
+            ? `multiIf(data_type = 2, ${normalized('string_value')} ${op} ${normalized(`{${valParam}:String}`)}, string_value ${op} {${valParam}:String})`
+            : `multiIf(data_type = 2, replaceAll(string_value, '.0000', ''), string_value) ${op} {${valParam}:String}`;
+
         return `and ${eventAlias}.event_id in (
           select event_id from event_data
           where website_id = {websiteId:UUID}
             and created_at between {startDate:DateTime64} and {endDate:DateTime64}
             and data_key = {${keyParam}:String}
-            and multiIf(data_type = 2, replaceAll(string_value, '.0000', ''), string_value) ${op} {${valParam}:String}
+            and ${condition}
         )`;
       })
       .join('\n');

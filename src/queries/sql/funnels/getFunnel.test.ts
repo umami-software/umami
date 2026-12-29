@@ -666,3 +666,40 @@ describe('getFunnelBreakdown', () => {
     expect(query).toContain('session_id in (select session_id from level1)');
   });
 });
+
+describe.each(['prisma', 'clickhouse'] as const)('%s numeric property step filter', mode => {
+  // Numbers are stored padded to four decimals (19.9900); typing 19.99 in a
+  // funnel step must match the same row as picking the 19.9900 suggestion.
+  test('normalizes trailing zeros on both sides of an equality filter', async () => {
+    state.mode = mode;
+    const steps = [
+      { type: 'path', value: '/own-cart' },
+      {
+        type: 'event',
+        value: 'own-buy',
+        filters: [{ property: 'price', operator: 'eq', value: '19.99' }],
+      },
+    ];
+
+    await getFunnel('website-1', { ...baseParameters, steps }, {});
+    const [sql, params] = (mode === 'prisma' ? prismaRawQuery : clickhouseRawQuery).mock.calls[0];
+
+    expect(params).toMatchObject({ f_1_0_k: 'price', f_1_0_v: '19.99' });
+    if (mode === 'prisma') {
+      expect(sql).toContain(
+        "case when _ed1_0.data_type = 2 then case when _ed1_0.string_value like '%.%' " +
+          "then rtrim(rtrim(_ed1_0.string_value, '0'), '.') else _ed1_0.string_value end = " +
+          "case when {{f_1_0_v}} like '%.%' then rtrim(rtrim({{f_1_0_v}}, '0'), '.') " +
+          'else {{f_1_0_v}} end else _ed1_0.string_value = {{f_1_0_v}} end',
+      );
+    } else {
+      expect(sql).toContain(
+        "multiIf(data_type = 2, if(position('.' in string_value) > 0, " +
+          "replaceRegexpOne(replaceRegexpOne(string_value, '0+$', ''), '[.]$', ''), string_value) = " +
+          "if(position('.' in {f_1_0_v:String}) > 0, " +
+          "replaceRegexpOne(replaceRegexpOne({f_1_0_v:String}, '0+$', ''), '[.]$', ''), " +
+          '{f_1_0_v:String}), string_value = {f_1_0_v:String})',
+      );
+    }
+  });
+});
