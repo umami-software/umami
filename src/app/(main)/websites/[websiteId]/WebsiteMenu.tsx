@@ -1,11 +1,11 @@
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Icon,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
   Text,
 } from '@umami/react-zen';
 import { Fragment } from 'react';
@@ -30,25 +30,25 @@ export function WebsiteMenu({ websiteId }: { websiteId: string }) {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" />}>
+    <Menu>
+      <MenuTrigger render={<Button variant="ghost" />}>
         <Icon>
           <MoreHorizontal />
         </Icon>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom">
+      </MenuTrigger>
+      <MenuContent side="bottom">
         {menuItems.map(({ id, label, icon, seperator }, index) => {
           return (
             <Fragment key={index}>
-              {seperator && <DropdownMenuSeparator />}
-              <DropdownMenuItem onClick={() => handleAction(id)}>
+              {seperator && <MenuSeparator />}
+              <MenuItem onSelect={() => handleAction(id)}>
                 <Icon>{icon}</Icon>
                 <Text>{label}</Text>
-              </DropdownMenuItem>
+              </MenuItem>
             </Fragment>
           );
         })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </MenuContent>
+    </Menu>
   );
 }

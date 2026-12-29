@@ -68,8 +68,8 @@ describe('PixelEditPage', () => {
 
     const saveButton = screen.getByRole('button', { name: 'Save' });
     expect(saveButton.closest('[data-slot="card-footer"]')).not.toBeNull();
-    expect(saveButton.className).toContain('border-border');
-    expect(saveButton.className).not.toContain('bg-primary');
+    expect(saveButton).toHaveClass('zen-button--variant-outline');
+    expect(saveButton).not.toHaveClass('zen-button--variant-default');
     expect(saveButton).toBeDisabled();
 
     const nameInput = screen.getByLabelText('Name');

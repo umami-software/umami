@@ -45,7 +45,7 @@ export function WebsiteCard({
 
   return (
     <Panel
-      className="group overflow-hidden transition-colors duration-150 hover:border-foreground/20 has-[:focus-visible]:border-ring"
+      className="group overflow-hidden transition-colors duration-150 hover:border-(--text-default)/20 has-[:focus-visible]:border-focus"
       paddingX="0"
       paddingY="0"
       gap="0"
@@ -54,7 +54,7 @@ export function WebsiteCard({
         <Row alignItems="center" justifyContent="space-between" gap="3" className="min-h-9">
           <Row alignItems="center" gap="3" minWidth="0" flexGrow="1">
             {showFavicon && (
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-default bg-secondary/40">
                 <Favicon domain={domain} />
               </div>
             )}
@@ -91,7 +91,7 @@ export function WebsiteCard({
               href={renderUrl(`/websites/${id}/settings`)}
               variant="ghost"
               size="sm"
-              className="relative z-10 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
+              className="relative z-10 shrink-0 text-muted opacity-0 transition-opacity hover:text-default group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
               aria-label={t(labels.edit)}
               tooltip={t(labels.edit)}
               data-test="link-button-edit"
@@ -124,7 +124,7 @@ export function WebsiteCard({
               </>
             )}
           </Row>
-          <Badge variant="secondary" className="tabular-nums text-muted-foreground">
+          <Badge variant="secondary" className="tabular-nums text-muted">
             7d
           </Badge>
         </Row>
@@ -256,7 +256,7 @@ function WebsiteCardChart({ values = [], isLoading }: { values?: number[]; isLoa
     );
   }
 
-  const strokeColor = hasActivity ? 'var(--primary)' : 'var(--muted-foreground)';
+  const strokeColor = hasActivity ? 'var(--surface-accent)' : 'var(--text-muted)';
 
   return (
     <svg

@@ -1,5 +1,5 @@
 'use client';
-import { Column, LoadingButton, Row, Text } from '@umami/react-zen';
+import { Button, Column, Row, Text } from '@umami/react-zen';
 import { useState } from 'react';
 import { useConfig, useMessages } from '@/components/hooks';
 import { CURRENT_VERSION } from '@/lib/constants';
@@ -36,9 +36,9 @@ export function VersionSetting() {
     <Column minWidth="0">
       <Row alignItems="center" justifyContent="end" gap="3" wrap="wrap">
         <Text>{CURRENT_VERSION}</Text>
-        <LoadingButton variant="outline" loading={isChecking} onClick={handleCheck}>
+        <Button variant="outline" loading={isChecking} onClick={handleCheck}>
           {t(labels.checkForUpdates)}
-        </LoadingButton>
+        </Button>
       </Row>
       <div role="status">
         {statusMessage && (

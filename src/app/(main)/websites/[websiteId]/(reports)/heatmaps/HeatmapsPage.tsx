@@ -1,5 +1,5 @@
 'use client';
-import { Button, Column, Loading, SearchField } from '@umami/react-zen';
+import { Button, Column, Loading, SearchInput } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
 import { DataToolbar } from '@/components/common/DataToolbar';
@@ -70,7 +70,7 @@ export function HeatmapsPage({ websiteId }: { websiteId: string }) {
       <WebsiteControls websiteId={websiteId} />
       <DataToolbar
         search={
-          <SearchField
+          <SearchInput
             value={search}
             onSearch={setSearch}
             delay={0}

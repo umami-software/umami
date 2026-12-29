@@ -5,7 +5,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRef } from 'react';
 import { useMessages, useUpdateQuery, useWebsite } from '@/components/hooks';
@@ -39,7 +39,7 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
           <Card>
             <CardContent className="gap-6">
               <FormField name="id" label={t(labels.websiteId)}>
-                <TextField
+                <TextInput
                   data-test="text-field-websiteId"
                   value={website?.id}
                   readOnly
@@ -52,7 +52,7 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
                 name="name"
                 rules={{ required: t(labels.required) }}
               >
-                <TextField />
+                <TextInput />
               </FormField>
               <FormField
                 label={t(labels.domain)}
@@ -66,7 +66,7 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
                   },
                 }}
               >
-                <TextField />
+                <TextInput />
               </FormField>
             </CardContent>
             <CardFooter className="justify-end">

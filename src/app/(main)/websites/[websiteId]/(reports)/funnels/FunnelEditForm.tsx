@@ -13,7 +13,7 @@ import {
   Row,
   Skeleton,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import {
@@ -41,13 +41,13 @@ function StepRail({ index, isLast }: { index: number; isLast: boolean }) {
   return (
     <Column alignItems="center">
       <Box
-        className={index > 0 ? 'bg-border' : undefined}
+        className={index > 0 ? 'bg-(--border-default)' : undefined}
         width="2px"
         height="4px"
         flexShrink="0"
       />
       <Row
-        className="border bg-muted"
+        className="border bg-secondary"
         borderRadius="full"
         width="28px"
         height="28px"
@@ -59,7 +59,7 @@ function StepRail({ index, isLast }: { index: number; isLast: boolean }) {
           {index + 1}
         </Text>
       </Row>
-      {!isLast && <Box className="bg-border" width="2px" flexGrow="1" />}
+      {!isLast && <Box className="bg-(--border-default)" width="2px" flexGrow="1" />}
     </Column>
   );
 }
@@ -295,7 +295,7 @@ export function FunnelEditForm({
   return (
     <Form onSubmit={handleSubmit} error={error?.message} defaultValues={defaultValues}>
       <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-        <TextField autoFocus />
+        <TextInput autoFocus />
       </FormField>
       <FormField
         name="window"
@@ -308,7 +308,7 @@ export function FunnelEditForm({
           },
         }}
       >
-        <TextField />
+        <TextInput />
       </FormField>
       <FormField name="strict" label={t(labels.strictOrder)} orientation="horizontal">
         <Checkbox />

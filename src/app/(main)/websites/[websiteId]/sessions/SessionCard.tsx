@@ -42,7 +42,7 @@ export function SessionCard({ session, href, scroll }: SessionCardProps) {
 
   return (
     <Panel
-      className="group overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 hover:shadow-sm has-[:focus-visible]:border-ring"
+      className="group overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-(--text-default)/20 hover:shadow-sm has-[:focus-visible]:border-focus"
       paddingX="0"
       paddingY="0"
       gap="0"
@@ -72,7 +72,7 @@ export function SessionCard({ session, href, scroll }: SessionCardProps) {
             </Row>
           </Link>
           {session.createdAt && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted">
               <DateDistance date={new Date(session.createdAt)} />
             </div>
           )}
@@ -97,7 +97,7 @@ export function SessionCard({ session, href, scroll }: SessionCardProps) {
         </Row>
       </Column>
 
-      <div className="mt-4 grid grid-cols-3 divide-x divide-border border-t border-border">
+      <div className="mt-4 grid grid-cols-3 divide-x divide-(--border-default) border-t border-default">
         <SessionCardStat label={t(labels.visits)} value={session.visits} />
         <SessionCardStat label={t(labels.views)} value={session.views} />
         <SessionCardStat label={t(labels.events)} value={session.events} />
@@ -124,7 +124,7 @@ export function SessionCardSkeleton() {
           ))}
         </Row>
       </Column>
-      <div className="mt-4 grid grid-cols-3 divide-x divide-border border-t border-border">
+      <div className="mt-4 grid grid-cols-3 divide-x divide-(--border-default) border-t border-default">
         {[0, 1, 2].map(index => (
           <Column key={index} alignItems="center" gap="2" paddingY="3">
             <Skeleton style={{ width: 32, height: 20 }} />
@@ -138,12 +138,12 @@ export function SessionCardSkeleton() {
 
 /** A neutral light gray band behind the top half of the avatar. */
 export function SessionCardBanner() {
-  return <div aria-hidden="true" className="bg-muted" style={{ height: BANNER_HEIGHT }} />;
+  return <div aria-hidden="true" className="bg-secondary" style={{ height: BANNER_HEIGHT }} />;
 }
 
 export function SessionCardChip({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-7 max-w-full items-center rounded-full border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground [&_img]:shrink-0">
+    <div className="flex h-7 max-w-full items-center rounded-full border border-default bg-secondary/40 px-2.5 text-xs text-muted [&_img]:shrink-0">
       {children}
     </div>
   );

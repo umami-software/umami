@@ -55,7 +55,6 @@ export function ChartAnnotationMarkers({
         return (
           <Tooltip key={first.id}>
             <TooltipTrigger
-              delay={0}
               render={
                 <button
                   type="button"
@@ -64,7 +63,7 @@ export function ChartAnnotationMarkers({
                     left: x,
                     top: y,
                     cursor: isClickable ? 'pointer' : 'default',
-                    backgroundColor: 'var(--success)',
+                    backgroundColor: 'var(--surface-success)',
                   }}
                   aria-label={annotations.map(({ label }) => label).join(', ')}
                   onClick={isClickable ? () => onClick?.(annotations) : undefined}

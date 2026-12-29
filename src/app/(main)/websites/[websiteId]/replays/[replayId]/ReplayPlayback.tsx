@@ -42,7 +42,7 @@ import styles from './ReplayPlayback.module.css';
 import { ReplayPlayer } from './ReplayPlayer';
 import { ReplaySaveForm } from './ReplaySaveForm';
 
-const SIDEBAR_BONE = 'bg-foreground/10';
+const SIDEBAR_BONE = 'bg-(--text-default)/10';
 const SKELETON_SECTIONS = [
   { rows: 3, labelWidth: '72px' },
   { rows: 1, labelWidth: '56px' },
@@ -350,7 +350,6 @@ export function ReplayPlayback({
                 </span>
                 <Tooltip>
                   <TooltipTrigger
-                    delay={0}
                     render={
                       <Button
                         aria-label={prevLabel}
@@ -369,7 +368,6 @@ export function ReplayPlayback({
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger
-                    delay={0}
                     render={
                       <Button
                         aria-label={nextLabel}
@@ -394,7 +392,6 @@ export function ReplayPlayback({
               (saved ? (
                 <Tooltip>
                   <TooltipTrigger
-                    delay={0}
                     render={
                       <Button
                         onClick={handleUnsave}
@@ -414,7 +411,6 @@ export function ReplayPlayback({
                 <Popover open={showSave} onOpenChange={setShowSave}>
                   <Tooltip>
                     <TooltipTrigger
-                      delay={0}
                       render={
                         <PopoverTrigger
                           render={
@@ -453,7 +449,6 @@ export function ReplayPlayback({
             {onToggleFullscreen && (
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       onClick={onToggleFullscreen}
@@ -474,7 +469,6 @@ export function ReplayPlayback({
             {onClose && (
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       onClick={onClose}

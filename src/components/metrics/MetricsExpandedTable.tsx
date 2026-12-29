@@ -1,4 +1,4 @@
-import { Column, DataColumn, DataTable, Row, SearchField } from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Row, SearchInput } from '@umami/react-zen';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
@@ -72,7 +72,7 @@ export function MetricsExpandedTable({
         {allowSearch && (
           <Row width="280px">
             {/* Uncontrolled: `search` only updates after the delay, so binding it to the box would undo each keystroke. */}
-            <SearchField
+            <SearchInput
               onValueChange={setInputValue}
               onSearch={setSearch}
               delay={300}

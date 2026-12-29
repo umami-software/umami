@@ -51,7 +51,7 @@ export function ReplayCard({ replay, href, sessionHref }: ReplayCardProps) {
 
   return (
     <Panel
-      className="group relative overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 hover:shadow-sm has-[:focus-visible]:border-ring"
+      className="group relative overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-(--text-default)/20 hover:shadow-sm has-[:focus-visible]:border-focus"
       paddingX="0"
       paddingY="0"
       gap="0"
@@ -67,7 +67,7 @@ export function ReplayCard({ replay, href, sessionHref }: ReplayCardProps) {
           href={sessionHref}
           scroll={false}
           aria-label={t(labels.session)}
-          className="relative z-10 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative z-10 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <SessionAvatar seed={replay.sessionId} size={AVATAR_SIZE} />
         </Link>
@@ -88,7 +88,7 @@ export function ReplayCard({ replay, href, sessionHref }: ReplayCardProps) {
             </Row>
           </Link>
           {replay.createdAt && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted">
               <DateDistance date={new Date(replay.createdAt)} />
             </div>
           )}
@@ -113,7 +113,7 @@ export function ReplayCard({ replay, href, sessionHref }: ReplayCardProps) {
         </Row>
       </Column>
 
-      <div className="mt-4 grid grid-cols-2 divide-x divide-border border-t border-border">
+      <div className="mt-4 grid grid-cols-2 divide-x divide-(--border-default) border-t border-default">
         <ReplayCardStat label={t(labels.duration)} value={formatDuration(replay.duration || 0)} />
         <ReplayCardStat
           label={t(labels.actions)}

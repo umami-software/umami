@@ -77,7 +77,6 @@
     ".next/cache"
   ],
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
     "@clickhouse/client": "^1.26.0",
     "@dicebear/core": "^11.2.0",
     "@dicebear/styles": "^11.2.0",
@@ -87,7 +86,7 @@
     "@tanstack/react-query": "^5.108.8",
     "@umami/api-client": "workspace:*",
     "@umami/mcp": "workspace:*",
-    "@umami/react-zen": "^1.0.17",
+    "@umami/react-zen": "^1.1.0",
     "bcryptjs": "^3.0.2",
     "chalk": "^6.0.1",
     "colord": "^2.14.1",

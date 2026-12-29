@@ -1,13 +1,13 @@
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Icon,
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
   Row,
   Text,
 } from '@umami/react-zen';
@@ -38,31 +38,31 @@ export function ProfileButton() {
   ].filter(n => n);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button data-test="button-profile" variant="ghost" />}>
+    <Menu>
+      <MenuTrigger render={<Button data-test="button-profile" variant="ghost" />}>
         <Icon>
           <UserCircle />
         </Icon>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="end" className="w-auto">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{user.username}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
+      </MenuTrigger>
+      <MenuContent side="bottom" align="end" className="w-auto">
+        <MenuGroup>
+          <MenuGroupLabel>{user.username}</MenuGroupLabel>
+          <MenuSeparator />
           {items.map(({ id, path, label, icon, separator }, index) => {
             return (
               <Fragment key={id}>
-                {separator && index > 0 && <DropdownMenuSeparator />}
-                <DropdownMenuItem onClick={() => router.push(path)}>
+                {separator && index > 0 && <MenuSeparator />}
+                <MenuItem onSelect={() => router.push(path)}>
                   <Row alignItems="center" gap>
                     <Icon>{icon}</Icon>
                     <Text>{label}</Text>
                   </Row>
-                </DropdownMenuItem>
+                </MenuItem>
               </Fragment>
             );
           })}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
   );
 }

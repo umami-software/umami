@@ -6,7 +6,7 @@ import {
   DataTable,
   Icon,
   Row,
-  SearchField,
+  SearchInput,
   Text,
 } from '@umami/react-zen';
 import { useTranslations } from 'next-intl';
@@ -273,7 +273,7 @@ export function GoogleAdsTable({
         search={
           allowSearch && (
             <div style={{ width: '100%', maxWidth: 280 }}>
-              <SearchField
+              <SearchInput
                 value={search}
                 onSearch={value => {
                   setSearch(value);

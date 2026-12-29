@@ -73,7 +73,6 @@ export function ColorSwatchPicker<T extends string = string>({
         return (
           <Tooltip key={item.value}>
             <TooltipTrigger
-              delay={0}
               render={
                 <button
                   type="button"
@@ -83,11 +82,11 @@ export function ColorSwatchPicker<T extends string = string>({
                   onClick={() => onChange?.(item.value)}
                   style={{
                     background: item.color,
-                    boxShadow: item.bordered ? 'inset 0 0 0 1px var(--border)' : undefined,
+                    boxShadow: item.bordered ? 'inset 0 0 0 1px var(--border-default)' : undefined,
                   }}
                   className={cn(
-                    'size-6 shrink-0 cursor-pointer rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
-                    selected && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
+                    'size-6 shrink-0 cursor-pointer rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-(--surface-card)',
+                    selected && 'ring-2 ring-accent ring-offset-2 ring-offset-(--surface-card)',
                   )}
                 />
               }

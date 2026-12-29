@@ -130,7 +130,6 @@ export function BoardEditRow({
           <Row alignItems="center" gap="1">
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     size="icon-sm"
@@ -138,7 +137,8 @@ export function BoardEditRow({
                     aria-label="Move row up"
                     onClick={() => onMoveUp(rowId)}
                     disabled={moveUpDisabled}
-                    style={moveUpDisabled ? { pointerEvents: 'none' } : undefined}
+                    focusableWhenDisabled
+                    className="aria-disabled:opacity-50"
                   />
                 }
               >
@@ -150,7 +150,6 @@ export function BoardEditRow({
             </Tooltip>
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     size="icon-sm"
@@ -158,7 +157,8 @@ export function BoardEditRow({
                     aria-label="Move row down"
                     onClick={() => onMoveDown(rowId)}
                     disabled={moveDownDisabled}
-                    style={moveDownDisabled ? { pointerEvents: 'none' } : undefined}
+                    focusableWhenDisabled
+                    className="aria-disabled:opacity-50"
                   />
                 }
               >
@@ -184,7 +184,6 @@ export function BoardEditRow({
             <Box height="20px" border="left" />
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     size="icon-sm"
@@ -192,7 +191,8 @@ export function BoardEditRow({
                     aria-label="Remove row"
                     onClick={() => onRemove(rowId)}
                     disabled={removeRowDisabled}
-                    style={removeRowDisabled ? { pointerEvents: 'none' } : undefined}
+                    focusableWhenDisabled
+                    className="aria-disabled:opacity-50"
                   />
                 }
               >

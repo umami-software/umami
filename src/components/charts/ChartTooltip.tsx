@@ -22,9 +22,9 @@ export function ChartTooltipRow({
         style={{ '--color-bg': color, '--color-border': color } as CSSProperties}
       />
       <div className="flex flex-1 items-center justify-between leading-none">
-        <span className="text-muted-foreground">{label}</span>
+        <span className="text-muted">{label}</span>
         <span
-          className="font-mono font-medium text-foreground tabular-nums"
+          className="font-mono font-medium text-default tabular-nums"
           style={{ marginLeft: 16 }}
         >
           {value}

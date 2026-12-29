@@ -3,14 +3,14 @@ import {
   FormButtons,
   FormField,
   FormSubmitButton,
-  PasswordField,
+  PasswordInput,
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useLoginQuery, useMessages, useUpdateQuery, useUser } from '@/components/hooks';
 import { ROLES } from '@/lib/constants';
@@ -42,7 +42,7 @@ export function UserEditForm({ userId, onSave }: { userId: string; onSave?: () =
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)} values={user}>
       <FormField name="username" label={t(labels.username)}>
-        <TextField data-test="input-username" />
+        <TextInput data-test="input-username" />
       </FormField>
       <FormField
         name="password"
@@ -51,7 +51,7 @@ export function UserEditForm({ userId, onSave }: { userId: string; onSave?: () =
           minLength: { value: 8, message: t(messages.minPasswordLength, { n: '8' }) },
         }}
       >
-        <PasswordField autoComplete="new-password" data-test="input-password" />
+        <PasswordInput autoComplete="new-password" data-test="input-password" />
       </FormField>
 
       {user.id !== login.id && (

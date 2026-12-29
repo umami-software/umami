@@ -41,6 +41,8 @@ export interface ComboBoxProps {
 
 export function ComboBox({
   items,
+  inputValue,
+  onInputValueChange,
   label,
   placeholder,
   disabled,
@@ -59,7 +61,14 @@ export function ComboBox({
   const { t, messages } = useMessages();
 
   const control = (
-    <Combobox items={items} disabled={disabled} {...props}>
+    <Combobox
+      items={items}
+      disabled={disabled}
+      query={inputValue}
+      onQueryChange={onInputValueChange}
+      allowCustomValue={inputValue !== undefined}
+      {...props}
+    >
       <ComboboxInput
         ref={ref}
         id={id}

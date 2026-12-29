@@ -5,7 +5,7 @@ import {
   FormButtons,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { touch } from '@/components/hooks/useModified';
@@ -42,7 +42,7 @@ export function ReplaySaveForm({
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)}>
       <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-        <TextField autoFocus />
+        <TextInput autoFocus />
       </FormField>
       <FormButtons>
         <Button variant="outline" disabled={isPending} onClick={onClose}>

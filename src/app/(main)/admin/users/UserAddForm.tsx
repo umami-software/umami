@@ -4,14 +4,14 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  PasswordField,
+  PasswordInput,
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { ROLES } from '@/lib/constants';
@@ -42,7 +42,7 @@ export function UserAddForm({ onSave, onClose }) {
         name="username"
         rules={{ required: t(labels.required) }}
       >
-        <TextField autoComplete="new-username" data-test="input-username" />
+        <TextInput autoComplete="new-username" data-test="input-username" />
       </FormField>
       <FormField
         label={t(labels.password)}
@@ -52,7 +52,7 @@ export function UserAddForm({ onSave, onClose }) {
           minLength: { value: 8, message: t(messages.minPasswordLength, { n: '8' }) },
         }}
       >
-        <PasswordField autoComplete="new-password" data-test="input-password" />
+        <PasswordInput autoComplete="new-password" data-test="input-password" />
       </FormField>
       <FormField label={t(labels.role)} name="role" rules={{ required: t(labels.required) }}>
         <Select items={roles}>

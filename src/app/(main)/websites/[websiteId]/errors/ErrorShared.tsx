@@ -199,7 +199,6 @@ export function ErrorFilterBar() {
       <Row alignItems="center">
         <Tooltip>
           <TooltipTrigger
-            delay={0}
             render={
               <Button
                 variant="ghost"

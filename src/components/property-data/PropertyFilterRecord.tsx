@@ -17,7 +17,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
@@ -228,7 +228,7 @@ export function PropertyFilterRecord({
               isLoading={isLoading}
             />
           ) : isNumeric || isFreeText ? (
-            <TextField
+            <TextInput
               value={filter.value}
               onValueChange={v => onChange({ ...filter, value: v })}
               inputMode={isNumeric ? 'numeric' : 'text'}

@@ -1,15 +1,16 @@
 import {
   Column,
   Grid,
-  List,
-  ListItem,
-  ListSection,
+  Listbox,
+  ListboxGroup,
+  ListboxGroupLabel,
+  ListboxItem,
   Row,
   Select,
   SelectContent,
   SelectGroup,
+  SelectGroupLabel,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
   Text,
@@ -95,7 +96,7 @@ export function BreakdownNav({
             <SelectContent alignItemWithTrigger={false}>
               {GROUPS.map(({ key, fields }) => (
                 <SelectGroup key={key}>
-                  <SelectLabel>{groupLabels[key]}</SelectLabel>
+                  <SelectGroupLabel>{groupLabels[key]}</SelectGroupLabel>
                   {fields.map(name => (
                     <SelectItem key={name} value={name}>
                       {fieldLabels[name]}
@@ -113,32 +114,29 @@ export function BreakdownNav({
 
   return (
     <Grid columns="180px minmax(0, 1fr)" gap="6">
-      <List
+      <Listbox
         aria-label={t(labels.breakdown)}
         // Without the list's own padding, the nav's top lines up with the table's.
         className="p-0"
         style={{ alignSelf: 'start' }}
-        selectionMode="single"
-        // Selected like a nav link, with a filled row rather than a checkmark.
-        showCheckmark={false}
-        value={[field]}
-        // Picking the selected field again would clear the selection, so it is ignored.
-        onValueChange={([value]) => value && onChange(value as BreakdownField)}
+        value={field}
+        onValueChange={onChange}
       >
         {GROUPS.map(({ key, fields }) => (
-          <ListSection key={key} title={groupLabels[key]}>
+          <ListboxGroup key={key}>
+            <ListboxGroupLabel>{groupLabels[key]}</ListboxGroupLabel>
             {fields.map(name => (
-              <ListItem
+              <ListboxItem
                 key={name}
                 value={name}
-                className="data-selected:bg-accent data-selected:font-medium data-selected:text-accent-foreground"
+                className="data-selected:bg-selected data-selected:font-medium data-selected:text-on-selected after:hidden pe-2"
               >
                 {fieldLabels[name]}
-              </ListItem>
+              </ListboxItem>
             ))}
-          </ListSection>
+          </ListboxGroup>
         ))}
-      </List>
+      </Listbox>
       <Column minWidth="0">{children}</Column>
     </Grid>
   );

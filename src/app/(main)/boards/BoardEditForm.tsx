@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRef } from 'react';
 import { useBoardQuery, useMessages, useNavigation, useUpdateQuery } from '@/components/hooks';
@@ -114,10 +114,10 @@ export function BoardEditForm({
         const fields = (
           <>
             <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-              <TextField autoComplete="off" autoFocus={!boardId} placeholder={t(labels.untitled)} />
+              <TextInput autoComplete="off" autoFocus={!boardId} placeholder={t(labels.untitled)} />
             </FormField>
             <FormField name="description" label={t(labels.description)}>
-              <TextField
+              <TextInput
                 autoComplete="off"
                 asTextArea
                 resize="vertical"

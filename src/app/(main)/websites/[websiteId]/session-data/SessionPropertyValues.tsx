@@ -1,5 +1,5 @@
 'use client';
-import { Column, DataColumn, DataTable, Grid, Row, SearchField, Text } from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Grid, Row, SearchInput, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
 import { Empty } from '@/components/common/Empty';
@@ -165,7 +165,7 @@ function SessionPropertyValueList({
           <Column gap="4" minWidth="0">
             {rows.length > 10 && (
               <div style={{ width: '100%', maxWidth: 280 }}>
-                <SearchField
+                <SearchInput
                   value={search}
                   onSearch={setSearch}
                   delay={0}

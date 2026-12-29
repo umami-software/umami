@@ -79,6 +79,7 @@ export function PixelSelect({
       contentProps={{ style: { width: 280 } }}
       maxHeight={480}
       triggerProps={{
+        'aria-label': t(labels.pixel),
         ...buttonProps,
         style: isCollapsed
           ? { justifyContent: 'start', ...buttonProps?.style }

@@ -1,4 +1,4 @@
-import { Badge, Column, Row, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import { Badge, Column, Row, Tabs, TabsList, TabsPanel, TabsTab } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import {
   FunnelStepsSkeleton,
@@ -178,28 +178,28 @@ function FunnelStats({
       {/* The gap below the tabs matches the gap between the modal's other sections. */}
       <Tabs defaultValue="steps" className="flex-1 gap-6">
         <TabsList>
-          <TabsTrigger value="steps">
+          <TabsTab value="steps">
             <ListOrdered />
             {t(labels.steps)}
-          </TabsTrigger>
-          <TabsTrigger value="chart">
+          </TabsTab>
+          <TabsTab value="chart">
             <ChartLine />
             {t(labels.conversions)}
-          </TabsTrigger>
-          <TabsTrigger value="breakdown">
+          </TabsTab>
+          <TabsTab value="breakdown">
             <Sheet />
             {t(labels.breakdown)}
-          </TabsTrigger>
+          </TabsTab>
         </TabsList>
-        <TabsContent value="steps">
+        <TabsPanel value="steps">
           <FunnelSteps data={data} stepTimes={times?.steps} />
-        </TabsContent>
-        <TabsContent value="chart" className="flex-col [&:not([hidden])]:flex">
+        </TabsPanel>
+        <TabsPanel value="chart" className="flex-col [&:not([hidden])]:flex">
           <FunnelChart websiteId={websiteId} id={id} range={chartRange} />
-        </TabsContent>
-        <TabsContent value="breakdown" className="flex-col [&:not([hidden])]:flex">
+        </TabsPanel>
+        <TabsPanel value="breakdown" className="flex-col [&:not([hidden])]:flex">
           <FunnelBreakdown websiteId={websiteId} id={id} steps={data} />
-        </TabsContent>
+        </TabsPanel>
       </Tabs>
     </Column>
   );

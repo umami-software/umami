@@ -24,7 +24,7 @@ export function LoginPageWrapper({ children }: PropsWithChildren) {
       alignItems="center"
       justifyContent="flex-start"
       height="100vh"
-      style={{ paddingTop: '15vh', backgroundColor: 'var(--page)' }}
+      style={{ paddingTop: '15vh', backgroundColor: 'var(--surface-canvas)' }}
     >
       {children}
     </Column>

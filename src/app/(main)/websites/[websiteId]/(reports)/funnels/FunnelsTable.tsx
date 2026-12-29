@@ -45,7 +45,7 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
       loadingRows={Math.min(props.loadingRows ?? MAX_LOADING_ROWS, MAX_LOADING_ROWS)}
       data={data}
       renderCard={({ id, name, type, parameters, stats, times }: FunnelOverviewItem) => (
-        <Panel className="group transition-colors duration-150 hover:border-foreground/20 has-[:focus-visible]:border-ring">
+        <Panel className="group transition-colors duration-150 hover:border-(--text-default)/20 has-[:focus-visible]:border-focus">
           <Funnel
             id={id}
             name={name}
@@ -119,7 +119,7 @@ function FunnelStepsSummary({ steps }: { steps: FunnelStep[] }) {
   return (
     <Row alignItems="center" gap="2" minWidth="0" title={steps.map(step => step.value).join(' → ')}>
       <Row
-        className="border bg-muted"
+        className="border bg-secondary"
         borderRadius="full"
         width="24px"
         height="24px"
@@ -147,7 +147,7 @@ function FunnelStepsSummary({ steps }: { steps: FunnelStep[] }) {
 function FunnelStepPill({ step }: { step: FunnelStep }) {
   return (
     <Row
-      className="bg-muted"
+      className="bg-secondary"
       borderRadius="full"
       alignItems="center"
       gap="1"

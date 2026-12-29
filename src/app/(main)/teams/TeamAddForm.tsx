@@ -4,7 +4,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { UserSelect } from '@/components/input/UserSelect';
@@ -33,7 +33,7 @@ export function TeamAddForm({
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)}>
       <FormField name="name" label={t(labels.name)}>
-        <TextField autoComplete="off" />
+        <TextInput autoComplete="off" />
       </FormField>
       {isAdmin && (
         <FormField name="ownerId" label={t(labels.teamOwner)}>

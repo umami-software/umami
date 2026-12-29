@@ -23,15 +23,23 @@ export function ScrollableSelectContent({
     ...popupStyle
   } = style ?? {};
 
-  // Base UI sets --available-height on the positioner: the room between the trigger and the
-  // edge of the screen. The popup itself no longer scrolls, so the scroll area has to fit in it.
+  // The SDK measures the space on the popup. Pass it to the nested scroll area.
   const height =
     maxHeight === undefined
-      ? 'var(--available-height)'
-      : `min(${typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight}, var(--available-height))`;
+      ? 'var(--select-max-height)'
+      : `min(${typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight}, var(--select-max-height))`;
 
   return (
-    <SelectContent {...props} style={{ ...popupStyle, overflow: 'hidden' }}>
+    <SelectContent
+      {...props}
+      style={
+        {
+          ...popupStyle,
+          overflow: 'hidden',
+          '--select-max-height': 'var(--available-height)',
+        } as CSSProperties
+      }
+    >
       <OverlayScrollArea style={{ maxHeight: height }}>{children}</OverlayScrollArea>
     </SelectContent>
   );

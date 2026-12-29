@@ -18,7 +18,7 @@ import {
   Slider,
   Switch,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useId, useState } from 'react';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
@@ -234,7 +234,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
             <Column gap="2">
               <Label>{t(labels.recorderCode)}</Label>
               <Text color="muted">{t(messages.trackingCode)}</Text>
-              <TextField
+              <TextInput
                 value={recorderCode}
                 readOnly
                 allowCopy
@@ -307,7 +307,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
                     </SelectContent>
                   </Select>
                 </Field>
-                <TextField
+                <TextInput
                   label={t(labels.blockSelector)}
                   value={blockSelector}
                   onValueChange={setBlockSelector}

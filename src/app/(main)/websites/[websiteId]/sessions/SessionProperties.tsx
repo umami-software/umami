@@ -5,11 +5,11 @@ import {
   DataTable,
   Grid,
   Row,
-  SearchField,
+  SearchInput,
   Tabs,
-  TabsContent,
   TabsList,
-  TabsTrigger,
+  TabsPanel,
+  TabsTab,
   Text,
 } from '@umami/react-zen';
 import { useCallback, useMemo, useState } from 'react';
@@ -135,7 +135,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
             <Column gap="4" minWidth="0">
               {properties.length > 10 && (
                 <div style={{ width: '100%', maxWidth: 280 }}>
-                  <SearchField
+                  <SearchInput
                     value={search}
                     onSearch={setSearch}
                     delay={0}
@@ -181,16 +181,16 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
             style={{ minWidth: 0, width: '100%' }}
           >
             <TabsList>
-              <TabsTrigger value="values">
+              <TabsTab value="values">
                 <ChartPie />
                 {t(labels.values)}
-              </TabsTrigger>
-              <TabsTrigger value="breakdown">
+              </TabsTab>
+              <TabsTab value="breakdown">
                 <Sheet />
                 {t(labels.breakdown)}
-              </TabsTrigger>
+              </TabsTab>
             </TabsList>
-            <TabsContent value="values" style={{ minWidth: 0, width: '100%' }}>
+            <TabsPanel value="values" style={{ minWidth: 0, width: '100%' }}>
               <SessionPropertyValues
                 key={selectedProperty.propertyName}
                 websiteId={websiteId}
@@ -198,8 +198,8 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
                 dataType={selectedProperty.dataType}
                 onSelectValue={canFilter ? handleSelectValue : undefined}
               />
-            </TabsContent>
-            <TabsContent value="breakdown" style={{ minWidth: 0, width: '100%' }}>
+            </TabsPanel>
+            <TabsPanel value="breakdown" style={{ minWidth: 0, width: '100%' }}>
               <SessionPropertyBreakdown
                 key={selectedProperty.propertyName}
                 websiteId={websiteId}
@@ -207,7 +207,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
                 dataType={selectedProperty.dataType}
                 onSelectValue={canFilter ? handleSelectValue : undefined}
               />
-            </TabsContent>
+            </TabsPanel>
           </Tabs>
         )}
       </Column>

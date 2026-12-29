@@ -11,7 +11,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { useFilters, useFormat, useMessages, useWebsiteValuesQuery } from '@/components/hooks';
@@ -114,13 +114,7 @@ export function FilterRecord({
               </SelectGroup>
             </SelectContent>
           </Select>
-          {isSearch && (
-            <TextField
-              value={selected[0] || ''}
-              defaultValue={selected[0] || ''}
-              onValueChange={handleSelectValue}
-            />
-          )}
+          {isSearch && <TextInput value={selected[0] || ''} onValueChange={handleSelectValue} />}
           {!isSearch && (
             <SearchSelect
               multiple

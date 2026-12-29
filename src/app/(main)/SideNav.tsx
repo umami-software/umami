@@ -1,6 +1,6 @@
 import {
   Collapsible,
-  CollapsibleContent,
+  CollapsiblePanel,
   CollapsibleTrigger,
   Row,
   Sidebar,
@@ -287,7 +287,7 @@ function NavGroupItem({ item, selectedKey }: { item: NavItem; selectedKey?: stri
             style={{ transform: open ? 'rotate(90deg)' : undefined }}
           />
         </SidebarMenuButton>
-        <CollapsibleContent>
+        <CollapsiblePanel>
           <SidebarMenuSub>
             {item.children.map(child => (
               <SidebarMenuSubItem key={child.id}>
@@ -300,7 +300,7 @@ function NavGroupItem({ item, selectedKey }: { item: NavItem; selectedKey?: stri
               </SidebarMenuSubItem>
             ))}
           </SidebarMenuSub>
-        </CollapsibleContent>
+        </CollapsiblePanel>
       </Collapsible>
     </SidebarMenuItem>
   );

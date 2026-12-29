@@ -11,7 +11,7 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--spacing) * 6);
+  gap: var(--space-6);
   min-height: 100%;
 }
 

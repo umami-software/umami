@@ -45,6 +45,15 @@ function TestBoardEditor({ initialBoard }: { initialBoard: Partial<Board> }) {
   );
 }
 
+function expectToolbarStyle(element: HTMLElement) {
+  expect(element.style.getPropertyValue('--zen-base-padding')).toBe('var(--space-1)');
+  expect(element.style.getPropertyValue('--zen-base-border-width')).toBe('1px');
+  expect(element.style.getPropertyValue('--zen-base-background-color')).toBe(
+    'var(--surface-secondary)',
+  );
+  expect(element.style.getPropertyValue('--zen-base-box-shadow')).toBe('var(--shadow-sm)');
+}
+
 describe('BoardEditBody', () => {
   test('renders row header controls, column shift/remove controls, and adds/moves/removes rows', async () => {
     const initialBoard: Partial<Board> = {
@@ -63,9 +72,18 @@ describe('BoardEditBody', () => {
 
     // Single row & single column: move and remove row buttons disabled, no column shift/remove buttons
     expect(screen.queryByText('Row 1')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move row up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move row down' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Remove row' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move row up' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Move row down' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Remove row' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(screen.getByRole('button', { name: 'Select component' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove column' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Move column left' })).not.toBeInTheDocument();
@@ -84,23 +102,20 @@ describe('BoardEditBody', () => {
     const removeColumnButtons = screen.getAllByRole('button', { name: 'Remove column' });
     expect(removeColumnButtons).toHaveLength(2);
     expect(removeColumnButtons[0].parentElement).toHaveStyle({ top: '12px', right: '12px' });
+    expectToolbarStyle(removeColumnButtons[0].parentElement);
     expect(removeColumnButtons[0].parentElement).toHaveClass(
-      'p-1',
-      'border',
-      'bg-muted',
-      'shadow-sm',
       'opacity-0',
       'group-hover/column:opacity-100',
     );
 
     const moveLeftButtons = screen.getAllByRole('button', { name: 'Move column left' });
     const moveRightButtons = screen.getAllByRole('button', { name: 'Move column right' });
-    expect(moveLeftButtons[0]).toBeDisabled();
-    expect(moveRightButtons[0]).not.toBeDisabled();
-    expect(moveLeftButtons[1]).not.toBeDisabled();
-    expect(moveRightButtons[1]).toBeDisabled();
+    expect(moveLeftButtons[0]).toHaveAttribute('aria-disabled', 'true');
+    expect(moveRightButtons[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(moveLeftButtons[1]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(moveRightButtons[1]).toHaveAttribute('aria-disabled', 'true');
     expect(moveLeftButtons[0].parentElement).toHaveStyle({ top: '12px', left: '12px' });
-    expect(moveLeftButtons[0].parentElement).toHaveClass('p-1', 'border', 'bg-muted', 'shadow-sm');
+    expectToolbarStyle(moveLeftButtons[0].parentElement);
 
     await user.click(addColumnButton);
     await user.click(addColumnButton);
@@ -118,23 +133,26 @@ describe('BoardEditBody', () => {
     await user.click(addRowButton);
     const removeRowButtons = screen.getAllByRole('button', { name: 'Remove row' });
     expect(removeRowButtons).toHaveLength(2);
-    expect(removeRowButtons[0]).not.toBeDisabled();
-    expect(removeRowButtons[1]).not.toBeDisabled();
+    expect(removeRowButtons[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(removeRowButtons[1]).not.toHaveAttribute('aria-disabled', 'true');
     await waitFor(() => {
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'end' });
     });
 
     const moveUpButtons = screen.getAllByRole('button', { name: 'Move row up' });
     const moveDownButtons = screen.getAllByRole('button', { name: 'Move row down' });
-    expect(moveUpButtons[0]).toBeDisabled();
-    expect(moveDownButtons[0]).not.toBeDisabled();
-    expect(moveUpButtons[1]).not.toBeDisabled();
-    expect(moveDownButtons[1]).toBeDisabled();
+    expect(moveUpButtons[0]).toHaveAttribute('aria-disabled', 'true');
+    expect(moveDownButtons[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(moveUpButtons[1]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(moveDownButtons[1]).toHaveAttribute('aria-disabled', 'true');
 
     // Remove second row disables Remove row on the last remaining row
     await user.click(screen.getAllByRole('button', { name: 'Remove row' })[1]);
     expect(screen.getAllByRole('button', { name: 'Remove row' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Remove row' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove row' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   test('initializes a single empty row with disabled remove button when board has no rows', async () => {
@@ -151,9 +169,18 @@ describe('BoardEditBody', () => {
       expect(screen.getByRole('button', { name: 'Select component' })).toBeInTheDocument();
     });
 
-    expect(screen.getByRole('button', { name: 'Remove row' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move row up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move row down' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove row' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Move row up' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Move row down' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
 
     // Initial row is stored in board parameters and supports column actions
     await user.click(screen.getByRole('button', { name: 'Add column' }));
@@ -228,13 +255,14 @@ describe('BoardEditBody', () => {
     const firstRemoveColumnGroup = screen.getAllByRole('button', { name: 'Remove column' })[0]
       .parentElement;
     const firstColumnContainer = firstMoveLeftGroup?.parentElement;
-    expect(firstColumnContainer).toHaveClass('group/column', 'relative');
+    expect(firstColumnContainer).toHaveClass('group/column');
+    expect(firstColumnContainer).toHaveStyle({ '--zen-base-position': 'relative' });
     expect(firstRemoveColumnGroup?.parentElement).toBe(firstColumnContainer);
 
     // Centered bordered colored wrapper on hover stays inside the component container
     const editButtons = screen.getAllByRole('button', { name: 'Edit' });
     const wrapper = editButtons[0].parentElement;
-    expect(wrapper).toHaveClass('p-1', 'border', 'bg-muted', 'shadow-sm');
+    expectToolbarStyle(wrapper);
     expect(wrapper?.parentElement).toHaveStyle({ top: '50%', left: '50%' });
     expect(wrapper?.parentElement).toHaveClass('opacity-0', 'group-hover/column:opacity-100');
     expect(wrapper?.parentElement?.parentElement).not.toBe(firstColumnContainer);

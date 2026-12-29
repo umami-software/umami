@@ -62,7 +62,7 @@ function InsightCard({ label, value, hint }: { label: string; value: string; hin
       paddingX="6"
       paddingY="4"
       borderRadius={joined ? undefined : true}
-      backgroundColor={joined ? undefined : 'background'}
+      backgroundColor={joined ? undefined : 'base'}
       border={joined ? undefined : true}
       gap="2"
       height="100%"

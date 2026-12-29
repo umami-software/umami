@@ -1,13 +1,4 @@
-import {
-  Column,
-  Icon,
-  Row,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Text,
-} from '@umami/react-zen';
+import { Column, Icon, Row, Tabs, TabsList, TabsPanel, TabsTab, Text } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import {
   MetricsBarSkeleton,
@@ -193,21 +184,21 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
       */}
       <Tabs defaultValue="chart" className="flex-1 gap-6">
         <TabsList>
-          <TabsTrigger value="chart">
+          <TabsTab value="chart">
             <ChartLine />
             {t(labels.conversions)}
-          </TabsTrigger>
-          <TabsTrigger value="breakdown">
+          </TabsTab>
+          <TabsTab value="breakdown">
             <Sheet />
             {t(labels.breakdown)}
-          </TabsTrigger>
+          </TabsTab>
         </TabsList>
-        <TabsContent value="chart" className="flex-col [&:not([hidden])]:flex">
+        <TabsPanel value="chart" className="flex-col [&:not([hidden])]:flex">
           <GoalChart websiteId={websiteId} id={id} range={chartRange} />
-        </TabsContent>
-        <TabsContent value="breakdown" className="flex-col [&:not([hidden])]:flex">
+        </TabsPanel>
+        <TabsPanel value="breakdown" className="flex-col [&:not([hidden])]:flex">
           <GoalBreakdown websiteId={websiteId} id={id} />
-        </TabsContent>
+        </TabsPanel>
       </Tabs>
     </Column>
   );

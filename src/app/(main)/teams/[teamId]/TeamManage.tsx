@@ -26,7 +26,7 @@ export function TeamManage({ teamId }: { teamId: string }) {
   };
 
   return (
-    <Card className="gap-0 divide-y divide-border py-0">
+    <Card className="gap-0 divide-y divide-(--border-default) py-0">
       <CardContent className="py-5">
         <ActionForm label={t(labels.deleteTeam)} description={t(messages.deleteTeamWarning)}>
           <Dialog open={open} onOpenChange={setOpen}>

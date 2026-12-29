@@ -1,4 +1,4 @@
-import { Column, DataColumn, DataTable, Grid, Row, SearchField, Text } from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Grid, Row, SearchInput, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
 import { DataToolbar } from '@/components/common/DataToolbar';
@@ -165,7 +165,7 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
       <DataToolbar
         search={
           <div style={{ width: '100%', maxWidth: 280 }}>
-            <SearchField
+            <SearchInput
               value={search}
               onSearch={value => {
                 setSearch(value);

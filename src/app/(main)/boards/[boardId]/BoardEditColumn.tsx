@@ -41,7 +41,7 @@ const ACTION_WRAPPER_PROPS = {
   padding: '1',
   border: true,
   borderRadius: true,
-  backgroundColor: 'muted',
+  backgroundColor: 'secondary',
   shadow: 'sm',
 } as const;
 
@@ -129,7 +129,6 @@ export function BoardEditColumn({
         >
           <Tooltip>
             <TooltipTrigger
-              delay={0}
               render={
                 <Button
                   variant="outline"
@@ -137,7 +136,8 @@ export function BoardEditColumn({
                   aria-label="Move column left"
                   onClick={() => onMoveLeft(id)}
                   disabled={moveLeftDisabled}
-                  style={moveLeftDisabled ? { pointerEvents: 'none' } : undefined}
+                  focusableWhenDisabled
+                  className="aria-disabled:opacity-50"
                 />
               }
             >
@@ -149,7 +149,6 @@ export function BoardEditColumn({
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
-              delay={0}
               render={
                 <Button
                   variant="outline"
@@ -157,7 +156,8 @@ export function BoardEditColumn({
                   aria-label="Move column right"
                   onClick={() => onMoveRight(id)}
                   disabled={moveRightDisabled}
-                  style={moveRightDisabled ? { pointerEvents: 'none' } : undefined}
+                  focusableWhenDisabled
+                  className="aria-disabled:opacity-50"
                 />
               }
             >
@@ -180,7 +180,6 @@ export function BoardEditColumn({
         >
           <Tooltip>
             <TooltipTrigger
-              delay={0}
               render={
                 <Button
                   variant="outline"
@@ -243,7 +242,6 @@ export function BoardEditColumn({
             <Row {...ACTION_WRAPPER_PROPS}>
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       variant="outline"
@@ -261,7 +259,6 @@ export function BoardEditColumn({
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       variant="outline"

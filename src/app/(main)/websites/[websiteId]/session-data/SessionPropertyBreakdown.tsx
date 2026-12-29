@@ -1,5 +1,5 @@
 'use client';
-import { Column, DataColumn, DataTable, Heading, Row, SearchField, Text } from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Heading, Row, SearchInput, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { DistributionBarChart } from '@/components/charts/DistributionBarChart';
 import { Empty } from '@/components/common/Empty';
@@ -139,7 +139,7 @@ export function SessionPropertyBreakdown({
           <Column gap="4" minWidth="0">
             {rows.length > 10 && (
               <div style={{ width: '100%', maxWidth: 280 }}>
-                <SearchField
+                <SearchInput
                   value={search}
                   onSearch={setSearch}
                   delay={0}

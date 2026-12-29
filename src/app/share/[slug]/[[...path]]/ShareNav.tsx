@@ -4,22 +4,23 @@ import {
   Icon,
   Row,
   Text,
-  ThemeButton,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useTheme,
 } from '@umami/react-zen';
 import { SectionNavGroup } from '@/app/(main)/websites/[websiteId]/WebsiteNav';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import {
+  useMessages,
   useMetricsNavItems,
   useNavigation,
   useShare,
   useWebsiteNavItems,
 } from '@/components/hooks';
-import { PanelLeft } from '@/components/icons';
+import { Moon, PanelLeft, Sun } from '@/components/icons';
 import { LanguageButton } from '@/components/input/LanguageButton';
 import { PreferencesButton } from '@/components/input/PreferencesButton';
 import { getShareTheme } from '@/lib/share';
@@ -104,14 +105,13 @@ export function ShareNav({
                     {collapsed ? (
                       <Tooltip>
                         <TooltipTrigger
-                          delay={0}
                           render={
                             <Row
                               tabIndex={0}
                               alignItems="center"
                               justifyContent="center"
-                              hover={{ backgroundColor: 'muted' }}
-                              backgroundColor={isSelected ? 'muted' : undefined}
+                              hover={{ backgroundColor: 'hover' }}
+                              backgroundColor={isSelected ? 'selected' : undefined}
                               borderRadius
                               minHeight="40px"
                             />
@@ -128,8 +128,8 @@ export function ShareNav({
                     ) : (
                       <Row
                         alignItems="center"
-                        hover={{ backgroundColor: 'muted' }}
-                        backgroundColor={isSelected ? 'muted' : undefined}
+                        hover={{ backgroundColor: 'hover' }}
+                        backgroundColor={isSelected ? 'selected' : undefined}
                         borderRadius
                         minHeight="40px"
                       >
@@ -168,5 +168,22 @@ export function ShareNav({
         )}
       </Column>
     </Column>
+  );
+}
+
+function ThemeButton() {
+  const { theme, setTheme } = useTheme();
+  const { t, labels } = useMessages();
+  const dark = theme === 'dark';
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={t(dark ? labels.light : labels.dark)}
+      onClick={() => setTheme(dark ? 'light' : 'dark')}
+    >
+      {dark ? <Sun /> : <Moon />}
+    </Button>
   );
 }

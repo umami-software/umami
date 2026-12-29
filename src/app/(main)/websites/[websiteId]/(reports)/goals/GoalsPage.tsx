@@ -21,7 +21,7 @@ export function GoalsPage({ websiteId }: { websiteId: string }) {
         allowPaging
         autoFocus={false}
         // Two cards per row: half the row less half the card gap, one per row on narrow screens.
-        cardMinWidth="max(360px, calc(50% - var(--spacing) * 3))"
+        cardMinWidth="max(360px, calc(50% - var(--space-3)))"
         renderActions={share ? undefined : () => <GoalAddButton websiteId={websiteId} />}
       >
         {({ data }) => <GoalsTable websiteId={websiteId} data={data} />}

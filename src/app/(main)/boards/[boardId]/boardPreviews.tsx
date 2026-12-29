@@ -858,7 +858,7 @@ export function WeeklyTrafficPreview() {
   return (
     <div className="flex h-full flex-col">
       <div
-        className="grid h-10 items-center gap-x-3 border-b border-border bg-muted/50 px-4"
+        className="grid h-10 items-center gap-x-3 border-b border-default bg-secondary/50 px-4"
         style={{ gridTemplateColumns: '40px minmax(0, 1fr) 64px' }}
       >
         <Row alignItems="center">
@@ -880,7 +880,7 @@ export function WeeklyTrafficPreview() {
         return (
           <div
             key={day}
-            className="grid flex-1 gap-x-3 border-b border-border px-4"
+            className="grid flex-1 gap-x-3 border-b border-default px-4"
             style={{
               gridTemplateColumns: '40px minmax(0, 1fr) 64px',
               paddingBlock: 12,
@@ -899,11 +899,11 @@ export function WeeklyTrafficPreview() {
               {hours.map((count, hour) => (
                 <div
                   key={hour}
-                  className="flex h-full items-end overflow-hidden rounded-[2px] bg-primary/10"
+                  className="flex h-full items-end overflow-hidden rounded-[2px] bg-accent/10"
                 >
                   {count > 0 && (
                     <div
-                      className="w-full rounded-[2px] bg-primary opacity-70"
+                      className="w-full rounded-[2px] bg-accent opacity-70"
                       style={{ height: `${(count / max) * 100}%`, minHeight: 2 }}
                     />
                   )}

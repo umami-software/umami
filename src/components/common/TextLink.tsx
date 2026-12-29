@@ -7,7 +7,7 @@ import Link, { type LinkProps } from '@/components/common/Link';
  * column. A link styled as a button is a LinkButton.
  */
 export const TEXT_LINK_CLASS =
-  'underline decoration-muted-foreground/50 underline-offset-4 transition-colors hover:decoration-foreground';
+  'underline decoration-muted/50 underline-offset-4 transition-colors hover:decoration-default';
 
 export function TextLink({ className, ...props }: LinkProps) {
   return <Link {...props} className={cn(TEXT_LINK_CLASS, className)} />;

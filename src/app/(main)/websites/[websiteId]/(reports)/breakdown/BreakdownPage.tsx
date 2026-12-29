@@ -24,7 +24,7 @@ export function BreakdownPage({ websiteId }: { websiteId: string }) {
     <Column gap>
       <WebsiteControls websiteId={websiteId} />
       <Panel
-        backgroundColor="page"
+        backgroundColor="canvas"
         border="none"
         borderRadius="none"
         paddingX="0"

@@ -13,7 +13,7 @@ const line = (width: CSSProperties['width'], height = '14px'): CSSProperties => 
 });
 
 // The default skeleton color matches the sidebar's muted background, so it needs more contrast.
-const SIDEBAR_BONE = 'bg-foreground/10';
+const SIDEBAR_BONE = 'bg-(--text-default)/10';
 
 const SECTIONS = [
   { rows: 3, labelWidth: '72px' },

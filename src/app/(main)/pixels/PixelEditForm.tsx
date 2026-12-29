@@ -11,7 +11,7 @@ import {
   Label,
   Loading,
   Row,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRef, useState } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
@@ -87,7 +87,7 @@ export function PixelEditForm({
         const fields = (
           <>
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-              <TextField autoComplete="off" />
+              <TextInput autoComplete="off" />
             </FormField>
 
             <FormField
@@ -103,7 +103,7 @@ export function PixelEditForm({
             <Column gap="2">
               <Label>{t(labels.link)}</Label>
               <Row alignItems="center" gap>
-                <TextField
+                <TextInput
                   value={`${hostUrl}/${slug}`}
                   autoComplete="off"
                   readOnly

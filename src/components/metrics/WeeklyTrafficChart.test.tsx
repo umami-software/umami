@@ -38,7 +38,7 @@ test('draws every day on one scale', () => {
     error: null,
   };
   const { container } = render(<WeeklyTrafficChart websiteId="website-1" />);
-  const heights = [...container.querySelectorAll<HTMLElement>('.bg-primary')].map(
+  const heights = [...container.querySelectorAll<HTMLElement>('.bg-accent')].map(
     bar => bar.style.height,
   );
 
@@ -64,7 +64,7 @@ test('draws no bar for an hour with no traffic', () => {
   mocks.query = { data: week(() => 0), isLoading: false, isFetching: false, error: null };
   const { container } = render(<WeeklyTrafficChart websiteId="website-1" />);
 
-  expect(container.querySelectorAll('.bg-primary')).toHaveLength(0);
+  expect(container.querySelectorAll('.bg-accent')).toHaveLength(0);
 });
 
 test('shows a full-height placeholder track for every hour while loading', () => {

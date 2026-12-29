@@ -15,9 +15,9 @@ export default async function ({
         flexDirection: 'column',
         height: 'min(calc(100dvh - 160px), 840px)',
         minHeight: '560px',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--border-default)',
         borderRadius: 'var(--radius-lg, 8px)',
-        backgroundColor: 'var(--card)',
+        backgroundColor: 'var(--surface-card)',
         overflow: 'clip',
       }}
     >

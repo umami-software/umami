@@ -59,8 +59,8 @@ export function TopNav() {
     variant: 'ghost' as const,
     size: 'sm' as const,
     className: [
-      'gap-1.5 max-md:min-w-0 max-md:shrink max-w-[240px] hover:bg-input dark:hover:bg-input',
-      isCurrent ? 'text-foreground' : '',
+      'gap-1.5 max-md:min-w-0 max-md:shrink max-w-[240px] hover:bg-hover-strong',
+      isCurrent ? 'text-default' : '',
     ]
       .filter(Boolean)
       .join(' '),
@@ -71,7 +71,7 @@ export function TopNav() {
       return (
         <BreadcrumbLink
           render={<Link href={entry.href} />}
-          className="inline-flex h-8 items-center rounded-[min(var(--radius-md),10px)] px-2.5 text-sm font-medium transition-all hover:bg-input dark:hover:bg-input hover:text-foreground max-md:min-w-0 max-w-[200px]"
+          className="inline-flex h-8 items-center rounded-[min(var(--radius-md),10px)] px-2.5 text-sm font-medium transition-all hover:bg-hover-strong hover:text-default max-md:min-w-0 max-w-[200px]"
         >
           <span className="truncate">{entry.label}</span>
         </BreadcrumbLink>
@@ -143,7 +143,7 @@ export function TopNav() {
       paddingRight="5"
       width="100%"
       zIndex={30}
-      style={{ backgroundColor: 'var(--page)' }}
+      style={{ backgroundColor: 'var(--surface-canvas)' }}
     >
       <Breadcrumb className="min-w-0 max-w-full">
         <BreadcrumbList className="flex-nowrap gap-0.5 sm:gap-1 min-w-0">
@@ -179,7 +179,7 @@ export function TopNav() {
           left: 0,
           right: 0,
           height: 16,
-          background: 'linear-gradient(to bottom, var(--page), transparent)',
+          background: 'linear-gradient(to bottom, var(--surface-canvas), transparent)',
           pointerEvents: 'none',
         }}
       />

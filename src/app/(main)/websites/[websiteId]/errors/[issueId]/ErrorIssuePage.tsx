@@ -285,7 +285,7 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
               <Text weight="semibold" style={{ overflowWrap: 'anywhere' }}>
                 {event.name}: {event.message}
               </Text>
-              <pre className="overflow-x-auto rounded-md border border-border bg-muted p-4 font-mono text-sm whitespace-pre-wrap break-words">
+              <pre className="overflow-x-auto rounded-md border border-default bg-secondary p-4 font-mono text-sm whitespace-pre-wrap break-words">
                 {event.stack || t('noStack')}
               </pre>
               {Object.keys(event.tags).length > 0 && (
@@ -293,7 +293,7 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
                   <Text size="xs" color="muted">
                     {t('tags')}
                   </Text>
-                  <pre className="overflow-x-auto rounded-md border border-border bg-muted p-4 font-mono text-sm whitespace-pre-wrap break-words">
+                  <pre className="overflow-x-auto rounded-md border border-default bg-secondary p-4 font-mono text-sm whitespace-pre-wrap break-words">
                     {JSON.stringify(event.tags, null, 2)}
                   </pre>
                 </Column>

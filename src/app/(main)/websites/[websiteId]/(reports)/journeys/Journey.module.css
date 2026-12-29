@@ -5,12 +5,12 @@
   min-height: 0;
   position: relative;
 
-  --journey-line-color: var(--input);
-  --journey-active-color: var(--primary);
-  --journey-faded-color: var(--muted);
+  --journey-line-color: var(--border-input);
+  --journey-active-color: var(--surface-accent);
+  --journey-faded-color: var(--surface-secondary);
 }
 
-/* Base UI's ScrollArea root sets an inline position: relative, so fill the container by size
+/* The ScrollArea root is positioned relatively, so fill the container by size
    rather than with absolute insets. */
 .view {
   width: 100%;
@@ -50,8 +50,8 @@
 
 .dropoff {
   font-weight: 600;
-  color: var(--muted-foreground);
-  background: var(--muted);
+  color: var(--text-muted);
+  background: var(--surface-secondary);
   padding: 4px 8px;
   border-radius: 5px;
 }
@@ -65,8 +65,8 @@
   height: 50px;
   font-size: 16px;
   font-weight: 700;
-  color: var(--background);
-  background: var(--foreground);
+  color: var(--surface-base);
+  background: var(--text-default);
   z-index: 1;
   margin: 0 auto 20px;
 }
@@ -91,7 +91,7 @@
   position: relative;
   cursor: pointer;
   padding: 10px 20px;
-  background: var(--muted);
+  background: var(--surface-secondary);
   border-radius: 5px;
   display: flex;
   align-items: center;
@@ -103,27 +103,27 @@
 }
 
 .node:hover:not(.selected) {
-  background: var(--accent);
+  background: var(--surface-hover);
 }
 
 .node.selected {
-  color: var(--background);
-  background: var(--foreground);
+  color: var(--surface-base);
+  background: var(--text-default);
 }
 
 .node.active {
-  color: var(--primary-foreground);
-  background: var(--primary);
+  color: var(--text-on-accent);
+  background: var(--surface-accent);
 }
 
 .node.selected .count {
-  color: var(--background);
-  background: var(--foreground);
+  color: var(--surface-base);
+  background: var(--text-default);
 }
 
 .node.selected.active .count {
-  color: var(--primary-foreground);
-  background: var(--primary);
+  color: var(--text-on-accent);
+  background: var(--surface-accent);
 }
 
 .name {
@@ -219,7 +219,7 @@
   position: absolute;
   border-radius: 100%;
   border: 3px solid var(--journey-line-color);
-  background: var(--card);
+  background: var(--surface-card);
   width: 14px;
   height: 14px;
 }

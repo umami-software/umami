@@ -6,9 +6,8 @@ import {
   Field,
   FieldLabel,
   Icon,
-  ListSeparator,
   Row,
-  SearchField,
+  SearchInput,
   SearchSelect,
   Select,
   SelectContent,
@@ -16,10 +15,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Separator,
   Text,
-  TextField,
-  ToggleGroup,
-  ToggleGroupItem,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
@@ -311,7 +309,7 @@ export function BoardComponentSelect({
             value={String(configValues[field.name] ?? field.defaultValue ?? '')}
             onValueChange={value => handleConfigChange(field.name, value as string)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label={field.label} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false} style={{ maxHeight: 300 }}>
@@ -329,6 +327,7 @@ export function BoardComponentSelect({
         {field.type === 'segmented' && (
           <SegmentedControl
             fullWidth
+            aria-label={field.label}
             items={field.optionsByEntityType?.[activeEntityType] ?? field.options ?? []}
             value={String(configValues[field.name] ?? field.defaultValue ?? '')}
             onChange={value => handleConfigChange(field.name, value)}
@@ -336,14 +335,14 @@ export function BoardComponentSelect({
         )}
 
         {field.type === 'text' && (
-          <TextField
+          <TextInput
             value={String(configValues[field.name] ?? field.defaultValue ?? '')}
             onValueChange={(value: string) => handleConfigChange(field.name, value)}
           />
         )}
 
         {field.type === 'number' && (
-          <TextField
+          <TextInput
             type="number"
             value={String(configValues[field.name] ?? field.defaultValue ?? '')}
             onValueChange={(value: string) => handleConfigChange(field.name, value)}
@@ -351,7 +350,7 @@ export function BoardComponentSelect({
         )}
 
         {field.type === 'textarea' && (
-          <TextField
+          <TextInput
             asTextArea
             resize="vertical"
             value={String(configValues[field.name] ?? field.defaultValue ?? '')}
@@ -381,7 +380,7 @@ export function BoardComponentSelect({
             isLoading={isLoadingReportOptions}
             disabled={!resolvedEntityId}
             maxHeight={300}
-            triggerProps={{ className: 'w-full justify-between' }}
+            triggerProps={{ 'aria-label': field.label, className: 'w-full justify-between' }}
           />
         )}
       </Field>
@@ -396,25 +395,13 @@ export function BoardComponentSelect({
             <Text size="sm" color="muted">
               {t(labels.source)}
             </Text>
-            <ToggleGroup
+            <SegmentedControl
               size="sm"
-              value={[selectedEntityType]}
-              onValueChange={values => {
-                const next = values[0];
-                if (next && next !== selectedEntityType) {
-                  handleEntityTypeChange(next);
-                }
-              }}
-            >
-              {entityTypeItems.map(item => (
-                <ToggleGroupItem key={item.value} value={item.value}>
-                  <Row alignItems="center" gap="1.5">
-                    <Icon size="xs">{item.icon}</Icon>
-                    <Text size="sm">{item.label}</Text>
-                  </Row>
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+              aria-label={t(labels.source)}
+              value={selectedEntityType}
+              onChange={handleEntityTypeChange}
+              items={entityTypeItems}
+            />
             <Box style={{ width: 240, maxWidth: '100%' }}>
               {selectedEntityType === BOARD_ENTITY_TYPES.pixel ? (
                 <PixelSelect
@@ -462,7 +449,7 @@ export function BoardComponentSelect({
       >
         {/* Left Rail: Component Catalog */}
         <Column gap="3" height="100%" style={{ width: 212, flexShrink: 0, minWidth: 0 }}>
-          <SearchField
+          <SearchInput
             value={search}
             onValueChange={setSearch}
             delay={0}
@@ -488,16 +475,16 @@ export function BoardComponentSelect({
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => handleSelectComponent(def)}
-                          className={`flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                          className={`flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                             isSelected
-                              ? 'bg-muted text-foreground'
-                              : 'text-foreground hover:bg-muted/60'
+                              ? 'bg-secondary text-default'
+                              : 'text-default hover:bg-secondary/60'
                           }`}
                         >
                           <Box
                             paddingTop="0.5"
                             style={{ flexShrink: 0 }}
-                            color={isSelected ? 'primary' : 'muted'}
+                            color={isSelected ? 'accent' : 'muted'}
                           >
                             <ComponentIcon size={16} />
                           </Box>
@@ -531,7 +518,7 @@ export function BoardComponentSelect({
             <Column
               border
               borderRadius
-              backgroundColor="page"
+              backgroundColor="canvas"
               flexGrow={1}
               overflow="hidden"
               style={{ minHeight: 0, minWidth: 0 }}
@@ -551,7 +538,7 @@ export function BoardComponentSelect({
             <Column
               border
               borderRadius
-              backgroundColor="muted"
+              backgroundColor="secondary"
               alignItems="center"
               justifyContent="center"
               gap="2"
@@ -573,7 +560,7 @@ export function BoardComponentSelect({
               <Column gap="4" padding="1">
                 <Field className="min-w-0 gap-1.5">
                   <FieldLabel>{t(labels.title)}</FieldLabel>
-                  <TextField
+                  <TextInput
                     value={title}
                     onValueChange={setTitle}
                     placeholder={selectedDef.name}
@@ -582,7 +569,7 @@ export function BoardComponentSelect({
                 </Field>
                 <Field className="min-w-0 gap-1.5">
                   <FieldLabel>{t(labels.description)}</FieldLabel>
-                  <TextField
+                  <TextInput
                     asTextArea
                     resize="vertical"
                     value={description}
@@ -593,7 +580,7 @@ export function BoardComponentSelect({
                 </Field>
                 {configFields.length > 0 && (
                   <>
-                    <ListSeparator />
+                    <Separator />
                     <Column gap="4">{configFields.map(renderConfigField)}</Column>
                   </>
                 )}

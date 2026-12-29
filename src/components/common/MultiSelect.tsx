@@ -1,11 +1,11 @@
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
   Icon,
-  SearchField,
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuTrigger,
+  SearchInput,
 } from '@umami/react-zen';
 import {
   Children,
@@ -49,13 +49,14 @@ export function MultiSelectItem({ value, children }: { value: string; children: 
   const { value: selected, onToggle } = useContext(MultiSelectContext);
 
   return (
-    <DropdownMenuCheckboxItem
+    <MenuCheckboxItem
+      value={value}
       checked={selected.includes(value)}
       onCheckedChange={checked => onToggle(value, checked)}
-      closeOnClick={false}
+      closeOnSelect={false}
     >
       {children}
-    </DropdownMenuCheckboxItem>
+    </MenuCheckboxItem>
   );
 }
 
@@ -93,8 +94,8 @@ export function MultiSelect({
 
   return (
     <MultiSelectContext.Provider value={{ value, onToggle: handleToggle }}>
-      <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger
+      <Menu open={open} onOpenChange={setOpen}>
+        <MenuTrigger
           render={
             <Button
               variant="outline"
@@ -109,8 +110,8 @@ export function MultiSelect({
           <Icon rotate={90} size="sm" aria-hidden="true">
             <ChevronRight />
           </Icon>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
+        </MenuTrigger>
+        <MenuContent
           className="flex flex-col gap-2"
           style={{
             width: 'var(--anchor-width)',
@@ -120,7 +121,7 @@ export function MultiSelect({
           }}
         >
           {allowSearch && (
-            <SearchField
+            <SearchInput
               ref={searchRef}
               value={searchValue}
               onSearch={onSearch}
@@ -138,8 +139,8 @@ export function MultiSelect({
               {Children.count(children) === 0 && renderEmptyState?.()}
             </div>
           </OverlayScrollArea>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </MenuContent>
+      </Menu>
     </MultiSelectContext.Provider>
   );
 }

@@ -7,7 +7,7 @@ import {
   FormField,
   FormSubmitButton,
   Row,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRef } from 'react';
 import { IconLabel } from '@/components/common/IconLabel';
@@ -54,19 +54,19 @@ export function TeamEditForm({
           <Card>
             <CardContent className="gap-6">
               <FormField name="id" label={t(labels.teamId)}>
-                <TextField readOnly allowCopy />
+                <TextInput readOnly allowCopy />
               </FormField>
               <FormField
                 name="name"
                 label={t(labels.name)}
                 rules={{ required: t(labels.required) }}
               >
-                <TextField readOnly={!allowEdit} />
+                <TextInput readOnly={!allowEdit} />
               </FormField>
               {showAccessCode && (
                 <Row alignItems="flex-end" gap>
                   <FormField name="accessCode" label={t(labels.accessCode)} style={{ flex: 1 }}>
-                    <TextField readOnly allowCopy />
+                    <TextInput readOnly allowCopy />
                   </FormField>
                   {allowEdit && (
                     <Button

@@ -60,7 +60,7 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
   };
 
   return (
-    <Card className="gap-0 divide-y divide-border py-0">
+    <Card className="gap-0 divide-y divide-(--border-default) py-0">
       {!isAdmin && (
         <CardContent className="py-5">
           <ActionForm label={t(labels.transferWebsite)} description={t(messages.transferWebsite)}>

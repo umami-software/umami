@@ -19,7 +19,7 @@ export function BoardEntityBadge({
     <Badge
       render={href ? <Link href={href} /> : undefined}
       variant="outline"
-      className="h-6 shrink-0 gap-1.5 bg-foreground/5 px-2.5 text-xs font-medium text-muted-foreground [a]:hover:text-foreground"
+      className="h-6 shrink-0 gap-1.5 bg-(--text-default)/5 px-2.5 text-xs font-medium text-muted [a]:hover:text-default"
     >
       {type === 'website' ? (
         <Favicon domain={domain} width={14} height={14} className="shrink-0 rounded-xs" />

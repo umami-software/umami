@@ -58,7 +58,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
     // the sides of the container.
     <div className="flex h-full flex-col" aria-busy={isPending}>
       <div
-        className="grid h-10 items-center gap-x-3 border-b border-border bg-muted/50 px-4"
+        className="grid h-10 items-center gap-x-3 border-b border-default bg-secondary/50 px-4"
         style={{ gridTemplateColumns: GRID_COLUMNS }}
       >
         <Row alignItems="center">
@@ -80,7 +80,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
         return (
           <div
             key={day}
-            className="grid flex-1 gap-x-3 border-b border-border px-4"
+            className="grid flex-1 gap-x-3 border-b border-default px-4"
             style={{
               gridTemplateColumns: GRID_COLUMNS,
               paddingBlock: ROW_PADDING_Y,
@@ -100,21 +100,20 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                 ? hours.map((count, hour) => (
                     <Tooltip key={hour}>
                       <TooltipTrigger
-                        delay={0}
                         render={
                           // The whole column is the hover target, not just the painted bar.
                           <div
                             tabIndex={0}
                             aria-label={`${formatDay(day)} ${formatHour(hour)}: ${count}`}
                             // A light track behind the bar shows the full scale of every hour.
-                            className="group flex h-full items-end overflow-hidden rounded-[2px] bg-primary/10 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="group flex h-full items-end overflow-hidden rounded-[2px] bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           />
                         }
                       >
                         {count > 0 && (
                           <div
                             // Every day shares one scale; a sliver keeps the quietest hour visible.
-                            className="w-full rounded-[2px] bg-primary opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                            className="w-full rounded-[2px] bg-accent opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                             style={{ height: `${(count / max) * 100}%`, minHeight: 2 }}
                           />
                         )}
@@ -130,7 +129,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                     <div
                       key={hour}
                       data-test="weekly-traffic-skeleton"
-                      className="h-full animate-pulse rounded-[2px] bg-muted"
+                      className="h-full animate-pulse rounded-[2px] bg-secondary"
                     />
                   ))}
             </div>

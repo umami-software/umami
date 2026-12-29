@@ -1,3 +1,5 @@
+@import "@umami/react-zen/layer.css";
 /* Scan the app's own source rather than the whole repository. */
 @import "tailwindcss" source("../");
 @import "@umami/react-zen/styles.css";
+@import "@umami/react-zen/tailwind.css";

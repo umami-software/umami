@@ -7,8 +7,8 @@ import {
   Select,
   SelectContent,
   SelectGroup,
+  SelectGroupLabel,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
   useDebounce,
@@ -144,7 +144,7 @@ function OperatorSelect({
 
   return (
     <Select items={items} value={value} onValueChange={v => onValueChange?.(v as string)}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger aria-label={t(labels.filter)} className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
@@ -206,13 +206,13 @@ export function EventDataFilterRow({
               context.setValue(`${prefix}.value`, '');
             }}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label={t(labels.field)} className="w-full">
               <SelectValue placeholder={t(labels.select)} />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
               {fieldGroups.map(({ key, label, fields }) => (
                 <SelectGroup key={key}>
-                  <SelectLabel>{label}</SelectLabel>
+                  <SelectGroupLabel>{label}</SelectGroupLabel>
                   {fields.map(({ name, filterLabel }) => (
                     <SelectItem key={name} value={name}>
                       {filterLabel}

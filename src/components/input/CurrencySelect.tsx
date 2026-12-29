@@ -27,7 +27,7 @@ export function CurrencySelect({
         searchPlaceholder={t(labels.search)}
         emptyMessage={t(messages.noResultsFound)}
         renderValue={<Text truncate>{selected ? formatCurrency(selected) : value}</Text>}
-        triggerProps={{ className: 'w-full justify-between' }}
+        triggerProps={{ 'aria-label': t(labels.currency), className: 'w-full justify-between' }}
       />
     </Field>
   );

@@ -143,11 +143,11 @@ test('renders all 5 revenue metric cards, chart controls, breakdown tabs, and cu
 
   // Switch chart type in period mode
   expect(screen.getByTestId('revenue-chart')).toHaveTextContent('period bar ready');
-  await user.click(screen.getByRole('button', { name: 'Line' }));
+  await user.click(screen.getByRole('radio', { name: 'Line' }));
   expect(screen.getByTestId('revenue-chart')).toHaveTextContent('period line ready');
 
   // Switch chart mode via SegmentedControl
-  await user.click(screen.getByRole('button', { name: 'Cumulative' }));
+  await user.click(screen.getByRole('radio', { name: 'Cumulative' }));
   expect(getTestRouter().push).toHaveBeenCalledWith(
     expect.stringContaining('revenueChart=cumulative'),
   );
@@ -155,7 +155,7 @@ test('renders all 5 revenue metric cards, chart controls, breakdown tabs, and cu
   // Switch Sources tab from Referrers to Channels
   expect(screen.getByText('google.com')).toBeInTheDocument();
   expect(screen.getByText('$900.00')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Channels' }));
+  await user.click(screen.getByRole('radio', { name: 'Channels' }));
   expect(await screen.findByText('$600.00')).toBeInTheDocument();
 });
 
@@ -175,7 +175,7 @@ test('hides ChartTypeToggle when cumulative mode is active', () => {
   render(<RevenuePage websiteId="site-1" />, { route: '/?revenueChart=cumulative' });
 
   expect(screen.getByTestId('revenue-chart')).toHaveTextContent('cumulative');
-  expect(screen.queryByRole('button', { name: 'Line' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: 'Line' })).not.toBeInTheDocument();
 });
 
 test('shows inline loading skeletons on the 5 metric cards without blocking downstream sections', () => {

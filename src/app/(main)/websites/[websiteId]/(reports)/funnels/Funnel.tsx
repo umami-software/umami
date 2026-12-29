@@ -72,7 +72,7 @@ export function Funnel({
                 <Icon
                   size="sm"
                   color="muted"
-                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-default"
                 >
                   <ChevronRight />
                 </Icon>

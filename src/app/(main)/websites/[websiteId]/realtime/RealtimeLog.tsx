@@ -4,7 +4,7 @@ import {
   cn,
   Heading,
   Row,
-  SearchField,
+  SearchInput,
   Skeleton,
   StatusLight,
   Text,
@@ -89,7 +89,7 @@ function RealtimeLogRow({
       alignItems="center"
       style={{ ...style, minWidth: 0 }}
       gap
-      className="border-b border-border px-4 transition-colors last:border-b-0 hover:bg-muted/50"
+      className="border-b border-default px-4 transition-colors last:border-b-0 hover:bg-secondary/50"
     >
       <Row minWidth="32px">
         <Link href={getSessionHref(row.sessionId)} scroll={false} aria-label={sessionLabel}>
@@ -329,7 +329,7 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
         <DataToolbar
           search={
             <div style={{ width: '100%', maxWidth: 280 }}>
-              <SearchField
+              <SearchInput
                 value={search}
                 onSearch={setSearch}
                 disabled={searchDisabled}
@@ -348,7 +348,7 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
         </DataToolbar>
 
         <Column
-          className="overflow-hidden rounded-lg border border-border bg-card"
+          className="overflow-hidden rounded-lg border border-default bg-card"
           aria-busy={loading}
         >
           {loading ? (
@@ -358,7 +358,7 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
                 alignItems="center"
                 gap
                 style={{ height: ROW_HEIGHT }}
-                className="border-b border-border px-4 last:border-b-0"
+                className="border-b border-default px-4 last:border-b-0"
                 data-skeleton=""
               >
                 <Skeleton style={{ width: 32, height: 32, borderRadius: 9999, flexShrink: 0 }} />
