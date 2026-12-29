@@ -86,22 +86,6 @@ html[style*="padding-right"] {
   height: 100%;
 }
 
-/* Remove when Zen ships corrected CSS layers. In 1.1.0 the input group's
-   focus styles override SearchSelect's divider and the input gets a second ring. */
-[data-slot="search-input"]:has(> [data-slot="select-input"]) {
-  border-bottom-color: var(--border-input);
-  background-color: transparent;
-  box-shadow: none;
-
-  & > input {
-    height: 100%;
-    border: 0;
-    border-radius: 0;
-    background-color: transparent;
-    box-shadow: none;
-  }
-}
-
 /* Fix autofill background color to match theme without painting an inset shadow over borders or
    dark-mode translucent input surfaces. */
 input:is(:-webkit-autofill, :autofill),
@@ -121,11 +105,6 @@ select:is(:-webkit-autofill, :autofill):focus {
   transition:
     background-color 1s 600000s,
     color 1s 600000s;
-}
-
-/* Tooltips that draw their own surface don't get the default tooltip arrow. */
-[data-slot="tooltip-content"].tooltip-bare > [data-slot="tooltip-arrow"] {
-  display: none;
 }
 
 /* Center empty states across the full body when a DataTable stretches to match a sibling. */

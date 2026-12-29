@@ -59,7 +59,7 @@ export function ReportModal({
         style={{ padding }}
         header={
           <Row
-            className="border-b bg-secondary/50"
+            className={styles.header}
             justifyContent="space-between"
             alignItems="flex-start"
             gap

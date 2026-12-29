@@ -5,7 +5,6 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  cn,
   Field,
   FieldLabel,
 } from '@umami/react-zen';
@@ -78,7 +77,8 @@ export function ComboBox({
         disabled={disabled}
         showClear={showClear}
         aria-label={ariaLabel}
-        className={cn('w-full', className)}
+        style={{ width: '100%', minWidth: 0 }}
+        className={className}
       />
       <ComboboxContent>
         {isLoading ? (

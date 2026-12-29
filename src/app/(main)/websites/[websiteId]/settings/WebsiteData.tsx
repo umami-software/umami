@@ -10,6 +10,7 @@ import {
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
+import cardStyles from '@/components/common/FormCard.module.css';
 import {
   useLoginQuery,
   useMessages,
@@ -60,9 +61,9 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
   };
 
   return (
-    <Card className="gap-0 divide-y divide-(--border-default) py-0">
+    <Card className={cardStyles.sections}>
       {!isAdmin && (
-        <CardContent className="py-5">
+        <CardContent className={cardStyles.section}>
           <ActionForm label={t(labels.transferWebsite)} description={t(messages.transferWebsite)}>
             <Dialog open={showTransfer} onOpenChange={setShowTransfer}>
               <DialogTrigger render={<Button variant="outline" disabled={!canTransferWebsite} />}>
@@ -83,7 +84,7 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
         </CardContent>
       )}
 
-      <CardContent className="py-5">
+      <CardContent className={cardStyles.section}>
         <ActionForm label={t(labels.resetWebsite)} description={t(messages.resetWebsiteWarning)}>
           <Dialog open={showReset} onOpenChange={setShowReset}>
             <DialogTrigger render={<Button variant="outline" />}>{t(labels.reset)}</DialogTrigger>
@@ -101,7 +102,7 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
         </ActionForm>
       </CardContent>
 
-      <CardContent className="py-5">
+      <CardContent className={cardStyles.section}>
         <ActionForm label={t(labels.deleteWebsite)} description={t(messages.deleteWebsiteWarning)}>
           <Dialog open={showDelete} onOpenChange={setShowDelete}>
             <DialogTrigger render={<Button data-test="button-delete" variant="destructive" />}>

@@ -51,11 +51,11 @@ export function PixelSelect({
 
     return (
       <Row alignItems="center" gap="1.5" minWidth="0">
-        <Icon className="shrink-0">
+        <Icon style={{ flexShrink: 0 }}>
           <Grid2x2 />
         </Icon>
         {isResolvingSelection ? (
-          <Skeleton className="h-3.5 w-24" />
+          <Skeleton style={{ height: 'var(--space-3_5)', width: 'var(--space-24)' }} />
         ) : (
           <Text truncate color={selectedName ? undefined : 'muted'}>
             {value}

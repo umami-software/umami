@@ -21,11 +21,7 @@
   box-shadow: none;
 }
 
-/*
- * On phones, dock to the bottom edge like a sheet. The gap left at the top is
- * there to tap and dismiss. These rules override DialogContent's Tailwind
- * utilities, which sit in a cascade layer that unlayered module CSS beats.
- */
+/* Leave a strip above the mobile sheet for tap-to-dismiss. */
 @media (max-width: 767px) {
   .modal {
     top: 40px;
@@ -39,11 +35,11 @@
     border-bottom-right-radius: 0;
     padding-bottom: env(safe-area-inset-bottom);
     /* Slide up from the bottom edge instead of zooming in from the center. */
-    --tw-enter-scale: 1;
-    --tw-exit-scale: 1;
-    --tw-enter-translate-y: 100%;
-    --tw-exit-translate-y: 100%;
-    animation-duration: 200ms;
+    --zen-enter-scale: 1;
+    --zen-exit-scale: 1;
+    --zen-enter-translate-y: 100%;
+    --zen-exit-translate-y: 100%;
+    --zen-duration: var(--duration-slow);
   }
 
   .fullscreen {

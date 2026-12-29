@@ -72,7 +72,7 @@ export function ChartAnnotationMarkers({
             >
               {annotations.length > 1 && <span className={styles.count}>{annotations.length}</span>}
             </TooltipTrigger>
-            <TooltipContent side="top" className="tooltip-bare bg-transparent p-0">
+            <TooltipContent side="top" className={styles.tooltip}>
               <Column
                 gap="3"
                 padding="1"

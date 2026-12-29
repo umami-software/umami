@@ -8,12 +8,14 @@ import {
   Row,
   Text,
 } from '@umami/react-zen';
+import cardStyles from '@/app/(main)/websites/LinkedCard.module.css';
 import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
 import { TextLink } from '@/components/common/TextLink';
 import { type FunnelOverviewItem, useMessages, useShare } from '@/components/hooks';
 import { ArrowRight, Eye } from '@/components/icons';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { useReportModal } from '../ReportModal';
@@ -45,7 +47,7 @@ export function FunnelsTable({ websiteId, data = [], ...props }: FunnelsTablePro
       loadingRows={Math.min(props.loadingRows ?? MAX_LOADING_ROWS, MAX_LOADING_ROWS)}
       data={data}
       renderCard={({ id, name, type, parameters, stats, times }: FunnelOverviewItem) => (
-        <Panel className="group transition-colors duration-150 hover:border-(--text-default)/20 has-[:focus-visible]:border-focus">
+        <Panel className={cardStyles.card}>
           <Funnel
             id={id}
             name={name}
@@ -119,7 +121,8 @@ function FunnelStepsSummary({ steps }: { steps: FunnelStep[] }) {
   return (
     <Row alignItems="center" gap="2" minWidth="0" title={steps.map(step => step.value).join(' → ')}>
       <Row
-        className="border bg-secondary"
+        border
+        backgroundColor="secondary"
         borderRadius="full"
         width="24px"
         height="24px"
@@ -127,14 +130,14 @@ function FunnelStepsSummary({ steps }: { steps: FunnelStep[] }) {
         alignItems="center"
         flexShrink="0"
       >
-        <Text size="sm" weight="bold" className="tabular-nums">
+        <Text size="sm" weight="bold" className={tableStyles.number}>
           {steps.length}
         </Text>
       </Row>
       <FunnelStepPill step={first} />
       {steps.length > 1 && (
         <>
-          <Icon size="sm" color="muted" className="shrink-0">
+          <Icon size="sm" color="muted" style={{ flexShrink: 0 }}>
             <ArrowRight />
           </Icon>
           <FunnelStepPill step={last} />
@@ -147,7 +150,7 @@ function FunnelStepsSummary({ steps }: { steps: FunnelStep[] }) {
 function FunnelStepPill({ step }: { step: FunnelStep }) {
   return (
     <Row
-      className="bg-secondary"
+      backgroundColor="secondary"
       borderRadius="full"
       alignItems="center"
       gap="1"
@@ -155,7 +158,7 @@ function FunnelStepPill({ step }: { step: FunnelStep }) {
       paddingY="1"
       minWidth="0"
     >
-      <Icon size="sm" color="muted" className="shrink-0">
+      <Icon size="sm" color="muted" style={{ flexShrink: 0 }}>
         {step.type === 'path' ? <Eye /> : <Lightning />}
       </Icon>
       <Text size="sm" truncate>
@@ -180,7 +183,7 @@ function FunnelVisitors({ stats }: { stats: FunnelOverviewItem['stats'] }) {
   const { first, last } = getFunnelTotals(stats);
 
   return (
-    <Text wrap="nowrap" className="tabular-nums" title={`${last} / ${first}`}>
+    <Text wrap="nowrap" className={tableStyles.number} title={`${last} / ${first}`}>
       {`${formatLongNumber(last)} / ${formatLongNumber(first)}`}
     </Text>
   );

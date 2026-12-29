@@ -6,14 +6,12 @@ import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { SessionActivitySkeleton } from './SessionActivity';
 import infoStyles from './SessionInfo.module.css';
 import styles from './SessionProfile.module.css';
+import skeletonStyles from './SessionProfileSkeleton.module.css';
 
 const line = (width: CSSProperties['width'], height = '14px'): CSSProperties => ({
   width,
   height,
 });
-
-// The default skeleton color matches the sidebar's muted background, so it needs more contrast.
-const SIDEBAR_BONE = 'bg-(--text-default)/10';
 
 const SECTIONS = [
   { rows: 3, labelWidth: '72px' },
@@ -33,24 +31,24 @@ export function SessionProfileSkeleton() {
         <aside className={styles.sidebarContent}>
           <div className={styles.identity}>
             <Skeleton
-              className={SIDEBAR_BONE}
+              className={skeletonStyles.sidebarBone}
               style={{ width: avatarSize, height: avatarSize, borderRadius: '9999px' }}
             />
             <div className={styles.identityText} style={{ gap: '8px' }}>
-              <Skeleton className={SIDEBAR_BONE} style={line('220px', '16px')} />
-              <Skeleton className={SIDEBAR_BONE} style={line('180px')} />
+              <Skeleton className={skeletonStyles.sidebarBone} style={line('220px', '16px')} />
+              <Skeleton className={skeletonStyles.sidebarBone} style={line('180px')} />
             </div>
           </div>
 
           <div className={infoStyles.sidebar}>
             {SECTIONS.map(({ rows, labelWidth }, sectionIndex) => (
               <div key={sectionIndex} className={infoStyles.section}>
-                <Skeleton className={SIDEBAR_BONE} style={line('80px', '16px')} />
+                <Skeleton className={skeletonStyles.sidebarBone} style={line('80px', '16px')} />
                 <div className={infoStyles.rows}>
                   {Array.from({ length: rows }, (_, rowIndex) => (
                     <div key={rowIndex} className={infoStyles.row}>
-                      <Skeleton className={SIDEBAR_BONE} style={line(labelWidth)} />
-                      <Skeleton className={SIDEBAR_BONE} style={line('96px')} />
+                      <Skeleton className={skeletonStyles.sidebarBone} style={line(labelWidth)} />
+                      <Skeleton className={skeletonStyles.sidebarBone} style={line('96px')} />
                     </div>
                   ))}
                 </div>

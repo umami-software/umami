@@ -193,7 +193,7 @@ export function DataGrid({
                 autoFocus={autoFocus && !searchDisabled}
                 disabled={searchDisabled}
                 placeholder={t(labels.search)}
-                className="w-full"
+                style={{ width: '100%' }}
               />
             </div>
           )

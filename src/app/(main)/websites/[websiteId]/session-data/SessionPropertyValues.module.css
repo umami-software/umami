@@ -1,0 +1,12 @@
+.value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.value:hover {
+  text-decoration: underline;
+}

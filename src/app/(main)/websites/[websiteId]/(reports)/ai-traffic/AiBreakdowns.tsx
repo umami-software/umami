@@ -9,6 +9,7 @@ import { TypeIcon } from '@/components/common/TypeIcon';
 import { useMessages, useMobile } from '@/components/hooks';
 import { ArrowRight } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 
 const LIMIT = 10;
@@ -86,10 +87,10 @@ function Breakdown({
       data={expanded ? rows : rows.slice(0, LIMIT)}
       getRowId={(row: AiTrafficRow) => row.name}
       className={cn(
-        'flex-1 content-start',
-        more && !expanded && 'rounded-b-none',
+        tableStyles.table,
+        more && !expanded && tableStyles.withFooter,
         // On a phone the columns narrow to fit the screen instead of scrolling sideways.
-        showConversions && !isPhone && 'min-w-[440px]',
+        showConversions && !isPhone && tableStyles.conversions,
       )}
     >
       <DataColumn id="name" label={label} width="minmax(0, 1fr)">
@@ -125,7 +126,7 @@ function Breakdown({
             paddingLeft="3"
             width="100%"
           >
-            <Text weight="bold" className="tabular-nums" title={String(row.visits)}>
+            <Text weight="bold" className={tableStyles.number} title={String(row.visits)}>
               {formatLongNumber(row.visits)}
             </Text>
           </Row>
@@ -142,10 +143,7 @@ function Breakdown({
   return (
     <Column minWidth="0" gap="2">
       <Heading size="base">{title}</Heading>
-      <Column
-        flexGrow="1"
-        className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
-      >
+      <Column flexGrow="1" className={tableStyles.container}>
         {table(false)}
         {more && (
           <Row
@@ -153,7 +151,7 @@ function Breakdown({
             justifyContent="flex-end"
             paddingX="2"
             paddingY="1"
-            className="rounded-b-lg border border-t-0 border-default bg-card"
+            className={tableStyles.footer}
           >
             <DialogButton
               variant="ghost"

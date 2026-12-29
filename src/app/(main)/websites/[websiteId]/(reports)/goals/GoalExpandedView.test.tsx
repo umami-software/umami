@@ -4,6 +4,7 @@ import { CHART_TYPE_CONFIG, CONVERSION_CHART_TYPE_CONFIG } from '@/lib/constants
 import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { getTestRouter } from '@/test/navigation';
 import { render } from '@/test/render';
+import styles from '../ReportModal.module.css';
 import { GoalModal } from './GoalExpandedView';
 
 vi.mock('@/components/charts/Chart', () => ({ Chart: () => null }));
@@ -112,7 +113,7 @@ describe('GoalModal', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Signups' });
     const header = within(dialog)
       .getByRole('heading', { name: 'Signups' })
-      .closest<HTMLElement>('[class~="bg-secondary/50"]');
+      .closest<HTMLElement>(`.${styles.header}`);
 
     if (!header) throw new Error('The name is not in the shaded header');
 

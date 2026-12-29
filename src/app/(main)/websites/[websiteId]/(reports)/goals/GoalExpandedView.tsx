@@ -15,12 +15,14 @@ import {
 import { ChartLine, Eye, Sheet } from '@/components/icons';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { Lightning, Target } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { GoalResult } from '@/queries/sql/goals/getGoal';
 import { type ChartDateRange, ConversionOverTime, useChartDateRange } from '../funnels/FunnelChart';
 import { formatDuration, formatPercent } from '../funnels/format';
 import { ReportModal, ReportUnavailable, useReportModal } from '../ReportModal';
+import styles from '../ReportModal.module.css';
 import { GoalBreakdown } from './GoalBreakdown';
 import { GoalEditButton } from './GoalEditButton';
 import { useGoalStats } from './useGoalStats';
@@ -157,7 +159,7 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
                 size="4xl"
                 weight="bold"
                 wrap="nowrap"
-                className="tabular-nums"
+                className={tableStyles.number}
                 title={summary.completions.toString()}
               >
                 {formatLongNumber(summary.completions)}
@@ -182,7 +184,7 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
         The trend comes first: it answers whether conversion is getting better or worse. The gap
         below the tabs matches the gap between the modal's other sections.
       */}
-      <Tabs defaultValue="chart" className="flex-1 gap-6">
+      <Tabs defaultValue="chart" className={styles.tabs}>
         <TabsList>
           <TabsTab value="chart">
             <ChartLine />
@@ -193,10 +195,10 @@ function GoalStats({ websiteId, id, data }: { websiteId: string; id: string; dat
             {t(labels.breakdown)}
           </TabsTab>
         </TabsList>
-        <TabsPanel value="chart" className="flex-col [&:not([hidden])]:flex">
+        <TabsPanel value="chart" className={styles.panel}>
           <GoalChart websiteId={websiteId} id={id} range={chartRange} />
         </TabsPanel>
-        <TabsPanel value="breakdown" className="flex-col [&:not([hidden])]:flex">
+        <TabsPanel value="breakdown" className={styles.panel}>
           <GoalBreakdown websiteId={websiteId} id={id} />
         </TabsPanel>
       </Tabs>

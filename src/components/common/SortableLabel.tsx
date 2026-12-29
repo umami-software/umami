@@ -62,7 +62,12 @@ export function SortableLabel({
     <button
       type="button"
       onClick={handleSort}
-      className="inline-flex appearance-none items-center gap-1 border-0 bg-transparent p-0 text-inherit"
+      style={{
+        display: 'inline-flex',
+        appearance: 'none',
+        alignItems: 'center',
+        gap: 'var(--space-1)',
+      }}
       aria-pressed={isActive}
     >
       <span>{label}</span>

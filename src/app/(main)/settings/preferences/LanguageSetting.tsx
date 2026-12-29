@@ -27,8 +27,7 @@ export function LanguageSetting() {
         renderValue={<Text truncate>{languages[locale]?.label ?? locale}</Text>}
         triggerProps={{
           'aria-label': t(labels.language),
-          className: 'justify-between',
-          style: { minWidth: '250px' },
+          style: { justifyContent: 'space-between', minWidth: '250px' },
         }}
       />
       <Button variant="outline" onClick={handleReset}>

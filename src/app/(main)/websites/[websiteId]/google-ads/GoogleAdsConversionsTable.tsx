@@ -4,6 +4,7 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { type GoogleAdsRow, useGoogleAdsQuery, useLocale, useMobile } from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatConversions, formatEnum, formatMoney } from './format';
 
 export interface GoogleAdsConversionsTableProps {
@@ -57,19 +58,19 @@ export function GoogleAdsConversionsTable({
           </DataColumn>
           <DataColumn id="conversions" label={t('conversions')} align="end" width="120px">
             {(row: GoogleAdsRow) => (
-              <span className="tabular-nums">{formatConversions(row.conversions)}</span>
+              <span className={tableStyles.number}>{formatConversions(row.conversions)}</span>
             )}
           </DataColumn>
           <DataColumn id="conversionsValue" label={t('conversionValue')} align="end" width="150px">
             {(row: GoogleAdsRow) => (
-              <span className="tabular-nums">
+              <span className={tableStyles.number}>
                 {formatMoney(row.conversionsValue, currency, locale)}
               </span>
             )}
           </DataColumn>
           <DataColumn id="allConversions" label={t('allConversions')} align="end" width="120px">
             {(row: GoogleAdsRow) => (
-              <span className="tabular-nums">{formatConversions(row.allConversions)}</span>
+              <span className={tableStyles.number}>{formatConversions(row.allConversions)}</span>
             )}
           </DataColumn>
           <DataColumn
@@ -79,7 +80,7 @@ export function GoogleAdsConversionsTable({
             width="150px"
           >
             {(row: GoogleAdsRow) => (
-              <span className="tabular-nums">
+              <span className={tableStyles.number}>
                 {formatMoney(row.allConversionsValue, currency, locale)}
               </span>
             )}

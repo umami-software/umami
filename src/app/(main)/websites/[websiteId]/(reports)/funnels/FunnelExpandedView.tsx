@@ -19,6 +19,7 @@ import { Funnel } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
 import { ReportModal, ReportUnavailable, useReportModal } from '../ReportModal';
+import styles from '../ReportModal.module.css';
 import { FunnelBreakdown } from './FunnelBreakdown';
 import { FunnelChart, useChartDateRange } from './FunnelChart';
 import { FunnelEditButton } from './FunnelEditButton';
@@ -176,7 +177,7 @@ function FunnelStats({
         )}
       </MetricsBar>
       {/* The gap below the tabs matches the gap between the modal's other sections. */}
-      <Tabs defaultValue="steps" className="flex-1 gap-6">
+      <Tabs defaultValue="steps" className={styles.tabs}>
         <TabsList>
           <TabsTab value="steps">
             <ListOrdered />
@@ -194,10 +195,10 @@ function FunnelStats({
         <TabsPanel value="steps">
           <FunnelSteps data={data} stepTimes={times?.steps} />
         </TabsPanel>
-        <TabsPanel value="chart" className="flex-col [&:not([hidden])]:flex">
+        <TabsPanel value="chart" className={styles.panel}>
           <FunnelChart websiteId={websiteId} id={id} range={chartRange} />
         </TabsPanel>
-        <TabsPanel value="breakdown" className="flex-col [&:not([hidden])]:flex">
+        <TabsPanel value="breakdown" className={styles.panel}>
           <FunnelBreakdown websiteId={websiteId} id={id} steps={data} />
         </TabsPanel>
       </Tabs>

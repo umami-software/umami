@@ -56,7 +56,7 @@ export function UserAddForm({ onSave, onClose }) {
       </FormField>
       <FormField label={t(labels.role)} name="role" rules={{ required: t(labels.required) }}>
         <Select items={roles}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger style={{ width: '100%' }}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>

@@ -31,10 +31,8 @@ import { useBoardEntityBadgeProps } from '../useBoardEntityBadgeProps';
 import { BoardColumnHeader, BoardComponentSurface } from './BoardComponentFrame';
 import { BoardComponentRenderer } from './BoardComponentRenderer';
 import { BoardComponentSelect } from './BoardComponentSelect';
+import styles from './BoardEdit.module.css';
 import { MIN_ROW_HEIGHT } from './boardConstants';
-
-const HOVER_ACTIONS_CLASS =
-  'pointer-events-none opacity-0 transition-opacity group-hover/column:pointer-events-auto group-hover/column:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100';
 
 const ACTION_WRAPPER_PROPS = {
   gap: '1',
@@ -115,8 +113,7 @@ export function BoardEditColumn({
       flexGrow={1}
       gap="2"
       position="relative"
-      className="group/column"
-      style={{ minWidth: 0, minHeight: 0 }}
+      className={styles.column}
     >
       {canEdit && columnCount > 1 && (
         <Row
@@ -125,7 +122,7 @@ export function BoardEditColumn({
           left="12px"
           zIndex={30}
           {...ACTION_WRAPPER_PROPS}
-          className={HOVER_ACTIONS_CLASS}
+          className={styles.actions}
         >
           <Tooltip>
             <TooltipTrigger
@@ -137,7 +134,7 @@ export function BoardEditColumn({
                   onClick={() => onMoveLeft(id)}
                   disabled={moveLeftDisabled}
                   focusableWhenDisabled
-                  className="aria-disabled:opacity-50"
+                  className={styles.control}
                 />
               }
             >
@@ -157,7 +154,7 @@ export function BoardEditColumn({
                   onClick={() => onMoveRight(id)}
                   disabled={moveRightDisabled}
                   focusableWhenDisabled
-                  className="aria-disabled:opacity-50"
+                  className={styles.control}
                 />
               }
             >
@@ -176,7 +173,7 @@ export function BoardEditColumn({
           right="12px"
           zIndex={30}
           {...ACTION_WRAPPER_PROPS}
-          className={HOVER_ACTIONS_CLASS}
+          className={styles.actions}
         >
           <Tooltip>
             <TooltipTrigger
@@ -237,7 +234,7 @@ export function BoardEditColumn({
             left="50%"
             zIndex={30}
             style={{ transform: 'translate(-50%, -50%)' }}
-            className={HOVER_ACTIONS_CLASS}
+            className={styles.actions}
           >
             <Row {...ACTION_WRAPPER_PROPS}>
               <Tooltip>

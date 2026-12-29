@@ -76,7 +76,7 @@ export function HeatmapsPage({ websiteId }: { websiteId: string }) {
             delay={0}
             disabled={searchDisabled}
             placeholder={t(labels.search)}
-            className="w-full max-w-[280px]"
+            style={{ width: '100%', maxWidth: 280 }}
           />
         }
       >

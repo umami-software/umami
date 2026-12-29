@@ -6,6 +6,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
+  cn,
   Row,
 } from '@umami/react-zen';
 import { Fragment } from 'react';
@@ -16,6 +17,7 @@ import { LinkSelect } from '@/components/input/LinkSelect';
 import { PixelSelect } from '@/components/input/PixelSelect';
 import { TeamsButton } from '@/components/input/TeamsButton';
 import { WebsiteSelect } from '@/components/input/WebsiteSelect';
+import styles from './TopNav.module.css';
 
 export function TopNav() {
   const { router, renderUrl } = useNavigation();
@@ -53,35 +55,27 @@ export function TopNav() {
   const currentItem = items[items.length - 1];
   // Below md (same boundary as isPhone) every crumb may shrink and truncate.
   const getItemClassName = (entry: BreadcrumbEntry) =>
-    entry.type === 'selector' ? 'shrink-0 max-md:shrink max-md:min-w-0' : 'min-w-0';
+    entry.type === 'selector' ? styles.selectorItem : styles.item;
 
   const getSelectorButtonProps = (isCurrent: boolean) => ({
     variant: 'ghost' as const,
     size: 'sm' as const,
-    className: [
-      'gap-1.5 max-md:min-w-0 max-md:shrink max-w-[240px] hover:bg-hover-strong',
-      isCurrent ? 'text-default' : '',
-    ]
-      .filter(Boolean)
-      .join(' '),
+    className: cn(styles.selector, isCurrent && styles.current),
   });
 
   const renderEntry = (entry: BreadcrumbEntry, isCurrent: boolean) => {
     if (entry.type === 'link') {
       return (
-        <BreadcrumbLink
-          render={<Link href={entry.href} />}
-          className="inline-flex h-8 items-center rounded-[min(var(--radius-md),10px)] px-2.5 text-sm font-medium transition-all hover:bg-hover-strong hover:text-default max-md:min-w-0 max-w-[200px]"
-        >
-          <span className="truncate">{entry.label}</span>
+        <BreadcrumbLink render={<Link href={entry.href} />} className={styles.link}>
+          <span className={styles.label}>{entry.label}</span>
         </BreadcrumbLink>
       );
     }
 
     if (entry.type === 'page') {
       return (
-        <BreadcrumbPage className="inline-flex h-8 items-center px-2.5 text-sm font-medium max-md:min-w-0 max-w-[220px]">
-          <span className="truncate">{entry.label}</span>
+        <BreadcrumbPage className={styles.page}>
+          <span className={styles.label}>{entry.label}</span>
         </BreadcrumbPage>
       );
     }
@@ -145,14 +139,14 @@ export function TopNav() {
       zIndex={30}
       style={{ backgroundColor: 'var(--surface-canvas)' }}
     >
-      <Breadcrumb className="min-w-0 max-w-full">
-        <BreadcrumbList className="flex-nowrap gap-0.5 sm:gap-1 min-w-0">
-          <BreadcrumbItem className="shrink-0 max-md:shrink max-md:min-w-0">
+      <Breadcrumb className={styles.breadcrumb}>
+        <BreadcrumbList className={styles.list}>
+          <BreadcrumbItem className={styles.selectorItem}>
             <TeamsButton />
           </BreadcrumbItem>
           {firstRowItems.map(entry => (
             <Fragment key={entry.id}>
-              <BreadcrumbSeparator className="shrink-0" />
+              <BreadcrumbSeparator className={styles.separator} />
               <BreadcrumbItem className={getItemClassName(entry)}>
                 {renderEntry(entry, entry === currentItem)}
               </BreadcrumbItem>
@@ -160,10 +154,10 @@ export function TopNav() {
           ))}
         </BreadcrumbList>
         {secondRowItems.length > 0 && (
-          <BreadcrumbList className="flex-nowrap gap-0.5 min-w-0 mt-0.5">
+          <BreadcrumbList className={styles.secondRow}>
             {secondRowItems.map((entry, index) => (
               <Fragment key={entry.id}>
-                {index > 0 && <BreadcrumbSeparator className="shrink-0" />}
+                {index > 0 && <BreadcrumbSeparator className={styles.separator} />}
                 <BreadcrumbItem className={getItemClassName(entry)}>
                   {renderEntry(entry, entry === currentItem)}
                 </BreadcrumbItem>

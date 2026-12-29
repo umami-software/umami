@@ -101,7 +101,7 @@ export function FilterRecord({
       <Grid columns="1fr auto" gap>
         <Grid columns={{ base: '1fr', md: '200px 1fr' }} gap>
           <Select items={operatorItems} value={operator} onValueChange={handleSelectOperator}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -128,7 +128,7 @@ export function FilterRecord({
               searchPlaceholder={t(labels.search)}
               emptyMessage={t(messages.noResultsFound)}
               maxHeight="min(320px, calc(100dvh - 8rem))"
-              triggerProps={{ className: 'w-full min-w-0' }}
+              triggerProps={{ style: { width: '100%', minWidth: 0 } }}
             />
           )}
         </Grid>

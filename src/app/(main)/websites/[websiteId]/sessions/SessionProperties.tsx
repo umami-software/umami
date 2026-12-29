@@ -31,6 +31,7 @@ import { formatLongNumber } from '@/lib/format';
 import { allowShareFilter } from '@/lib/share';
 import { SessionPropertyBreakdown } from '../session-data/SessionPropertyBreakdown';
 import { SessionPropertyValues } from '../session-data/SessionPropertyValues';
+import propertyStyles from '../session-data/SessionPropertyValues.module.css';
 
 interface SessionPropertyField {
   propertyName: string;
@@ -118,7 +119,6 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
           >
             <ComboBox
               label={t(labels.property)}
-              className="min-w-0"
               items={properties.map(field => field.propertyName)}
               inputValue={propertyName}
               onInputValueChange={setPropertyName}
@@ -140,7 +140,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
                     onSearch={setSearch}
                     delay={0}
                     placeholder={t(labels.search)}
-                    className="w-full"
+                    style={{ width: '100%' }}
                   />
                 </div>
               )}
@@ -156,7 +156,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
                         type="button"
                         onClick={() => setPropertyName(row.propertyName)}
                         title={row.propertyName}
-                        className="truncate text-left font-medium hover:underline cursor-pointer"
+                        className={propertyStyles.value}
                       >
                         {row.propertyName}
                       </button>

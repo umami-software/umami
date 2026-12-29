@@ -59,9 +59,14 @@ export function ToggleTabs({
         {/* Fills the remaining height, so content sized to 100% (e.g. a chart frame) or set to grow
             (e.g. a metrics table) stretches. Keyed so switching items remounts the content rather
             than reusing it with new props. */}
-        <div key={selected?.id} className="flex flex-1 flex-col text-sm">
+        <Column
+          key={selected?.id}
+          flexGrow={1}
+          flexBasis="0"
+          style={{ fontSize: 'var(--font-size-sm)', lineHeight: 'var(--font-leading-sm)' }}
+        >
           {selected?.content}
-        </div>
+        </Column>
       </LoadingRowsProvider>
     </Column>
   );

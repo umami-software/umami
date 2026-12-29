@@ -69,7 +69,7 @@ export function AnnotationEditForm({
       error={getErrorMessage(error)}
       onSubmit={handleSubmit}
       defaultValues={{ note: annotation?.note || '' }}
-      className="flex-1"
+      style={{ flex: 1 }}
     >
       {({ watch }) => {
         const noteLength = (watch('note') || '').length;

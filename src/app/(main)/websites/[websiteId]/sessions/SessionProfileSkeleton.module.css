@@ -1,0 +1,4 @@
+/* The sidebar needs more contrast than the default skeleton provides. */
+.sidebarBone {
+  background-color: color-mix(in oklab, var(--text-default) 10%, transparent);
+}

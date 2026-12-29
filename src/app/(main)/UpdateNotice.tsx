@@ -54,7 +54,13 @@ export function UpdateNotice({ user, config }) {
       pointerEvents="none"
     >
       <Row width="600px" pointerEvents="auto">
-        <Alert className="shadow-lg px-5 py-4" style={{ width: '100%' }}>
+        <Alert
+          style={{
+            padding: 'var(--space-4) var(--space-5)',
+            boxShadow: 'var(--shadow-lg)',
+            width: '100%',
+          }}
+        >
           <AlertTitle>{t(messages.newVersionAvailable, { version: `v${latest}` })}</AlertTitle>
           <Row gap="3" paddingTop="2">
             <Button onClick={handleViewClick}>{t(labels.viewDetails)}</Button>

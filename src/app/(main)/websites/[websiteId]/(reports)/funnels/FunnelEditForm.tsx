@@ -41,13 +41,14 @@ function StepRail({ index, isLast }: { index: number; isLast: boolean }) {
   return (
     <Column alignItems="center">
       <Box
-        className={index > 0 ? 'bg-(--border-default)' : undefined}
+        style={{ backgroundColor: index > 0 ? 'var(--border-default)' : undefined }}
         width="2px"
         height="4px"
         flexShrink="0"
       />
       <Row
-        className="border bg-secondary"
+        border
+        backgroundColor="secondary"
         borderRadius="full"
         width="28px"
         height="28px"
@@ -59,7 +60,9 @@ function StepRail({ index, isLast }: { index: number; isLast: boolean }) {
           {index + 1}
         </Text>
       </Row>
-      {!isLast && <Box className="bg-(--border-default)" width="2px" flexGrow="1" />}
+      {!isLast && (
+        <Box style={{ backgroundColor: 'var(--border-default)' }} width="2px" flexGrow="1" />
+      )}
     </Column>
   );
 }

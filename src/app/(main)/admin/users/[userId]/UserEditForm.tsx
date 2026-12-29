@@ -57,7 +57,7 @@ export function UserEditForm({ userId, onSave }: { userId: string; onSave?: () =
       {user.id !== login.id && (
         <FormField name="role" label={t(labels.role)} rules={{ required: t(labels.required) }}>
           <Select items={roles} defaultValue={user.role}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>

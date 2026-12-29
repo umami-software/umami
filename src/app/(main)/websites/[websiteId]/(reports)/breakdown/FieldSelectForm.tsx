@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { type FieldGroup, useFields, useMessages, useShare } from '@/components/hooks';
 import { allowShareDistinctId } from '@/lib/share';
+import styles from './FieldSelectForm.module.css';
 
 export function FieldSelectForm({
   selectedFields = [],
@@ -51,7 +52,7 @@ export function FieldSelectForm({
     );
 
   return (
-    <Column className="[--card-spacing:--spacing(4)]">
+    <Column className={styles.content}>
       <OverlayScrollArea style={{ maxHeight: 400 }}>
         <Column gap="3" padding="4">
           <Listbox activation="manual" value={selected} onValueChange={handleChange} multiple>
@@ -71,7 +72,7 @@ export function FieldSelectForm({
           </Listbox>
         </Column>
       </OverlayScrollArea>
-      <CardFooter className="justify-end gap-2 border-t bg-secondary/50 py-(--card-spacing)">
+      <CardFooter className={styles.footer}>
         <Button variant="outline" onClick={onClose}>
           {t(labels.cancel)}
         </Button>

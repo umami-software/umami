@@ -4,6 +4,7 @@ import { BoardContext, sanitizeBoardParameters } from '@/app/(main)/boards/Board
 import { BOARD_ENTITY_TYPES, BOARD_TYPES } from '@/lib/boards';
 import type { Board } from '@/lib/types';
 import { render, screen, waitFor } from '@/test/render';
+import styles from './BoardEdit.module.css';
 import { BoardEditBody } from './BoardEditBody';
 
 vi.mock('./BoardComponentRenderer', () => ({
@@ -103,10 +104,7 @@ describe('BoardEditBody', () => {
     expect(removeColumnButtons).toHaveLength(2);
     expect(removeColumnButtons[0].parentElement).toHaveStyle({ top: '12px', right: '12px' });
     expectToolbarStyle(removeColumnButtons[0].parentElement);
-    expect(removeColumnButtons[0].parentElement).toHaveClass(
-      'opacity-0',
-      'group-hover/column:opacity-100',
-    );
+    expect(removeColumnButtons[0].parentElement).toHaveClass(styles.actions);
 
     const moveLeftButtons = screen.getAllByRole('button', { name: 'Move column left' });
     const moveRightButtons = screen.getAllByRole('button', { name: 'Move column right' });
@@ -255,7 +253,7 @@ describe('BoardEditBody', () => {
     const firstRemoveColumnGroup = screen.getAllByRole('button', { name: 'Remove column' })[0]
       .parentElement;
     const firstColumnContainer = firstMoveLeftGroup?.parentElement;
-    expect(firstColumnContainer).toHaveClass('group/column');
+    expect(firstColumnContainer).toHaveClass(styles.column);
     expect(firstColumnContainer).toHaveStyle({ '--zen-base-position': 'relative' });
     expect(firstRemoveColumnGroup?.parentElement).toBe(firstColumnContainer);
 
@@ -264,7 +262,7 @@ describe('BoardEditBody', () => {
     const wrapper = editButtons[0].parentElement;
     expectToolbarStyle(wrapper);
     expect(wrapper?.parentElement).toHaveStyle({ top: '50%', left: '50%' });
-    expect(wrapper?.parentElement).toHaveClass('opacity-0', 'group-hover/column:opacity-100');
+    expect(wrapper?.parentElement).toHaveClass(styles.actions);
     expect(wrapper?.parentElement?.parentElement).not.toBe(firstColumnContainer);
     expect(wrapper?.parentElement?.parentElement?.parentElement).toBe(firstColumnContainer);
 

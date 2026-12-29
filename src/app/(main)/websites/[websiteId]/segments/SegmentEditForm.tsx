@@ -96,7 +96,7 @@ export function SegmentEditForm({
         <TextInput autoFocus={!segmentId} />
       </FormField>
       {showFilters && (
-        <Tabs defaultValue="filters" className="gap-6" style={tabsStyle}>
+        <Tabs defaultValue="filters" style={{ ...tabsStyle, gap: 'var(--space-6)' }}>
           <TabsList>
             <TabsTab value="filters">
               <ListFilter />

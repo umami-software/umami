@@ -99,8 +99,12 @@ export function MultiSelect({
           render={
             <Button
               variant="outline"
-              className="w-full justify-between"
-              style={{ maxWidth: '100%', overflow: 'hidden' }}
+              style={{
+                width: '100%',
+                justifyContent: 'space-between',
+                maxWidth: '100%',
+                overflow: 'hidden',
+              }}
             />
           }
         >
@@ -112,8 +116,10 @@ export function MultiSelect({
           </Icon>
         </MenuTrigger>
         <MenuContent
-          className="flex flex-col gap-2"
           style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-2)',
             width: 'var(--anchor-width)',
             maxWidth: 'var(--available-width)',
             // The list scrolls in its own scroll area, so the menu itself never does.

@@ -265,7 +265,7 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
             value={view}
             onValueChange={handleChange}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <ScrollableSelectContent alignItemWithTrigger={false} style={{ maxHeight: 400 }}>

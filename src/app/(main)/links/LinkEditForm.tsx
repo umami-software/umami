@@ -12,6 +12,7 @@ import {
   TextInput,
 } from '@umami/react-zen';
 import { useRef, useState } from 'react';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { IconLabel } from '@/components/common/IconLabel';
 import { useConfig, useLinkQuery, useMessages } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
@@ -74,7 +75,7 @@ export function LinkEditForm({
     return isDialog ? (
       <Loading placement="absolute" />
     ) : (
-      <Card className="relative min-h-24">
+      <Card className={cardStyles.card}>
         <Loading placement="absolute" />
       </Card>
     );
@@ -161,8 +162,8 @@ export function LinkEditForm({
 
         return (
           <Card>
-            <CardContent className="gap-6">{fields}</CardContent>
-            <CardFooter className="justify-end">
+            <CardContent className={cardStyles.content}>{fields}</CardContent>
+            <CardFooter className={cardStyles.actions}>
               <FormSubmitButton variant="outline" disabled={!isDirty}>
                 {t(labels.save)}
               </FormSubmitButton>

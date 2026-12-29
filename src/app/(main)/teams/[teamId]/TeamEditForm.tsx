@@ -10,6 +10,7 @@ import {
   TextInput,
 } from '@umami/react-zen';
 import { useRef } from 'react';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { IconLabel } from '@/components/common/IconLabel';
 import { useMessages, useTeam, useUpdateQuery } from '@/components/hooks';
 import { RefreshCw } from '@/components/icons';
@@ -52,7 +53,7 @@ export function TeamEditForm({
 
         return (
           <Card>
-            <CardContent className="gap-6">
+            <CardContent className={cardStyles.content}>
               <FormField name="id" label={t(labels.teamId)}>
                 <TextInput readOnly allowCopy />
               </FormField>
@@ -80,7 +81,7 @@ export function TeamEditForm({
               )}
             </CardContent>
             {allowEdit && (
-              <CardFooter className="justify-end">
+              <CardFooter className={cardStyles.actions}>
                 <FormSubmitButton variant="outline" disabled={!isDirty} loading={isPending}>
                   {t(labels.save)}
                 </FormSubmitButton>

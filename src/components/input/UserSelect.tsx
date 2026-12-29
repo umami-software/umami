@@ -43,7 +43,7 @@ export function UserSelect({ teamId, value, buttonProps, onValueChange }: UserSe
       triggerProps={{
         'aria-label': t(labels.user),
         ...buttonProps,
-        className: ['w-full justify-between', buttonProps?.className].filter(Boolean).join(' '),
+        style: { width: '100%', justifyContent: 'space-between', ...buttonProps?.style },
       }}
     />
   );

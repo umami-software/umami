@@ -27,6 +27,7 @@ import {
   SHARE_GROUPS,
   SHARE_SECTION_IDS,
 } from '@/lib/share-sections';
+import styles from './ShareEditForm.module.css';
 
 export function ShareEditForm({
   shareId,
@@ -189,12 +190,7 @@ export function ShareEditForm({
                               return (
                                 <FieldLabel
                                   htmlFor={checkboxId}
-                                  className={cn(
-                                    'w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-sm font-normal text-default transition-colors',
-                                    checked
-                                      ? 'border-accent/40 bg-accent/5 dark:border-accent/30 dark:bg-accent/10'
-                                      : 'border-default bg-base hover:bg-secondary/50',
-                                  )}
+                                  className={cn(styles.option, checked && styles.checked)}
                                 >
                                   <Checkbox
                                     id={checkboxId}

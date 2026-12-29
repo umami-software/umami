@@ -7,6 +7,7 @@ import {
   SegmentedControlItem as ZenSegmentedControlItem,
 } from '@umami/react-zen';
 import type { ReactNode } from 'react';
+import styles from './SegmentedControl.module.css';
 
 export interface SegmentedControlItem<T extends string = string> {
   value: T;
@@ -53,31 +54,21 @@ export function SegmentedControl<T extends string = string>({
       value={value}
       aria-label={ariaLabel}
       // Sized to its options by default so form fields do not stretch it; opt in with `fullWidth`.
-      className={cn(fullWidth ? 'flex w-full!' : 'w-fit!', className)}
+      className={cn(fullWidth ? styles.full : styles.compact, className)}
       onValueChange={next => onChange?.(next)}
     >
       {items.map(({ value: itemValue, label, icon }) =>
         iconOnly ? (
           <Tooltip key={itemValue}>
             <TooltipTrigger
-              render={
-                <ZenSegmentedControlItem
-                  value={itemValue}
-                  aria-label={label}
-                  className={fullWidth ? 'flex-1' : undefined}
-                />
-              }
+              render={<ZenSegmentedControlItem value={itemValue} aria-label={label} />}
             >
               {icon}
             </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>
         ) : (
-          <ZenSegmentedControlItem
-            key={itemValue}
-            value={itemValue}
-            className={fullWidth ? 'flex-1' : undefined}
-          >
+          <ZenSegmentedControlItem key={itemValue} value={itemValue}>
             {icon}
             {label}
           </ZenSegmentedControlItem>

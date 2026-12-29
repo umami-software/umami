@@ -13,6 +13,7 @@ import {
   Row,
   Text,
 } from '@umami/react-zen';
+import styles from '@/app/(main)/TopNav.module.css';
 import { IconLabel } from '@/components/common/IconLabel';
 import { useConfig, useLoginQuery, useMessages, useNavigation } from '@/components/hooks';
 import { ArrowRight, ChevronDown, User, Users } from '@/components/icons';
@@ -49,20 +50,12 @@ export function TeamsButton() {
 
   return (
     <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 max-md:min-w-0 max-md:shrink max-w-[220px] hover:bg-hover-strong"
-          />
-        }
-      >
-        <Icon className="shrink-0">{teamId ? <Users /> : <User />}</Icon>
+      <MenuTrigger render={<Button variant="ghost" size="sm" className={styles.team} />}>
+        <Icon style={{ flexShrink: 0 }}>{teamId ? <Users /> : <User />}</Icon>
         <Text truncate>{label}</Text>
-        <ChevronDown className="pointer-events-none size-4 shrink-0 text-muted" />
+        <ChevronDown className={styles.chevron} />
       </MenuTrigger>
-      <MenuContent className="w-auto" style={{ minWidth: 300 }}>
+      <MenuContent style={{ width: 'auto', minWidth: 300 }}>
         <MenuGroup>
           <MenuGroupLabel>{t(labels.myAccount)}</MenuGroupLabel>
           <MenuRadioGroup value={selectedKey} onValueChange={handleUserSelect}>

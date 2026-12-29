@@ -47,6 +47,7 @@ import {
 } from '../boardComponentRegistry';
 import { resetEventPropertyValues } from '../eventPropertyConfig';
 import { BoardComponentPreview } from './BoardComponentPreview';
+import styles from './BoardComponentSelect.module.css';
 
 export function BoardComponentSelect({
   teamId,
@@ -300,7 +301,7 @@ export function BoardComponentSelect({
         : [];
 
     return (
-      <Field key={field.name} className="min-w-0 gap-1.5">
+      <Field key={field.name} style={{ minWidth: 0, gap: 'var(--space-1_5)' }}>
         <FieldLabel>{field.label}</FieldLabel>
 
         {field.type === 'select' && (
@@ -309,7 +310,7 @@ export function BoardComponentSelect({
             value={String(configValues[field.name] ?? field.defaultValue ?? '')}
             onValueChange={value => handleConfigChange(field.name, value as string)}
           >
-            <SelectTrigger aria-label={field.label} className="w-full">
+            <SelectTrigger aria-label={field.label} style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false} style={{ maxHeight: 300 }}>
@@ -380,7 +381,10 @@ export function BoardComponentSelect({
             isLoading={isLoadingReportOptions}
             disabled={!resolvedEntityId}
             maxHeight={300}
-            triggerProps={{ 'aria-label': field.label, className: 'w-full justify-between' }}
+            triggerProps={{
+              'aria-label': field.label,
+              style: { width: '100%', justifyContent: 'space-between' },
+            }}
           />
         )}
       </Field>
@@ -408,7 +412,7 @@ export function BoardComponentSelect({
                   pixelId={selectedEntityId}
                   teamId={teamId}
                   placeholder={t(labels.selectPixel)}
-                  buttonProps={{ className: 'w-full' }}
+                  buttonProps={{ style: { width: '100%' } }}
                   onChange={value => setSelectedEntityId(value as string)}
                 />
               ) : selectedEntityType === BOARD_ENTITY_TYPES.link ? (
@@ -416,7 +420,7 @@ export function BoardComponentSelect({
                   linkId={selectedEntityId}
                   teamId={teamId}
                   placeholder={t(labels.selectLink)}
-                  buttonProps={{ className: 'w-full' }}
+                  buttonProps={{ style: { width: '100%' } }}
                   onChange={value => setSelectedEntityId(value as string)}
                 />
               ) : (
@@ -424,7 +428,7 @@ export function BoardComponentSelect({
                   websiteId={selectedEntityId}
                   teamId={teamId}
                   placeholder={t(labels.selectWebsite)}
-                  buttonProps={{ className: 'w-full' }}
+                  buttonProps={{ style: { width: '100%' } }}
                   onChange={value => handleWebsiteChange(value as string)}
                 />
               )}
@@ -475,11 +479,7 @@ export function BoardComponentSelect({
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => handleSelectComponent(def)}
-                          className={`flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                            isSelected
-                              ? 'bg-secondary text-default'
-                              : 'text-default hover:bg-secondary/60'
-                          }`}
+                          className={styles.choice}
                         >
                           <Box
                             paddingTop="0.5"
@@ -558,7 +558,7 @@ export function BoardComponentSelect({
           <Column height="100%" style={{ width: 248, flexShrink: 0, minWidth: 0, minHeight: 0 }}>
             <OverlayScrollArea showScrollIndicators style={{ flex: 1, minHeight: 0 }}>
               <Column gap="4" padding="1">
-                <Field className="min-w-0 gap-1.5">
+                <Field style={{ minWidth: 0, gap: 'var(--space-1_5)' }}>
                   <FieldLabel>{t(labels.title)}</FieldLabel>
                   <TextInput
                     value={title}
@@ -567,7 +567,7 @@ export function BoardComponentSelect({
                     autoComplete="off"
                   />
                 </Field>
-                <Field className="min-w-0 gap-1.5">
+                <Field style={{ minWidth: 0, gap: 'var(--space-1_5)' }}>
                   <FieldLabel>{t(labels.description)}</FieldLabel>
                   <TextInput
                     asTextArea

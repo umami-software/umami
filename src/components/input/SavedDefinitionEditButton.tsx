@@ -86,7 +86,7 @@ export function SavedDefinitionEditButton({
           </MenuTrigger>
           <TooltipContent>{t(labels.actions)}</TooltipContent>
         </Tooltip>
-        <MenuContent side="bottom" className="w-auto">
+        <MenuContent side="bottom" style={{ width: 'auto' }}>
           <MenuItem onSelect={() => setShowEdit(true)}>
             <Icon>
               <Edit />

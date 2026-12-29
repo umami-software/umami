@@ -144,8 +144,8 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     <Column gap="6" style={formStyle}>
       {/* The same gap as the dialog puts above the tabs (its header to this form). */}
       <Tabs
-        className="gap-6"
         style={{
+          gap: 'var(--space-6)',
           flex: 1,
           minHeight: 0,
           gridTemplateRows: 'auto 1fr',
@@ -267,7 +267,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                     autoComplete="off"
                     inputMode="numeric"
                     placeholder="10"
-                    className="w-28!"
+                    style={{ width: 'var(--space-28)' }}
                   />
                   <Text size="sm" color="muted">
                     {t(messages.replayMinDurationDescription)}

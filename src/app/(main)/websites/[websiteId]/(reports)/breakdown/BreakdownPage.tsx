@@ -64,7 +64,11 @@ const FieldsButton = ({
       <PopoverTrigger render={<Button variant="outline" />}>
         <IconLabel icon={<ListCheck />} label={t(labels.fields)} />
       </PopoverTrigger>
-      <PopoverContent side="bottom" align="start" className="w-80 gap-0 overflow-hidden p-0">
+      <PopoverContent
+        side="bottom"
+        align="start"
+        style={{ width: 'var(--space-80)', gap: 0, overflow: 'hidden', padding: 0 }}
+      >
         <FieldSelectForm
           selectedFields={value}
           onChange={onChange}

@@ -19,7 +19,9 @@ import { useLocale, useMessages, useThemeColors } from '@/components/hooks';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { METRIC_TYPE_LABEL_KEYS } from '@/components/metrics/MetricsTable';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { PageviewsChart } from '@/components/metrics/PageviewsChart';
+import chartStyles from '@/components/metrics/WeeklyTrafficChart.module.css';
 import { WorldMap } from '@/components/metrics/WorldMap';
 import { renderDateLabels } from '@/lib/charts';
 import { CHART_COLORS, DEFAULT_CURRENCY, TIME_FORMATS } from '@/lib/constants';
@@ -697,7 +699,7 @@ function MockMetricsTablePreview({
             paddingLeft="3"
             width="100%"
           >
-            <Text weight="bold" className="tabular-nums">
+            <Text weight="bold" className={tableStyles.number}>
               {formatCount(row.count)}
             </Text>
           </Row>
@@ -856,9 +858,9 @@ export function WeeklyTrafficPreview() {
   const formatDay = (day: number) => format(getDayOfWeekAsDate(day), 'EEE', { locale: dateLocale });
 
   return (
-    <div className="flex h-full flex-col">
+    <div className={chartStyles.chart}>
       <div
-        className="grid h-10 items-center gap-x-3 border-b border-default bg-secondary/50 px-4"
+        className={chartStyles.header}
         style={{ gridTemplateColumns: '40px minmax(0, 1fr) 64px' }}
       >
         <Row alignItems="center">
@@ -880,7 +882,7 @@ export function WeeklyTrafficPreview() {
         return (
           <div
             key={day}
-            className="grid flex-1 gap-x-3 border-b border-default px-4"
+            className={chartStyles.day}
             style={{
               gridTemplateColumns: '40px minmax(0, 1fr) 64px',
               paddingBlock: 12,
@@ -893,17 +895,14 @@ export function WeeklyTrafficPreview() {
               </Text>
             </Row>
             <div
-              className="grid items-end gap-[2px]"
+              className={chartStyles.hours}
               style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
             >
               {hours.map((count, hour) => (
-                <div
-                  key={hour}
-                  className="flex h-full items-end overflow-hidden rounded-[2px] bg-accent/10"
-                >
+                <div key={hour} className={chartStyles.track}>
                   {count > 0 && (
                     <div
-                      className="w-full rounded-[2px] bg-accent opacity-70"
+                      className={chartStyles.bar}
                       style={{ height: `${(count / max) * 100}%`, minHeight: 2 }}
                     />
                   )}
@@ -911,7 +910,7 @@ export function WeeklyTrafficPreview() {
               ))}
             </div>
             <Row alignItems="center" justifyContent="flex-end">
-              <Text weight="bold" size="sm" className="tabular-nums">
+              <Text weight="bold" size="sm" className={tableStyles.number}>
                 {formatLongNumber(total)}
               </Text>
             </Row>
@@ -919,13 +918,13 @@ export function WeeklyTrafficPreview() {
         );
       })}
       <div
-        className="grid gap-x-3 px-4 py-2"
+        className={chartStyles.axis}
         style={{ gridTemplateColumns: '40px minmax(0, 1fr) 64px' }}
         aria-hidden="true"
       >
         <div />
         <div
-          className="grid gap-[2px]"
+          className={chartStyles.ticks}
           style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
         >
           {[
@@ -941,8 +940,7 @@ export function WeeklyTrafficPreview() {
               size="xs"
               align={align}
               wrap="nowrap"
-              className={align === 'right' ? 'justify-self-end' : undefined}
-              style={{ gridColumn }}
+              style={{ gridColumn, justifySelf: align === 'right' ? 'end' : undefined }}
             >
               {formatHour(hour)}
             </Text>
@@ -992,7 +990,7 @@ export function UTMPreview({ props }: PreviewProps) {
         </DataColumn>
         <DataColumn id="views" label={t(labels.views)} align="end" width="72px">
           {row => (
-            <Text weight="bold" className="tabular-nums">
+            <Text weight="bold" className={tableStyles.number}>
               {formatLongNumber(row.views)}
             </Text>
           )}
@@ -1079,7 +1077,7 @@ export function EventPropertiesPreview({ props }: PreviewProps) {
               paddingLeft="3"
               width="100%"
             >
-              <Text weight="bold" className="tabular-nums">
+              <Text weight="bold" className={tableStyles.number}>
                 {formatLongNumber(row.count)}
               </Text>
             </Row>
@@ -1172,7 +1170,7 @@ export function RealtimeActiveUsersPreview() {
   const { colors } = useThemeColors();
   return (
     <Column alignItems="center" justifyContent="center" paddingY="8" gap="2">
-      <Text size="6xl" weight="bold" className="tabular-nums">
+      <Text size="6xl" weight="bold" className={tableStyles.number}>
         128
       </Text>
       <Row alignItems="center" gap="2">

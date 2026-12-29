@@ -1,0 +1,29 @@
+.card {
+  position: relative;
+  min-height: var(--space-24);
+}
+
+.content {
+  gap: var(--space-6);
+}
+
+.details {
+  gap: var(--space-4);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.sections {
+  padding-block: 0;
+  gap: 0;
+}
+
+.section {
+  padding-block: var(--space-5);
+}
+
+.sections > :not(:last-child) {
+  border-bottom: 1px solid var(--border-default);
+}

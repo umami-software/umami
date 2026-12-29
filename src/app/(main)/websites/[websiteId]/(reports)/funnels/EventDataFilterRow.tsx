@@ -144,7 +144,7 @@ function OperatorSelect({
 
   return (
     <Select items={items} value={value} onValueChange={v => onValueChange?.(v as string)}>
-      <SelectTrigger aria-label={t(labels.filter)} className="w-full">
+      <SelectTrigger aria-label={t(labels.filter)} style={{ width: '100%' }}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
@@ -206,7 +206,7 @@ export function EventDataFilterRow({
               context.setValue(`${prefix}.value`, '');
             }}
           >
-            <SelectTrigger aria-label={t(labels.field)} className="w-full">
+            <SelectTrigger aria-label={t(labels.field)} style={{ width: '100%' }}>
               <SelectValue placeholder={t(labels.select)} />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>

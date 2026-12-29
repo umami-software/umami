@@ -178,7 +178,7 @@ export function PropertyFilterRecord({
             value={filter.operator}
             onValueChange={value => handleOperatorChange(value as Operator)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -197,7 +197,7 @@ export function PropertyFilterRecord({
               value={filter.value || 'true'}
               onValueChange={value => onChange({ ...filter, value: value as string })}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger style={{ width: '100%' }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
@@ -220,7 +220,6 @@ export function PropertyFilterRecord({
               aria-label={filter.propertyName}
               items={filteredValues}
               inputValue={filter.value}
-              className="w-full"
               onInputValueChange={(v: string) => {
                 setSearch(v);
                 onChange({ ...filter, value: v });
@@ -244,7 +243,7 @@ export function PropertyFilterRecord({
               searchPlaceholder={t(labels.search)}
               emptyMessage={t(messages.noResultsFound)}
               maxHeight="min(320px, calc(100dvh - 8rem))"
-              triggerProps={{ className: 'w-full min-w-0' }}
+              triggerProps={{ style: { width: '100%', minWidth: 0 } }}
             />
           )}
         </Grid>

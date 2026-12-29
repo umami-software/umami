@@ -19,6 +19,7 @@ import {
   TextInput,
 } from '@umami/react-zen';
 import { useRef } from 'react';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { useBoardQuery, useMessages, useNavigation, useUpdateQuery } from '@/components/hooks';
 import { BOARD_TYPES, type BoardType, getBoardType } from '@/lib/boards';
 import type { Board } from '@/lib/types';
@@ -85,7 +86,7 @@ export function BoardEditForm({
     return isDialog ? (
       <Loading placement="absolute" />
     ) : (
-      <Card className="relative min-h-24">
+      <Card className={cardStyles.card}>
         <Loading placement="absolute" />
       </Card>
     );
@@ -135,7 +136,7 @@ export function BoardEditForm({
                     <Text>{selectedItem.label}</Text>
                   ) : (
                     <Select items={boardSourceItems} value={type} onValueChange={handleTypeChange}>
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger style={{ width: '100%' }}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent alignItemWithTrigger={false}>
@@ -171,8 +172,8 @@ export function BoardEditForm({
 
         return (
           <Card>
-            <CardContent className="gap-6">{fields}</CardContent>
-            <CardFooter className="justify-end">
+            <CardContent className={cardStyles.content}>{fields}</CardContent>
+            <CardFooter className={cardStyles.actions}>
               <FormSubmitButton variant="outline" disabled={!isDirty || isPending}>
                 {t(labels.save)}
               </FormSubmitButton>

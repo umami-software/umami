@@ -76,3 +76,12 @@
   :global(.recharts-tooltip-wrapper) {
   visibility: hidden !important;
 }
+
+.tooltip {
+  background-color: transparent;
+  padding: 0;
+}
+
+.tooltip > [data-slot="tooltip-arrow"] {
+  display: none;
+}

@@ -13,7 +13,7 @@ export function LanguageButton() {
           <Globe />
         </Icon>
       </MenuTrigger>
-      <MenuContent side="top" align="start" className="w-auto">
+      <MenuContent side="top" align="start" style={{ width: 'auto' }}>
         <LanguageMenu />
       </MenuContent>
     </Menu>

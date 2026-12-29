@@ -18,6 +18,7 @@ import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Pager } from '@/components/common/Pager';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
+import linkStyles from '@/components/common/TextLink.module.css';
 import {
   type GoogleAdsData,
   type GoogleAdsDimension,
@@ -30,6 +31,7 @@ import {
   useMobile,
 } from '@/components/hooks';
 import { X } from '@/components/icons';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 import {
   formatConversions,
@@ -281,7 +283,7 @@ export function GoogleAdsTable({
                 }}
                 disabled={searchDisabled}
                 placeholder={tm(labels.search)}
-                className="w-full"
+                style={{ width: '100%' }}
               />
             </div>
           )
@@ -327,7 +329,9 @@ export function GoogleAdsTable({
               </DataColumn>
               <DataColumn id="cost" label={sortable('cost', t('cost'))} align="end" width="90px">
                 {(row: GoogleAdsRow) => (
-                  <span className="tabular-nums">{formatMoney(row.cost, currency, locale)}</span>
+                  <span className={tableStyles.number}>
+                    {formatMoney(row.cost, currency, locale)}
+                  </span>
                 )}
               </DataColumn>
               <DataColumn
@@ -337,7 +341,7 @@ export function GoogleAdsTable({
                 width="80px"
               >
                 {(row: GoogleAdsRow) => (
-                  <span className="tabular-nums">{formatLongNumber(row.clicks)}</span>
+                  <span className={tableStyles.number}>{formatLongNumber(row.clicks)}</span>
                 )}
               </DataColumn>
               {!isMobile && (
@@ -348,13 +352,13 @@ export function GoogleAdsTable({
                   width="110px"
                 >
                   {(row: GoogleAdsRow) => (
-                    <span className="tabular-nums">{formatLongNumber(row.impressions)}</span>
+                    <span className={tableStyles.number}>{formatLongNumber(row.impressions)}</span>
                   )}
                 </DataColumn>
               )}
               <DataColumn id="ctr" label={sortable('ctr', t('ctr'))} align="end" width="70px">
                 {(row: GoogleAdsRow) => (
-                  <span className="tabular-nums">{formatPercent(getCtr(row))}</span>
+                  <span className={tableStyles.number}>{formatPercent(getCtr(row))}</span>
                 )}
               </DataColumn>
               <DataColumn
@@ -364,7 +368,7 @@ export function GoogleAdsTable({
                 width="110px"
               >
                 {(row: GoogleAdsRow) => (
-                  <span className="tabular-nums">{formatConversions(row.conversions)}</span>
+                  <span className={tableStyles.number}>{formatConversions(row.conversions)}</span>
                 )}
               </DataColumn>
               <DataColumn
@@ -374,7 +378,7 @@ export function GoogleAdsTable({
                 width="110px"
               >
                 {(row: GoogleAdsRow) => (
-                  <span className="tabular-nums">
+                  <span className={tableStyles.number}>
                     {row.conversions
                       ? formatMoney(row.cost / row.conversions, currency, locale)
                       : NO_VALUE}
@@ -389,7 +393,7 @@ export function GoogleAdsTable({
                   width="140px"
                 >
                   {(row: GoogleAdsRow) => (
-                    <span className="tabular-nums">
+                    <span className={tableStyles.number}>
                       {formatMoney(row.conversionsValue, currency, locale)}
                     </span>
                   )}
@@ -452,10 +456,7 @@ function RowName({
           type="button"
           onClick={() => onDrill(row)}
           title={t(drillLabel)}
-          className={cn(
-            'inline-flex min-w-0 max-w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-inherit',
-            TEXT_LINK_CLASS,
-          )}
+          className={cn(linkStyles.inline, TEXT_LINK_CLASS)}
         >
           <Text weight="medium" truncate={!isPhone} title={row.name}>
             {row.name}
@@ -466,7 +467,7 @@ function RowName({
           href={row.name}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn('inline-flex min-w-0 max-w-full', TEXT_LINK_CLASS)}
+          className={cn(linkStyles.inline, TEXT_LINK_CLASS)}
         >
           <Text truncate={!isPhone} title={row.name}>
             {row.name}

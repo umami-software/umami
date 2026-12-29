@@ -44,7 +44,7 @@ export function ProfileButton() {
           <UserCircle />
         </Icon>
       </MenuTrigger>
-      <MenuContent side="bottom" align="end" className="w-auto">
+      <MenuContent side="bottom" align="end" style={{ width: 'auto' }}>
         <MenuGroup>
           <MenuGroupLabel>{user.username}</MenuGroupLabel>
           <MenuSeparator />

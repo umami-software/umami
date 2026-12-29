@@ -20,6 +20,7 @@ import { Favicon } from '@/components/common/Favicon';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useFormat, useMessages, useMobile } from '@/components/hooks';
 import type { BreakdownField } from '@/lib/constants';
+import styles from './BreakdownNav.module.css';
 
 const GROUPS: {
   key: 'environment' | 'location' | 'sources' | 'other';
@@ -117,8 +118,7 @@ export function BreakdownNav({
       <Listbox
         aria-label={t(labels.breakdown)}
         // Without the list's own padding, the nav's top lines up with the table's.
-        className="p-0"
-        style={{ alignSelf: 'start' }}
+        style={{ alignSelf: 'start', padding: 0 }}
         value={field}
         onValueChange={onChange}
       >
@@ -126,11 +126,7 @@ export function BreakdownNav({
           <ListboxGroup key={key}>
             <ListboxGroupLabel>{groupLabels[key]}</ListboxGroupLabel>
             {fields.map(name => (
-              <ListboxItem
-                key={name}
-                value={name}
-                className="data-selected:bg-selected data-selected:font-medium data-selected:text-on-selected after:hidden pe-2"
-              >
+              <ListboxItem key={name} value={name} className={styles.item}>
                 {fieldLabels[name]}
               </ListboxItem>
             ))}

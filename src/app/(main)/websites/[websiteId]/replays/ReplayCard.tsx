@@ -5,6 +5,7 @@ import {
   SessionCardBanner,
   SessionCardChip,
 } from '@/app/(main)/websites/[websiteId]/sessions/SessionCard';
+import cardStyles from '@/app/(main)/websites/LinkedCard.module.css';
 import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
 import { Panel } from '@/components/common/Panel';
@@ -50,14 +51,13 @@ export function ReplayCard({ replay, href, sessionHref }: ReplayCardProps) {
   const eventCount = Number(replay.eventCount) || 0;
 
   return (
-    <Panel
-      className="group relative overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-(--text-default)/20 hover:shadow-sm has-[:focus-visible]:border-focus"
-      paddingX="0"
-      paddingY="0"
-      gap="0"
-    >
+    <Panel overflow="hidden" className={cardStyles.activity} paddingX="0" paddingY="0" gap="0">
       <SessionCardBanner />
-      <Icon size="sm" color="muted" className="absolute top-3 right-3">
+      <Icon
+        size="sm"
+        color="muted"
+        style={{ position: 'absolute', top: 'var(--space-3)', right: 'var(--space-3)' }}
+      >
         <Play />
       </Icon>
 
@@ -67,34 +67,40 @@ export function ReplayCard({ replay, href, sessionHref }: ReplayCardProps) {
           href={sessionHref}
           scroll={false}
           aria-label={t(labels.session)}
-          className="relative z-10 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className={cardStyles.avatarLink}
         >
           <SessionAvatar seed={replay.sessionId} size={AVATAR_SIZE} />
         </Link>
 
-        <Column alignItems="center" gap="1" minWidth="0" className="w-full text-center">
+        <Column alignItems="center" gap="1" minWidth="0" width="100%" textAlign="center">
           <Link
             href={href}
             scroll={false}
             aria-label={`${t(labels.play)}: ${location}`}
-            className="block min-w-0 max-w-full outline-none after:absolute after:inset-0 after:rounded-[inherit]"
+            className={cardStyles.link}
           >
             <Row alignItems="center" justifyContent="center" minWidth="0">
               <TypeIcon type="country" value={replay.country ?? ''}>
-                <Text weight="semibold" truncate title={location} className="leading-snug">
+                <Text weight="semibold" truncate title={location} lineHeight="snug">
                   {location}
                 </Text>
               </TypeIcon>
             </Row>
           </Link>
           {replay.createdAt && (
-            <div className="text-xs text-muted">
+            <div
+              style={{
+                fontSize: 'var(--font-size-xs)',
+                lineHeight: 'var(--font-leading-xs)',
+                color: 'var(--text-muted)',
+              }}
+            >
               <DateDistance date={new Date(replay.createdAt)} />
             </div>
           )}
         </Column>
 
-        <Row justifyContent="center" gap="2" wrap="wrap" className="w-full pb-1">
+        <Row justifyContent="center" gap="2" wrap="wrap" width="100%" paddingBottom="1">
           <SessionCardChip>
             <TypeIcon type="browser" value={replay.browser ?? ''}>
               {formatValue(replay.browser, 'browser')}
@@ -113,7 +119,7 @@ export function ReplayCard({ replay, href, sessionHref }: ReplayCardProps) {
         </Row>
       </Column>
 
-      <div className="mt-4 grid grid-cols-2 divide-x divide-(--border-default) border-t border-default">
+      <div className={cardStyles.stats}>
         <ReplayCardStat label={t(labels.duration)} value={formatDuration(replay.duration || 0)} />
         <ReplayCardStat
           label={t(labels.actions)}
@@ -131,7 +137,9 @@ function ReplayCardStat({ label, value, title }: { label: string; value: string;
       <Text
         size="lg"
         weight="bold"
-        className="tabular-nums leading-tight tracking-tight"
+        lineHeight="tight"
+        spacing="tight"
+        style={{ fontVariantNumeric: 'tabular-nums' }}
         title={title}
       >
         {value}

@@ -21,6 +21,7 @@ import { v4 as uuid } from 'uuid';
 import { useBoard } from '@/components/hooks';
 import { ChevronDown, ChevronUp, GripVertical, Plus, X } from '@/components/icons';
 import type { BoardColumn as BoardColumnType, BoardComponentConfig } from '@/lib/types';
+import styles from './BoardEdit.module.css';
 import { BoardEditColumn } from './BoardEditColumn';
 import { MAX_COLUMNS, MIN_COLUMN_WIDTH, RESIZER_SIZE } from './boardConstants';
 
@@ -138,7 +139,7 @@ export function BoardEditRow({
                     onClick={() => onMoveUp(rowId)}
                     disabled={moveUpDisabled}
                     focusableWhenDisabled
-                    className="aria-disabled:opacity-50"
+                    className={styles.control}
                   />
                 }
               >
@@ -158,7 +159,7 @@ export function BoardEditRow({
                     onClick={() => onMoveDown(rowId)}
                     disabled={moveDownDisabled}
                     focusableWhenDisabled
-                    className="aria-disabled:opacity-50"
+                    className={styles.control}
                   />
                 }
               >
@@ -192,7 +193,7 @@ export function BoardEditRow({
                     onClick={() => onRemove(rowId)}
                     disabled={removeRowDisabled}
                     focusableWhenDisabled
-                    className="aria-disabled:opacity-50"
+                    className={styles.control}
                   />
                 }
               >

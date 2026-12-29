@@ -11,7 +11,7 @@ export function MenuButton({ children, disabled }: { children: ReactNode; disabl
           <Ellipsis />
         </Icon>
       </MenuTrigger>
-      <MenuContent side="bottom" align="start" className="w-auto" style={{ minWidth: '140px' }}>
+      <MenuContent side="bottom" align="start" style={{ width: 'auto', minWidth: '140px' }}>
         {children}
       </MenuContent>
     </Menu>

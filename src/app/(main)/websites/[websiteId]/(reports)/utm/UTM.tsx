@@ -13,6 +13,7 @@ import { PercentageProgress } from '@/components/common/PercentageBar';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { useLocale, useMessages, useMobile, useUTMMetricsQuery } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { CHART_COLORS } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 
@@ -173,7 +174,7 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
               }}
               disabled={searchDisabled}
               placeholder={t(labels.search)}
-              className="w-full"
+              style={{ width: '100%' }}
             />
           </div>
         }
@@ -232,7 +233,11 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
                         paddingLeft="3"
                         width="100%"
                       >
-                        <Text weight="bold" className="tabular-nums" title={String(row.views)}>
+                        <Text
+                          weight="bold"
+                          className={tableStyles.number}
+                          title={String(row.views)}
+                        >
                           {formatLongNumber(row.views)}
                         </Text>
                       </Row>

@@ -77,7 +77,7 @@ export function MetricsExpandedTable({
               onSearch={setSearch}
               delay={300}
               disabled={searchDisabled}
-              className="w-full"
+              style={{ width: '100%' }}
             />
           </Row>
         )}

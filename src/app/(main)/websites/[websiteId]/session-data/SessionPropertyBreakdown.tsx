@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { CHART_COLORS, DATA_TYPE } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 import type { PropertyFilter } from '@/lib/types';
+import propertyStyles from './SessionPropertyValues.module.css';
 
 type BreakdownMetric = 'sessions' | 'visits' | 'views' | 'events';
 
@@ -144,7 +145,7 @@ export function SessionPropertyBreakdown({
                   onSearch={setSearch}
                   delay={0}
                   placeholder={t(labels.search)}
-                  className="w-full"
+                  style={{ width: '100%' }}
                 />
               </div>
             )}
@@ -157,7 +158,7 @@ export function SessionPropertyBreakdown({
                         type="button"
                         onClick={() => onSelectValue(row.label)}
                         title={row.label}
-                        className="truncate text-left font-medium hover:underline cursor-pointer"
+                        className={propertyStyles.value}
                       >
                         {row.label}
                       </button>
