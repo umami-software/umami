@@ -26,3 +26,15 @@ test('links to a filter for exactly the clicked value', () => {
     value: ['Shoes, Bags & More'],
   });
 });
+
+// The external link must have an accessible name and be keyboard reachable
+// without hovering first (#5010).
+test('renders external link with accessible name, visible on focus', () => {
+  render(<FilterLink type="referrer" value="example.com" externalUrl="https://example.com" />);
+
+  const link = screen.getByRole('link', { name: 'Open URL' });
+
+  expect(link).toHaveAttribute('href', 'https://example.com');
+  expect(link).toHaveAttribute('target', '_blank');
+  expect(link).toHaveClass('focus-visible:opacity-100', 'group-focus-within:opacity-100');
+});
