@@ -390,11 +390,17 @@ type MetricEntry = PerformanceEntry & {
       flushPerformance();
     }
 
-    currentRef = currentUrl;
+    // A redirect changes the URL again before the delayed page view is sent. Count only the
+    // final URL, with the last counted page as its referrer.
+    if (pendingPageview === undefined) currentRef = currentUrl;
     currentUrl = normalized;
 
     if (autoPageview) {
-      setTimeout(track, delayDuration);
+      clearTimeout(pendingPageview);
+      pendingPageview = setTimeout(() => {
+        pendingPageview = undefined;
+        track();
+      }, delayDuration);
     }
   };
 
@@ -810,6 +816,7 @@ type MetricEntry = PerformanceEntry & {
   let cache: string | undefined;
   let identity = distinctId;
   let flushPerformance: (() => void) | undefined;
+  let pendingPageview: ReturnType<typeof setTimeout> | undefined;
 
   if (!window.umami) {
     const errors = createErrorCollector({
