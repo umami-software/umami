@@ -5,6 +5,7 @@ import {
   filtersArrayToObject,
   filtersObjectToArray,
   joinFilterValues,
+  parseFilterValue,
   parsePropertyFilters,
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
@@ -231,5 +232,43 @@ describe('filter value lists', () => {
     ]);
 
     expect(filtersObjectToArray(params)).toMatchObject([{ value: 'a\\,b\\\\{1,2}' }]);
+  });
+});
+
+describe('parseFilterValue', () => {
+  test.each([
+    ['eq.foo', { operator: OPERATORS.equals, value: ['foo'] }],
+    ['neq.foo', { operator: OPERATORS.notEquals, value: ['foo'] }],
+    ['c.foo', { operator: OPERATORS.contains, value: 'foo' }],
+    ['dnc.foo', { operator: OPERATORS.doesNotContain, value: 'foo' }],
+    ['re.^foo', { operator: OPERATORS.regex, value: '^foo' }],
+    ['nre.^foo', { operator: OPERATORS.notRegex, value: '^foo' }],
+  ])('parses string operator prefix %s', (input, expected) => {
+    expect(parseFilterValue(input)).toEqual(expected);
+  });
+
+  test.each([
+    'f.example.com',
+    's.example.com',
+    'ns.example.com',
+    'gt.example.com',
+    'lt.example.com',
+    'gte.example.com',
+    'lte.example.com',
+    'bf.example.com',
+    'af.example.com',
+    't.co',
+  ])('keeps property operator prefix %s as part of the value', input => {
+    expect(parseFilterValue(input)).toEqual({
+      operator: OPERATORS.equals,
+      value: [input],
+    });
+  });
+
+  test('keeps a value containing a dot without an operator prefix as a value', () => {
+    expect(parseFilterValue('docs.example.org')).toEqual({
+      operator: OPERATORS.equals,
+      value: ['docs.example.org'],
+    });
   });
 });

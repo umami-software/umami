@@ -59,6 +59,17 @@ describe.each(['postgres', 'clickhouse'] as const)('%s website visits', db => {
     expect(excludeBounceQuery).not.toContain('endDate');
     if (db === 'postgres') expect(excludeBounceQuery).toContain('{{websiteId::uuid}}');
   });
+
+  test('binds referrer values that start with a property operator prefix as literals', async () => {
+    vi.stubEnv('DATABASE_URL', 'postgresql://localhost/test');
+    vi.stubEnv('CLICKHOUSE_URL', db === 'clickhouse' ? 'http://localhost:8123' : '');
+    const adapter = db === 'postgres' ? prisma : clickhouse;
+    const raw = vi.spyOn(adapter, 'rawQuery').mockResolvedValue([]);
+    await getWebsiteStats('website-1', { ...range, referrer: 't.co' });
+    const [sql, params] = raw.mock.calls.at(-1);
+    expect(sql).toContain('referrer_domain');
+    expect(params.referrer).toEqual(['t.co']);
+  });
 });
 
 test('the hourly report uses the original event times and summed views', async () => {

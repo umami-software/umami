@@ -106,3 +106,11 @@ test('edits sparse fields directly without losing repeated values or decoding tw
     path7: 'eq./new',
   });
 });
+
+test('keeps a plain filter value that starts with a property operator prefix', () => {
+  const current = readFilters({ referrer: 't.co', hostname: 's.example.com' }, events, true);
+  expect(current.filters).toEqual([
+    { name: 'referrer', type: 'referrer', operator: 'eq', value: 't.co' },
+    { name: 'hostname', type: 'hostname', operator: 'eq', value: 's.example.com' },
+  ]);
+});

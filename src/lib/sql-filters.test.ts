@@ -142,4 +142,14 @@ describe.each(['postgres', 'clickhouse'] as const)('%s filter compilation', db =
     expect(filterQuery).toContain('and event_data.data_key');
     expect(queryParams.propertyName).toEqual(['plan', 'tier']);
   });
+
+  test('treats a referrer starting with a property operator prefix as an exact match', () => {
+    const { filterQuery, queryParams } = compileFilters(db, { referrer: 't.co' });
+    expect(filterQuery).toContain(
+      pg
+        ? 'website_event.referrer_domain = ANY({{referrer}})'
+        : 'referrer_domain IN {referrer:Array(String)}',
+    );
+    expect(queryParams.referrer).toEqual(['t.co']);
+  });
 });

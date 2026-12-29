@@ -247,6 +247,19 @@ export const OPERATORS = {
   after: 'af',
 } as const;
 
+// Operators that apply to the built-in filter fields, which are all string columns. The other
+// operators describe a typed event or session property, where the data type decides which ones
+// are valid. They are not read from a field value: without this list the referrer "t.co" would
+// be parsed as the boolean operator "t" and the filter would fail.
+export const BASE_FILTER_OPERATORS = [
+  OPERATORS.equals,
+  OPERATORS.notEquals,
+  OPERATORS.contains,
+  OPERATORS.doesNotContain,
+  OPERATORS.regex,
+  OPERATORS.notRegex,
+] as const;
+
 export const DATA_TYPES = {
   [DATA_TYPE.string]: 'string',
   [DATA_TYPE.number]: 'number',

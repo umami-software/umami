@@ -1,4 +1,4 @@
-import { DATA_TYPE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
+import { BASE_FILTER_OPERATORS, DATA_TYPE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import type {
   EventPropertyFilter,
   Filter,
@@ -10,6 +10,9 @@ import type {
 } from '@/lib/types';
 
 const VALID_OPERATORS: Operator[] = Object.values(OPERATORS);
+// Built-in fields only support the operators of their string columns. Reading the rest here would
+// take the first characters of a value for an operator, e.g. the referrer "t.co" for "t".
+const BASE_OPERATOR_PATTERN = BASE_FILTER_OPERATORS.join('|');
 const VALID_EVENT_DATA_TYPES = Object.values(DATA_TYPE);
 export const EVENT_PROPERTY_FILTER_PARAM = /^epf\d+$/;
 export const SESSION_PROPERTY_FILTER_PARAM = /^spf\d+$/;
@@ -47,9 +50,7 @@ export function splitFilterValues(value: string) {
 
 export function parseFilterValue(param: any) {
   if (typeof param === 'string') {
-    const operatorValues = Object.values(OPERATORS).join('|');
-
-    const regex = new RegExp(`^(${operatorValues})\\.(.*)$`);
+    const regex = new RegExp(`^(${BASE_OPERATOR_PATTERN})\\.(.*)$`);
 
     const [, operator, value] = param.match(regex) || [];
 
