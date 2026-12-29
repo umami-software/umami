@@ -134,7 +134,7 @@
     "semver": "^7.8.6",
     "serialize-error": "^13.1.0",
     "thenby": "^1.4.1",
-    "ua-parser-js": "^2.0.10",
+    "ua-parser-js": "^2.0.11",
     "uuid": "^14.0.3",
     "zod": "^4.6.6",
     "zustand": "^5.1.0"
