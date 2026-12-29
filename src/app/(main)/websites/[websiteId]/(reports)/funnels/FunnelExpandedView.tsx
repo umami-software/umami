@@ -1,4 +1,4 @@
-import { Badge, Column, Row, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import { Badge, Column, Row, Tabs, TabsList, TabsPanel, TabsTab } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import {
   FunnelStepsSkeleton,
@@ -19,6 +19,7 @@ import { Funnel } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
 import { ReportModal, ReportUnavailable, useReportModal } from '../ReportModal';
+import styles from '../ReportModal.module.css';
 import { FunnelBreakdown } from './FunnelBreakdown';
 import { FunnelChart, useChartDateRange } from './FunnelChart';
 import { FunnelEditButton } from './FunnelEditButton';
@@ -176,30 +177,30 @@ function FunnelStats({
         )}
       </MetricsBar>
       {/* The gap below the tabs matches the gap between the modal's other sections. */}
-      <Tabs defaultValue="steps" className="flex-1 gap-6">
+      <Tabs defaultValue="steps" className={styles.tabs}>
         <TabsList>
-          <TabsTrigger value="steps">
+          <TabsTab value="steps">
             <ListOrdered />
             {t(labels.steps)}
-          </TabsTrigger>
-          <TabsTrigger value="chart">
+          </TabsTab>
+          <TabsTab value="chart">
             <ChartLine />
             {t(labels.conversions)}
-          </TabsTrigger>
-          <TabsTrigger value="breakdown">
+          </TabsTab>
+          <TabsTab value="breakdown">
             <Sheet />
             {t(labels.breakdown)}
-          </TabsTrigger>
+          </TabsTab>
         </TabsList>
-        <TabsContent value="steps">
+        <TabsPanel value="steps">
           <FunnelSteps data={data} stepTimes={times?.steps} />
-        </TabsContent>
-        <TabsContent value="chart" className="flex-col [&:not([hidden])]:flex">
+        </TabsPanel>
+        <TabsPanel value="chart" className={styles.panel}>
           <FunnelChart websiteId={websiteId} id={id} range={chartRange} />
-        </TabsContent>
-        <TabsContent value="breakdown" className="flex-col [&:not([hidden])]:flex">
+        </TabsPanel>
+        <TabsPanel value="breakdown" className={styles.panel}>
           <FunnelBreakdown websiteId={websiteId} id={id} steps={data} />
-        </TabsContent>
+        </TabsPanel>
       </Tabs>
     </Column>
   );

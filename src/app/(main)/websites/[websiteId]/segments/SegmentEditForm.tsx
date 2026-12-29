@@ -9,10 +9,10 @@ import {
   Row,
   Skeleton,
   Tabs,
-  TabsContent,
   TabsList,
-  TabsTrigger,
-  TextField,
+  TabsPanel,
+  TabsTab,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { FieldFiltersSkeleton } from '@/components/common/LoadingSkeletons';
@@ -93,22 +93,22 @@ export function SegmentEditForm({
       style={formStyle}
     >
       <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-        <TextField autoFocus={!segmentId} />
+        <TextInput autoFocus={!segmentId} />
       </FormField>
       {showFilters && (
-        <Tabs defaultValue="filters" className="gap-6" style={tabsStyle}>
+        <Tabs defaultValue="filters" style={{ ...tabsStyle, gap: 'var(--space-6)' }}>
           <TabsList>
-            <TabsTrigger value="filters">
+            <TabsTab value="filters">
               <ListFilter />
               {t(labels.filters)}
-            </TabsTrigger>
-            <TabsTrigger value="sessionData">
+            </TabsTab>
+            <TabsTab value="sessionData">
               <User />
               {t(labels.sessionData)}
-            </TabsTrigger>
+            </TabsTab>
           </TabsList>
           {/* Bound without a wrapper, so the field list and the filters scroll on their own. */}
-          <TabsContent value="filters" style={panelStyle}>
+          <TabsPanel value="filters" style={panelStyle}>
             <FormController name="parameters.filters">
               {({ field }) => (
                 <FieldFilters
@@ -120,8 +120,8 @@ export function SegmentEditForm({
                 />
               )}
             </FormController>
-          </TabsContent>
-          <TabsContent value="sessionData" style={panelStyle}>
+          </TabsPanel>
+          <TabsPanel value="sessionData" style={panelStyle}>
             <FormController name="parameters.sessionPropertyFilters">
               {({ field }) => (
                 <PropertyFilters
@@ -132,7 +132,7 @@ export function SegmentEditForm({
                 />
               )}
             </FormController>
-          </TabsContent>
+          </TabsPanel>
         </Tabs>
       )}
       <DialogFooter>

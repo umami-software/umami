@@ -13,7 +13,7 @@
 .dayHeader {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text-default);
   line-height: 1.4;
 }
 
@@ -30,9 +30,9 @@
   gap: 8px;
   padding: 6px 10px;
   border-radius: var(--radius-md, 6px);
-  background-color: var(--muted);
+  background-color: var(--surface-secondary);
   font-size: 0.875rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .visitDot {
@@ -44,7 +44,7 @@
 
 .visitTitle {
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text-default);
 }
 
 .visitMeta {
@@ -59,7 +59,7 @@
   align-items: center;
   gap: 5px;
   margin-left: auto;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   min-width: 0;
 }
 
@@ -83,7 +83,7 @@
   justify-content: flex-end;
   gap: 6px;
   font-size: 0.75rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -104,7 +104,7 @@
   left: 50%;
   width: 1px;
   transform: translateX(-50%);
-  background-color: var(--border);
+  background-color: var(--border-default);
 }
 
 .itemFirst .railCol::before {
@@ -125,15 +125,15 @@
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background-color: var(--visit-color, var(--primary));
-  box-shadow: 0 0 0 3px var(--background);
+  background-color: var(--visit-color, var(--surface-accent));
+  box-shadow: 0 0 0 3px var(--surface-base);
 }
 
 .nodeEvent {
   width: 9px;
   height: 9px;
-  background-color: var(--background);
-  border: 2px solid var(--visit-color, var(--primary));
+  background-color: var(--surface-base);
+  border: 2px solid var(--visit-color, var(--surface-accent));
 }
 
 .contentCol {
@@ -148,16 +148,16 @@
 .actionIcon {
   display: inline-flex;
   align-items: center;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
 .actionIconEvent {
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 .verb {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -171,14 +171,14 @@
 }
 
 .hostname {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-size: 0.875rem;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .pathLink {
-  color: var(--foreground);
+  color: var(--text-default);
   font-weight: 600;
   text-decoration: none;
   overflow: hidden;
@@ -191,7 +191,7 @@
 }
 
 .eventTarget {
-  color: var(--foreground);
+  color: var(--text-default);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -200,8 +200,8 @@
 
 .delta {
   font-size: 0.875rem;
-  color: var(--muted-foreground);
-  background-color: var(--muted);
+  color: var(--text-muted);
+  background-color: var(--surface-secondary);
   padding: 1px 8px;
   border-radius: 9999px;
   font-variant-numeric: tabular-nums;

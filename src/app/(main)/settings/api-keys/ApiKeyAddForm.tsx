@@ -9,7 +9,7 @@ import {
   FormSubmitButton,
   Icon,
   Row,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { CopyButton } from '@/components/common/CopyButton';
@@ -40,7 +40,7 @@ export function ApiKeyAddForm({ onSave, onClose }: { onSave: () => void; onClose
           <AlertTitle>{t(messages.apiKeyCreated)}</AlertTitle>
         </Alert>
         <Row alignItems="center" gap="2">
-          <TextField value={createdKey} readOnly style={{ flex: 1, fontFamily: 'monospace' }} />
+          <TextInput value={createdKey} readOnly style={{ flex: 1, fontFamily: 'monospace' }} />
           <CopyButton value={createdKey} label={t(labels.copy)} />
         </Row>
         <DialogFooter>
@@ -53,7 +53,7 @@ export function ApiKeyAddForm({ onSave, onClose }: { onSave: () => void; onClose
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)}>
       <FormField name="name" label={t(labels.name)}>
-        <TextField autoComplete="off" autoFocus />
+        <TextInput autoComplete="off" autoFocus />
       </FormField>
       <DialogFooter>
         <Button variant="outline" disabled={isPending} onClick={onClose}>

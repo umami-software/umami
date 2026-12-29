@@ -20,7 +20,7 @@ vi.mock('@umami/react-zen', () => ({
   SelectItem: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SelectTrigger: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SelectValue: () => null,
-  TextField: ({ value }: { value: string }) => (
+  TextInput: ({ value }: { value: string }) => (
     <input aria-label="Filter value" value={value} readOnly />
   ),
 }));

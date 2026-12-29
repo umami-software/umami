@@ -7,6 +7,7 @@ import { Panel } from '@/components/common/Panel';
 import { useConfig, useMessages, useNavigation } from '@/components/hooks';
 import { SquarePen } from '@/components/icons';
 import { decodePunycodeDomain, formatLongNumber } from '@/lib/format';
+import cardStyles from './LinkedCard.module.css';
 
 const CHART_WIDTH = 360;
 const CHART_HEIGHT = 112;
@@ -44,31 +45,24 @@ export function WebsiteCard({
   );
 
   return (
-    <Panel
-      className="group overflow-hidden transition-colors duration-150 hover:border-foreground/20 has-[:focus-visible]:border-ring"
-      paddingX="0"
-      paddingY="0"
-      gap="0"
-    >
+    <Panel overflow="hidden" className={cardStyles.card} paddingX="0" paddingY="0" gap="0">
       <Column paddingX="5" paddingTop="5" paddingBottom="4" gap="5">
-        <Row alignItems="center" justifyContent="space-between" gap="3" className="min-h-9">
+        <Row alignItems="center" justifyContent="space-between" gap="3" minHeight="9">
           <Row alignItems="center" gap="3" minWidth="0" flexGrow="1">
             {showFavicon && (
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40">
+              <div className={cardStyles.favicon}>
                 <Favicon domain={domain} />
               </div>
             )}
             <Column gap="0.5" minWidth="0" flexGrow="1">
-              <Link
-                href={renderUrl(`/websites/${id}`, false)}
-                className="block min-w-0 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
-              >
+              <Link href={renderUrl(`/websites/${id}`, false)} className={cardStyles.link}>
                 <Text
                   size="base"
                   weight="semibold"
                   truncate
                   title={name}
-                  className="block leading-snug"
+                  lineHeight="snug"
+                  style={{ display: 'block' }}
                 >
                   {name}
                 </Text>
@@ -79,7 +73,8 @@ export function WebsiteCard({
                   color="muted"
                   truncate
                   title={displayDomain}
-                  className="block leading-snug"
+                  lineHeight="snug"
+                  style={{ display: 'block' }}
                 >
                   {displayDomain}
                 </Text>
@@ -91,7 +86,7 @@ export function WebsiteCard({
               href={renderUrl(`/websites/${id}/settings`)}
               variant="ghost"
               size="sm"
-              className="relative z-10 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
+              className={cardStyles.action}
               aria-label={t(labels.edit)}
               tooltip={t(labels.edit)}
               data-test="link-button-edit"
@@ -113,7 +108,9 @@ export function WebsiteCard({
                   size="2xl"
                   weight="bold"
                   color={total === 0 ? 'muted' : undefined}
-                  className="tabular-nums leading-none tracking-tight"
+                  lineHeight="none"
+                  spacing="tight"
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
                   title={total.toLocaleString()}
                 >
                   {formatLongNumber(total)}
@@ -124,7 +121,10 @@ export function WebsiteCard({
               </>
             )}
           </Row>
-          <Badge variant="secondary" className="tabular-nums text-muted-foreground">
+          <Badge
+            variant="secondary"
+            style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' }}
+          >
             7d
           </Badge>
         </Row>
@@ -137,9 +137,9 @@ export function WebsiteCard({
 
 export function WebsiteCardSkeleton() {
   return (
-    <Panel className="overflow-hidden" paddingX="0" paddingY="0" gap="0">
+    <Panel overflow="hidden" paddingX="0" paddingY="0" gap="0">
       <Column paddingX="5" paddingTop="5" paddingBottom="4" gap="5">
-        <Row alignItems="center" gap="3" className="min-h-9">
+        <Row alignItems="center" gap="3" minHeight="9">
           <Skeleton style={{ width: 36, height: 36, borderRadius: 8, flexShrink: 0 }} />
           <Column gap="2" flexGrow="1">
             <Skeleton style={{ width: '58%', height: 15 }} />
@@ -250,13 +250,13 @@ function WebsiteCardChart({ values = [], isLoading }: { values?: number[]; isLoa
 
   if (isLoading) {
     return (
-      <div className="flex items-end" style={{ height: CHART_HEIGHT }} aria-hidden="true">
+      <div style={{ display: 'flex', alignItems: 'end', height: CHART_HEIGHT }} aria-hidden="true">
         <Skeleton style={{ width: '100%', height: 32, borderRadius: 0, opacity: 0.4 }} />
       </div>
     );
   }
 
-  const strokeColor = hasActivity ? 'var(--primary)' : 'var(--muted-foreground)';
+  const strokeColor = hasActivity ? 'var(--surface-accent)' : 'var(--text-muted)';
 
   return (
     <svg
@@ -265,7 +265,6 @@ function WebsiteCardChart({ values = [], isLoading }: { values?: number[]; isLoa
       viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
       preserveAspectRatio="none"
       aria-hidden="true"
-      className="block"
       data-empty={hasActivity ? undefined : 'true'}
     >
       <defs>
@@ -277,11 +276,7 @@ function WebsiteCardChart({ values = [], isLoading }: { values?: number[]; isLoa
       <path
         d={area}
         fill={`url(#${gradientId})`}
-        className={
-          hasActivity
-            ? 'opacity-85 transition-opacity duration-150 group-hover:opacity-100'
-            : undefined
-        }
+        className={hasActivity ? cardStyles.sparkline : undefined}
       />
       <path
         d={line}
@@ -292,11 +287,7 @@ function WebsiteCardChart({ values = [], isLoading }: { values?: number[]; isLoa
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
-        className={
-          hasActivity
-            ? 'opacity-85 transition-opacity duration-150 group-hover:opacity-100'
-            : undefined
-        }
+        className={hasActivity ? cardStyles.sparkline : undefined}
       />
     </svg>
   );

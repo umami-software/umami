@@ -93,7 +93,7 @@ export function WebsiteTransferForm({
                     value={field.value || null}
                     onValueChange={value => field.onChange(value ?? '')}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger style={{ width: '100%' }}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent alignItemWithTrigger={false}>

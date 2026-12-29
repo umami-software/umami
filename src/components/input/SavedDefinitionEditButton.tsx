@@ -7,11 +7,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Icon,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
   Row,
   Text,
   Tooltip,
@@ -71,12 +71,11 @@ export function SavedDefinitionEditButton({
 
   return (
     <>
-      <DropdownMenu>
+      <Menu>
         <Tooltip>
-          <DropdownMenuTrigger
+          <MenuTrigger
             render={
               <TooltipTrigger
-                delay={0}
                 render={<Button size="icon" variant="ghost" aria-label={t(labels.actions)} />}
               />
             }
@@ -84,24 +83,24 @@ export function SavedDefinitionEditButton({
             <Icon>
               <MoreHorizontal />
             </Icon>
-          </DropdownMenuTrigger>
+          </MenuTrigger>
           <TooltipContent>{t(labels.actions)}</TooltipContent>
         </Tooltip>
-        <DropdownMenuContent side="bottom" className="w-auto">
-          <DropdownMenuItem onClick={() => setShowEdit(true)}>
+        <MenuContent side="bottom" style={{ width: 'auto' }}>
+          <MenuItem onSelect={() => setShowEdit(true)}>
             <Icon>
               <Edit />
             </Icon>
             <Text>{t(labels.edit)}</Text>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setShowDelete(true)}>
+          </MenuItem>
+          <MenuItem onSelect={() => setShowDelete(true)}>
             <Icon>
               <Trash />
             </Icon>
             <Text>{t(labels.delete)}</Text>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
       <DialogButton
         open={showEdit}
         onOpenChange={open => !open && handleClose()}

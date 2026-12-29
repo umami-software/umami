@@ -77,7 +77,6 @@
     ".next/cache"
   ],
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
     "@clickhouse/client": "^1.26.0",
     "@dicebear/core": "^11.2.0",
     "@dicebear/styles": "^11.2.0",
@@ -87,7 +86,7 @@
     "@tanstack/react-query": "^5.108.8",
     "@umami/api-client": "workspace:*",
     "@umami/mcp": "workspace:*",
-    "@umami/react-zen": "^1.0.17",
+    "@umami/react-zen": "^1.1.1",
     "bcryptjs": "^3.0.2",
     "chalk": "^6.0.1",
     "colord": "^2.14.1",
@@ -147,7 +146,6 @@
     "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^12.4.0",
     "@svgr/cli": "^8.1.0",
-    "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -164,7 +162,6 @@
     "postcss-flexbugs-fixes": "^5.0.2",
     "postcss-preset-env": "11.6.3",
     "rollup": "^4.68.5",
-    "tailwindcss": "^4.3.5",
     "tar": "8.1.9",
     "tsup": "^8.5.0",
     "tsx": "^4.23.16",

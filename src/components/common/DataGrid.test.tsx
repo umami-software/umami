@@ -43,7 +43,7 @@ function renderGrid(route: string) {
   return { landUrl };
 }
 
-// SearchField reports each change on a zero-delay timer.
+// SearchInput reports each change on a zero-delay timer.
 const type = (input: HTMLElement, value: string) => {
   fireEvent.change(input, { target: { value } });
   act(() => vi.advanceTimersByTime(0));
@@ -179,7 +179,7 @@ test('always shows a table, with no view toggle, when card view is off', () => {
     );
 
     expect(container.querySelector('tbody tr')).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="toggle-group"]')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-slot="segmented-control"]')).not.toBeInTheDocument();
   } finally {
     removeUserConfig(DATAGRID_DISPLAY_MODE_CONFIG);
   }

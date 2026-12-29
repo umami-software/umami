@@ -137,7 +137,7 @@ function BandCursor({ count, points, top, width, height }: BandCursorProps) {
         y={top}
         width={bandWidth}
         height={height}
-        fill="var(--foreground)"
+        fill="var(--text-default)"
         fillOpacity={0.05}
         pointerEvents="none"
       />

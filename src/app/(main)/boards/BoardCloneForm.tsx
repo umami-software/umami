@@ -7,7 +7,7 @@ import {
   FormSubmitButton,
   Loading,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useBoardQuery, useMessages, useUpdateQuery } from '@/components/hooks';
 import {
@@ -86,10 +86,10 @@ export function BoardCloneForm({
       {() => (
         <>
           <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-            <TextField autoComplete="off" autoFocus placeholder={t(labels.untitled)} />
+            <TextInput autoComplete="off" autoFocus placeholder={t(labels.untitled)} />
           </FormField>
           <FormField name="description" label={t(labels.description)}>
-            <TextField
+            <TextInput
               autoComplete="off"
               asTextArea
               resize="vertical"

@@ -46,7 +46,6 @@ export function ReplaysTable({ websiteId, ...props }: DataTableProps & { website
         {(row: any) => (
           <Tooltip>
             <TooltipTrigger
-              delay={0}
               render={
                 <Button
                   variant="ghost"

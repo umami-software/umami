@@ -471,7 +471,6 @@ export function ReplayPlayer({ events, fillHeight = true }: ReplayPlayerProps) {
             <div className={styles.group}>
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       variant="ghost"
@@ -509,7 +508,6 @@ export function ReplayPlayer({ events, fillHeight = true }: ReplayPlayerProps) {
 
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       variant="ghost"

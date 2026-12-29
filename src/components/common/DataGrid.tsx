@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Column, Row, SearchField } from '@umami/react-zen';
+import { Column, Row, SearchInput } from '@umami/react-zen';
 import { LayoutGrid, TableProperties } from 'lucide-react';
 import {
   cloneElement,
@@ -188,14 +188,14 @@ export function DataGrid({
         search={
           allowSearch && (
             <div style={{ width: '100%', maxWidth: searchWidth }}>
-              <SearchField
+              <SearchInput
                 value={search}
                 onSearch={handleSearch}
                 delay={0}
                 autoFocus={autoFocus && !searchDisabled}
                 disabled={searchDisabled}
                 placeholder={t(labels.search)}
-                className="w-full"
+                style={{ width: '100%' }}
               />
             </div>
           )

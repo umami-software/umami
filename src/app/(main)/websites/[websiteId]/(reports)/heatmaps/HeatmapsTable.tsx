@@ -6,6 +6,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { TextLink } from '@/components/common/TextLink';
 import { useMessages, useMobile } from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 import type { HeatmapMode, HeatmapPage } from '@/queries/sql';
 import { useReportModal } from '../ReportModal';
@@ -110,7 +111,7 @@ export function HeatmapsTable({
           sortable
         >
           {(row: HeatmapPageRow) => (
-            <Text weight="bold" className="tabular-nums" title={String(row.sessions)}>
+            <Text weight="bold" className={tableStyles.number} title={String(row.sessions)}>
               {formatLongNumber(row.sessions)}
             </Text>
           )}
@@ -123,7 +124,7 @@ export function HeatmapsTable({
           sortable
         >
           {(row: HeatmapPageRow) => (
-            <Text className="tabular-nums" title={String(row.count)}>
+            <Text className={tableStyles.number} title={String(row.count)}>
               {formatLongNumber(row.count)}
             </Text>
           )}
@@ -138,7 +139,7 @@ export function HeatmapsTable({
             sortable
           >
             {(row: HeatmapPageRow) => (
-              <Text color="muted" className="tabular-nums">
+              <Text color="muted" className={tableStyles.number}>
                 {row.perVisitor.toFixed(1)}
               </Text>
             )}

@@ -8,7 +8,7 @@ import {
   DEFAULT_BASE_COLOR,
 } from '@/lib/constants';
 
-/** Tailwind CSS v4 default gray scales (hex equivalents of tailwindcss/theme.css OKLCH tokens). */
+/** Gray scales for charts and base color swatches. */
 export const BASE_COLOR_PALETTES: Record<
   BaseColor,
   {
@@ -44,7 +44,7 @@ export const BASE_COLOR_PALETTES: Record<
   },
 };
 
-/** Tailwind CSS v4 default chromatic 500 palette (hex equivalents of tailwindcss/theme.css). */
+/** Accent colors for charts and swatches. */
 export const ACCENT_COLOR_HEX: Record<Exclude<AccentColor, 'neutral'>, string> = {
   red: '#fb2c36',
   orange: '#ff6900',

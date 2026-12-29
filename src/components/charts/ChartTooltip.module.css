@@ -1,0 +1,26 @@
+.indicator {
+  width: var(--space-2_5);
+  height: var(--space-2_5);
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+}
+
+.details {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  line-height: 1;
+}
+
+.label {
+  color: var(--text-muted);
+}
+
+.value {
+  margin-left: var(--space-4);
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-default);
+}

@@ -22,7 +22,7 @@ afterEach(() => {
   removeUserConfig(BASE_COLOR_CONFIG);
   removeUserConfig(ACCENT_COLOR_CONFIG);
   document.documentElement.removeAttribute('data-base-color');
-  document.documentElement.removeAttribute('data-accent-color');
+  document.documentElement.removeAttribute('data-accent-palette');
   localStorage.clear();
 });
 
@@ -76,7 +76,7 @@ test('selects an accent color, updates chart shades immediately, and saves to us
   await user.click(pinkRadio);
 
   expect(pinkRadio).toHaveAttribute('aria-checked', 'true');
-  expect(document.documentElement).toHaveAttribute('data-accent-color', 'pink');
+  expect(document.documentElement).toHaveAttribute('data-accent-palette', 'pink');
   expect(getUserConfig(ACCENT_COLOR_CONFIG)).toBe('pink');
   expect(screen.getByTestId('primary')).toHaveTextContent('#f6339a');
   expect(screen.getByTestId('visitors-bg')).toHaveTextContent('rgba(246, 51, 154, 0.6)');
@@ -85,13 +85,13 @@ test('selects an accent color, updates chart shades immediately, and saves to us
   await user.click(neutralRadio);
 
   expect(neutralRadio).toHaveAttribute('aria-checked', 'true');
-  expect(document.documentElement).toHaveAttribute('data-accent-color', 'neutral');
+  expect(document.documentElement).toHaveAttribute('data-accent-palette', 'base');
   expect(getUserConfig(ACCENT_COLOR_CONFIG)).toBe('neutral');
   expect(screen.getByTestId('primary')).toHaveTextContent('#171717');
 
   // Returning to default blue clears the stored setting.
   await user.click(blueRadio);
-  expect(document.documentElement).toHaveAttribute('data-accent-color', 'blue');
+  expect(document.documentElement).toHaveAttribute('data-accent-palette', 'blue');
   expect(getUserConfig(ACCENT_COLOR_CONFIG)).toBeUndefined();
   expect(screen.getByTestId('primary')).toHaveTextContent('#2b7fff');
 });

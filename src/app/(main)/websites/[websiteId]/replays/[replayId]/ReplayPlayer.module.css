@@ -4,7 +4,7 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  background-color: var(--card);
+  background-color: var(--surface-card);
 }
 
 .fill {
@@ -21,7 +21,7 @@
   height: 100dvh;
   border: none;
   border-radius: 0;
-  background-color: var(--background);
+  background-color: var(--surface-base);
 }
 
 .stage {
@@ -34,7 +34,7 @@
   justify-content: center;
   padding: 20px;
   overflow: hidden;
-  background-color: var(--card);
+  background-color: var(--surface-card);
 }
 
 .player:fullscreen .stage {
@@ -45,7 +45,7 @@
   position: relative;
   flex-shrink: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md, 6px);
   background-color: #ffffff;
   box-shadow: 0 2px 10px -4px rgb(0 0 0 / 0.12);
@@ -73,15 +73,15 @@
 }
 
 .mount :global(.replayer-mouse::after) {
-  background: var(--primary);
+  background: var(--surface-accent);
 }
 
 .mount :global(.replayer-mouse.touch-device) {
-  border-color: color-mix(in oklch, var(--primary) 0%, transparent);
+  border-color: color-mix(in oklch, var(--surface-accent) 0%, transparent);
 }
 
 .mount :global(.replayer-mouse.touch-device.touch-active) {
-  border-color: var(--primary);
+  border-color: var(--surface-accent);
 }
 
 .controls {
@@ -90,8 +90,8 @@
   gap: 10px;
   flex-shrink: 0;
   padding: 12px 20px 14px;
-  border-top: 1px solid var(--border);
-  background-color: var(--card);
+  border-top: 1px solid var(--border-default);
+  background-color: var(--surface-card);
 }
 
 .timeline {
@@ -114,7 +114,7 @@
   min-width: 38px;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   line-height: 1;
 }
 
@@ -144,7 +144,7 @@
 
 .skipLabel {
   font-size: 0.8125rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;

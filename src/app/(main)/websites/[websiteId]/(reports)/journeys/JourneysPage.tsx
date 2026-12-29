@@ -57,7 +57,7 @@ export function JourneysPage({ websiteId }: { websiteId: string }) {
         <Field>
           <FieldLabel>{t(labels.steps)}</FieldLabel>
           <Select value={steps} onValueChange={value => setSteps(Number(value))}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>

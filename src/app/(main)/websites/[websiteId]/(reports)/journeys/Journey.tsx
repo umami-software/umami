@@ -248,7 +248,7 @@ export function Journey({ websiteId, steps, startStep, endStep, view }: JourneyP
                                   <div>{formatLongNumber(nodeCount)}</div>
                                 ) : (
                                   <Tooltip>
-                                    <TooltipTrigger delay={0} render={<div tabIndex={0} />}>
+                                    <TooltipTrigger render={<div tabIndex={0} />}>
                                       {formatLongNumber(nodeCount)}
                                     </TooltipTrigger>
                                     <TooltipContent side="top" sideOffset={20}>

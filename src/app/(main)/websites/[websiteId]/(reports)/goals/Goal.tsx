@@ -1,4 +1,5 @@
 import { Column, Grid, Icon, Row, Text } from '@umami/react-zen';
+import cardStyles from '@/app/(main)/websites/LinkedCard.module.css';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { ProgressSkeleton } from '@/components/common/LoadingSkeletons';
@@ -73,19 +74,11 @@ export function Goal({
               <Target />
             </Icon>
             {href ? (
-              <Link
-                href={href}
-                scroll={false}
-                className="flex min-w-0 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
-              >
-                <Text size="base" weight="bold" truncate title={name} className="min-w-0">
+              <Link href={href} scroll={false} className={cardStyles.title}>
+                <Text size="base" weight="bold" truncate title={name} style={{ minWidth: 0 }}>
                   {name}
                 </Text>
-                <Icon
-                  size="sm"
-                  color="muted"
-                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
-                >
+                <Icon size="sm" color="muted" className={cardStyles.arrow}>
                   <ChevronRight />
                 </Icon>
               </Link>
@@ -96,7 +89,7 @@ export function Goal({
             )}
           </Row>
         </Column>
-        <Row alignItems="center" gap="1" className="relative z-10">
+        <Row alignItems="center" gap="1" position="relative" zIndex={10}>
           {allowEdit && !share && <GoalEditButton websiteId={websiteId} id={id} name={name} />}
         </Row>
       </Grid>

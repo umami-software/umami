@@ -1,0 +1,24 @@
+.choice {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: var(--space-2_5);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-2_5);
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-default);
+  transition: background-color var(--duration-normal);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--border-focus);
+}
+
+.choice[aria-pressed="true"] {
+  background-color: var(--surface-secondary);
+}
+
+.choice[aria-pressed="false"]:hover {
+  background-color: color-mix(in oklab, var(--surface-secondary) 60%, transparent);
+}

@@ -120,6 +120,7 @@ export function DateFilter({
     <>
       <Select value={selectedValue} onValueChange={handleChange}>
         <SelectTrigger
+          aria-label={t(labels.selectDate)}
           {...buttonProps}
           className={[className, buttonProps?.className].filter(Boolean).join(' ') || undefined}
         >

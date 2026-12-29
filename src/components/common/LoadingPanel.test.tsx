@@ -11,9 +11,9 @@ test('preserves sizing props and grows to fill its parent when empty', () => {
 
   const empty = screen.getByText('No data available.');
   expect(empty.parentElement).toHaveStyle({
-    minHeight: '300px',
+    '--zen-base-min-height': '300px',
     flexGrow: '1',
-    height: '100%',
-    width: '100%',
+    '--zen-base-height': '100%',
+    '--zen-base-width': '100%',
   });
 });
