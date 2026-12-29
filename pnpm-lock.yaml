@@ -305,8 +305,8 @@ importers:
         specifier: ^4.68.5
         version: 4.68.5
       tar:
-        specifier: 8.0.5
-        version: 8.0.5
+        specifier: 8.1.6
+        version: 8.1.6
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(@swc/core@1.16.2(@swc/helpers@0.5.23))(jiti@2.7.0)(postcss@8.5.33)(supports-color@10.2.2)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
@@ -5382,8 +5382,8 @@ packages:
   tailwindcss@4.1.18:
     resolution: {integrity: sha512-4+Z+0yiYyEtUVCScyfHCxOYP06L5Ne+JiHhY2IjR2KWMIWhJOYZKLSGZaP5HkZ8+bY0cxfzwDE5uOmzFXyIwxw==}
 
-  tar@8.0.5:
-    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
+  tar@8.1.6:
+    resolution: {integrity: sha512-OVLuLW96E2xmF6Ch6ej2wp8l0weK3i/fqilEyzsk59B3lCIOEXo4UvM4nTJ/Im2n9f+7MnJTzDY3BItdNkt/+Q==}
     engines: {node: '>=22'}
 
   terser@5.51.3:
@@ -10746,7 +10746,7 @@ snapshots:
   tailwindcss@4.1.18:
     optional: true
 
-  tar@8.0.5: {}
+  tar@8.1.6: {}
 
   terser@5.51.3:
     dependencies:
