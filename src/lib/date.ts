@@ -149,7 +149,7 @@ export function getTimezone() {
 }
 
 export function parseDateValue(value: string) {
-  const match = value.match?.(/^(?<num>[0-9-]+)(?<unit>hour|day|week|month|year)$/);
+  const match = value.match?.(/^(?<num>[0-9]+)(?<unit>hour|day|week|month|year)$/);
 
   if (!match) return null;
 
@@ -185,6 +185,12 @@ export function getPeriodDateRange(period: DatePeriod, timezone = 'UTC', now = n
   }
 }
 
+function validDateRange(range: DateRange): DateRange {
+  const { startDate, endDate } = range;
+
+  return isValid(startDate) && isValid(endDate) && startDate <= endDate ? range : null;
+}
+
 export function parseDateRange(
   value: string,
   unitValue?: string,
@@ -209,7 +215,7 @@ export function parseDateRange(
     const startDate = new Date(startTimestamp);
     const endDate = new Date(endTimestamp);
 
-    if (!isValid(startDate) || !isValid(endDate)) {
+    if (!isValid(startDate) || !isValid(endDate) || startDate > endDate) {
       return null;
     }
 
@@ -237,25 +243,25 @@ export function parseDateRange(
 
   switch (unit) {
     case 'hour':
-      return {
+      return validDateRange({
         startDate: num ? subHours(startOfHour(now), num) : startOfHour(now),
         endDate: endOfHour(now),
         offset: 0,
         num: num || 1,
         unit: unitValue || unit,
         value,
-      };
+      });
     case 'day':
-      return {
+      return validDateRange({
         startDate: num ? subDays(startOfDay(now), num) : startOfDay(now),
         endDate: endOfDay(now),
         unit: unitValue ? unitValue : num ? 'day' : 'hour',
         offset: 0,
         num: num || 1,
         value,
-      };
+      });
     case 'week':
-      return {
+      return validDateRange({
         startDate: num
           ? subWeeks(startOfWeek(now, { locale: dateLocale }), num)
           : startOfWeek(now, { locale: dateLocale }),
@@ -264,25 +270,25 @@ export function parseDateRange(
         offset: 0,
         num: num || 1,
         value,
-      };
+      });
     case 'month':
-      return {
+      return validDateRange({
         startDate: num ? subMonths(startOfMonth(now), num) : startOfMonth(now),
         endDate: endOfMonth(now),
         unit: unitValue ? unitValue : num ? 'month' : 'day',
         offset: 0,
         num: num || 1,
         value,
-      };
+      });
     case 'year':
-      return {
+      return validDateRange({
         startDate: num ? subYears(startOfYear(now), num) : startOfYear(now),
         endDate: endOfYear(now),
         unit: unitValue || 'month',
         offset: 0,
         num: num || 1,
         value,
-      };
+      });
   }
 }
 

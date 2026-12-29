@@ -78,6 +78,8 @@ describe('parseDateValue', () => {
     expect(parseDateValue('range:1:2')).toBeNull();
     expect(parseDateValue('')).toBeNull();
     expect(parseDateValue('day')).toBeNull();
+    expect(parseDateValue('-5day')).toBeNull();
+    expect(parseDateValue('1-2day')).toBeNull();
   });
 
   test('returns null when value lacks a matching pattern (has match method)', () => {
@@ -132,11 +134,17 @@ describe('parseDateRange', () => {
     expect(parseDateRange('range:NaN:12345')).toBeNull();
     expect(parseDateRange('range:abc:def')).toBeNull();
     expect(parseDateRange('range:100000000000000000000000:0')).toBeNull();
+    // Reversed custom range
+    expect(parseDateRange('range:2000:1000')).toBeNull();
   });
 
   test('returns null for unknown date values', () => {
     expect(parseDateRange('invalid')).toBeNull();
     expect(parseDateRange('7days')).toBeNull();
+    expect(parseDateRange('-5day')).toBeNull();
+    expect(parseDateRange('1-2day')).toBeNull();
+    // Overflows to an Invalid Date
+    expect(parseDateRange('999999999day')).toBeNull();
   });
 
   test('parses hour ranges', () => {
