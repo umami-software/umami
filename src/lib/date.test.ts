@@ -329,6 +329,33 @@ describe('getMinimumUnit', () => {
     expect(getMinimumUnit(base, new Date('2026-06-01T00:00:00Z'))).toBe('day');
   });
 
+  // October 2026 in Europe/London starts in summer time (UTC+1) and ends in winter time (UTC+0).
+  test('returns hour for a 31 day month with a daylight saving change', () => {
+    const start = new Date('2026-09-30T23:00:00Z');
+
+    expect(getMinimumUnit(start, new Date('2026-10-31T23:59:59.999Z'))).toBe('hour');
+    expect(getMinimumUnit(start, new Date('2026-11-01T23:59:59.999Z'))).toBe('day');
+  });
+
+  // Antarctica/Troll uses UTC+2 in summer and UTC in winter, so October there is 31 days + 2 hours.
+  test('returns hour for a 31 day month with a two hour clock change', () => {
+    const start = new Date('2026-09-30T22:00:00Z');
+
+    expect(getMinimumUnit(start, new Date('2026-10-31T23:59:59.999Z'))).toBe('hour');
+    expect(getMinimumUnit(start, new Date('2026-11-01T23:59:59.999Z'))).toBe('day');
+  });
+
+  // 32 calendar days that lose one or two hours to the start of daylight saving time are still
+  // far longer than 31 days + 2 hours.
+  test('returns day for 32 days that contain the start of daylight saving time', () => {
+    const start = new Date('2026-03-01T00:00:00Z');
+
+    // Europe/London (clocks forward 1 hour on March 29)
+    expect(getMinimumUnit(start, new Date('2026-04-01T22:59:59.999Z'))).toBe('day');
+    // Antarctica/Troll (clocks forward 2 hours on March 29)
+    expect(getMinimumUnit(start, new Date('2026-04-01T21:59:59.999Z'))).toBe('day');
+  });
+
   test('returns month for spans up to 24 calendar months', () => {
     expect(getMinimumUnit(base, new Date('2027-06-01T00:00:00Z'))).toBe('month');
   });

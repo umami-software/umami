@@ -2,7 +2,12 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { checkAuth } from '@/lib/auth';
 import { fetchWebsite } from '@/lib/load';
 import { getWebsiteSegment } from '@/queries/prisma';
-import { getQueryFilters, parseRequest, resolvePeriodDateRange } from './request';
+import {
+  getQueryFilters,
+  getRequestDateRange,
+  parseRequest,
+  resolvePeriodDateRange,
+} from './request';
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
@@ -50,6 +55,38 @@ test('resolves a timezone-aware period into UTC timestamps', () => {
     endAt: +new Date('2026-07-25T06:59:59.999Z'),
     timezone: 'America/Los_Angeles',
   });
+});
+
+// The chart draws the unit it asked for, so a silent switch to daily data would put each day's
+// total on its midnight bar.
+test.each([
+  ['Europe/London', '2026-10-01T00:00:00+01:00', '2026-10-31T23:59:59.999+00:00'],
+  ['Europe/London', '2026-07-01T00:00:00+01:00', '2026-07-31T23:59:59.999+01:00'],
+  ['America/New_York', '2026-10-25T00:00:00-04:00', '2026-11-24T23:59:59.999-05:00'],
+  ['Antarctica/Troll', '2026-10-01T00:00:00+02:00', '2026-10-31T23:59:59.999+00:00'],
+])('keeps the hourly unit for 31 days in %s from %s', (timezone, start, end) => {
+  const { unit } = getRequestDateRange({
+    startAt: `${+new Date(start)}`,
+    endAt: `${+new Date(end)}`,
+    unit: 'hour',
+    timezone,
+  });
+
+  expect(unit).toBe('hour');
+});
+
+test.each([
+  ['Europe/London', '2026-03-01T00:00:00+00:00', '2026-04-01T23:59:59.999+01:00'],
+  ['Antarctica/Troll', '2026-03-01T00:00:00+00:00', '2026-04-01T23:59:59.999+02:00'],
+])('falls back to the daily unit for 32 days in %s from %s', (timezone, start, end) => {
+  const { unit } = getRequestDateRange({
+    startAt: `${+new Date(start)}`,
+    endAt: `${+new Date(end)}`,
+    unit: 'hour',
+    timezone,
+  });
+
+  expect(unit).toBe('day');
 });
 
 test("combines a saved segment's session property filters with active filters", async () => {
