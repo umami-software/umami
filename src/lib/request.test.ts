@@ -1,7 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { funnelQuerySchema } from '@/lib/analytics-schema';
 import { checkAuth } from '@/lib/auth';
 import { fetchWebsite } from '@/lib/load';
 import { getWebsiteSegment } from '@/queries/prisma';
+import { ENTITY_TYPE } from './constants';
 import { getQueryFilters, parseRequest, resolvePeriodDateRange } from './request';
 
 vi.hoisted(() => {
@@ -368,6 +370,87 @@ test('parseRequest keeps filters for shares that allow them and for signed-in us
 
     expect((await parseFilteredQuery()).query).toEqual(FILTERED_QUERY);
   }
+});
+
+// Visitor counts reveal whether a guessed Distinct ID or session property exists, so a share that
+// hides those values can't filter on them either. Other filters keep working.
+test.each([
+  ['a website share', { parameters: { overview: true, sessions: false } }],
+  ['a board share', { shareType: ENTITY_TYPE.board, parameters: { sessions: true } }],
+])('parseRequest drops visitor filters for %s without Sessions', async (_, shareToken) => {
+  const visitorFilters = {
+    distinctId: 're.^a',
+    distinctId1: 'eq.user-1',
+    spf0: '1.re.email.^a',
+    spf12: '1.eq.plan.pro',
+  };
+  const otherFilters = { path: 'eq./pricing', epf0: '1.eq.plan.pro', segment: 'segment-1' };
+
+  // Signing in to any account must not get around the share's sections.
+  for (const auth of [{ shareToken }, { shareToken, user: { id: 'user-1' } }]) {
+    checkAuthMock.mockResolvedValue(auth as any);
+
+    const get = await parseRequest(
+      new Request(
+        `http://localhost/api/websites/1/stats?${new URLSearchParams({ ...otherFilters, ...visitorFilters })}`,
+      ),
+    );
+    const post = await parseRequest(
+      new Request('http://localhost/api/reports/goal', {
+        method: 'POST',
+        body: JSON.stringify({ filters: { ...otherFilters, ...visitorFilters } }),
+      }),
+    );
+
+    expect(get.query).toEqual(otherFilters);
+    expect(post.body.filters).toEqual(otherFilters);
+  }
+});
+
+test('parseRequest drops visitor filters from funnel steps for a share without Sessions', async () => {
+  checkAuthMock.mockResolvedValue({
+    shareToken: { parameters: { funnels: true, sessions: false } },
+  } as any);
+  const country = { property: 'country', operator: 'eq', value: 'FR' };
+  const visitor = { property: 'distinctId', operator: 'c', value: 'a' };
+  const steps = [
+    { type: 'path', value: '/', filters: [country, visitor] },
+    // Without a source this is an event property that happens to be named distinctId.
+    { type: 'event', value: 'signup', filters: [visitor, { ...visitor, source: 'field' }] },
+  ];
+  const allowed = [
+    { type: 'path', value: '/', filters: [country] },
+    { type: 'event', value: 'signup', filters: [visitor] },
+  ];
+  const query = new URLSearchParams({
+    startAt: '100',
+    endAt: '200',
+    window: '60',
+    steps: JSON.stringify(steps),
+  });
+
+  const get = await parseRequest(
+    new Request(`http://localhost/api/websites/1/funnels/stats?${query}`),
+    funnelQuerySchema,
+  );
+  const post = await parseRequest(
+    new Request('http://localhost/api/reports/funnel', {
+      method: 'POST',
+      body: JSON.stringify({ parameters: { steps } }),
+    }),
+  );
+
+  expect(get.error).toBeUndefined();
+  expect(get.query.steps).toEqual(allowed);
+  expect(post.body.parameters.steps).toEqual(allowed);
+});
+
+test('parseRequest keeps visitor filters for a share with Sessions', async () => {
+  checkAuthMock.mockResolvedValue({
+    shareToken: { parameters: { overview: true, sessions: true } },
+  } as any);
+
+  expect((await parseFilteredQuery()).query).toEqual(FILTERED_QUERY);
 });
 
 async function getFiltersAfterReset(resetAt: string, now: string) {
