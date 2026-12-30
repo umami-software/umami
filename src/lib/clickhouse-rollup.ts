@@ -1,24 +1,111 @@
-import { getTimezoneOffset } from 'date-fns-tz';
 import { EVENT_COLUMNS } from './constants';
 import type { QueryFilters } from './types';
 
 const SECOND = 1000;
-const QUARTER_HOUR = 15 * 60 * 1000;
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * SECOND;
+const QUARTER_HOUR = 15 * MINUTE;
+const HOUR = 60 * MINUTE;
+
+const FIXED_OFFSET_RE = /^([+-])(\d{2})(?::?(\d{2}))?$/;
+const ianaFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function isValidDate(date?: Date): date is Date {
   return date instanceof Date && Number.isFinite(+date);
 }
 
+function parseFixedOffsetMs(timezone: string): number | undefined {
+  const match = FIXED_OFFSET_RE.exec(timezone);
+  if (!match) {
+    return undefined;
+  }
+
+  const hours = Number(match[2]);
+  const minutes = match[3] ? Number(match[3]) : 0;
+  if (hours > 23 || minutes > 59) {
+    return undefined;
+  }
+
+  const offset = hours * HOUR + minutes * MINUTE;
+  return match[1] === '-' ? -offset : offset;
+}
+
+function getIanaFormatter(timezone: string): Intl.DateTimeFormat | undefined {
+  const key = timezone.toLowerCase();
+  const cached = ianaFormatters.get(key);
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    ianaFormatters.set(key, formatter);
+    return formatter;
+  } catch {
+    return undefined;
+  }
+}
+
+// Computes the exact UTC offset at a true UTC instant without depending on host TZ.
+// (date-fns-tz's getTimezoneOffset treats the supplied Date as local wall time.)
+function getUtcOffsetMs(formatter: Intl.DateTimeFormat, instant: Date): number {
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+
+  for (const part of formatter.formatToParts(instant)) {
+    switch (part.type) {
+      case 'year':
+        year = Number(part.value);
+        break;
+      case 'month':
+        month = Number(part.value);
+        break;
+      case 'day':
+        day = Number(part.value);
+        break;
+      case 'hour':
+        hour = Number(part.value);
+        break;
+      case 'minute':
+        minute = Number(part.value);
+        break;
+      case 'second':
+        second = Number(part.value);
+        break;
+    }
+  }
+
+  const localAsUtc = Date.UTC(year, month - 1, day, hour % 24, minute, second);
+  const instantSec = Math.floor(instant.getTime() / SECOND) * SECOND;
+  return localAsUtc - instantSec;
+}
+
 // A timezone with a 30-minute DST shift (e.g. Australia/Lord_Howe: +11:00 summer, +10:30 winter)
 // can start and end a long range on a whole-hour offset while crossing a sub-hour offset in between.
-// Probing start, end, and Jan 1 / Jul 1 across at most three years covers every range in O(1).
+// Probing start, end, midpoint, and Jan 1 / Jul 1 across at most three years covers every range in O(1).
 function getOffsetSampleDates(startDate?: Date, endDate?: Date): Date[] {
   const start = isValidDate(startDate) ? startDate : undefined;
   const end = isValidDate(endDate) ? endDate : undefined;
 
   if (start && end && +start <= +end) {
     const samples = [start, end];
+    const midpoint = Math.floor((+start + +end) / 2);
+    if (midpoint > +start && midpoint < +end) {
+      samples.push(new Date(midpoint));
+    }
+
     const startYear = start.getUTCFullYear();
     const endYear = end.getUTCFullYear();
 
@@ -47,13 +134,23 @@ export function hasSubHourUtcOffset(timezone?: string, startDate?: Date, endDate
   }
 
   const normalized = timezone.trim();
-  if (!normalized || normalized.toUpperCase() === 'UTC' || normalized === 'Etc/UTC') {
+  const upper = normalized.toUpperCase();
+  if (!normalized || upper === 'UTC' || upper === 'ETC/UTC' || upper === 'Z') {
+    return false;
+  }
+
+  const fixedOffset = parseFixedOffsetMs(normalized);
+  if (fixedOffset !== undefined) {
+    return fixedOffset % HOUR !== 0;
+  }
+
+  const formatter = getIanaFormatter(normalized);
+  if (!formatter) {
     return false;
   }
 
   for (const sample of getOffsetSampleDates(startDate, endDate)) {
-    const offset = getTimezoneOffset(normalized, sample);
-    if (Number.isFinite(offset) && offset % HOUR !== 0) {
+    if (getUtcOffsetMs(formatter, sample) % HOUR !== 0) {
       return true;
     }
   }

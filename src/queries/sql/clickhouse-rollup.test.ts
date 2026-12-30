@@ -134,6 +134,25 @@ test.each([
   expect(sql).toContain('from website_event_stats_hourly');
 });
 
+test('Australia/Lord_Howe reads raw events when a range crosses into UTC+10:30', async () => {
+  await getWebsiteStats(id, {
+    timezone: 'Australia/Lord_Howe',
+    startDate: new Date('2026-04-04T13:00:00.000Z'),
+    endDate: new Date('2026-04-04T20:42:00.000Z'),
+  });
+  expect(sql).toMatch(/from website_event\b/);
+  expect(sql).not.toContain('website_event_stats_hourly');
+
+  await getPageviewStats(id, {
+    timezone: 'Australia/Lord_Howe',
+    unit: 'hour',
+    startDate: new Date('2026-04-04T13:00:00.000Z'),
+    endDate: new Date('2026-04-04T20:42:00.000Z'),
+  });
+  expect(sql).toMatch(/from website_event\b/);
+  expect(sql).not.toContain('website_event_stats_hourly');
+});
+
 test.each(['series', 'pageviews', 'visitors', 'eventSeries'] as const)(
   'minute buckets require raw timestamps in %s',
   async name => {

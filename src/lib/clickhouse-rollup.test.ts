@@ -24,7 +24,9 @@ describe('hasSubHourUtcOffset', () => {
     'Indian/Cocos',
     '+05:30',
     '+05:45',
+    '+0545',
     '-03:30',
+    '-0330',
   ])('detects sub-hour UTC offset for %s', timezone => {
     expect(hasSubHourUtcOffset(timezone)).toBe(true);
   });
@@ -36,6 +38,8 @@ describe('hasSubHourUtcOffset', () => {
     'UTC',
     'utc',
     'Etc/UTC',
+    'etc/utc',
+    'Z',
     'America/New_York',
     'Europe/London',
     'Europe/Berlin',
@@ -43,6 +47,9 @@ describe('hasSubHourUtcOffset', () => {
     'Pacific/Auckland',
     '+02:00',
     '-05:00',
+    '-05',
+    '+25:00',
+    '+05:99',
     'Not/A_Zone',
   ])('treats %s as hour-aligned or safely ignored', timezone => {
     expect(hasSubHourUtcOffset(timezone)).toBe(false);
@@ -67,7 +74,22 @@ describe('hasSubHourUtcOffset', () => {
       ),
     ).toBe(true);
 
-    // Crossing April fall-back (+11:00 -> +10:30)
+    // Crossing April fall-back (+11:00 -> +10:30 at 2026-04-04T15:00:00Z), including short
+    // same-day UTC windows whose local-wall-time interpretation would still look like +11:00
+    expect(
+      hasSubHourUtcOffset(
+        'Australia/Lord_Howe',
+        new Date('2026-04-04T13:00:00.000Z'),
+        new Date('2026-04-04T20:42:00.000Z'),
+      ),
+    ).toBe(true);
+    expect(
+      hasSubHourUtcOffset(
+        'Australia/Lord_Howe',
+        new Date('2026-04-04T14:59:59.000Z'),
+        new Date('2026-04-04T15:00:00.000Z'),
+      ),
+    ).toBe(true);
     expect(
       hasSubHourUtcOffset(
         'Australia/Lord_Howe',
@@ -76,12 +98,47 @@ describe('hasSubHourUtcOffset', () => {
       ),
     ).toBe(true);
 
-    // Crossing October spring-forward (+10:30 -> +11:00)
+    // Pure summer window ending immediately before fall-back (still +11:00 throughout)
+    expect(
+      hasSubHourUtcOffset(
+        'Australia/Lord_Howe',
+        new Date('2026-04-04T13:00:00.000Z'),
+        new Date('2026-04-04T14:59:59.999Z'),
+      ),
+    ).toBe(false);
+
+    // Crossing October spring-forward (+10:30 -> +11:00 at 2026-10-03T15:30:00Z), even when
+    // both endpoints fall on whole UTC hours
+    expect(
+      hasSubHourUtcOffset(
+        'Australia/Lord_Howe',
+        new Date('2026-10-03T15:00:00.000Z'),
+        new Date('2026-10-03T20:00:00.000Z'),
+      ),
+    ).toBe(true);
     expect(
       hasSubHourUtcOffset(
         'Australia/Lord_Howe',
         new Date('2026-10-03T13:30:00.000Z'),
         new Date('2026-10-05T12:59:59.999Z'),
+      ),
+    ).toBe(true);
+
+    // Pure summer window starting after spring-forward (still +11:00 throughout)
+    expect(
+      hasSubHourUtcOffset(
+        'Australia/Lord_Howe',
+        new Date('2026-10-03T16:00:00.000Z'),
+        new Date('2026-10-03T20:00:00.000Z'),
+      ),
+    ).toBe(false);
+
+    // Mid-window DST crossing: both endpoints are +11:00 whole-hour, interior spans +10:30 winter
+    expect(
+      hasSubHourUtcOffset(
+        'Australia/Lord_Howe',
+        new Date('2026-04-04T13:00:00.000Z'),
+        new Date('2026-10-04T12:59:59.999Z'),
       ),
     ).toBe(true);
 
@@ -211,6 +268,24 @@ describe('getEventSource', () => {
     expect(getEventSource({ startDate, endDate })).toBe('website_event');
     expect(
       getEventSource({ startDate, endDate, timezone: 'Asia/Calcutta' }, { bucketUnit: 'hour' }),
+    ).toBe('website_event');
+  });
+
+  test('uses raw events when Australia/Lord_Howe crosses into UTC+10:30 mid-range', () => {
+    expect(
+      getEventSource({
+        timezone: 'Australia/Lord_Howe',
+        startDate: new Date('2026-04-04T13:00:00.000Z'),
+        endDate: new Date('2026-04-04T20:42:00.000Z'),
+      }),
+    ).toBe('website_event');
+
+    expect(
+      getEventSource({
+        timezone: 'Australia/Lord_Howe',
+        startDate: new Date('2026-10-03T15:00:00.000Z'),
+        endDate: new Date('2026-10-03T20:00:00.000Z'),
+      }),
     ).toBe('website_event');
   });
 
