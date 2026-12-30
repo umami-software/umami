@@ -114,14 +114,18 @@ test('createTeamUser retries on P2034 serialization conflict and succeeds', asyn
   expect(createMock).toHaveBeenCalledTimes(1);
 });
 
-test('createTeamUser retries on P2034 and throws TeamMembershipExistsError if retry sees existing row', async () => {
-  const p2034Error = Object.assign(new Error('Transaction failed due to write conflict'), {
-    code: 'P2034',
-  });
+const conflicts = [
+  Object.assign(new Error('Transaction failed due to write conflict'), { code: 'P2034' }),
+  new Error('TransactionWriteConflict', {
+    cause: { kind: 'TransactionWriteConflict', originalCode: '40001' },
+  }),
+];
+
+test.each(conflicts)('createTeamUser detects a member after retrying %s', async conflict => {
   const findFirstMock = vi.fn().mockResolvedValue({ id: 'existing-id' });
   const createMock = vi.fn();
 
-  transactionMock.mockRejectedValueOnce(p2034Error).mockImplementationOnce(async (callback: any) =>
+  transactionMock.mockRejectedValueOnce(conflict).mockImplementationOnce(async (callback: any) =>
     callback({
       teamUser: {
         findFirst: findFirstMock,
@@ -137,20 +141,17 @@ test('createTeamUser retries on P2034 and throws TeamMembershipExistsError if re
   expect(createMock).not.toHaveBeenCalled();
 });
 
-test('createTeamUser rethrows P2034 after exhausting retries', async () => {
-  const p2034Error = Object.assign(new Error('Transaction failed due to write conflict'), {
-    code: 'P2034',
-  });
+test.each(conflicts)('createTeamUser rethrows %s after exhausting retries', async conflict => {
+  transactionMock.mockRejectedValue(conflict);
 
-  transactionMock.mockRejectedValue(p2034Error);
-
-  await expect(createTeamUser('user-1', 'team-1', 'team-member')).rejects.toBe(p2034Error);
+  await expect(createTeamUser('user-1', 'team-1', 'team-member')).rejects.toBe(conflict);
   expect(transactionMock).toHaveBeenCalledTimes(3);
 });
 
-test('createTeamUser does not retry non-P2034 errors', async () => {
-  const dbError = Object.assign(new Error('Database connection failed'), { code: 'P1001' });
-
+test.each([
+  Object.assign(new Error('Database connection failed'), { code: 'P1001' }),
+  new Error('ConnectionClosed', { cause: { kind: 'ConnectionClosed' } }),
+])('createTeamUser does not retry %s', async dbError => {
   transactionMock.mockRejectedValue(dbError);
 
   await expect(createTeamUser('user-1', 'team-1', 'team-member')).rejects.toBe(dbError);
