@@ -4,6 +4,7 @@ import Link from '@/components/common/Link';
 import { useMessages, useNavigation } from '@/components/hooks';
 import { ExternalLink } from '@/components/icons';
 import { filterLink } from '@/lib/filter-set';
+import styles from './FilterLink.module.css';
 
 export interface FilterLinkProps extends HTMLAttributes<HTMLDivElement> {
   type: string;
@@ -31,7 +32,7 @@ export function FilterLink({
       alignItems="center"
       gap
       color={active && !selected ? 'muted' : undefined}
-      className="group"
+      className={styles.row}
     >
       {icon}
       {!value && (
@@ -52,7 +53,7 @@ export function FilterLink({
           target="_blank"
           rel="noreferrer noopener"
           aria-label="Open URL"
-          className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          className={styles.externalLink}
         >
           <Icon color="muted">
             <ExternalLink />
