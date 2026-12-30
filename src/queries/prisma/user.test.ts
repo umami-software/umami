@@ -16,6 +16,7 @@ vi.mock('@/lib/prisma', () => {
   const model = (name: string) => ({
     findMany: async () => [],
     deleteMany: (args: any) => ({ name: `${name}.deleteMany`, ...args }),
+    update: (args: any) => ({ name: `${name}.update`, ...args }),
     updateMany: (args: any) => ({ name: `${name}.updateMany`, ...args }),
     delete: (args: any) => ({ name: `${name}.delete`, ...args }),
   });
@@ -152,6 +153,25 @@ describe('deleteUser', () => {
 
     expect(await getReportWrites(websites, [{ id: 'owned-team' }])).toEqual([deleteRemaining]);
   });
+
+  // Cloud keeps the website row, so a share left behind would still point at a real website.
+  test.each(['', '1'])(
+    'deletes the shares of the websites, with CLOUD_MODE "%s"',
+    async cloudMode => {
+      vi.stubEnv('CLOUD_MODE', cloudMode);
+
+      try {
+        await getReportWrites([]);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+
+      expect(transactionMock.mock.calls[0][0]).toContainEqual({
+        name: 'share.deleteMany',
+        where: { entityId: { in: ['own-website'] } },
+      });
+    },
+  );
 
   test('finds a report that a lagging replica does not show yet', async () => {
     const saved = [teamWebsite('team-website', 'team', 'team-owner')];

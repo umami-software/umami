@@ -158,7 +158,12 @@ export async function deleteUser(userId: string) {
     }),
     client.board.findMany({ where: ownedFilter, select: { id: true } }),
   ]);
-  const entityIds = [...links.map(l => l.id), ...pixels.map(p => p.id), ...boards.map(b => b.id)];
+  const entityIds = [
+    ...websiteIds,
+    ...links.map(l => l.id),
+    ...pixels.map(p => p.id),
+    ...boards.map(b => b.id),
+  ];
   // Only invalidate Redis cache for slugs that are still live (not already soft-deleted).
   const linkSlugs = links.filter(l => !l.deletedAt).map(l => l.slug);
   const pixelSlugs = pixels.filter(p => !p.deletedAt).map(p => p.slug);
