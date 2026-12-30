@@ -590,7 +590,7 @@ describe('createUmamiMcpServer', () => {
 
     expect(result.structuredContent).toMatchObject({
       type: 'path',
-      measure: 'views',
+      measure: 'visitors',
       data: [
         { name: '/', value: 50 },
         { name: '/docs', value: 20 },
