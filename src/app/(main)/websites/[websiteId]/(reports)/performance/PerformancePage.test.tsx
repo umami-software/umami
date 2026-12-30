@@ -124,7 +124,7 @@ test('switches percentiles via SegmentedControl, toggles chart type, and formats
   expect(screen.getByText(/1\.20k/)).toBeInTheDocument(); // sample size
 
   // Switch percentile to p95
-  await user.click(screen.getByRole('button', { name: 'p95' }));
+  await user.click(screen.getByRole('radio', { name: 'p95' }));
   expect(screen.getByText('4.20 s')).toBeInTheDocument();
 
   // Click CLS card and verify formatValue formats 0.08 as 0.080
@@ -132,7 +132,7 @@ test('switches percentiles via SegmentedControl, toggles chart type, and formats
   expect(screen.getByTestId('perf-chart')).toHaveTextContent('sample:0.080');
 
   // Toggle chart type to line
-  await user.click(screen.getByRole('button', { name: 'Line' }));
+  await user.click(screen.getByRole('radio', { name: 'Line' }));
   expect(screen.getByTestId('perf-chart')).toHaveTextContent('line grouped:false ready');
 });
 
@@ -147,7 +147,7 @@ test('renders clickable path filter links and switches Environment tabs', async 
   );
   expect(screen.getByText('1.85 s')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Browsers' }));
+  await user.click(screen.getByRole('radio', { name: 'Browsers' }));
   expect(await screen.findByText('1.75 s')).toBeInTheDocument();
 });
 

@@ -5,7 +5,6 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  cn,
   Field,
   FieldLabel,
 } from '@umami/react-zen';
@@ -41,6 +40,8 @@ export interface ComboBoxProps {
 
 export function ComboBox({
   items,
+  inputValue,
+  onInputValueChange,
   label,
   placeholder,
   disabled,
@@ -59,7 +60,14 @@ export function ComboBox({
   const { t, messages } = useMessages();
 
   const control = (
-    <Combobox items={items} disabled={disabled} {...props}>
+    <Combobox
+      items={items}
+      disabled={disabled}
+      query={inputValue}
+      onQueryChange={onInputValueChange}
+      allowCustomValue={inputValue !== undefined}
+      {...props}
+    >
       <ComboboxInput
         ref={ref}
         id={id}
@@ -69,7 +77,8 @@ export function ComboBox({
         disabled={disabled}
         showClear={showClear}
         aria-label={ariaLabel}
-        className={cn('w-full', className)}
+        style={{ width: '100%', minWidth: 0 }}
+        className={className}
       />
       <ComboboxContent>
         {isLoading ? (

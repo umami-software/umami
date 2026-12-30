@@ -7,8 +7,8 @@ import {
   Row,
   Select,
   SelectGroup,
+  SelectGroupLabel,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@umami/react-zen';
@@ -265,13 +265,13 @@ export function CompareTables({ websiteId }: { websiteId: string }) {
             value={view}
             onValueChange={handleChange}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <ScrollableSelectContent alignItemWithTrigger={false} style={{ maxHeight: 400 }}>
               {groups.map(({ key, label, items: groupItems }) => (
                 <SelectGroup key={key}>
-                  <SelectLabel>{label}</SelectLabel>
+                  <SelectGroupLabel>{label}</SelectGroupLabel>
                   {groupItems.map(({ id, label: itemLabel, optionLabel }) => (
                     <SelectItem key={id} value={id}>
                       {optionLabel ?? itemLabel}

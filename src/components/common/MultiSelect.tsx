@@ -1,11 +1,11 @@
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
   Icon,
-  SearchField,
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuTrigger,
+  SearchInput,
 } from '@umami/react-zen';
 import {
   Children,
@@ -49,13 +49,14 @@ export function MultiSelectItem({ value, children }: { value: string; children: 
   const { value: selected, onToggle } = useContext(MultiSelectContext);
 
   return (
-    <DropdownMenuCheckboxItem
+    <MenuCheckboxItem
+      value={value}
       checked={selected.includes(value)}
       onCheckedChange={checked => onToggle(value, checked)}
-      closeOnClick={false}
+      closeOnSelect={false}
     >
       {children}
-    </DropdownMenuCheckboxItem>
+    </MenuCheckboxItem>
   );
 }
 
@@ -93,13 +94,17 @@ export function MultiSelect({
 
   return (
     <MultiSelectContext.Provider value={{ value, onToggle: handleToggle }}>
-      <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger
+      <Menu open={open} onOpenChange={setOpen}>
+        <MenuTrigger
           render={
             <Button
               variant="outline"
-              className="w-full justify-between"
-              style={{ maxWidth: '100%', overflow: 'hidden' }}
+              style={{
+                width: '100%',
+                justifyContent: 'space-between',
+                maxWidth: '100%',
+                overflow: 'hidden',
+              }}
             />
           }
         >
@@ -109,10 +114,12 @@ export function MultiSelect({
           <Icon rotate={90} size="sm" aria-hidden="true">
             <ChevronRight />
           </Icon>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          className="flex flex-col gap-2"
+        </MenuTrigger>
+        <MenuContent
           style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-2)',
             width: 'var(--anchor-width)',
             maxWidth: 'var(--available-width)',
             // The list scrolls in its own scroll area, so the menu itself never does.
@@ -120,7 +127,7 @@ export function MultiSelect({
           }}
         >
           {allowSearch && (
-            <SearchField
+            <SearchInput
               ref={searchRef}
               value={searchValue}
               onSearch={onSearch}
@@ -138,8 +145,8 @@ export function MultiSelect({
               {Children.count(children) === 0 && renderEmptyState?.()}
             </div>
           </OverlayScrollArea>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </MenuContent>
+      </Menu>
     </MultiSelectContext.Provider>
   );
 }

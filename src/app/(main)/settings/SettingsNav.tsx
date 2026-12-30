@@ -17,7 +17,7 @@ export function SettingsNav({ onItemClick }: { onItemClick?: () => void }) {
         <Row
           tabIndex={0}
           alignItems="center"
-          hover={{ backgroundColor: 'muted' }}
+          hover={{ backgroundColor: 'hover' }}
           borderRadius
           minHeight="9"
         >
@@ -33,8 +33,8 @@ export function SettingsNav({ onItemClick }: { onItemClick?: () => void }) {
                 <Row
                   tabIndex={0}
                   alignItems="center"
-                  hover={{ backgroundColor: 'muted' }}
-                  backgroundColor={isSelected ? 'muted' : undefined}
+                  hover={{ backgroundColor: 'hover' }}
+                  backgroundColor={isSelected ? 'selected' : undefined}
                   borderRadius
                   minHeight="9"
                 >

@@ -195,11 +195,11 @@ test('renders ErrorsPage stats, chart type toggle, status SegmentedControl, and 
   expect(issueLink.getAttribute('href')).not.toContain('search=');
 
   // Switch chart type
-  await user.click(screen.getByRole('button', { name: 'Line' }));
+  await user.click(screen.getByRole('radio', { name: 'Line' }));
   expect(screen.getByTestId('errors-chart')).toHaveTextContent('line ready');
 
   // Switch status via SegmentedControl
-  await user.click(screen.getByRole('button', { name: 'Resolved' }));
+  await user.click(screen.getByRole('radio', { name: 'Resolved' }));
   expect(getTestRouter().replace).toHaveBeenCalledWith(expect.stringContaining('status=resolved'), {
     scroll: false,
   });
@@ -274,8 +274,8 @@ test('renders ErrorIssuePage without inline details and opens occurrence details
   });
 
   expect(screen.getByRole('heading', { name: 'Occurrence details' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'View session' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'View replay' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'View session' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'View replay' })).toBeInTheDocument();
   expect(screen.getByText(/TypeError: boom/)).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Close' }));

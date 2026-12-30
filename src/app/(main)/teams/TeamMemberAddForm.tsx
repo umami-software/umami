@@ -56,7 +56,7 @@ export function TeamMemberAddForm({
       </FormField>
       <FormField name="role" label={t(labels.role)} rules={{ required: 'Required' }}>
         <Select items={roles.map(value => ({ value, label: renderRole(value) }))}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger style={{ width: '100%' }}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>

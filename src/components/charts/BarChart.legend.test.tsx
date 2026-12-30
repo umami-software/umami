@@ -79,7 +79,13 @@ test('without a parent handler, a Ctrl-click hides the other items itself', () =
   fireEvent.click(screen.getByText('B'), { ctrlKey: true });
 
   // Hidden items are drawn muted in the legend.
-  expect(screen.getByText('A')).toHaveClass('text-muted-foreground');
-  expect(screen.getByText('B')).not.toHaveClass('text-muted-foreground');
-  expect(screen.getByText('C')).toHaveClass('text-muted-foreground');
+  expect(screen.getByText('A').style.getPropertyValue('--zen-base-color')).toBe(
+    'var(--text-muted)',
+  );
+  expect(screen.getByText('B').style.getPropertyValue('--zen-base-color')).not.toBe(
+    'var(--text-muted)',
+  );
+  expect(screen.getByText('C').style.getPropertyValue('--zen-base-color')).toBe(
+    'var(--text-muted)',
+  );
 });

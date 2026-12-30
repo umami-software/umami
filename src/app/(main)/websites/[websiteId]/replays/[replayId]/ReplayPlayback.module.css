@@ -14,15 +14,15 @@
 }
 
 .inline .main {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg, 8px);
   overflow: hidden;
 }
 
 .sidebar {
   height: 100%;
-  background-color: var(--muted);
-  border-right: 1px solid var(--border);
+  background-color: var(--surface-secondary);
+  border-right: 1px solid var(--border-default);
 }
 
 .sidebarContent {
@@ -69,7 +69,7 @@
   word-break: break-all;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text-default);
   line-height: 1.4;
   text-decoration: none;
 }
@@ -80,7 +80,7 @@
 
 .summary {
   font-size: 0.8125rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   line-height: 1.45;
 }
 
@@ -92,7 +92,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background-color: var(--card);
+  background-color: var(--surface-card);
 }
 
 .header {
@@ -101,8 +101,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
-  background-color: var(--card);
+  border-bottom: 1px solid var(--border-default);
+  background-color: var(--surface-card);
   flex-shrink: 0;
   min-width: 0;
 }
@@ -120,7 +120,7 @@
   flex-wrap: wrap;
   gap: 6px;
   font-size: 0.8125rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
@@ -146,7 +146,7 @@
   margin-right: 4px;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -165,7 +165,7 @@
   flex: 1 1 auto;
   min-height: 300px;
   padding: 24px;
-  background-color: var(--card);
+  background-color: var(--surface-card);
 }
 
 .skeletonStage {
@@ -175,7 +175,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background-color: var(--card);
+  background-color: var(--surface-card);
 }
 
 .skeletonControls {
@@ -183,8 +183,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px 20px;
-  border-top: 1px solid var(--border);
-  background-color: var(--card);
+  border-top: 1px solid var(--border-default);
+  background-color: var(--surface-card);
 }
 
 .skeletonBar {
@@ -218,7 +218,7 @@
   .sidebar {
     height: auto;
     border-right: none;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--border-default);
   }
 
   .sidebarContent {

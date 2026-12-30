@@ -79,8 +79,8 @@ describe('WebsiteSettings', () => {
     expect(saveButtons).toHaveLength(2);
     for (const button of saveButtons) {
       expect(button.closest('[data-slot="card-footer"]')).not.toBeNull();
-      expect(button.className).toContain('border-border');
-      expect(button.className).not.toContain('bg-primary');
+      expect(button).toHaveClass('zen-button--variant-outline');
+      expect(button).not.toHaveClass('zen-button--variant-default');
       expect(button).toBeDisabled();
     }
 

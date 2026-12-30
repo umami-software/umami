@@ -20,7 +20,9 @@ export const dateRangeInput = {
   startAt: isoTimestamp.describe('Start of the range (inclusive), ISO 8601.'),
   endAt: isoTimestamp
     .optional()
-    .describe('End of the range (inclusive), ISO 8601. Defaults to now.'),
+    .describe(
+      'End of the range (inclusive), ISO 8601. A date-only value (e.g. "2024-05-01") covers that whole day (UTC). Defaults to now.',
+    ),
 };
 
 export function parseTimestamp(value: string, name: string): number {
@@ -43,7 +45,13 @@ export interface DateRange {
 
 export function parseDateRange(input: { startAt: string; endAt?: string }): DateRange {
   const startAt = parseTimestamp(input.startAt, 'startAt');
-  const endAt = input.endAt ? parseTimestamp(input.endAt, 'endAt') : Date.now();
+  let endAt = input.endAt ? parseTimestamp(input.endAt, 'endAt') : Date.now();
+
+  // A date-only endAt (e.g. "2024-05-01") parses as 00:00 UTC; since endAt is
+  // inclusive, extend it to the end of that day so the day is not left out.
+  if (input.endAt && /^\d{4}-\d{2}-\d{2}$/.test(input.endAt)) {
+    endAt += 24 * 60 * 60 * 1000 - 1;
+  }
 
   if (endAt <= startAt) {
     throw new McpToolError(

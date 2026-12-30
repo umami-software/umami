@@ -1,4 +1,4 @@
-import { DropdownMenuRadioGroup, DropdownMenuRadioItem, ScrollArea, Text } from '@umami/react-zen';
+import { MenuRadioGroup, MenuRadioItem, ScrollArea, Text } from '@umami/react-zen';
 import { useLocale } from '@/components/hooks';
 import { languages } from '@/lib/lang';
 
@@ -11,7 +11,7 @@ export interface LanguageMenuProps {
   onSelect?: (value: string) => void;
 }
 
-/** Language options. Render inside a `DropdownMenuContent` or `DropdownMenuSubContent`. */
+/** Language options. Render inside a `MenuContent` or `MenuSubContent`. */
 export function LanguageMenu({ onSelect }: LanguageMenuProps) {
   const { locale, saveLocale } = useLocale();
 
@@ -22,18 +22,13 @@ export function LanguageMenu({ onSelect }: LanguageMenuProps) {
 
   return (
     <ScrollArea style={{ height: 'min(300px, calc(var(--available-height, 300px) - 8px))' }}>
-      <DropdownMenuRadioGroup value={locale}>
+      <MenuRadioGroup value={locale} onValueChange={handleSelect}>
         {languageItems.map(({ value, label }) => (
-          <DropdownMenuRadioItem
-            key={value}
-            value={value}
-            closeOnClick
-            onClick={() => handleSelect(value)}
-          >
+          <MenuRadioItem key={value} value={value} closeOnSelect>
             <Text weight={value === locale ? 'bold' : undefined}>{label}</Text>
-          </DropdownMenuRadioItem>
+          </MenuRadioItem>
         ))}
-      </DropdownMenuRadioGroup>
+      </MenuRadioGroup>
     </ScrollArea>
   );
 }

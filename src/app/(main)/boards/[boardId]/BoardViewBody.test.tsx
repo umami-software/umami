@@ -168,29 +168,47 @@ describe('BoardViewBody', () => {
       'Notes',
     ]) {
       const heading = screen.getByRole('heading', { name: headingName });
-      expect(heading.closest('.bg-card')).toBeNull();
+      expect(heading.closest<HTMLElement>('[data-slot="panel"]')).toBeNull();
     }
-    expect(screen.getByText('Key metrics summary').closest('.bg-card')).toBeNull();
-    expect(screen.getAllByText('Site w1')[0].closest('.bg-card')).toBeNull();
+    expect(
+      screen.getByText('Key metrics summary').closest<HTMLElement>('[data-slot="panel"]'),
+    ).toBeNull();
+    expect(
+      screen.getAllByText('Site w1')[0].closest<HTMLElement>('[data-slot="panel"]'),
+    ).toBeNull();
     expect(screen.getAllByText('Site w1')[0]).toHaveAttribute('href', '/websites/w1');
 
     // Self-framed components rest directly on the page (no outer Panel card)
-    expect(screen.getByTestId('component-WebsiteMetricsBar').closest('.bg-card')).toBeNull();
-    expect(screen.getByTestId('component-MetricsTable').closest('.bg-card')).toBeNull();
+    expect(
+      screen.getByTestId('component-WebsiteMetricsBar').closest<HTMLElement>('[data-slot="panel"]'),
+    ).toBeNull();
+    expect(
+      screen.getByTestId('component-MetricsTable').closest<HTMLElement>('[data-slot="panel"]'),
+    ).toBeNull();
 
     // Bare components rest in a single Panel card
-    const eventsCard = screen.getByTestId('component-EventsChart').closest('.bg-card');
+    const eventsCard = screen
+      .getByTestId('component-EventsChart')
+      .closest<HTMLElement>('[data-slot="panel"]');
     expect(eventsCard).not.toBeNull();
-    expect(eventsCard).toHaveClass('border', 'py-6');
+    expect(eventsCard.style.getPropertyValue('--zen-base-border-width')).toBe('1px');
+    expect(eventsCard.style.getPropertyValue('--zen-base-padding-block')).toBe('var(--space-6)');
 
-    const textCard = screen.getByTestId('component-TextBlock').closest('.bg-card');
+    const textCard = screen
+      .getByTestId('component-TextBlock')
+      .closest<HTMLElement>('[data-slot="panel"]');
     expect(textCard).not.toBeNull();
-    expect(textCard).toHaveClass('border', 'py-6');
+    expect(textCard.style.getPropertyValue('--zen-base-border-width')).toBe('1px');
+    expect(textCard.style.getPropertyValue('--zen-base-padding-block')).toBe('var(--space-6)');
 
     // WorldMap rests in a flush Panel card (no padding)
-    const mapCard = screen.getByTestId('component-WorldMap').closest('.bg-card');
+    const mapCard = screen
+      .getByTestId('component-WorldMap')
+      .closest<HTMLElement>('[data-slot="panel"]');
     expect(mapCard).not.toBeNull();
-    expect(mapCard).toHaveClass('border', 'py-0', 'px-0');
+    expect(mapCard.style.getPropertyValue('--zen-base-border-width')).toBe('1px');
+    expect(mapCard.style.getPropertyValue('--zen-base-padding-block')).toBe('var(--space-0)');
+    expect(mapCard.style.getPropertyValue('--zen-base-padding-inline')).toBe('var(--space-0)');
   });
 
   test('renders unavailable entity message inside a card while keeping header outside', () => {
@@ -220,10 +238,14 @@ describe('BoardViewBody', () => {
 
     expect(screen.getByText('Site missing-site').closest('a')).toBeNull();
     expect(
-      screen.getByRole('heading', { name: 'Missing site table' }).closest('.bg-card'),
+      screen
+        .getByRole('heading', { name: 'Missing site table' })
+        .closest<HTMLElement>('[data-slot="panel"]'),
     ).toBeNull();
     expect(
-      screen.getByText('Selected item is no longer available.').closest('.bg-card'),
+      screen
+        .getByText('Selected item is no longer available.')
+        .closest<HTMLElement>('[data-slot="panel"]'),
     ).not.toBeNull();
   });
 });

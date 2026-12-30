@@ -36,7 +36,6 @@ export function SharesTable({
           <Row>
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     variant="ghost"
@@ -53,7 +52,6 @@ export function SharesTable({
             </Tooltip>
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     variant="ghost"

@@ -11,11 +11,11 @@ import {
   FormField,
   FormSubmitButton,
   Grid,
-  ListSeparator,
   Row,
+  Separator,
   Skeleton,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useId, useState } from 'react';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
@@ -27,6 +27,7 @@ import {
   SHARE_GROUPS,
   SHARE_SECTION_IDS,
 } from '@/lib/share-sections';
+import styles from './ShareEditForm.module.css';
 
 export function ShareEditForm({
   shareId,
@@ -108,7 +109,7 @@ export function ShareEditForm({
   if (isLoading) {
     return (
       <ShareFormSkeleton fields={2} showCancel={!!onClose} data-test="share-edit-form-skeleton">
-        <ListSeparator />
+        <Separator />
         <Column gap="4">
           <Row alignItems="center" justifyContent="space-between" gap="3">
             <Skeleton style={{ width: 48, height: 16 }} />
@@ -160,12 +161,12 @@ export function ShareEditForm({
 
         return (
           <Column gap="6">
-            {url && <TextField label={t(labels.shareUrl)} value={url} readOnly allowCopy />}
+            {url && <TextInput label={t(labels.shareUrl)} value={url} readOnly allowCopy />}
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-              <TextField autoComplete="off" autoFocus={!isEditing} />
+              <TextInput autoComplete="off" autoFocus={!isEditing} />
             </FormField>
             <ShareSettingsFields />
-            <ListSeparator />
+            <Separator />
             <Column gap="4">
               <Row alignItems="center" justifyContent="space-between" gap="3">
                 <FieldTitle>{t(labels.pages)}</FieldTitle>
@@ -189,12 +190,7 @@ export function ShareEditForm({
                               return (
                                 <FieldLabel
                                   htmlFor={checkboxId}
-                                  className={cn(
-                                    'w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-sm font-normal text-foreground transition-colors',
-                                    checked
-                                      ? 'border-primary/40 bg-primary/5 dark:border-primary/30 dark:bg-primary/10'
-                                      : 'border-border bg-background hover:bg-muted/50',
-                                  )}
+                                  className={cn(styles.option, checked && styles.checked)}
                                 >
                                   <Checkbox
                                     id={checkboxId}

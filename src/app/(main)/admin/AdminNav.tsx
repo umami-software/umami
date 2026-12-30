@@ -14,12 +14,11 @@ export function AdminNav({ onItemClick }: { onItemClick?: () => void }) {
       <Link href="/websites" role="button" onClick={onItemClick}>
         <Tooltip>
           <TooltipTrigger
-            delay={0}
             render={
               <Row
                 tabIndex={0}
                 alignItems="center"
-                hover={{ backgroundColor: 'muted' }}
+                hover={{ backgroundColor: 'hover' }}
                 borderRadius
                 minHeight="9"
               />

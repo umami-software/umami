@@ -4,6 +4,7 @@ import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useFormat, useMessages } from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 import { SessionCard, SessionCardSkeleton } from './SessionCard';
 
@@ -38,21 +39,21 @@ export function SessionsTable({
       </DataColumn>
       <DataColumn id="visits" label={t(labels.visits)} align="end" width="80px">
         {(row: any) => (
-          <span className="tabular-nums" title={String(row.visits ?? 0)}>
+          <span className={tableStyles.number} title={String(row.visits ?? 0)}>
             {formatLongNumber(row.visits ?? 0)}
           </span>
         )}
       </DataColumn>
       <DataColumn id="views" label={t(labels.views)} align="end" width="80px">
         {(row: any) => (
-          <span className="tabular-nums" title={String(row.views ?? 0)}>
+          <span className={tableStyles.number} title={String(row.views ?? 0)}>
             {formatLongNumber(row.views ?? 0)}
           </span>
         )}
       </DataColumn>
       <DataColumn id="events" label={t(labels.events)} align="end" width="80px">
         {(row: any) => (
-          <span className="tabular-nums" title={String(row.events ?? 0)}>
+          <span className={tableStyles.number} title={String(row.events ?? 0)}>
             {formatLongNumber(row.events ?? 0)}
           </span>
         )}

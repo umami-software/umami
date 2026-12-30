@@ -9,6 +9,7 @@ import { useAttributionQuery, useLoadingRows, useMessages, useMobile } from '@/c
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
 
@@ -237,17 +238,14 @@ function AttributionTable({
   const loadingRows = useLoadingRows(rows.length, loading, DEFAULT_LOADING_ROWS);
 
   return (
-    <Column
-      flexGrow="1"
-      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
-    >
+    <Column flexGrow="1" className={tableStyles.container}>
       <DataTable
         data={rows}
         loading={loading}
         loadingRows={loadingRows}
         emptyState={<Empty />}
         aria-busy={loading}
-        className="flex-1 content-start"
+        className={tableStyles.table}
       >
         <DataColumn id="label" label={title} width="minmax(0, 1fr)">
           {(row: AttributionRow) => (
@@ -275,7 +273,7 @@ function AttributionTable({
               paddingLeft="3"
               width="100%"
             >
-              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+              <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
                 {formatLongNumber(row.count)}
               </Text>
             </Row>

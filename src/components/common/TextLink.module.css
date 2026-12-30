@@ -1,0 +1,26 @@
+.link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--text-muted) 50%, transparent);
+  text-underline-offset: var(--space-1);
+  transition: text-decoration-color var(--duration-normal);
+}
+
+.link:hover {
+  text-decoration-color: var(--text-default);
+}
+
+.inline {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+button.inline {
+  appearance: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.strong {
+  font-weight: var(--font-weight-medium);
+}

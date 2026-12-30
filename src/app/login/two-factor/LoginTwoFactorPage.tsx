@@ -9,7 +9,7 @@ import {
   Heading,
   Icon,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -99,7 +99,7 @@ export function LoginTwoFactorPage() {
         <Text>{t(messages.twoFactorLoginDescription)}</Text>
 
         {!!lockUntil && lockMessage && (
-          <Text style={{ color: 'var(--destructive)' }}>{lockMessage}</Text>
+          <Text style={{ color: 'var(--text-danger)' }}>{lockMessage}</Text>
         )}
 
         <Form
@@ -125,7 +125,7 @@ export function LoginTwoFactorPage() {
             </Column>
           ) : (
             <FormField label={t(labels.twoFactorBackupCode)} name="backupCode">
-              <TextField autoComplete="off" autoFocus />
+              <TextInput autoComplete="off" autoFocus />
             </FormField>
           )}
 

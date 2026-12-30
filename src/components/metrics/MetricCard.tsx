@@ -10,6 +10,7 @@ import {
   TooltipTrigger,
 } from '@umami/react-zen';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { useMessages } from '@/components/hooks';
 import { Info } from '@/components/icons';
 import { ChangeLabel } from '@/components/metrics/ChangeLabel';
 import { useMetricsBarJoined } from '@/components/metrics/MetricsBar';
@@ -55,6 +56,7 @@ export const MetricCard = ({
   loading = false,
   muted = false,
 }: MetricCardProps) => {
+  const { t, labels } = useMessages();
   const joined = useMetricsBarJoined();
   const bordered = borderedProp ?? !joined;
   const x = Number(value) || 0;
@@ -87,7 +89,7 @@ export const MetricCard = ({
       paddingX="6"
       paddingY="4"
       borderRadius={bordered ? true : undefined}
-      backgroundColor={bordered ? 'background' : undefined}
+      backgroundColor={bordered ? 'base' : undefined}
       border={bordered ? true : undefined}
       gap="2"
     >
@@ -98,8 +100,10 @@ export const MetricCard = ({
           </Text>
           {tooltip && (
             <span className={styles.tooltip}>
-              <Tooltip>
-                <TooltipTrigger delay={0} render={<Button size="sm" variant="ghost" />}>
+              <Tooltip type="description">
+                <TooltipTrigger
+                  render={<Button aria-label={t(labels.details)} size="sm" variant="ghost" />}
+                >
                   <Icon size="sm">
                     <Info />
                   </Icon>

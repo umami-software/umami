@@ -57,7 +57,7 @@ describe('getColor', () => {
 });
 
 describe('getThemeColors', () => {
-  test('builds a color structure for the light theme using default Tailwind blue and neutral', () => {
+  test('builds a color structure for the light theme using the default blue and neutral palettes', () => {
     const result = getThemeColors('light');
 
     expect(result.colors.theme).toMatchObject({ primary: '#2b7fff', fill: '#fafafa' });
