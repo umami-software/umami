@@ -357,15 +357,15 @@ async function relationalQuery(
         extraParams[valParam] = val;
 
         const alias = `_ed${stepIndex}_${fi}`;
-        // Numbers are stored padded to four decimals (19.9900), so an equality
-        // filter must ignore trailing zeros on both sides: typing 19.99, 19.990
-        // or picking the 19.9900 suggestion should all match the same row.
-        const normalized = (expr: string) =>
-          `case when ${expr} like '%.%' then rtrim(rtrim(${expr}, '0'), '.') else ${expr} end`;
-        const condition =
-          op === '=' || op === '!='
-            ? `case when ${alias}.data_type = 2 then ${normalized(`${alias}.string_value`)} ${op} ${normalized(`{{${valParam}}}`)} else ${alias}.string_value ${op} {{${valParam}}} end`
-            : `case when ${alias}.data_type = 2 then replace(${alias}.string_value, '.0000', '') else ${alias}.string_value end ${op} {{${valParam}}}`;
+        // Numeric rows (data_type = 2) store the value in number_value, so a
+        // numeric equality filter compares against it directly: typing 19.99,
+        // 19.990 or picking the 19.9900 suggestion all match the same row.
+        // String rows and contains filters keep comparing string_value, and a
+        // non-numeric filter value never reaches the numeric cast.
+        const isNumeric = (op === '=' || op === '!=') && /^-?(\d+(\.\d*)?|\.\d+)$/.test(val.trim());
+        const condition = isNumeric
+          ? `case when ${alias}.data_type = 2 then ${alias}.number_value ${op} {{${valParam}::numeric}} else ${alias}.string_value ${op} {{${valParam}}} end`
+          : `case when ${alias}.data_type = 2 then replace(${alias}.string_value, '.0000', '') else ${alias}.string_value end ${op} {{${valParam}}}`;
 
         return `and exists (
           select 1 from event_data ${alias}
@@ -581,13 +581,11 @@ async function clickhouseQuery(
         }
         params[valParam] = val;
 
-        // Same trailing-zero normalization as the Postgres query above.
-        const normalized = (expr: string) =>
-          `if(position('.' in ${expr}) > 0, replaceRegexpOne(replaceRegexpOne(${expr}, '0+$', ''), '[.]$', ''), ${expr})`;
-        const condition =
-          op === '=' || op === '!='
-            ? `multiIf(data_type = 2, ${normalized('string_value')} ${op} ${normalized(`{${valParam}:String}`)}, string_value ${op} {${valParam}:String})`
-            : `multiIf(data_type = 2, replaceAll(string_value, '.0000', ''), string_value) ${op} {${valParam}:String}`;
+        // Same number_value comparison as the Postgres query above.
+        const isNumeric = (op === '=' || op === '!=') && /^-?(\d+(\.\d*)?|\.\d+)$/.test(val.trim());
+        const condition = isNumeric
+          ? `multiIf(data_type = 2, number_value ${op} toDecimal128OrNull({${valParam}:String}, 4), string_value ${op} {${valParam}:String})`
+          : `multiIf(data_type = 2, replaceAll(string_value, '.0000', ''), string_value) ${op} {${valParam}:String}`;
 
         return `and ${eventAlias}.event_id in (
           select event_id from event_data
