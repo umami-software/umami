@@ -1,0 +1,31 @@
+.externalLink {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--duration-normal);
+}
+
+.externalLink:hover {
+  color: var(--text-default);
+}
+
+@media (hover: hover) {
+  .row:hover .externalLink {
+    opacity: 1;
+  }
+}
+
+.row:focus-within .externalLink {
+  opacity: 1;
+}
+
+.externalLink:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--border-focus);
+}
+
+@media (pointer: coarse) {
+  .externalLink {
+    opacity: 1;
+  }
+}
