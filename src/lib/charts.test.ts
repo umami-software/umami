@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { getChartBucketIndex, renderNumberLabels } from './charts';
+import { getChartBucketIndex, renderDateLabels, renderNumberLabels } from './charts';
+import { languages } from './lang';
 
 // test for renderNumberLabels
 
@@ -36,6 +37,33 @@ describe('renderNumberLabels', () => {
     ['-5000', '-5000'],
   ])('handles edge cases correctly (%s → %s)', (input, expected) => {
     expect(renderNumberLabels(input)).toBe(expected);
+  });
+});
+
+describe('renderDateLabels', () => {
+  const dayLabel = (locale: string, date: Date) =>
+    renderDateLabels('day', locale)('', 0, [{ value: date }]);
+
+  test.each([
+    ['en-US', 'Oct 5'],
+    ['de-DE', '5. Okt.'],
+    ['ja-JP', '10/05'],
+    ['pl-PL', '5 paź'],
+    ['pt-PT', '5 de out'],
+    ['ru-RU', '5 окт.'],
+    ['el-GR', '5 Οκτ'],
+    ['fa-IR', '5 اکتـ'],
+    ['th-TH', '5 ต.ค.'],
+  ])('shows the day and month without the year (%s → %s)', (locale, expected) => {
+    expect(dayLabel(locale, new Date(2026, 9, 5))).toBe(expected);
+  });
+
+  test.each(Object.keys(languages))('labels a day the same way in every year (%s)', locale => {
+    const labels = (year: number) =>
+      Array.from({ length: 365 }, (_, i) => dayLabel(locale, new Date(year, 0, i + 1)));
+
+    expect(new Set(labels(2026)).size).toBe(365);
+    expect(labels(2027)).toEqual(labels(2026));
   });
 });
 
