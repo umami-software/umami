@@ -87,10 +87,11 @@ describe.each(Object.entries(reports))('%s', (_, run) => {
     expect(sql).not.toContain('website_event_stats_hourly');
   });
 
-  test('sub-hour range boundaries skip the hourly rollup even when timezone is omitted', async () => {
+  test('custom non-quarter-hour ranges in sub-hour timezones skip the hourly rollup', async () => {
     await run({
-      startDate: new Date('2026-12-19T18:30:00.000Z'),
-      endDate: new Date('2026-12-20T18:29:59.999Z'),
+      timezone: 'Asia/Calcutta',
+      startDate: new Date('2026-12-20T00:12:00.000Z'),
+      endDate: new Date('2026-12-20T11:47:00.000Z'),
     });
     expect(sql).toMatch(/from website_event\b/);
     expect(sql).not.toContain('website_event_stats_hourly');
@@ -202,10 +203,11 @@ test.each([
   ['quarter-hour timezone', { timezone: 'Asia/Kathmandu' }, {}, true],
   ['negative half-hour timezone', { timezone: 'America/St_Johns' }, {}, true],
   [
-    'sub-hour range without timezone',
+    'Lord Howe DST crossing with timezone',
     {
-      startDate: new Date('2026-12-19T18:30:00.000Z'),
-      endDate: new Date('2026-12-20T18:29:59.999Z'),
+      timezone: 'Australia/Lord_Howe',
+      startDate: new Date('2026-04-04T13:00:00.000Z'),
+      endDate: new Date('2026-04-04T20:42:00.000Z'),
     },
     {},
     true,

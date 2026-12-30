@@ -1,6 +1,6 @@
 import { fromZonedTime } from 'date-fns-tz';
 import { describe, expect, test } from 'vitest';
-import { getEventSource, hasSubHourRangeBoundary, hasSubHourUtcOffset } from './clickhouse-rollup';
+import { getEventSource, hasSubHourUtcOffset } from './clickhouse-rollup';
 
 describe('hasSubHourUtcOffset', () => {
   test.each([
@@ -181,93 +181,64 @@ describe('hasSubHourUtcOffset', () => {
       ),
     ).toBe(false);
   });
-});
 
-describe('hasSubHourRangeBoundary', () => {
-  test.each([
-    ['Asia/Calcutta (+05:30)', 'Asia/Calcutta'],
-    ['Asia/Kathmandu (+05:45)', 'Asia/Kathmandu'],
-    ['Australia/Adelaide (+10:30)', 'Australia/Adelaide'],
-    ['America/St_Johns (-03:30)', 'America/St_Johns'],
-    ['Australia/Eucla (+08:45)', 'Australia/Eucla'],
-    ['Pacific/Chatham (+13:45)', 'Pacific/Chatham'],
-  ])('detects calendar day boundaries for %s without needing timezone', (_, timezone) => {
-    const startDate = fromZonedTime('2026-12-20 00:00:00', timezone);
-    const endDate = fromZonedTime('2026-12-20 23:59:59.999', timezone);
-    expect(hasSubHourRangeBoundary(startDate, endDate)).toBe(true);
-  });
-
-  test('detects second-precision and exact quarter-hour end boundaries', () => {
+  test('detects historical multi-year sub-hour shifts between endpoints', () => {
+    // Asia/Pyongyang used UTC+08:30 from 2015-08-15 to 2018-05-05 (UTC+09:00 before and after)
     expect(
-      hasSubHourRangeBoundary(
-        new Date('2026-12-20T00:00:00.000Z'),
-        new Date('2026-12-20T18:29:59.000Z'),
+      hasSubHourUtcOffset(
+        'Asia/Pyongyang',
+        new Date('2014-01-01T00:00:00.000Z'),
+        new Date('2026-01-01T00:00:00.000Z'),
       ),
     ).toBe(true);
 
+    // America/Caracas used UTC-04:30 from 2007-12-09 to 2016-05-01 (UTC-04:00 before and after)
     expect(
-      hasSubHourRangeBoundary(
-        new Date('2026-12-20T00:00:00.000Z'),
-        new Date('2026-12-20T18:30:00.000Z'),
+      hasSubHourUtcOffset(
+        'America/Caracas',
+        new Date('2006-01-01T00:00:00.000Z'),
+        new Date('2026-01-01T00:00:00.000Z'),
       ),
     ).toBe(true);
-  });
 
-  test('detects single sub-hour boundary across Lord Howe DST transition without timezone', () => {
-    // Starts in +11:00 (whole UTC hour), ends in +10:30 (:29:59.999Z)
+    // Modern post-2018 Pyongyang range stays whole-hour aligned (+09:00)
     expect(
-      hasSubHourRangeBoundary(
-        new Date('2026-04-04T13:00:00.000Z'),
-        new Date('2026-04-06T13:29:59.999Z'),
-      ),
-    ).toBe(true);
-  });
-
-  test('returns false for whole-hour boundaries, post-reset ranges, rolling now, and invalid dates', () => {
-    // Whole-hour UTC and New York calendar ranges
-    expect(
-      hasSubHourRangeBoundary(
-        new Date('2026-12-20T00:00:00.000Z'),
-        new Date('2026-12-20T23:59:59.999Z'),
-      ),
-    ).toBe(false);
-    expect(
-      hasSubHourRangeBoundary(
-        new Date('2026-12-20T05:00:00.000Z'),
-        new Date('2026-12-21T04:59:59.999Z'),
+      hasSubHourUtcOffset(
+        'Asia/Pyongyang',
+        new Date('2025-01-01T00:00:00.000Z'),
+        new Date('2026-01-01T00:00:00.000Z'),
       ),
     ).toBe(false);
 
-    // Mid-hour website reset >24h ago (intentional rollup resumption)
+    // Pathological multi-century range stays fast and bounded
     expect(
-      hasSubHourRangeBoundary(
-        new Date('2026-09-01T14:23:00.000Z'),
-        new Date('2026-09-02T00:00:00.000Z'),
+      hasSubHourUtcOffset(
+        'America/New_York',
+        new Date('1970-01-01T00:00:00.000Z'),
+        new Date('2999-01-01T00:00:00.000Z'),
       ),
     ).toBe(false);
-
-    // Rolling now timestamps
-    expect(
-      hasSubHourRangeBoundary(
-        new Date('2026-10-01T14:23:45.678Z'),
-        new Date('2026-10-08T14:23:45.678Z'),
-      ),
-    ).toBe(false);
-
-    // Missing or invalid dates
-    expect(hasSubHourRangeBoundary(undefined, undefined)).toBe(false);
-    expect(hasSubHourRangeBoundary(new Date(Number.NaN), new Date(Number.NaN))).toBe(false);
   });
 });
 
 describe('getEventSource', () => {
-  test('uses raw events for India overview stats (no timezone) and charts (with timezone) (#5024)', () => {
-    const startDate = fromZonedTime('2026-12-20 00:00:00', 'Asia/Calcutta');
-    const endDate = fromZonedTime('2026-12-20 23:59:59.999', 'Asia/Calcutta');
+  test('uses raw events for India overview stats and custom ranges when timezone is passed (#5024)', () => {
+    const dayStart = fromZonedTime('2026-12-20 00:00:00', 'Asia/Calcutta');
+    const dayEnd = fromZonedTime('2026-12-20 23:59:59.999', 'Asia/Calcutta');
+    const customStart = fromZonedTime('2026-12-20 05:42:00', 'Asia/Calcutta');
+    const customEnd = fromZonedTime('2026-12-20 17:17:00', 'Asia/Calcutta');
 
-    expect(getEventSource({ startDate, endDate })).toBe('website_event');
     expect(
-      getEventSource({ startDate, endDate, timezone: 'Asia/Calcutta' }, { bucketUnit: 'hour' }),
+      getEventSource({ startDate: dayStart, endDate: dayEnd, timezone: 'Asia/Calcutta' }),
+    ).toBe('website_event');
+    expect(
+      getEventSource(
+        { startDate: customStart, endDate: customEnd, timezone: 'Asia/Calcutta' },
+        { bucketUnit: 'hour' },
+      ),
+    ).toBe('website_event');
+    expect(
+      getEventSource({ startDate: customStart, endDate: customEnd, timezone: 'Asia/Calcutta' }),
     ).toBe('website_event');
   });
 
@@ -289,13 +260,21 @@ describe('getEventSource', () => {
     ).toBe('website_event');
   });
 
-  test('keeps using the hourly rollup for whole-hour zones and ranges', () => {
+  test('keeps using the hourly rollup for whole-hour zones and ranges without relying on boundary heuristics', () => {
     const startDate = fromZonedTime('2026-12-20 00:00:00', 'America/New_York');
     const endDate = fromZonedTime('2026-12-20 23:59:59.999', 'America/New_York');
 
     expect(getEventSource({ startDate, endDate })).toBe('website_event_stats_hourly');
     expect(
       getEventSource({ startDate, endDate, timezone: 'America/New_York' }, { bucketUnit: 'hour' }),
+    ).toBe('website_event_stats_hourly');
+    // Whole-hour timezone with mid-hour custom bounds (e.g. post-reset or rolling) stays on rollup
+    expect(
+      getEventSource({
+        startDate: new Date('2026-12-20T14:30:00.000Z'),
+        endDate: new Date('2026-12-20T20:42:00.000Z'),
+        timezone: 'UTC',
+      }),
     ).toBe('website_event_stats_hourly');
   });
 });

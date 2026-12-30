@@ -3,8 +3,8 @@ import type { QueryFilters } from './types';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
-const QUARTER_HOUR = 15 * MINUTE;
 const HOUR = 60 * MINUTE;
+const MAX_SAMPLED_YEARS = 50;
 
 const FIXED_OFFSET_RE = /^([+-])(\d{2})(?::?(\d{2}))?$/;
 const ianaFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -92,9 +92,23 @@ function getUtcOffsetMs(formatter: Intl.DateTimeFormat, instant: Date): number {
   return localAsUtc - instantSec;
 }
 
-// A timezone with a 30-minute DST shift (e.g. Australia/Lord_Howe: +11:00 summer, +10:30 winter)
-// can start and end a long range on a whole-hour offset while crossing a sub-hour offset in between.
-// Probing start, end, midpoint, and Jan 1 / Jul 1 across at most three years covers every range in O(1).
+function getSampleYears(startYear: number, endYear: number): number[] {
+  const span = endYear - startYear + 1;
+  if (span <= MAX_SAMPLED_YEARS) {
+    return Array.from({ length: span }, (_, index) => startYear + index);
+  }
+
+  const years = new Set<number>([startYear, startYear + 1, endYear - 1, endYear]);
+  const step = (endYear - startYear) / (MAX_SAMPLED_YEARS - 1);
+  for (let index = 1; index < MAX_SAMPLED_YEARS - 1; index++) {
+    years.add(Math.round(startYear + index * step));
+  }
+  return [...years];
+}
+
+// Probe start, end, midpoint, and Jan 1 / Jul 1 across intervening years (capped at
+// MAX_SAMPLED_YEARS) so seasonal 30-minute DST shifts (e.g. Australia/Lord_Howe) and
+// historical multi-year offset changes (e.g. Asia/Pyongyang 2015-2018) are caught in bounded time.
 function getOffsetSampleDates(startDate?: Date, endDate?: Date): Date[] {
   const start = isValidDate(startDate) ? startDate : undefined;
   const end = isValidDate(endDate) ? endDate : undefined;
@@ -109,7 +123,7 @@ function getOffsetSampleDates(startDate?: Date, endDate?: Date): Date[] {
     const startYear = start.getUTCFullYear();
     const endYear = end.getUTCFullYear();
 
-    for (const year of new Set([startYear, Math.min(startYear + 1, endYear), endYear])) {
+    for (const year of getSampleYears(startYear, endYear)) {
       for (const month of [0, 6]) {
         const probe = new Date(Date.UTC(year, month, 1));
         if (+probe > +start && +probe < +end) {
@@ -158,34 +172,6 @@ export function hasSubHourUtcOffset(timezone?: string, startDate?: Date, endDate
   return false;
 }
 
-function isSubHourQuarterMark(ms: number): boolean {
-  const mod = ((ms % HOUR) + HOUR) % HOUR;
-  return mod !== 0 && mod % QUARTER_HOUR === 0;
-}
-
-// Aggregate endpoints like /stats and /metrics omit timezone and pass only startAt/endAt.
-// Sub-hour timezone calendar ranges land on :15/:30/:45 boundaries (or .999/second-before ends),
-// which cannot align with whole-UTC-hour rollup rows without dropping or leaking events.
-// Limiting this check to quarter-hour marks preserves rollup scans for post-reset and rolling ranges.
-export function hasSubHourRangeBoundary(startDate?: Date, endDate?: Date): boolean {
-  if (isValidDate(startDate) && isSubHourQuarterMark(+startDate)) {
-    return true;
-  }
-
-  if (isValidDate(endDate)) {
-    const end = +endDate;
-    if (
-      isSubHourQuarterMark(end) ||
-      isSubHourQuarterMark(end + 1) ||
-      isSubHourQuarterMark(end + SECOND)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 // A reset hour contains pre-reset events and is stamped before the clamped range.
 // Read raw events for the first day, then resume the cheaper hourly scans.
 export function isPartialResetHour(startDate: Date, resetAt: Date, now = Date.now()) {
@@ -214,7 +200,6 @@ export function getEventSource(
     options.pageviewMetric === 'fullPath' ||
     (options.rollup === 'unfiltered' && hasFilters) ||
     hasSubHourUtcOffset(filters.timezone, filters.startDate, filters.endDate) ||
-    hasSubHourRangeBoundary(filters.startDate, filters.endDate) ||
     Object.keys(filters).some(
       key => filters[key] != null && EVENT_COLUMNS.includes(key.replace(/\d+$/, '')),
     )
