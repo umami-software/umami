@@ -55,7 +55,7 @@ async function relationalQuery(
       and website_event.created_at between {{startDate}} and {{endDate}}
       ${filterQuery}
     group by 1
-    order by 2 desc
+    order by 2 desc, 1
     limit ${limit}
     offset ${offset}
     `,
@@ -87,7 +87,7 @@ async function clickhouseQuery(
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}
         ${filterQuery}
      group by x
-     order by y desc
+     order by y desc, x
          limit ${limit}
      offset ${offset}
     `,

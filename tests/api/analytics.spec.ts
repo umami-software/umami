@@ -188,6 +188,25 @@ test.describe('Analytics', () => {
     expect(Array.isArray(channel.body)).toBe(true);
   });
 
+  for (const endpoint of ['metrics', 'metrics/expanded']) {
+    test(`GET /api/websites/{websiteId}/${endpoint} pages through ranked results`, async ({
+      admin,
+      seed,
+    }) => {
+      const path = `/api/websites/${seed.website.id}/${endpoint}`;
+      for (const type of ['path', 'browser', 'event', 'channel']) {
+        const params = dateRange(seed, { type });
+        const all = await admin.get(path, { params });
+        const page = await admin.get(path, { params: { ...params, limit: 1, offset: 1 } });
+
+        expect(all.status).toBe(200);
+        expect(all.body.length, type).toBeGreaterThan(1);
+        expect(page.status).toBe(200);
+        expect(page.body, type).toEqual(all.body.slice(1, 2));
+      }
+    });
+  }
+
   test('GET /api/websites/{websiteId}/metrics supports search, limit and offset', async ({
     admin,
     seed,

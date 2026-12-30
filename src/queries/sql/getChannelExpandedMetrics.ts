@@ -21,13 +21,16 @@ export interface ChannelExpandedMetricsData {
 export async function getChannelExpandedMetrics(
   websiteId: string,
   filters: QueryFilters = {},
+  { limit = 500, offset = 0 }: ChannelExpandedMetricsParameters = {},
 ): Promise<ChannelExpandedMetricsData[]> {
   return runVisitQuery(FUNCTION_NAME, db => {
     const { sql, queryParams } = visitChannels(db, websiteId, filters, 'expanded');
     return {
       sql: `select name, ${visitTotals(db, filters, 'expanded')}
         from (${sql}) as visits
-        group by name order by visitors desc, visits desc`,
+        group by name
+        order by visitors desc, visits desc, name
+        limit ${limit} offset ${offset}`,
       queryParams,
     };
   });
