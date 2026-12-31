@@ -139,6 +139,24 @@ describe('parseDateRange', () => {
     expect(parseDateRange('7days')).toBeNull();
   });
 
+  test('returns null for corrupted date values with misplaced minus signs', () => {
+    expect(parseDateValue('-5day')).toBeNull();
+    expect(parseDateValue('1-2day')).toBeNull();
+    expect(parseDateRange('-5day')).toBeNull();
+    expect(parseDateRange('1-2day')).toBeNull();
+  });
+
+  test('returns null for date values that overflow to an invalid date', () => {
+    expect(parseDateRange('999999999day')).toBeNull();
+  });
+
+  test('returns null for a reversed custom range', () => {
+    const start = new Date('2026-07-24T08:00:00Z');
+    const end = new Date('2026-07-01T00:00:00Z');
+
+    expect(parseDateRange(`range:${start.getTime()}:${end.getTime()}`)).toBeNull();
+  });
+
   test('parses hour ranges', () => {
     const result = parseDateRange('24hour');
     expect(result).toMatchObject({
