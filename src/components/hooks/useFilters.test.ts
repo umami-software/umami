@@ -37,12 +37,6 @@ vi.mock('./context/useShare', () => ({
   useShare: () => shareValue,
 }));
 
-vi.mock('@/lib/params', () => ({
-  parseSessionPropertyFilters: vi.fn(() => ['session-filter']),
-  parseUniversalEventPropertyFilters: vi.fn(() => ['event-filter']),
-}));
-
-import { parseSessionPropertyFilters, parseUniversalEventPropertyFilters } from '@/lib/params';
 import { useFilters } from './useFilters';
 
 function setup() {
@@ -93,7 +87,7 @@ describe('useFilters', () => {
     });
 
     test('decodes URI-encoded values', () => {
-      nav.query = { path: 'c.a%20b' };
+      nav.query = Object.fromEntries(new URLSearchParams('path=c.a%20b'));
       const { filters } = setup();
 
       expect(filters[0].value).toBe('a b');
@@ -109,12 +103,14 @@ describe('useFilters', () => {
   });
 
   describe('property filters', () => {
+    beforeEach(() => {
+      nav.query = { epf0: '1.eq.color.blue', spf0: '1.eq.plan.free' };
+    });
     test('includes event property filters only on the events path', () => {
       nav.pathname = '/websites/1/events';
       const { eventPropertyFilters } = setup();
 
-      expect(eventPropertyFilters).toEqual(['event-filter']);
-      expect(parseUniversalEventPropertyFilters).toHaveBeenCalled();
+      expect(eventPropertyFilters).toEqual([expect.objectContaining({ propertyName: 'color' })]);
     });
 
     test('excludes event property filters off the events path', () => {
@@ -122,14 +118,12 @@ describe('useFilters', () => {
       const { eventPropertyFilters } = setup();
 
       expect(eventPropertyFilters).toEqual([]);
-      expect(parseUniversalEventPropertyFilters).not.toHaveBeenCalled();
     });
 
     test('always includes session property filters when allowed', () => {
       const { sessionPropertyFilters } = setup();
 
-      expect(sessionPropertyFilters).toEqual(['session-filter']);
-      expect(parseSessionPropertyFilters).toHaveBeenCalled();
+      expect(sessionPropertyFilters).toEqual([expect.objectContaining({ propertyName: 'plan' })]);
     });
 
     test('excludes property filters when sharing disallows filtering', () => {

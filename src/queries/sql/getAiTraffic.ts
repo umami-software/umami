@@ -3,7 +3,10 @@ import clickhouse from '@/lib/clickhouse';
 import { EVENT_TYPE } from '@/lib/constants';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
+import { isBounce, visitMeasures } from '@/lib/visit-sql';
 import { aiSignals, channelCase, channelPrefix } from './channel';
+import { entryRank } from './visit-channels';
+import { visitDuration } from './visits';
 
 const PAGE_LIMIT = 500;
 
@@ -41,9 +44,7 @@ export async function getAiTraffic(
   const converted = conversion
     ? `max(case when e.event_type = ${EVENT_TYPE.customEvent} and e.event_name = ${ch ? '{conversion:String}' : '{{conversion}}'} then 1 else 0 end) over visit`
     : '0';
-  const duration = ch
-    ? "dateDiff('second', first_time, last_time)"
-    : prisma.getTimestampDiffSQL('first_time', 'last_time');
+  const measures = visitMeasures(db, 'e.', 'window');
   const bucket = database.getDateSQL('created_at', filters.unit || 'day', filters.timezone);
   // Filters select visits. Rank their pageviews before checking AI signals so later
   // clicks and conversion events cannot manufacture a new landing page.
@@ -64,8 +65,7 @@ export async function getAiTraffic(
     with events as (
       select e.session_id, e.visit_id, e.event_id, e.created_at, e.event_type,
         e.url_path, e.referrer_domain, e.utm_source, e.utm_medium, e.hostname, e.url_query,
-        min(e.created_at) over visit as first_time, max(e.created_at) over visit as last_time,
-        count(*) over visit as actions,
+        ${measures.columns},
         ${converted} as converted
       from website_event e
       where e.website_id = ${site} and e.created_at between ${range}
@@ -77,12 +77,12 @@ export async function getAiTraffic(
     ), classified as (
       select *, ${channelCase(db)} as channel from pages
     ), ranked as (
-      select *, row_number() over (partition by session_id, visit_id
-        order by case when channel != '' then 0 else 1 end, created_at, event_id) as rank_num
+      select *, ${entryRank(db)} as rank_num
       from classified
     ), entries as (
       select session_id, count(*) over () as visit_count, ${bucket} as bucket,
-        case when actions = 1 then 1 else 0 end as bounce, ${duration} as duration,
+        case when ${isBounce('view_count', 'custom_events')} then 1 else 0 end as bounce,
+        ${visitDuration(db)} as duration,
         coalesce(nullif(url_path, ''), '/') as landing, converted, channel, referrer_domain,
         ${provider(true)} as from_host, ${provider(false)} as from_tag,
         (${google} and channel = 'organicSearch') as google_ai, (${ad} and channel = 'paidAds') as chatgpt_ad

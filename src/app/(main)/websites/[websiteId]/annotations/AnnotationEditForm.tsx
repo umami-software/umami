@@ -7,7 +7,7 @@ import {
   FormField,
   FormSubmitButton,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { startOfDay } from 'date-fns';
 import { useMemo, useState } from 'react';
@@ -69,7 +69,7 @@ export function AnnotationEditForm({
       error={getErrorMessage(error)}
       onSubmit={handleSubmit}
       defaultValues={{ note: annotation?.note || '' }}
-      className="flex-1"
+      style={{ flex: 1 }}
     >
       {({ watch }) => {
         const noteLength = (watch('note') || '').length;
@@ -99,13 +99,13 @@ export function AnnotationEditForm({
                     maxLength: { value: 500, message: t(messages.maxLength, { n: '500' }) },
                   }}
                 >
-                  <TextField asTextArea autoFocus style={{ minHeight: 128 }} />
+                  <TextInput asTextArea autoFocus style={{ minHeight: 128 }} />
                 </FormField>
                 <Text
                   size="sm"
                   color="muted"
                   align="right"
-                  style={isOverLimit ? { color: 'var(--destructive)' } : undefined}
+                  style={isOverLimit ? { color: 'var(--text-danger)' } : undefined}
                 >
                   {noteLength} / 500
                 </Text>

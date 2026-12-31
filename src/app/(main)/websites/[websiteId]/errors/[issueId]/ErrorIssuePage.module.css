@@ -1,0 +1,10 @@
+.details {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-secondary);
+  padding: var(--space-4);
+  font: var(--font-size-sm) / var(--font-leading-sm) var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}

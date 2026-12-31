@@ -5,11 +5,11 @@ import {
   DataTable,
   Grid,
   Row,
-  SearchField,
+  SearchInput,
   Tabs,
-  TabsContent,
   TabsList,
-  TabsTrigger,
+  TabsPanel,
+  TabsTab,
   Text,
 } from '@umami/react-zen';
 import { useCallback, useMemo, useState } from 'react';
@@ -19,19 +19,19 @@ import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { InputsSkeleton, TableSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import {
-  useFilters,
   useMessages,
   useNavigation,
   useSessionDataPropertiesQuery,
   useShare,
 } from '@/components/hooks';
 import { ChartPie, Sheet } from '@/components/icons';
-import { DATA_TYPE, DATA_TYPES, OPERATORS } from '@/lib/constants';
+import { DATA_TYPE, DATA_TYPES } from '@/lib/constants';
+import { addSessionProperty } from '@/lib/filter-set';
 import { formatLongNumber } from '@/lib/format';
-import { serializeSessionPropertyFilters } from '@/lib/params';
 import { allowShareFilter } from '@/lib/share';
 import { SessionPropertyBreakdown } from '../session-data/SessionPropertyBreakdown';
 import { SessionPropertyValues } from '../session-data/SessionPropertyValues';
+import propertyStyles from '../session-data/SessionPropertyValues.module.css';
 
 interface SessionPropertyField {
   propertyName: string;
@@ -45,7 +45,6 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
   const [search, setSearch] = useState('');
   const { t, labels, messages } = useMessages();
   const { router, updateParams, query } = useNavigation();
-  const { sessionPropertyFilters } = useFilters();
   const share = useShare();
   const canFilter = allowShareFilter(share?.parameters);
 
@@ -85,44 +84,10 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
         return;
       }
 
-      const operator =
-        selectedProperty.dataType === DATA_TYPE.array ? OPERATORS.contains : OPERATORS.equals;
-
-      const exists = sessionPropertyFilters.some(
-        filter =>
-          filter.propertyName === selectedProperty.propertyName &&
-          filter.operator === operator &&
-          filter.value === value,
-      );
-
-      if (exists) {
-        return;
-      }
-
-      const clearedSessionPropertyFilters = Object.fromEntries(
-        Object.keys(query)
-          .filter(key => /^spf\d+$/.test(key))
-          .map(key => [key, undefined]),
-      );
-
-      const nextFilters = [
-        ...sessionPropertyFilters,
-        {
-          propertyName: selectedProperty.propertyName,
-          dataType: selectedProperty.dataType,
-          operator,
-          value,
-        },
-      ];
-
-      router.push(
-        updateParams({
-          ...clearedSessionPropertyFilters,
-          ...serializeSessionPropertyFilters(nextFilters),
-        }),
-      );
+      const patch = addSessionProperty(query, selectedProperty, value);
+      if (patch) router.push(updateParams(patch));
     },
-    [canFilter, selectedProperty, sessionPropertyFilters, query, router, updateParams],
+    [canFilter, selectedProperty, query, router, updateParams],
   );
 
   return (
@@ -154,7 +119,6 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
           >
             <ComboBox
               label={t(labels.property)}
-              className="min-w-0"
               items={properties.map(field => field.propertyName)}
               inputValue={propertyName}
               onInputValueChange={setPropertyName}
@@ -171,12 +135,12 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
             <Column gap="4" minWidth="0">
               {properties.length > 10 && (
                 <div style={{ width: '100%', maxWidth: 280 }}>
-                  <SearchField
+                  <SearchInput
                     value={search}
                     onSearch={setSearch}
                     delay={0}
                     placeholder={t(labels.search)}
-                    className="w-full"
+                    style={{ width: '100%' }}
                   />
                 </div>
               )}
@@ -192,7 +156,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
                         type="button"
                         onClick={() => setPropertyName(row.propertyName)}
                         title={row.propertyName}
-                        className="truncate text-left font-medium hover:underline cursor-pointer"
+                        className={propertyStyles.value}
                       >
                         {row.propertyName}
                       </button>
@@ -217,16 +181,16 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
             style={{ minWidth: 0, width: '100%' }}
           >
             <TabsList>
-              <TabsTrigger value="values">
+              <TabsTab value="values">
                 <ChartPie />
                 {t(labels.values)}
-              </TabsTrigger>
-              <TabsTrigger value="breakdown">
+              </TabsTab>
+              <TabsTab value="breakdown">
                 <Sheet />
                 {t(labels.breakdown)}
-              </TabsTrigger>
+              </TabsTab>
             </TabsList>
-            <TabsContent value="values" style={{ minWidth: 0, width: '100%' }}>
+            <TabsPanel value="values" style={{ minWidth: 0, width: '100%' }}>
               <SessionPropertyValues
                 key={selectedProperty.propertyName}
                 websiteId={websiteId}
@@ -234,8 +198,8 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
                 dataType={selectedProperty.dataType}
                 onSelectValue={canFilter ? handleSelectValue : undefined}
               />
-            </TabsContent>
-            <TabsContent value="breakdown" style={{ minWidth: 0, width: '100%' }}>
+            </TabsPanel>
+            <TabsPanel value="breakdown" style={{ minWidth: 0, width: '100%' }}>
               <SessionPropertyBreakdown
                 key={selectedProperty.propertyName}
                 websiteId={websiteId}
@@ -243,7 +207,7 @@ export function SessionProperties({ websiteId }: { websiteId: string }) {
                 dataType={selectedProperty.dataType}
                 onSelectValue={canFilter ? handleSelectValue : undefined}
               />
-            </TabsContent>
+            </TabsPanel>
           </Tabs>
         )}
       </Column>

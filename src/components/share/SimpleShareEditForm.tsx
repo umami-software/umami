@@ -5,7 +5,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { BoardEntitySelect } from '@/app/(main)/boards/BoardEntitySelect';
@@ -120,14 +120,14 @@ export function SimpleShareEditForm({
     >
       {({ watch, setValue }) => (
         <Column gap="6">
-          <TextField
+          <TextInput
             label={t(labels.shareUrl)}
             value={getUrl(share?.slug || '')}
             readOnly
             allowCopy
           />
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-            <TextField autoComplete="off" autoFocus />
+            <TextInput autoComplete="off" autoFocus />
           </FormField>
           {entityType && (
             <FormField label={entityLabel} name="entityId" rules={{ required: t(labels.required) }}>

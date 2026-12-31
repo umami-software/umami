@@ -9,10 +9,10 @@ import {
   Row,
   Skeleton,
   Tabs,
-  TabsContent,
   TabsList,
-  TabsTrigger,
-  TextField,
+  TabsPanel,
+  TabsTab,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { FieldFiltersSkeleton } from '@/components/common/LoadingSkeletons';
@@ -29,6 +29,7 @@ const tabsStyle = { flex: 1, minHeight: 0, gridTemplateRows: 'auto 1fr', overflo
 export function SegmentEditForm({
   segmentId,
   websiteId,
+  match = 'all',
   filters = [],
   sessionPropertyFilters = [],
   showFilters = true,
@@ -37,6 +38,7 @@ export function SegmentEditForm({
 }: {
   segmentId?: string;
   websiteId: string;
+  match?: string;
   filters?: any[];
   sessionPropertyFilters?: SessionPropertyFilter[];
   showFilters?: boolean;
@@ -46,11 +48,11 @@ export function SegmentEditForm({
   const { data } = useWebsiteSegmentQuery(websiteId, segmentId);
   const { t, labels, messages, getErrorMessage } = useMessages();
   const { formStyle, panelStyle } = useFilterFormLayout();
-  const [currentMatch, setCurrentMatch] = useState<string>('all');
+  const [currentMatch, setCurrentMatch] = useState<string>(match);
 
   useEffect(() => {
-    setCurrentMatch((data?.parameters as any)?.match || 'all');
-  }, [data]);
+    setCurrentMatch((data?.parameters as any)?.match || match);
+  }, [data, match]);
 
   const { mutateAsync, error, isPending, touch, toast } = useUpdateQuery(
     `/websites/${websiteId}/segments${segmentId ? `/${segmentId}` : ''}`,
@@ -91,22 +93,22 @@ export function SegmentEditForm({
       style={formStyle}
     >
       <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-        <TextField autoFocus={!segmentId} />
+        <TextInput autoFocus={!segmentId} />
       </FormField>
       {showFilters && (
-        <Tabs defaultValue="filters" className="gap-6" style={tabsStyle}>
+        <Tabs defaultValue="filters" style={{ ...tabsStyle, gap: 'var(--space-6)' }}>
           <TabsList>
-            <TabsTrigger value="filters">
+            <TabsTab value="filters">
               <ListFilter />
               {t(labels.filters)}
-            </TabsTrigger>
-            <TabsTrigger value="sessionData">
+            </TabsTab>
+            <TabsTab value="sessionData">
               <User />
               {t(labels.sessionData)}
-            </TabsTrigger>
+            </TabsTab>
           </TabsList>
           {/* Bound without a wrapper, so the field list and the filters scroll on their own. */}
-          <TabsContent value="filters" style={panelStyle}>
+          <TabsPanel value="filters" style={panelStyle}>
             <FormController name="parameters.filters">
               {({ field }) => (
                 <FieldFilters
@@ -118,8 +120,8 @@ export function SegmentEditForm({
                 />
               )}
             </FormController>
-          </TabsContent>
-          <TabsContent value="sessionData" style={panelStyle}>
+          </TabsPanel>
+          <TabsPanel value="sessionData" style={panelStyle}>
             <FormController name="parameters.sessionPropertyFilters">
               {({ field }) => (
                 <PropertyFilters
@@ -130,7 +132,7 @@ export function SegmentEditForm({
                 />
               )}
             </FormController>
-          </TabsContent>
+          </TabsPanel>
         </Tabs>
       )}
       <DialogFooter>

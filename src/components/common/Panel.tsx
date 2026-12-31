@@ -57,6 +57,7 @@ export function Panel({
 
   return (
     <Column
+      data-slot="panel"
       paddingY="6"
       paddingX={{ base: '3', md: '6' }}
       border
@@ -83,7 +84,6 @@ export function Panel({
             ) : (
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={<Button size="sm" variant="ghost" onClick={handleFullscreen} />}
                 >
                   <Icon>

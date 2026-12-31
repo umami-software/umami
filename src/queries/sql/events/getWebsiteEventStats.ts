@@ -56,14 +56,13 @@ async function clickhouseQuery(
   filters: QueryFilters,
 ): Promise<WebsiteEventStatsData[]> {
   const { rawQuery, parseFilters } = clickhouse;
-  const { filterQuery, cohortQuery, queryParams } = parseFilters({
-    ...filters,
-    websiteId,
-  });
+  const { useRawEvents, filterQuery, cohortQuery, queryParams } = parseFilters(
+    { ...filters, websiteId },
+    { rollup: 'unfiltered' },
+  );
 
-  const sql =
-    filterQuery || cohortQuery || filters.skipHourlyRollup
-      ? `
+  const sql = useRawEvents
+    ? `
       select
         count(*) as "events",
         uniq(session_id) as "visitors",
@@ -76,7 +75,7 @@ async function clickhouseQuery(
         and event_type = 2
         ${filterQuery};
       `
-      : `
+    : `
       select
         sum(length(event_name)) as "events",
         uniq(session_id) as "visitors",

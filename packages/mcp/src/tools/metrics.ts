@@ -34,7 +34,7 @@ export const METRIC_TYPES = [
 ] as const;
 
 const METRIC_DESCRIPTIONS: Record<(typeof METRIC_TYPES)[number], string> = {
-  path: 'top pages (URL paths) by pageviews',
+  path: 'top pages (URL paths) by visitors',
   entry: 'entry pages (first page of a visit)',
   exit: 'exit pages (last page of a visit)',
   title: 'page titles',
@@ -63,6 +63,13 @@ const METRIC_DESCRIPTIONS: Record<(typeof METRIC_TYPES)[number], string> = {
 };
 
 const VISITOR_TYPES = new Set([
+  'path',
+  'entry',
+  'exit',
+  'title',
+  'query',
+  'hostname',
+  'tag',
   'browser',
   'os',
   'device',
@@ -93,8 +100,7 @@ export const getWebsiteMetrics = defineTool({
   description:
     'Returns a ranked breakdown of website traffic for one dimension during a time range: ' +
     'top pages, referrers, channels, countries, browsers, devices, UTM campaigns, custom events, and more. ' +
-    'The "value" for page-type dimensions (path, entry, exit, title, query, hostname, event, tag) counts pageviews/events; ' +
-    'for visitor dimensions (browser, os, device, country, referrer, channel, utm*, …) it counts unique visitors. ' +
+    'The "value" counts unique visitors for every dimension except "event", which counts events. ' +
     'Available types: ' +
     METRIC_TYPES.map(type => `${type} (${METRIC_DESCRIPTIONS[type]})`).join('; ') +
     '. Requires a websiteId from list_websites.',
@@ -147,7 +153,7 @@ export const getWebsiteMetrics = defineTool({
     return {
       websiteId: input.websiteId,
       type: input.type,
-      measure: VISITOR_TYPES.has(input.type) ? 'visitors' : 'views',
+      measure: VISITOR_TYPES.has(input.type) ? 'visitors' : 'events',
       range: {
         startAt: new Date(range.startAt).toISOString(),
         endAt: new Date(range.endAt).toISOString(),

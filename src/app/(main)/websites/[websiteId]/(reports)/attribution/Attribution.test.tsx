@@ -49,7 +49,7 @@ test('renders metrics bar and switches Sources and UTM ToggleTabs', async () => 
 
   // Sources defaults to Referrers and switches to Paid ads
   expect(screen.getByRole('link', { name: 'google.com' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Paid ads' }));
+  await user.click(screen.getByRole('radio', { name: 'Paid ads' }));
   expect(await screen.findByText('Google Ads')).toBeInTheDocument();
 
   // UTM defaults to Source and switches across UTM tabs
@@ -57,7 +57,7 @@ test('renders metrics bar and switches Sources and UTM ToggleTabs', async () => 
     'href',
     expect.stringContaining('utmSource=eq.newsletter'),
   );
-  await user.click(screen.getByRole('button', { name: 'Campaign' }));
+  await user.click(screen.getByRole('radio', { name: 'Campaign' }));
   expect(await screen.findByRole('link', { name: 'launch' })).toHaveAttribute(
     'href',
     expect.stringContaining('utmCampaign=eq.launch'),

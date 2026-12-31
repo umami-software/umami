@@ -1,0 +1,146 @@
+.card,
+.activity {
+  transition:
+    border-color var(--duration-normal),
+    box-shadow var(--duration-normal);
+}
+
+@media (hover: hover) {
+  .card:hover,
+  .activity:hover {
+    border-color: color-mix(in oklab, var(--text-default) 20%, transparent);
+  }
+  .activity:hover {
+    box-shadow: var(--shadow-sm);
+  }
+  .card:hover .arrow {
+    transform: translateX(var(--space-0_5));
+    color: var(--text-default);
+  }
+  .activity:hover .avatar {
+    transform: scale(1.03);
+  }
+  .card:hover .action,
+  .card:hover .sparkline {
+    opacity: 1;
+  }
+}
+
+.card:has(:focus-visible),
+.activity:has(:focus-visible) {
+  border-color: var(--border-focus);
+}
+
+.link,
+.title {
+  min-width: 0;
+  outline: none;
+}
+
+.link {
+  display: block;
+  max-width: 100%;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.link::after,
+.title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.arrow {
+  flex-shrink: 0;
+  transition: transform var(--duration-normal);
+}
+
+.favicon {
+  display: flex;
+  width: var(--space-9);
+  height: var(--space-9);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
+  background-color: color-mix(in oklab, var(--surface-secondary) 40%, transparent);
+}
+
+.action {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--duration-normal);
+}
+
+.action:hover {
+  color: var(--text-default);
+}
+
+.card:focus-within .action {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .action {
+    opacity: 1;
+  }
+}
+
+.sparkline {
+  opacity: 0.85;
+  transition: opacity var(--duration-normal);
+}
+
+.avatar {
+  transition: transform var(--duration-slow);
+}
+
+.avatarLink {
+  position: relative;
+  z-index: 10;
+  border-radius: 50%;
+}
+
+.avatarLink:focus-visible {
+  outline: 2px solid var(--border-focus);
+}
+
+.stats {
+  margin-top: var(--space-4);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--border-default);
+}
+
+.stats > :not(:last-child) {
+  border-inline-end: 1px solid var(--border-default);
+}
+
+.device {
+  display: flex;
+  height: var(--space-7);
+  max-width: 100%;
+  align-items: center;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-default);
+  background-color: color-mix(in oklab, var(--surface-secondary) 40%, transparent);
+  padding-inline: var(--space-2_5);
+  font-size: var(--font-size-xs);
+  line-height: var(--font-leading-xs);
+  color: var(--text-muted);
+}
+
+.device img {
+  flex-shrink: 0;
+}

@@ -1,4 +1,6 @@
 import { expect, test, vi } from 'vitest';
+import { ShareContext } from '@/app/share/ShareProvider';
+import { ENTITY_TYPE } from '@/lib/constants';
 import { render, screen } from '@/test/render';
 import { SessionProfile } from './SessionProfile';
 
@@ -95,9 +97,22 @@ test('hides the delete button on share routes', () => {
   mockUseWebsiteSessionQuery.mockReturnValue(createSessionQueryResult(true));
   mockUseSessionDataQuery.mockReturnValue({ data: [] });
 
-  render(<SessionProfile websiteId="website-1" sessionId="session-1" onClose={() => null} />, {
-    route: '/share/slug/sessions?session=session-1',
-  });
+  render(
+    <ShareContext.Provider
+      value={{
+        slug: 'slug',
+        shareId: 'share-1',
+        shareType: ENTITY_TYPE.website,
+        token: 'token',
+        parameters: { sessions: true },
+      }}
+    >
+      <SessionProfile websiteId="website-1" sessionId="session-1" onClose={() => null} />
+    </ShareContext.Provider>,
+    {
+      route: '/share/slug/sessions?session=session-1',
+    },
+  );
 
   expect(screen.queryByTestId('session-delete-button')).not.toBeInTheDocument();
 });

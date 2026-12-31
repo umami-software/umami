@@ -98,7 +98,7 @@ test('renders metrics, chart type toggle, activity log, and breakdown sections',
   expect(screen.getByText('42')).toBeInTheDocument();
   expect(screen.getByTestId('realtime-chart')).toHaveTextContent('bar ready');
 
-  await user.click(screen.getByRole('button', { name: 'Line' }));
+  await user.click(screen.getByRole('radio', { name: 'Line' }));
   expect(screen.getByTestId('realtime-chart')).toHaveTextContent('line ready');
 
   expect(screen.getByRole('heading', { name: 'Activity' })).toBeInTheDocument();
@@ -129,7 +129,7 @@ test('filters realtime activity by type and formatted OS search', async () => {
   expect(screen.getByText(/macOS/)).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: '/pricing', hidden: false })).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Events' }));
+  await user.click(screen.getByRole('radio', { name: 'Events' }));
   expect(screen.getByText('No results found.')).toBeInTheDocument();
 });
 

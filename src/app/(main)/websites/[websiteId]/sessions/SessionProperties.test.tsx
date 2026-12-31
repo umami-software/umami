@@ -101,7 +101,7 @@ describe('SessionProperties', () => {
     expect(chart).toHaveAttribute('data-stacked', 'false');
     expect(chart).toHaveTextContent('Visitors:7,3');
 
-    await user.click(screen.getByRole('button', { name: 'Views', pressed: false }));
+    await user.click(screen.getByRole('radio', { name: 'Views', checked: false }));
     expect(screen.getByTestId('distribution-bar-chart')).toHaveTextContent('Views:60,10');
   });
 

@@ -1,5 +1,5 @@
 'use client';
-import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import { Badge, Tabs, TabsList, TabsPanel, TabsTab } from '@umami/react-zen';
 import { CopyButton } from '@/components/common/CopyButton';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
@@ -8,8 +8,8 @@ import {
   useFormat,
   useMessages,
   useMobile,
-  useNavigation,
   useSessionDataQuery,
+  useShare,
   useWebsiteSessionQuery,
 } from '@/components/hooks';
 import { List, Tag, Video } from '@/components/icons';
@@ -40,11 +40,8 @@ export function SessionProfile({
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
   const { isMobile } = useMobile();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
-  const showDeleteButton = Boolean(
-    !isSharePage && config?.sessionDeletionEnabled && data?.canDelete,
-  );
+  const share = useShare();
+  const showDeleteButton = Boolean(!share && config?.sessionDeletionEnabled && data?.canDelete);
 
   const locationSummary = [data?.city, data?.country ? formatValue(data.country, 'country') : '']
     .filter(Boolean)
@@ -111,7 +108,7 @@ export function SessionProfile({
 
               <Tabs className={styles.tabs}>
                 <TabsList>
-                  <TabsTrigger value="activity">
+                  <TabsTab value="activity">
                     <List />
                     {t(labels.activity)}
                     {activityCount !== undefined && (
@@ -119,8 +116,8 @@ export function SessionProfile({
                         {activityCount}
                       </Badge>
                     )}
-                  </TabsTrigger>
-                  <TabsTrigger value="properties">
+                  </TabsTab>
+                  <TabsTab value="properties">
                     <Tag />
                     {t(labels.properties)}
                     {propertiesCount !== undefined && (
@@ -128,15 +125,15 @@ export function SessionProfile({
                         {propertiesCount}
                       </Badge>
                     )}
-                  </TabsTrigger>
+                  </TabsTab>
                   {showReplays && (
-                    <TabsTrigger value="replays">
+                    <TabsTab value="replays">
                       <Video />
                       {t(labels.replays)}
-                    </TabsTrigger>
+                    </TabsTab>
                   )}
                 </TabsList>
-                <TabsContent value="activity">
+                <TabsPanel value="activity">
                   <SessionActivity
                     websiteId={websiteId}
                     sessionId={sessionId}
@@ -144,17 +141,21 @@ export function SessionProfile({
                     endDate={data?.lastAt}
                     distinctId={data?.distinctId}
                   />
-                </TabsContent>
-                <TabsContent value="properties">
+                </TabsPanel>
+                <TabsPanel value="properties">
                   <SessionData sessionId={sessionId} websiteId={websiteId} />
-                </TabsContent>
+                </TabsPanel>
                 {showReplays && (
-                  <TabsContent
+                  <TabsPanel
                     value="replays"
                     style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}
                   >
-                    <SessionReplaysDataTable websiteId={websiteId} sessionId={sessionId} />
-                  </TabsContent>
+                    <SessionReplaysDataTable
+                      key={sessionId}
+                      websiteId={websiteId}
+                      sessionId={sessionId}
+                    />
+                  </TabsPanel>
                 )}
               </Tabs>
             </div>

@@ -4,6 +4,7 @@ import { uuid } from '@/lib/crypto';
 import { getRecorderConfig, getRecorderEnabled } from '@/lib/recorder';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, ok, serverError, unauthorized } from '@/lib/response';
+import { DEFAULT_SHARE_SECTIONS } from '@/lib/share-sections';
 import {
   canDeleteWebsite,
   canUpdateWebsite,
@@ -100,7 +101,7 @@ export async function POST(
           shareType: ENTITY_TYPE.website,
           name: website.name,
           slug: shareId,
-          parameters: { overview: true, events: true },
+          parameters: DEFAULT_SHARE_SECTIONS,
         })
       : await getShareByEntityId(websiteId);
 

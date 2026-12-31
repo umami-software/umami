@@ -590,7 +590,7 @@ describe('createUmamiMcpServer', () => {
 
     expect(result.structuredContent).toMatchObject({
       type: 'path',
-      measure: 'views',
+      measure: 'visitors',
       data: [
         { name: '/', value: 50 },
         { name: '/docs', value: 20 },
@@ -1064,5 +1064,9 @@ describe('createUmamiMcpServer', () => {
     expect(harness.logs).toHaveLength(1);
     expect(harness.logs[0]).toMatchObject({ event: 'tool_call', tool: 'list_websites', ok: true });
     expect(JSON.stringify(harness.logs)).not.toContain('secret-token');
+  });
+
+  test('advertises tools.listChanged as false', async () => {
+    expect(harness.client.getServerCapabilities()?.tools?.listChanged).toBe(false);
   });
 });

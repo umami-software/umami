@@ -4,7 +4,7 @@ import {
   cn,
   Heading,
   Row,
-  SearchField,
+  SearchInput,
   Skeleton,
   StatusLight,
   Text,
@@ -18,6 +18,7 @@ import { Empty } from '@/components/common/Empty';
 import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
 import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
+import linkStyles from '@/components/common/TextLink.module.css';
 import {
   useCountryNames,
   useLocale,
@@ -29,9 +30,11 @@ import {
 import { useFormat } from '@/components/hooks/useFormat';
 import { Eye, User } from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { Lightning } from '@/components/svg';
 import { OS_NAMES } from '@/lib/constants';
 import type { RealtimeData } from '@/lib/types';
+import styles from './RealtimeLog.module.css';
 
 const TYPE_ALL = 'all';
 const TYPE_PAGEVIEW = 'pageview';
@@ -85,12 +88,7 @@ function RealtimeLogRow({
   const isActive = activeSessions?.has(row.sessionId);
 
   return (
-    <Row
-      alignItems="center"
-      style={{ ...style, minWidth: 0 }}
-      gap
-      className="border-b border-border px-4 transition-colors last:border-b-0 hover:bg-muted/50"
-    >
+    <Row alignItems="center" style={{ ...style, minWidth: 0 }} gap className={styles.row}>
       <Row minWidth="32px">
         <Link href={getSessionHref(row.sessionId)} scroll={false} aria-label={sessionLabel}>
           <Row position="relative">
@@ -118,7 +116,7 @@ function RealtimeLogRow({
           size="sm"
           color="muted"
           wrap="nowrap"
-          className="tabular-nums"
+          className={tableStyles.number}
           title={getFullTime(row)}
         >
           {getTime(row)}
@@ -232,11 +230,13 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
         return t.rich(messages.eventLog, {
           event: eventName || t(labels.unknown),
           url: urlPath,
-          b: chunks => <strong className="font-semibold">{chunks}</strong>,
+          b: chunks => (
+            <strong style={{ fontWeight: 'var(--font-weight-semibold)' }}>{chunks}</strong>
+          ),
           a: chunks => (
             <a
               href={href}
-              className={cn('font-medium', TEXT_LINK_CLASS)}
+              className={cn(linkStyles.strong, TEXT_LINK_CLASS)}
               target="_blank"
               rel="noreferrer noopener"
             >
@@ -250,7 +250,7 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
         return (
           <a
             href={href}
-            className={cn('font-medium', TEXT_LINK_CLASS)}
+            className={cn(linkStyles.strong, TEXT_LINK_CLASS)}
             target="_blank"
             rel="noreferrer noopener"
           >
@@ -265,7 +265,9 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
           browser: formatValue(browser, 'browser'),
           os: OS_NAMES[os] || os,
           device: formatValue(device, 'device'),
-          b: chunks => <strong className="font-semibold">{chunks}</strong>,
+          b: chunks => (
+            <strong style={{ fontWeight: 'var(--font-weight-semibold)' }}>{chunks}</strong>
+          ),
         });
       }
 
@@ -329,12 +331,12 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
         <DataToolbar
           search={
             <div style={{ width: '100%', maxWidth: 280 }}>
-              <SearchField
+              <SearchInput
                 value={search}
                 onSearch={setSearch}
                 disabled={searchDisabled}
                 placeholder={t(labels.search)}
-                className="w-full"
+                style={{ width: '100%' }}
               />
             </div>
           }
@@ -348,7 +350,10 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
         </DataToolbar>
 
         <Column
-          className="overflow-hidden rounded-lg border border-border bg-card"
+          overflow="hidden"
+          borderRadius="lg"
+          border
+          backgroundColor="card"
           aria-busy={loading}
         >
           {loading ? (
@@ -358,7 +363,7 @@ export function RealtimeLog({ data, loading = false }: { data?: RealtimeData; lo
                 alignItems="center"
                 gap
                 style={{ height: ROW_HEIGHT }}
-                className="border-b border-border px-4 last:border-b-0"
+                className={styles.row}
                 data-skeleton=""
               >
                 <Skeleton style={{ width: 32, height: 32, borderRadius: 9999, flexShrink: 0 }} />

@@ -4,7 +4,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { DOMAIN_REGEX } from '@/lib/constants';
@@ -41,7 +41,7 @@ export function WebsiteAddForm({
         name="name"
         rules={{ required: t(labels.required) }}
       >
-        <TextField autoComplete="off" />
+        <TextInput autoComplete="off" />
       </FormField>
 
       <FormField
@@ -53,7 +53,7 @@ export function WebsiteAddForm({
           pattern: { value: DOMAIN_REGEX, message: t(messages.invalidDomain) },
         }}
       >
-        <TextField autoComplete="off" />
+        <TextInput autoComplete="off" />
       </FormField>
       <DialogFooter>
         {onClose && (

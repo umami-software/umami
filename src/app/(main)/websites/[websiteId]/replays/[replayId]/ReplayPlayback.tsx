@@ -18,6 +18,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { SessionAvatar } from '@/app/(main)/websites/[websiteId]/sessions/SessionAvatar';
 import { SessionInfo } from '@/app/(main)/websites/[websiteId]/sessions/SessionInfo';
 import infoStyles from '@/app/(main)/websites/[websiteId]/sessions/SessionInfo.module.css';
+import skeletonStyles from '@/app/(main)/websites/[websiteId]/sessions/SessionProfileSkeleton.module.css';
 import { CopyButton } from '@/components/common/CopyButton';
 import { DateDistance } from '@/components/common/DateDistance';
 import { Empty } from '@/components/common/Empty';
@@ -42,7 +43,6 @@ import styles from './ReplayPlayback.module.css';
 import { ReplayPlayer } from './ReplayPlayer';
 import { ReplaySaveForm } from './ReplaySaveForm';
 
-const SIDEBAR_BONE = 'bg-foreground/10';
 const SKELETON_SECTIONS = [
   { rows: 3, labelWidth: '72px' },
   { rows: 1, labelWidth: '56px' },
@@ -86,27 +86,39 @@ function SidebarSkeleton({ avatarSize }: { avatarSize: number }) {
     <aside className={styles.sidebarContent} aria-busy="true">
       <div className={styles.identity}>
         <Skeleton
-          className={SIDEBAR_BONE}
+          className={skeletonStyles.sidebarBone}
           style={{ width: avatarSize, height: avatarSize, borderRadius: '9999px' }}
         />
         <div className={styles.identityText} style={{ gap: '8px' }}>
-          <Skeleton className={SIDEBAR_BONE} style={{ width: '200px', height: '16px' }} />
-          <Skeleton className={SIDEBAR_BONE} style={{ width: '160px', height: '14px' }} />
+          <Skeleton
+            className={skeletonStyles.sidebarBone}
+            style={{ width: '200px', height: '16px' }}
+          />
+          <Skeleton
+            className={skeletonStyles.sidebarBone}
+            style={{ width: '160px', height: '14px' }}
+          />
         </div>
       </div>
 
       <div className={infoStyles.sidebar}>
         {SKELETON_SECTIONS.map(({ rows, labelWidth }, sectionIndex) => (
           <div key={sectionIndex} className={infoStyles.section}>
-            <Skeleton className={SIDEBAR_BONE} style={{ width: '76px', height: '16px' }} />
+            <Skeleton
+              className={skeletonStyles.sidebarBone}
+              style={{ width: '76px', height: '16px' }}
+            />
             <div className={infoStyles.rows}>
               {Array.from({ length: rows }, (_, rowIndex) => (
                 <div key={rowIndex} className={infoStyles.row}>
                   <Skeleton
-                    className={SIDEBAR_BONE}
+                    className={skeletonStyles.sidebarBone}
                     style={{ width: labelWidth, height: '14px' }}
                   />
-                  <Skeleton className={SIDEBAR_BONE} style={{ width: '88px', height: '14px' }} />
+                  <Skeleton
+                    className={skeletonStyles.sidebarBone}
+                    style={{ width: '88px', height: '14px' }}
+                  />
                 </div>
               ))}
             </div>
@@ -350,7 +362,6 @@ export function ReplayPlayback({
                 </span>
                 <Tooltip>
                   <TooltipTrigger
-                    delay={0}
                     render={
                       <Button
                         aria-label={prevLabel}
@@ -369,7 +380,6 @@ export function ReplayPlayback({
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger
-                    delay={0}
                     render={
                       <Button
                         aria-label={nextLabel}
@@ -394,7 +404,6 @@ export function ReplayPlayback({
               (saved ? (
                 <Tooltip>
                   <TooltipTrigger
-                    delay={0}
                     render={
                       <Button
                         onClick={handleUnsave}
@@ -414,7 +423,6 @@ export function ReplayPlayback({
                 <Popover open={showSave} onOpenChange={setShowSave}>
                   <Tooltip>
                     <TooltipTrigger
-                      delay={0}
                       render={
                         <PopoverTrigger
                           render={
@@ -453,7 +461,6 @@ export function ReplayPlayback({
             {onToggleFullscreen && (
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       onClick={onToggleFullscreen}
@@ -474,7 +481,6 @@ export function ReplayPlayback({
             {onClose && (
               <Tooltip>
                 <TooltipTrigger
-                  delay={0}
                   render={
                     <Button
                       onClick={onClose}

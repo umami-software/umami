@@ -1,4 +1,4 @@
-import { Column, FormButtons, LoadingButton, Text, useToast } from '@umami/react-zen';
+import { Button, Column, FormButtons, Text, useToast } from '@umami/react-zen';
 import { useState } from 'react';
 import { useDateRangeQuery, useMessages, useTimezone } from '@/components/hooks';
 import { DateFilter } from '@/components/input/DateFilter';
@@ -137,12 +137,12 @@ export function WebsiteExportForm({
         <DateFilter value={dateRange} onChange={handleDateChange} showAllTime={hasData} />
       </Column>
       <FormButtons>
-        <LoadingButton type="submit" variant="default" loading={isLoading}>
+        <Button type="submit" variant="default" loading={isLoading}>
           {t(labels.export)}
-        </LoadingButton>
-        <LoadingButton type="button" onClick={onClose} variant="ghost">
+        </Button>
+        <Button type="button" onClick={onClose} variant="ghost">
           {t(labels.cancel)}
-        </LoadingButton>
+        </Button>
       </FormButtons>
     </form>
   );

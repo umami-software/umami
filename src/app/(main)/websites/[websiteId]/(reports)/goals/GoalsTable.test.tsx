@@ -1,6 +1,8 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
+import { ShareContext } from '@/app/share/ShareProvider';
 import type { GoalOverviewItem } from '@/components/hooks';
+import { ENTITY_TYPE } from '@/lib/constants';
 import { render } from '@/test/render';
 import { GoalsTable } from './GoalsTable';
 
@@ -47,9 +49,22 @@ describe('GoalsTable', () => {
   });
 
   test('hides editing on share pages', () => {
-    render(<GoalsTable websiteId="website-1" data={goals} />, {
-      route: '/share/slug/goals',
-    });
+    render(
+      <ShareContext.Provider
+        value={{
+          slug: 'slug',
+          shareId: 'share-1',
+          shareType: ENTITY_TYPE.website,
+          token: 'token',
+          parameters: { goals: true },
+        }}
+      >
+        <GoalsTable websiteId="website-1" data={goals} />
+      </ShareContext.Provider>,
+      {
+        route: '/share/slug/goals',
+      },
+    );
 
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });

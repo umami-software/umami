@@ -1,4 +1,4 @@
-import { Column, cn, Text } from '@umami/react-zen';
+import { Column, Text } from '@umami/react-zen';
 import { useMessages } from '@/components/hooks';
 import { useThemeMode } from '@/components/hooks/useThemeMode';
 import { AccentColorPicker, BaseColorPicker } from '@/components/input/ColorSwatchPicker';
@@ -14,7 +14,7 @@ export function ThemeMenu({ className }: ThemeMenuProps) {
   const { mode, setThemeMode } = useThemeMode();
 
   return (
-    <Column gap="4" className={cn('p-2', className)}>
+    <Column gap="4" padding="2" className={className}>
       <Column gap="1.5">
         <Text size="xs" weight="medium" color="muted">
           {t(labels.theme)}

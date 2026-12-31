@@ -26,7 +26,7 @@ export function BoardViewColumn({
   const entityBadge = useBoardEntityBadgeProps(entityType, entityId, showEntityBadge);
   const { isLoading, isUnavailable } = useBoardEntityAvailability(entityType, entityId);
 
-  if (!component || (!entityId && !entityType && definition?.requiresWebsite !== false)) {
+  if (!component || (!entityId && !entityType && definition?.entities !== 'none')) {
     return null;
   }
 
@@ -52,7 +52,7 @@ export function BoardViewColumn({
           <Panel width="100%" flexGrow={1} justifyContent="center">
             <Empty message="Selected item is no longer available." />
           </Panel>
-        ) : !entityId && definition?.requiresWebsite !== false ? (
+        ) : !entityId && definition?.entities !== 'none' ? (
           <Panel width="100%" flexGrow={1} justifyContent="center">
             <BoardComponentRenderer
               config={component}

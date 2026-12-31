@@ -319,7 +319,7 @@ test('charts the metric of the card that was clicked and switches chart type', a
   await user.click(screen.getByRole('button', { name: /CTR.*4\.0%/ }));
   expect(screen.getByText('ctr bar chart: 1 days')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Line' }));
+  await user.click(screen.getByRole('radio', { name: 'Line' }));
   expect(screen.getByText('ctr line chart: 1 days')).toBeInTheDocument();
   overview.unmount();
 
@@ -383,11 +383,11 @@ test('lists campaigns, then loads ad groups with their campaign and keywords wit
   expect(screen.getByText('€12.50')).toBeInTheDocument();
   expect(screen.getByText('25.0%')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Ad groups' }));
+  await user.click(screen.getByRole('radio', { name: 'Ad groups' }));
   expect(await screen.findByText('Shoes')).toBeInTheDocument();
   expect(screen.getByText('Spring sale')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Keywords' }));
+  await user.click(screen.getByRole('radio', { name: 'Keywords' }));
   expect(await screen.findByText('red shoes')).toBeInTheDocument();
   expect(screen.getByText('Shoes · Exact match')).toBeInTheDocument();
 });
@@ -492,7 +492,7 @@ test('lists search terms with their ad group and narrows them to the opened camp
   render(<GoogleAdsCampaignsPage websiteId="site-1" />);
 
   await user.click(await screen.findByRole('button', { name: 'Spring sale' }));
-  await user.click(screen.getByRole('button', { name: 'Search terms' }));
+  await user.click(screen.getByRole('radio', { name: 'Search terms' }));
 
   expect(await screen.findByText('buy red shoes')).toBeInTheDocument();
   expect(screen.getByText('Shoes')).toBeInTheDocument();
@@ -518,11 +518,11 @@ test('lists landing pages, devices and networks on the overview breakdown', asyn
 
   expect(await screen.findByText('https://example.com/shoes')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Devices' }));
+  await user.click(screen.getByRole('radio', { name: 'Devices' }));
   expect(await screen.findByText('Mobile phones')).toBeInTheDocument();
   expect(screen.getByText('Other')).toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Networks' }));
+  await user.click(screen.getByRole('radio', { name: 'Networks' }));
   expect(await screen.findByText('Display Network')).toBeInTheDocument();
   // A value without a name of its own is still made readable.
   expect(screen.getByText('Google tv')).toBeInTheDocument();

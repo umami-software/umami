@@ -1,12 +1,13 @@
 import {
   cn,
-  ToggleGroup,
-  ToggleGroupItem,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  SegmentedControl as ZenSegmentedControl,
+  SegmentedControlItem as ZenSegmentedControlItem,
 } from '@umami/react-zen';
 import type { ReactNode } from 'react';
+import styles from './SegmentedControl.module.css';
 
 export interface SegmentedControlItem<T extends string = string> {
   value: T;
@@ -48,47 +49,31 @@ export function SegmentedControl<T extends string = string>({
   className,
 }: SegmentedControlProps<T>) {
   return (
-    <ToggleGroup
+    <ZenSegmentedControl
       size={size}
-      value={[value]}
+      value={value}
       aria-label={ariaLabel}
       // Sized to its options by default so form fields do not stretch it; opt in with `fullWidth`.
-      className={cn(fullWidth ? 'flex w-full!' : 'w-fit!', className)}
-      onValueChange={values => {
-        const next = values[0] as T | undefined;
-
-        // Pressing the selected item would clear the group; keep an option selected.
-        if (next) {
-          onChange?.(next);
-        }
-      }}
+      className={cn(fullWidth ? styles.full : styles.compact, className)}
+      onValueChange={next => onChange?.(next)}
     >
       {items.map(({ value: itemValue, label, icon }) =>
         iconOnly ? (
           <Tooltip key={itemValue}>
-            {/* The item renders the trigger, not the other way round: the trigger's props would
-                replace the item's data-slot, and the group's selected highlight looks for it. */}
-            <ToggleGroupItem
-              value={itemValue}
-              aria-label={label}
-              className={fullWidth ? 'flex-1' : undefined}
-              render={<TooltipTrigger delay={0} />}
+            <TooltipTrigger
+              render={<ZenSegmentedControlItem value={itemValue} aria-label={label} />}
             >
               {icon}
-            </ToggleGroupItem>
+            </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>
         ) : (
-          <ToggleGroupItem
-            key={itemValue}
-            value={itemValue}
-            className={fullWidth ? 'flex-1' : undefined}
-          >
+          <ZenSegmentedControlItem key={itemValue} value={itemValue}>
             {icon}
             {label}
-          </ToggleGroupItem>
+          </ZenSegmentedControlItem>
         ),
       )}
-    </ToggleGroup>
+    </ZenSegmentedControl>
   );
 }

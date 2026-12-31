@@ -21,7 +21,6 @@ export function EventsDataTable({ websiteId }: { websiteId: string }) {
       allowSearch={true}
       autoFocus={false}
       allowPaging={true}
-      allowCardView={false}
       renderFilters={() => <SegmentedControl items={items} value={view} onChange={setView} />}
     >
       {({ data }) => <EventsTable data={data} />}

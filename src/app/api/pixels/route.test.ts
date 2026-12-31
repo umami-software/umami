@@ -139,3 +139,38 @@ test('POST rejects a team pixel when the team check fails', async () => {
   expect(createPixelMock).not.toHaveBeenCalled();
   expect(response.status).toBe(401);
 });
+
+// The form translates the error code, so a generic 400 would show only "Bad request".
+test('POST answers 400 when the slug is already taken', async () => {
+  parseRequestMock.mockResolvedValue({
+    auth: { user: { id: 'user-1' } },
+    body: { name: 'Pixel', slug: 'abcdefgh' },
+    error: undefined,
+  });
+  canCreateWebsiteMock.mockResolvedValue(true);
+  createPixelMock.mockRejectedValue(
+    new Error('Unique constraint failed on the constraint: `pixel_slug_key`'),
+  );
+
+  const response = await POST(new Request('http://localhost/api/pixels', { method: 'POST' }));
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({
+    error: { code: 'duplicate-slug', message: 'That slug is already taken.' },
+  });
+});
+
+test('POST still answers 500 for other create errors', async () => {
+  parseRequestMock.mockResolvedValue({
+    auth: { user: { id: 'user-1' } },
+    body: { name: 'Pixel', slug: 'abcdefgh' },
+    error: undefined,
+  });
+  canCreateWebsiteMock.mockResolvedValue(true);
+  createPixelMock.mockRejectedValue(new Error('connection lost'));
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+
+  const response = await POST(new Request('http://localhost/api/pixels', { method: 'POST' }));
+
+  expect(response.status).toBe(500);
+});
