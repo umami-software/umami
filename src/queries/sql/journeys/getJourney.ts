@@ -109,18 +109,27 @@ async function relationalQuery(
 
   return rawQuery(
     `
-    WITH events AS (
-      select distinct
+    WITH ordered_events AS (
+      select
           website_event.visit_id,
-          website_event.referrer_path,
+          website_event.created_at,
+          website_event.event_id,
           coalesce(nullIf(website_event.event_name, ''), website_event.url_path) "event",
-          row_number() OVER (PARTITION BY visit_id ORDER BY website_event.created_at) AS event_number
+          lag(coalesce(nullIf(website_event.event_name, ''), website_event.url_path))
+            OVER (PARTITION BY visit_id ORDER BY website_event.created_at, website_event.event_id) AS previous_event
       from website_event
       ${cohortQuery}
       ${joinSessionQuery}
       where website_event.website_id = {{websiteId::uuid}}
         and website_event.created_at between {{startDate}} and {{endDate}}
         ${filterQuery}),
+    events AS (
+      select
+          visit_id,
+          "event",
+          row_number() OVER (PARTITION BY visit_id ORDER BY created_at, event_id) AS event_number
+      from ordered_events
+      where previous_event is null or previous_event != "event"),
     ${sequenceQuery}
     select *
     from sequences
@@ -221,16 +230,27 @@ async function clickhouseQuery(
 
   return rawQuery(
     `
-    WITH events AS (
-      select distinct
+    WITH ordered_events AS (
+      select
           visit_id,
+          created_at,
+          event_id,
           coalesce(nullIf(event_name, ''), url_path) "event",
-          row_number() OVER (PARTITION BY visit_id ORDER BY created_at) AS event_number
+          lagInFrame(toNullable(coalesce(nullIf(event_name, ''), url_path)))
+            OVER (PARTITION BY visit_id ORDER BY created_at, event_id
+                  ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS previous_event
       from website_event
       ${cohortQuery}
       where website_id = {websiteId:UUID}
         ${filterQuery}
         and created_at between {startDate:DateTime64} and {endDate:DateTime64}),
+    events AS (
+      select
+          visit_id,
+          "event",
+          row_number() OVER (PARTITION BY visit_id ORDER BY created_at, event_id) AS event_number
+      from ordered_events
+      where previous_event is null or previous_event != "event"),
     ${sequenceQuery}
     select *
     from sequences

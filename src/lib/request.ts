@@ -1,6 +1,7 @@
 import { startOfMonth, subMonths } from 'date-fns';
 import { z } from 'zod';
 import { checkAuth } from '@/lib/auth';
+import { isPartialResetHour } from '@/lib/clickhouse-rollup';
 import { DEFAULT_PAGE_SIZE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import {
   getAllowedUnits,
@@ -17,7 +18,8 @@ import {
   parseUniversalEventPropertyFilters,
 } from '@/lib/params';
 import { badRequest, forbidden, unauthorized } from '@/lib/response';
-import { allowShareFilter, excludeShareFilterParam } from '@/lib/share';
+import { allowShareFilter, excludeShareFilterParam, isVisitorFilterParam } from '@/lib/share';
+import { allowShareSection } from '@/lib/share-sections';
 import type { QueryFilters } from '@/lib/types';
 import { getWebsiteSegment } from '@/queries/prisma';
 
@@ -71,20 +73,48 @@ export async function parseRequest(
     }
 
     if (auth?.shareToken && !allowShareFilter(auth.shareToken.parameters)) {
-      removeFilterParams(query, options?.keepParams);
-      removeFilterParams(body?.filters);
+      removeFilterParams(query, excludeShareFilterParam, options?.keepParams);
+      removeFilterParams(body?.filters, excludeShareFilterParam);
+    }
+
+    if (auth?.shareToken && !allowShareSection(auth.shareToken, 'sessions')) {
+      removeFilterParams(query, isVisitorFilterParam, options?.keepParams);
+      removeFilterParams(body?.filters, isVisitorFilterParam);
+      removeVisitorStepFilters(query.steps);
+      removeVisitorStepFilters(body?.parameters?.steps);
     }
   }
 
   return { url, query, body, auth, error };
 }
 
-// Applies a share's disabled Filters setting to the request. Routes list in keepParams the
+// Removes filters a share does not allow from the request. Routes list in keepParams the
 // params they need for something other than filtering, such as the events page's view tabs.
-function removeFilterParams(params?: Record<string, any>, keepParams: string[] = []) {
+function removeFilterParams(
+  params: Record<string, any> | undefined,
+  isExcluded: (key: string) => boolean,
+  keepParams: string[] = [],
+) {
   for (const key of Object.keys(params ?? {})) {
-    if (excludeShareFilterParam(key) && !keepParams.includes(key)) {
+    if (isExcluded(key) && !keepParams.includes(key)) {
       delete params[key];
+    }
+  }
+}
+
+// Funnel steps in a request carry their own filters. On an event step, a filter without a source
+// is an event property, which can share a field's name.
+function removeVisitorStepFilters(steps?: any) {
+  if (!Array.isArray(steps)) {
+    return;
+  }
+
+  for (const step of steps) {
+    if (Array.isArray(step?.filters)) {
+      step.filters = step.filters.filter(
+        ({ source, property }) =>
+          (step.type === 'event' && !source) || !isVisitorFilterParam(property),
+      );
     }
   }
 }
@@ -157,15 +187,7 @@ export async function setWebsiteDate(websiteId: string, data: Record<string, any
     const resetAt = new Date(website.resetAt);
     data.startDate = maxDate(data.startDate, resetAt);
 
-    // ClickHouse's hourly rollup stamps rows at the start of the hour, and the reset hour also
-    // holds the events from before the reset. A range starting mid-hour at the reset would drop
-    // that whole hour, so read raw events for the first day. After that the missing hour is a small
-    // share of the range and the rollup is used again.
-    if (
-      +data.startDate === +resetAt &&
-      +resetAt % (60 * 60 * 1000) !== 0 &&
-      Date.now() - +resetAt < 24 * 60 * 60 * 1000
-    ) {
+    if (isPartialResetHour(data.startDate, resetAt)) {
       data.skipHourlyRollup = true;
     }
   }
@@ -213,7 +235,13 @@ export async function getQueryFilters(
       const cohortParams = (await getWebsiteSegment(websiteId, resolvedParams.cohort))
         ?.parameters as Record<string, any>;
 
-      const { startDate, endDate } = parseDateRange(cohortParams.dateRange);
+      const cohortDateRange = parseDateRange(cohortParams.dateRange);
+
+      if (!cohortDateRange) {
+        throw new Error('This cohort has an invalid date range and must be updated.');
+      }
+
+      const { startDate, endDate } = cohortDateRange;
 
       const cohortFilters = (cohortParams.filters ?? []).map(({ name, ...props }) => ({
         ...props,
@@ -223,7 +251,8 @@ export async function getQueryFilters(
       if (!['path', 'event'].includes(cohortParams.action.type)) {
         throw new Error('This cohort uses a retired action and must be updated.');
       }
-      cohortFilters.push({
+      // Reserve the unsuffixed key for the action, even when a filter uses the same field.
+      cohortFilters.unshift({
         name: `cohort_${cohortParams.action.type}`,
         operator: OPERATORS.equals,
         value: [cohortParams.action.value],

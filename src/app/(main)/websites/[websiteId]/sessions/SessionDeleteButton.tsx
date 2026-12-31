@@ -4,14 +4,15 @@ import { ConfirmationForm } from '@/components/common/ConfirmationForm';
 import { useDeleteQuery, useMessages } from '@/components/hooks';
 import { Trash } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
+import { analyticsQueryKey } from '@/lib/analytics-query';
 
 const invalidationKeys = [
-  ['sessions:stats'],
-  ['websites:stats'],
-  ['websites:events'],
-  ['websites:events:stats'],
-  ['websites:revenue:chart'],
-  ['websites:revenue:metrics'],
+  [analyticsQueryKey('sessions/stats')],
+  [analyticsQueryKey('stats')],
+  [analyticsQueryKey('events')],
+  [analyticsQueryKey('events/stats')],
+  [analyticsQueryKey('revenue/chart')],
+  [analyticsQueryKey('revenue/metrics')],
   ['realtime'],
 ];
 

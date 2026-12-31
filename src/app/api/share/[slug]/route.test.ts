@@ -111,3 +111,24 @@ test('passes share parameters when resolving entity IDs for scoped boards', asyn
   );
   expect(token.websiteIds).toEqual(['team-site']);
 });
+
+test('does not issue a token for a deleted website', async () => {
+  const website = { id: 'website-1', userId: 'user-1', teamId: null };
+  const open = () =>
+    GET(new Request('http://localhost/api/share/slug'), {
+      params: Promise.resolve({ slug: 'slug' }),
+    });
+  vi.mocked(getShareByCode).mockResolvedValue({
+    id: 'share-1',
+    shareType: ENTITY_TYPE.website,
+    entityId: 'website-1',
+    parameters: {},
+  } as any);
+
+  vi.mocked(getWebsite).mockResolvedValue({ ...website, deletedAt: new Date() } as any);
+  expect((await open()).status).toBe(404);
+  expect(createToken).not.toHaveBeenCalled();
+
+  vi.mocked(getWebsite).mockResolvedValue({ ...website, deletedAt: null } as any);
+  expect((await open()).status).toBe(200);
+});

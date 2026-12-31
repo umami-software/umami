@@ -96,6 +96,17 @@ describe('useFilterParameters', () => {
     expect(params).not.toHaveProperty('pageSize');
   });
 
+  test('drops visitor filters on a share without Sessions and keeps the rest', () => {
+    shareValue = { parameters: { overview: true, sessions: false } };
+    nav.query = { path: 'x', distinctId: 'eq.user-1', distinctId1: 'eq.user-2', spf0: 'y' };
+    const params = setup();
+
+    expect(params.path).toBe('x');
+    expect(params).not.toHaveProperty('distinctId');
+    expect(params).not.toHaveProperty('distinctId1');
+    expect(params).not.toHaveProperty('spf0');
+  });
+
   test('drops filter params and share-gated params when filtering is disallowed', () => {
     shareValue = { parameters: { allowFilter: false } };
     nav.query = {

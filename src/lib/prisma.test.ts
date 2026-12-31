@@ -116,6 +116,8 @@ describe('getDateStringSQL timezone formatting', () => {
   });
 });
 
+const getFilterQuery = (filters: Record<string, any>) => prisma.parseFilters(filters).filterQuery;
+
 describe('getFilterQuery null handling', () => {
   // ClickHouse stores a missing value as '', so negative filters must keep those rows on
   // PostgreSQL too, e.g. "does not match .+" finds sessions without a distinct ID (#4596).
@@ -124,13 +126,11 @@ describe('getFilterQuery null handling', () => {
     ['does not contain', 'dnc.user', "coalesce(session.distinct_id, '') not ilike {{distinctId}}"],
     ['does not match regex', 'nre..+', "coalesce(session.distinct_id, '') !~* {{distinctId}}"],
   ])('treats a missing value as an empty string for %s', (_label, value, clause) => {
-    expect(prisma.getFilterQuery({ distinctId: value })).toContain(`and ${clause}`);
+    expect(getFilterQuery({ distinctId: value })).toContain(`and ${clause}`);
   });
 
   test('keeps positive filters on the bare column so they can use indexes', () => {
-    expect(prisma.getFilterQuery({ country: 'US' })).toContain(
-      'and session.country = ANY({{country}})',
-    );
+    expect(getFilterQuery({ country: 'US' })).toContain('and session.country = ANY({{country}})');
   });
 });
 
@@ -141,7 +141,7 @@ describe('getFilterQuery segment group', () => {
   test('joins a match-any segment to the active filters by and', () => {
     expect(
       normalize(
-        prisma.getFilterQuery({
+        getFilterQuery({
           browser: 'eq.chrome',
           path: 'eq./pricing',
           path1: 'eq./signup',
@@ -158,7 +158,7 @@ describe('getFilterQuery segment group', () => {
   test('keeps a match-all segment required when the active filters match any', () => {
     expect(
       normalize(
-        prisma.getFilterQuery({
+        getFilterQuery({
           browser: 'eq.chrome',
           os: 'eq.Linux',
           path: 'eq./pricing',
@@ -175,7 +175,7 @@ describe('getFilterQuery segment group', () => {
 
 // A table search lists only matching rows, whatever the active filters match on.
 test('getFilterQuery joins a table search by and when the active filters match any', () => {
-  const query = prisma.getFilterQuery({
+  const query = getFilterQuery({
     path: 'eq./pricing',
     country: 'eq.US',
     path1: 'c.blog',
@@ -201,6 +201,34 @@ describe('getDateWeeklySQL timezone formatting', () => {
     expect(prisma.getDateWeeklySQL('website_event.created_at', 'Asia/Tehran')).toBe(
       `concat(extract(dow from (website_event.created_at at time zone 'Asia/Tehran')), ':', to_char((website_event.created_at at time zone 'Asia/Tehran'), 'HH24'))`,
     );
+  });
+});
+
+// A slow regex keeps its connection after the visitor leaves, and there are only ten of them
+describe('rawQuery time limit', () => {
+  const client = () => prisma.client as any;
+
+  test('limits queries that filter by regex, in the same transaction as the query', async () => {
+    const tx = { $queryRawUnsafe: vi.fn(async (sql: string) => [{ sql }]) };
+    client().$transaction.mockImplementationOnce((run: any) => run(tx));
+    client().$queryRawUnsafe.mockClear();
+    const { filterQuery, queryParams } = prisma.parseFilters({ path: 'nre.^/shop' });
+
+    const result = await prisma.rawQuery(`select 1 where true ${filterQuery}`, queryParams);
+
+    expect(tx.$queryRawUnsafe.mock.calls[0][0]).toContain('statement_timeout');
+    expect(tx.$queryRawUnsafe.mock.calls[1]).toEqual([expect.stringContaining('!~* $1'), '^/shop']);
+    expect(result).toEqual([{ sql: tx.$queryRawUnsafe.mock.calls[1][0] }]);
+    expect(client().$queryRawUnsafe).not.toHaveBeenCalled();
+  });
+
+  test('does not limit other queries', async () => {
+    client().$transaction.mockClear();
+    const { filterQuery, queryParams } = prisma.parseFilters({ path: 'c.shop' });
+
+    await prisma.rawQuery(`select 1 where true ${filterQuery}`, queryParams);
+
+    expect(client().$transaction).not.toHaveBeenCalled();
   });
 });
 

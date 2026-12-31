@@ -2,6 +2,8 @@ import clickhouse from '@/lib/clickhouse';
 import { DEFAULT_PAGE_SIZE, EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
+import { containsPattern } from '@/lib/search';
+import { dateFilter } from '@/lib/sql-filters';
 import type { PageResult, QueryFilters, WebsiteEvent } from '@/lib/types';
 
 const FUNCTION_NAME = 'getWebsiteEvents';
@@ -24,8 +26,8 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
     ...filters,
     websiteId,
   });
-  const hasDataDateQuery = dateQuery.replaceAll('website_event.', 'event_data.');
-  const searchParams = search ? { eventSearch: `%${search}%` } : {};
+  const hasDataDateQuery = dateFilter('postgres', filters, 'event_data.created_at');
+  const searchParams = search ? { eventSearch: containsPattern(search) } : {};
 
   const searchQuery = search
     ? `and ((event_name ilike {{eventSearch}} and event_type = ${EVENT_TYPE.customEvent})
@@ -130,7 +132,7 @@ async function clickhouseQuery(websiteId: string, filters: QueryFilters) {
     ...filters,
     websiteId,
   });
-  const hasDataDateQuery = dateQuery.replaceAll('created_at', 'event_data_pivot.created_at');
+  const hasDataDateQuery = dateFilter('clickhouse', filters, 'event_data_pivot.created_at');
 
   const searchQuery = search
     ? `and ((positionCaseInsensitive(event_name, {search:String}) > 0 and event_type = ${EVENT_TYPE.customEvent})

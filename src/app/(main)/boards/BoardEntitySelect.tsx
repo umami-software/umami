@@ -27,7 +27,7 @@ export function BoardEntitySelect({
           pixelId={entityId}
           teamId={teamId}
           placeholder={t(labels.selectPixel)}
-          buttonProps={{ className: 'w-full' }}
+          buttonProps={{ style: { width: '100%' } }}
           onChange={value => onChange?.(value)}
         />
       </Box>
@@ -41,7 +41,7 @@ export function BoardEntitySelect({
           linkId={entityId}
           teamId={teamId}
           placeholder={t(labels.selectLink)}
-          buttonProps={{ className: 'w-full' }}
+          buttonProps={{ style: { width: '100%' } }}
           onChange={value => onChange?.(value)}
         />
       </Box>
@@ -54,7 +54,7 @@ export function BoardEntitySelect({
         websiteId={entityId}
         teamId={teamId}
         placeholder={t(labels.selectWebsite)}
-        buttonProps={{ className: 'w-full' }}
+        buttonProps={{ style: { width: '100%' } }}
         onChange={value => onChange?.(value)}
       />
     </Box>

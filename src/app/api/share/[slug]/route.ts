@@ -150,8 +150,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     data.pixelIds = authorizedEntityIds.pixelIds;
     data.linkIds = authorizedEntityIds.linkIds;
   } else if (share.shareType === ENTITY_TYPE.website) {
-    entity = await getWebsite(share.entityId);
-    if (!entity) return notFound();
+    const website = await getWebsite(share.entityId);
+    if (!website || website.deletedAt) return notFound();
+    entity = website;
     data.websiteId = share.entityId;
   } else if (share.shareType === ENTITY_TYPE.pixel) {
     entity = await getPixel(share.entityId);

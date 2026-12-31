@@ -19,26 +19,32 @@ import {
   useMessages,
   useMobile,
   useNavigation,
+  useShare,
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
-import { getReplayMinDuration } from '@/components/input/FilterEditForm';
-import {
-  isSearchOperator,
-  serializeSessionPropertyFilters,
-  serializeUniversalEventPropertyFilters,
-  splitFilterValues,
-} from '@/lib/params';
+import { getReplayMinDuration, removePropertyFilter, segmentFilters } from '@/lib/filter-set';
+import { isSearchOperator, splitFilterValues } from '@/lib/params';
+import styles from './FilterBar.module.css';
 
 export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const { formatValue } = useFormat();
   const { router, pathname, updateParams, replaceParams, query } = useNavigation();
-  const { segment, cohort, minDuration } = query;
+  const share = useShare();
+  const { minDuration } = query;
   const isReplaysPath = pathname.endsWith('/replays');
   const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
-  const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
+  const {
+    filters,
+    eventPropertyFilters,
+    sessionPropertyFilters,
+    segment,
+    cohort,
+    match,
+    operatorLabels,
+  } = useFilters();
   const { data, isLoading } = useWebsiteSegmentQuery(websiteId, segment || cohort);
   const [showSaveSegment, setShowSaveSegment] = useState(false);
   const canSaveSegment =
@@ -47,7 +53,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     eventPropertyFilters.length === 0 &&
     !segment &&
     !cohort &&
-    !pathname.includes('/share');
+    !share;
 
   const handleCloseFilter = (param: string) => {
     router.push(updateParams({ [param]: undefined }));
@@ -61,40 +67,8 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     router.push(replaceParams(isReplaysPath ? { minDuration: 0 } : undefined));
   };
 
-  const handleSessionPropertyFilterRemove = (index: number) => {
-    const clearedSessionPropertyFilters = Object.fromEntries(
-      Object.keys(query)
-        .filter(key => /^spf\d+$/.test(key))
-        .map(key => [key, undefined]),
-    );
-    const nextSessionPropertyFilters = sessionPropertyFilters.filter((_, i) => i !== index);
-
-    router.push(
-      updateParams({
-        ...clearedSessionPropertyFilters,
-        ...serializeSessionPropertyFilters(nextSessionPropertyFilters),
-      }),
-    );
-  };
-
-  const handleEventPropertyFilterRemove = (index: number) => {
-    const clearedEventPropertyFilters = Object.fromEntries(
-      Object.keys(query)
-        .filter(key => /^epf\d+$/.test(key))
-        .map(key => [key, undefined]),
-    );
-    const nextEventPropertyFilters = eventPropertyFilters.filter((_, i) => i !== index);
-
-    router.push(
-      updateParams({
-        ...clearedEventPropertyFilters,
-        ...serializeUniversalEventPropertyFilters(nextEventPropertyFilters),
-      }),
-    );
-  };
-
-  const handleSegmentRemove = (type: string) => {
-    router.push(updateParams({ [type]: undefined }));
+  const handlePropertyRemove = (group: 'session' | 'event', index: number) => {
+    router.push(updateParams(removePropertyFilter(query, group, index)));
   };
 
   if (
@@ -124,7 +98,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             value={[data?.name || segment]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
-            onRemove={() => handleSegmentRemove('segment')}
+            onRemove={() => handleCloseFilter('segment')}
           />
         )}
         {cohort && !isLoading && (
@@ -134,7 +108,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             value={[data?.name || cohort]}
             operator={operatorLabels.eq}
             removeLabel={t(labels.remove)}
-            onRemove={() => handleSegmentRemove('cohort')}
+            onRemove={() => handleCloseFilter('cohort')}
           />
         )}
         {filters.map(filter => {
@@ -157,28 +131,28 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         })}
         {eventPropertyFilters.map((filter, index) => (
           <FilterItem
-            key={`epf${index}`}
-            name={`epf${index}`}
+            key={`event-${index}`}
+            name={`event-${index}`}
             label={`${t(labels.eventProperties)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
             value={
               isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
             }
             removeLabel={t(labels.remove)}
-            onRemove={() => handleEventPropertyFilterRemove(index)}
+            onRemove={() => handlePropertyRemove('event', index)}
           />
         ))}
         {sessionPropertyFilters.map((filter, index) => (
           <FilterItem
-            key={`spf${index}`}
-            name={`spf${index}`}
+            key={`session-${index}`}
+            name={`session-${index}`}
             label={`${t(labels.sessionData)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
             value={
               isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
             }
             removeLabel={t(labels.remove)}
-            onRemove={() => handleSessionPropertyFilterRemove(index)}
+            onRemove={() => handlePropertyRemove('session', index)}
           />
         ))}
         {replayMinDuration && (
@@ -196,12 +170,11 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         {canSaveSegment && (
           <Tooltip>
             <TooltipTrigger
-              delay={0}
               render={
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="hover:bg-transparent"
+                  className={styles.action}
                   aria-label={t(labels.saveSegment)}
                   onClick={() => setShowSaveSegment(true)}
                 />
@@ -238,19 +211,17 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             <SegmentEditForm
               websiteId={websiteId}
               onClose={() => setShowSaveSegment(false)}
-              filters={filters}
-              sessionPropertyFilters={sessionPropertyFilters}
+              {...segmentFilters({ filters, sessionPropertyFilters, match })}
             />
           </DialogContent>
         </Dialog>
         <Tooltip>
           <TooltipTrigger
-            delay={0}
             render={
               <Button
                 variant="ghost"
                 size="sm"
-                className="hover:bg-transparent"
+                className={styles.action}
                 onClick={handleResetFilter}
               />
             }
@@ -311,22 +282,17 @@ export function FilterItem({
   const values = value.filter(v => v !== undefined && v !== '');
 
   return (
-    <div className="inline-flex h-8 max-w-[min(500px,100%)] items-center gap-1.5 rounded-md border border-border bg-card pl-2.5 pr-1 text-sm shadow-xs">
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="max-w-[220px] shrink-0 truncate text-foreground" title={label}>
+    <div className={styles.chip}>
+      <span className={styles.content}>
+        <span className={styles.label} title={label}>
           {label}
         </span>
-        {operator && (
-          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{operator}</span>
-        )}
+        {operator && <span className={styles.operator}>{operator}</span>}
         {values.length > 0 && (
-          <span className="flex min-w-0 items-center gap-1" title={values.join(', ')}>
+          <span className={styles.values} title={values.join(', ')}>
             {values.map(v => (
-              <span
-                key={v}
-                className="inline-flex h-6 min-w-0 items-center rounded-sm bg-muted px-2 font-medium text-foreground"
-              >
-                <span className="truncate">{v}</span>
+              <span key={v} className={styles.value}>
+                <span className={styles.valueText}>{v}</span>
               </span>
             ))}
           </span>
@@ -336,7 +302,7 @@ export function FilterItem({
         type="button"
         onClick={() => onRemove(name)}
         aria-label={`${removeLabel} ${label ?? name}`}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className={styles.remove}
       >
         <Icon>
           <X />

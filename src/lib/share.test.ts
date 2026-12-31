@@ -1,5 +1,21 @@
 import { describe, expect, test } from 'vitest';
-import { allowShareFilter, excludeShareFilterParam, getShareTheme } from './share';
+import {
+  allowShareDistinctId,
+  allowShareFilter,
+  excludeShareFilterParam,
+  getShareTheme,
+} from './share';
+
+// Shares hide Distinct ID menus unless Sessions is shared, matching what the server allows.
+// Board shares carry no sections, so they never show them.
+describe('allowShareDistinctId', () => {
+  test('returns true only when the Sessions section is shared', () => {
+    expect(allowShareDistinctId({ sessions: true })).toBe(true);
+    expect(allowShareDistinctId({ overview: true, sessions: false })).toBe(false);
+    expect(allowShareDistinctId({})).toBe(false);
+    expect(allowShareDistinctId(null)).toBe(false);
+  });
+});
 
 describe('allowShareFilter', () => {
   test('returns true when parameters are missing', () => {

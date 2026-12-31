@@ -1,5 +1,5 @@
 import type { Report } from '@/generated/prisma/client';
-import { type AnalyticsParameters, serializeAnalyticsQuery } from '@/lib/analytics-query';
+import type { AnalyticsParameters } from '@/lib/analytics-query';
 import type { ReactQueryOptions } from '@/lib/types';
 import type {
   GoalBreakdownData,
@@ -8,12 +8,7 @@ import type {
   GoalResult,
   GoalSummaryData,
 } from '@/queries/sql/goals/getGoal';
-import { useApi } from '../useApi';
-import { useDateParameters } from '../useDateParameters';
-import { useFilterParameters } from '../useFilterParameters';
-import { useModified } from '../useModified';
-import { usePagedQuery } from '../usePagedQuery';
-import { useAnalyticsQuery } from './useAnalyticsQuery';
+import { useAnalyticsQuery, usePagedAnalyticsQuery } from './useAnalyticsQuery';
 
 /** A saved goal in the goal list, with its stats for the page's date range and filters. */
 export type GoalOverviewItem = Omit<Report, 'parameters'> & {
@@ -30,18 +25,7 @@ export function useGoalsOverviewQuery(
   { websiteId }: { websiteId: string },
   options?: ReactQueryOptions,
 ) {
-  const { get } = useApi();
-  const { startAt, endAt, timezone, unit } = useDateParameters();
-  const filters = useFilterParameters({ includePagination: false });
-  const { modified } = useModified('websites:goals');
-  const query = serializeAnalyticsQuery({ startAt, endAt, timezone, unit, ...filters });
-
-  return usePagedQuery<GoalOverviewItem[]>({
-    queryKey: ['websites:goals:overview', { websiteId, ...query, modified }],
-    queryFn: params => get(`/websites/${websiteId}/goals/overview`, { ...query, ...params }),
-    enabled: !!websiteId,
-    ...options,
-  });
+  return usePagedAnalyticsQuery<GoalOverviewItem[]>('goals/overview', { websiteId }, options);
 }
 
 export function useGoalQuery(

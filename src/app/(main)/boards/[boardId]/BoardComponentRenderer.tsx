@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { useMessages } from '@/components/hooks';
 import { BOARD_ENTITY_TYPES } from '@/lib/boards';
 import type { BoardComponentConfig } from '@/lib/types';
-import { getComponentDefinition } from '../boardComponentRegistry';
+import { getComponentDefinition, getComponentProps } from '../boardComponentRegistry';
 
 function BoardComponentRendererComponent({
   config,
@@ -30,7 +30,7 @@ function BoardComponentRendererComponent({
   const Component =
     (entityType && definition.componentByEntityType?.[entityType]) || definition.component;
 
-  if (!websiteId && definition.requiresWebsite !== false) {
+  if (!websiteId && definition.entities !== 'none') {
     const emptyLabel =
       entityType === BOARD_ENTITY_TYPES.pixel
         ? t(labels.selectPixel)
@@ -49,7 +49,7 @@ function BoardComponentRendererComponent({
     <Component
       {...(websiteId ? { websiteId } : {})}
       {...(isPreview ? { isPreview } : {})}
-      {...config.props}
+      {...getComponentProps(definition, config.props)}
     />
   );
 }

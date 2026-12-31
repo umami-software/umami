@@ -10,6 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
+import cardStyles from '@/components/common/FormCard.module.css';
 import {
   useMessages,
   useTeamQuery,
@@ -50,7 +51,7 @@ export function TeamTwoFactorSettings({ teamId }: { teamId: string }) {
 
   return (
     <Card>
-      <CardContent className="gap-4">
+      <CardContent className={cardStyles.details}>
         {showConfigurationError && (
           <Text size="sm" color="muted">
             {t(messages.twoFactorErrorNotConfigured)}

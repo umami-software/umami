@@ -2,8 +2,8 @@ import clickhouse from '@/lib/clickhouse';
 import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
+import { containsPattern } from '@/lib/search';
 import type { PageResult, QueryFilters, WebsiteSession } from '@/lib/types';
-import { QUALIFIED_FILTER_COLUMNS } from '@/queries/sql/sessions/getWebsiteSessions';
 
 const FUNCTION_NAME = 'getRevenueSessions';
 
@@ -23,7 +23,7 @@ async function relationalQuery(websiteId: string, currency: string, filters: Que
     ...filters,
     websiteId,
     currency,
-    search: search ? `%${search}%` : undefined,
+    search: search ? containsPattern(search) : undefined,
   });
 
   const searchQuery = search
@@ -99,7 +99,7 @@ async function clickhouseQuery(websiteId: string, currency: string, filters: Que
       currency,
     },
     {
-      columns: QUALIFIED_FILTER_COLUMNS,
+      prefix: 'website_event.',
     },
   );
 
@@ -109,11 +109,6 @@ async function clickhouseQuery(websiteId: string, currency: string, filters: Que
            or (positionCaseInsensitive(website_event.os, {search:String}) > 0)
            or (positionCaseInsensitive(website_event.device, {search:String}) > 0))`
     : '';
-  const normalizedFilterQuery = filterQuery.replace(
-    /referrer_domain != hostname/g,
-    'website_event.referrer_domain != website_event.hostname',
-  );
-
   return pagedRawQuery(
     `
     select
@@ -139,7 +134,7 @@ async function clickhouseQuery(websiteId: string, currency: string, filters: Que
     where website_id = {websiteId:UUID}
       and event_type != ${EVENT_TYPE.performance}
     ${dateQuery}
-    ${normalizedFilterQuery}
+    ${filterQuery}
     ${searchQuery}
       and session_id in (
         select distinct session_id

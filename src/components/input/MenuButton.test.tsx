@@ -1,4 +1,4 @@
-import { DropdownMenuItem, Icon, Row, Text } from '@umami/react-zen';
+import { Icon, MenuItem, Row, Text } from '@umami/react-zen';
 import { expect, test, vi } from 'vitest';
 import { Edit } from '@/components/icons';
 import { render, screen } from '@/test/render';
@@ -8,14 +8,14 @@ test('opens the menu and runs the chosen item', async () => {
   const onEdit = vi.fn();
   const { user } = render(
     <MenuButton>
-      <DropdownMenuItem onClick={onEdit}>
+      <MenuItem onSelect={onEdit}>
         <Row alignItems="center" gap>
           <Icon>
             <Edit />
           </Icon>
           <Text>Edit</Text>
         </Row>
-      </DropdownMenuItem>
+      </MenuItem>
     </MenuButton>,
   );
 

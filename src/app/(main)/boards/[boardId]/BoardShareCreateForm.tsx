@@ -5,7 +5,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { useApi, useBoardQuery, useMessages, useModified, useNavigation } from '@/components/hooks';
@@ -99,7 +99,7 @@ export function BoardShareCreateForm({
       {({ watch, setValue }) => (
         <Column gap="6">
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-            <TextField autoComplete="off" autoFocus />
+            <TextInput autoComplete="off" autoFocus />
           </FormField>
           {entityType && (
             <FormField label={entityLabel} name="entityId" rules={{ required: t(labels.required) }}>

@@ -5,9 +5,10 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRef } from 'react';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { useMessages, useUpdateQuery, useWebsite } from '@/components/hooks';
 import { DOMAIN_REGEX } from '@/lib/constants';
 
@@ -37,9 +38,9 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
 
         return (
           <Card>
-            <CardContent className="gap-6">
+            <CardContent className={cardStyles.content}>
               <FormField name="id" label={t(labels.websiteId)}>
-                <TextField
+                <TextInput
                   data-test="text-field-websiteId"
                   value={website?.id}
                   readOnly
@@ -52,7 +53,7 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
                 name="name"
                 rules={{ required: t(labels.required) }}
               >
-                <TextField />
+                <TextInput />
               </FormField>
               <FormField
                 label={t(labels.domain)}
@@ -66,10 +67,10 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
                   },
                 }}
               >
-                <TextField />
+                <TextInput />
               </FormField>
             </CardContent>
-            <CardFooter className="justify-end">
+            <CardFooter className={cardStyles.actions}>
               <FormSubmitButton variant="outline" disabled={!isDirty} data-test="button-submit">
                 {t(labels.save)}
               </FormSubmitButton>

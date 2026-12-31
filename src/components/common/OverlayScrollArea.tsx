@@ -1,4 +1,4 @@
-import { cn, ScrollBar, ScrollArea as ZenScrollArea } from '@umami/react-zen';
+import { cn, ScrollAreaScrollbar, ScrollArea as ZenScrollArea } from '@umami/react-zen';
 import {
   type ComponentProps,
   type CSSProperties,
@@ -51,7 +51,7 @@ export function OverlayScrollArea({
     ) : (
       <>
         {children}
-        <ScrollBar orientation="horizontal" />
+        <ScrollAreaScrollbar orientation="horizontal" />
       </>
     );
 

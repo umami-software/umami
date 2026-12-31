@@ -18,10 +18,11 @@ import {
   Slider,
   Switch,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useId, useState } from 'react';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { useMessages, useSubscription, useUpdateQuery, useWebsite } from '@/components/hooks';
 import { Video } from '@/components/icons';
 import { getRecorderConfig, type RecorderConfig } from '@/lib/recorder';
@@ -182,7 +183,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
 
   if (isLoading) {
     return (
-      <Card className="relative min-h-24">
+      <Card className={cardStyles.card}>
         <Loading placement="absolute" />
       </Card>
     );
@@ -210,7 +211,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
 
   return (
     <Card>
-      <CardContent className="gap-4">
+      <CardContent className={cardStyles.details}>
         <Field orientation="horizontal">
           <Switch
             id={replaySwitchId}
@@ -234,7 +235,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
             <Column gap="2">
               <Label>{t(labels.recorderCode)}</Label>
               <Text color="muted">{t(messages.trackingCode)}</Text>
-              <TextField
+              <TextInput
                 value={recorderCode}
                 readOnly
                 allowCopy
@@ -264,11 +265,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
                     value={maskLevel}
                     onValueChange={v => setMaskLevel(v as typeof maskLevel)}
                   >
-                    <SelectTrigger
-                      id={maskLevelId}
-                      className="w-full"
-                      style={{ maxWidth: '360px' }}
-                    >
+                    <SelectTrigger id={maskLevelId} style={{ width: '100%', maxWidth: '360px' }}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent alignItemWithTrigger={false}>
@@ -289,11 +286,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
                     value={maxDuration}
                     onValueChange={v => setMaxDuration(v as string)}
                   >
-                    <SelectTrigger
-                      id={maxDurationId}
-                      className="w-full"
-                      style={{ maxWidth: '360px' }}
-                    >
+                    <SelectTrigger id={maxDurationId} style={{ width: '100%', maxWidth: '360px' }}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent alignItemWithTrigger={false}>
@@ -307,7 +300,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
                     </SelectContent>
                   </Select>
                 </Field>
-                <TextField
+                <TextInput
                   label={t(labels.blockSelector)}
                   value={blockSelector}
                   onValueChange={setBlockSelector}
@@ -318,7 +311,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
         )}
       </CardContent>
       {(replayEnabled || heatmapEnabled) && (
-        <CardFooter className="justify-end">
+        <CardFooter className={cardStyles.actions}>
           <Button variant="outline" onClick={handleSave} disabled={isPending || !hasChanges}>
             {t(labels.save)}
           </Button>

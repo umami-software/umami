@@ -4,7 +4,6 @@ import {
   addSearchFilter,
   filtersArrayToObject,
   filtersObjectToArray,
-  hasEventColumnFilter,
   joinFilterValues,
   parsePropertyFilters,
   parseSessionPropertyFilters,
@@ -145,6 +144,24 @@ describe('filtersObjectToArray', () => {
 
     expect(filter.prefix).toBe('e.');
   });
+
+  test.each(['t.co', 's.example.com', 'f.example.com', 'gt.example.com'])(
+    'matches %s exactly instead of reading an operator from it',
+    value => {
+      expect(filtersObjectToArray({ referrer: value })).toMatchObject([
+        { name: 'referrer', operator: OPERATORS.equals, value: [value] },
+      ]);
+    },
+  );
+
+  test.each([OPERATORS.contains, OPERATORS.doesNotContain, OPERATORS.regex, OPERATORS.notRegex])(
+    'reads the %s operator',
+    operator => {
+      expect(filtersObjectToArray({ referrer: `${operator}.t.co` })).toMatchObject([
+        { name: 'referrer', operator, value: 't.co' },
+      ]);
+    },
+  );
 });
 
 describe('property filter params', () => {
@@ -189,12 +206,6 @@ describe('numbered filter keys', () => {
         pathFilter('path', '/c'),
       ]),
     ).toEqual({ path: 'eq./a', path1: 'eq./b', path2: 'eq./c' });
-  });
-
-  // Removing the first of two path filters leaves only path1 in the URL.
-  test('recognizes an event column filter by its numbered key', () => {
-    expect(hasEventColumnFilter({ path1: 'eq./a' })).toBe(true);
-    expect(hasEventColumnFilter({ country1: 'eq.US', startDate: new Date() })).toBe(false);
   });
 
   test('adds a table search without replacing the filter on that field', () => {

@@ -26,3 +26,20 @@ test('links to a filter for exactly the clicked value', () => {
     value: ['Shoes, Bags & More'],
   });
 });
+
+// The external-link icon must be reachable and identifiable by keyboard and
+// assistive technology, not only on hover.
+test('external link has an accessible name and is keyboard focusable', () => {
+  render(
+    <FilterLink type="url" value="/pricing" externalUrl="https://example.com/pricing" />,
+  );
+
+  const link = screen.getByRole('link', { name: 'Open URL' });
+
+  expect(link.getAttribute('href')).toBe('https://example.com/pricing');
+  expect(link.getAttribute('target')).toBe('_blank');
+
+  link.focus();
+
+  expect(document.activeElement).toBe(link);
+});

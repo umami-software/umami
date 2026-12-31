@@ -33,7 +33,6 @@ export function SessionReplaysTable({
         {(row: any) => (
           <Tooltip>
             <TooltipTrigger
-              delay={0}
               render={
                 <Button
                   variant={row.id === selectedId ? 'default' : 'ghost'}

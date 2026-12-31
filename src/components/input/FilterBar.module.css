@@ -1,0 +1,89 @@
+.action:hover {
+  background-color: transparent;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  height: var(--space-8);
+  max-width: min(500px, 100%);
+  padding-left: var(--space-2_5);
+  padding-right: var(--space-1);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--font-size-sm);
+  line-height: var(--font-leading-sm);
+}
+
+.content,
+.values {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.content {
+  gap: var(--space-1_5);
+}
+
+.values {
+  gap: var(--space-1);
+}
+
+.label,
+.valueText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label {
+  max-width: 220px;
+  flex-shrink: 0;
+  color: var(--text-default);
+}
+
+.operator {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.value,
+.remove {
+  display: inline-flex;
+  align-items: center;
+  height: var(--space-6);
+  border-radius: var(--radius-sm);
+}
+
+.value {
+  min-width: 0;
+  background-color: var(--surface-secondary);
+  padding-inline: var(--space-2);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-default);
+}
+
+.remove {
+  width: var(--space-6);
+  flex-shrink: 0;
+  cursor: pointer;
+  justify-content: center;
+  color: var(--text-muted);
+  transition:
+    background-color var(--duration-normal),
+    color var(--duration-normal);
+}
+
+.remove:hover {
+  background-color: var(--surface-secondary);
+  color: var(--text-default);
+}
+
+.remove:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--border-focus) 50%, transparent);
+}

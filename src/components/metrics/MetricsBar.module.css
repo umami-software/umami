@@ -9,8 +9,8 @@
 }
 
 .joined > * {
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
 }
 
 /* Inside a MetricsChartPanel: round the top corners to sit inside the panel's border. */

@@ -4,7 +4,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  PasswordField,
+  PasswordInput,
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { setClientAuthToken } from '@/lib/client';
@@ -48,7 +48,7 @@ export function PasswordEditForm({
         name="currentPassword"
         rules={{ required: 'Required' }}
       >
-        <PasswordField autoComplete="current-password" />
+        <PasswordInput autoComplete="current-password" />
       </FormField>
       <FormField
         name="newPassword"
@@ -58,7 +58,7 @@ export function PasswordEditForm({
           minLength: { value: 8, message: t(messages.minPasswordLength, { n: '8' }) },
         }}
       >
-        <PasswordField autoComplete="new-password" />
+        <PasswordInput autoComplete="new-password" />
       </FormField>
       <FormField
         name="confirmPassword"
@@ -69,7 +69,7 @@ export function PasswordEditForm({
           validate: samePassword,
         }}
       >
-        <PasswordField autoComplete="confirm-password" />
+        <PasswordInput autoComplete="confirm-password" />
       </FormField>
       <DialogFooter>
         {!required && (

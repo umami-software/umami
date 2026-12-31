@@ -12,6 +12,7 @@ import {
   useTimezone,
   useUTMMetricsQuery,
 } from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 import { buildUtmChartData, getUtmDimension } from './UTM';
 
@@ -151,7 +152,7 @@ export function BoardUTM({
                     paddingLeft="3"
                     width="100%"
                   >
-                    <Text weight="bold" className="tabular-nums" title={String(row.views)}>
+                    <Text weight="bold" className={tableStyles.number} title={String(row.views)}>
                       {formatLongNumber(row.views)}
                     </Text>
                   </Row>

@@ -1,4 +1,4 @@
-import { Icon, LoadingButton, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
+import { Button, Icon, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useApi, useMessages } from '@/components/hooks';
@@ -31,10 +31,7 @@ export function ExportButton({ websiteId }: { websiteId: string }) {
 
   return (
     <Tooltip>
-      <TooltipTrigger
-        delay={0}
-        render={<LoadingButton variant="ghost" loading={isLoading} onClick={handleClick} />}
-      >
+      <TooltipTrigger render={<Button variant="ghost" loading={isLoading} onClick={handleClick} />}>
         {!isLoading && (
           <Icon>
             <Download />

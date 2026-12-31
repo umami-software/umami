@@ -86,7 +86,7 @@ export function DialogButton({
     style.maxHeight = '100%';
     style.borderRadius = 0;
     // The pinned header below already spaces the content from the top.
-    style.padding = '0 calc(var(--spacing) * 6) calc(var(--spacing) * 6)';
+    style.padding = '0 var(--space-6) var(--space-6)';
   }
 
   const dialogTitle = title === undefined ? label : title;
@@ -112,7 +112,7 @@ export function DialogButton({
       {!isControlled &&
         (tooltip ? (
           <Tooltip>
-            <DialogTrigger render={<TooltipTrigger delay={0} render={triggerButton} />}>
+            <DialogTrigger render={<TooltipTrigger render={triggerButton} />}>
               {triggerContent}
             </DialogTrigger>
             <TooltipContent>{tooltip}</TooltipContent>

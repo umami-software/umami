@@ -1,7 +1,11 @@
 .root {
-  --overlay-scrollbar-track: var(--muted);
-  --overlay-scrollbar-thumb: color-mix(in oklch, var(--foreground) 15%, var(--background));
-  --overlay-scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 35%, var(--background));
+  --overlay-scrollbar-track: var(--surface-secondary);
+  --overlay-scrollbar-thumb: color-mix(in oklch, var(--text-default) 15%, var(--surface-base));
+  --overlay-scrollbar-thumb-hover: color-mix(
+    in oklch,
+    var(--text-default) 35%,
+    var(--surface-base)
+  );
   --overlay-scrollbar-viewport-padding-right: 0px;
   --overlay-scrollbar-vertical-margin-right: 2px;
   /* Flex column so the viewport also shrinks to a max-height, not only a fixed height. */
@@ -70,12 +74,16 @@
 }
 
 :global(.dark) .root {
-  --overlay-scrollbar-thumb: color-mix(in oklch, var(--foreground) 35%, var(--background));
-  --overlay-scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 50%, var(--background));
+  --overlay-scrollbar-thumb: color-mix(in oklch, var(--text-default) 35%, var(--surface-base));
+  --overlay-scrollbar-thumb-hover: color-mix(
+    in oklch,
+    var(--text-default) 50%,
+    var(--surface-base)
+  );
 }
 
 .container {
-  --overlay-scroll-indicator-background: var(--card);
+  --overlay-scroll-indicator-background: var(--surface-card);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -138,23 +146,23 @@
   height: 24px;
   margin: 4px 0;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 9999px;
   background-color: var(--overlay-scroll-indicator-background);
   box-shadow:
     0 1px 3px 0 rgb(0 0 0 / 0.1),
     0 1px 2px -1px rgb(0 0 0 / 0.1);
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   cursor: pointer;
   pointer-events: auto;
 }
 
 .indicatorButton:hover {
-  background-color: var(--muted);
-  color: var(--foreground);
+  background-color: var(--surface-secondary);
+  color: var(--text-default);
 }
 
 .indicatorButton:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }

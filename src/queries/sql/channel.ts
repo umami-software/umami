@@ -74,9 +74,13 @@ export function channelCase(db: Dialect, revenue = false) {
   const medium = (value: string) => contains(db, 'utm_medium', [value]);
   const stripWww = db === 'postgres' ? 'regexp_replace' : 'replaceRegexpOne';
   const normalized = (column: string) => `${stripWww}(lower(${column}), '^www[.]', '')`;
+  // A missing referrer or query is NULL in PostgreSQL and '' in ClickHouse.
+  const direct = revenue
+    ? "referrer_domain = '' and url_query = ''"
+    : "coalesce(referrer_domain, '') = '' and coalesce(url_query, '') = ''";
   return `case
     ${revenue && db === 'clickhouse' ? "when tracked = 0 then 'unknown'" : ''}
-    when referrer_domain = '' and url_query = '' then 'direct'
+    when ${direct} then 'direct'
     when ${ad} or ${contains(db, 'url_query', PAID_AD_PARAMS)} then 'paidAds'
     when ${medium('affiliate')} then 'affiliate'
     when ${medium('sms')} or ${contains(db, 'utm_source', ['sms'])} then 'sms'

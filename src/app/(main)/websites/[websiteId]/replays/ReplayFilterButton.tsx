@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Column, DialogFooter, Label, Text, TextField } from '@umami/react-zen';
+import { Button, Column, DialogFooter, Label, Text, TextInput } from '@umami/react-zen';
 import { useState } from 'react';
 import { useMessages, useMobile, useNavigation } from '@/components/hooks';
 import { ListFilter } from '@/components/icons';
@@ -54,7 +54,7 @@ function ReplayFilterForm({ minDuration, onClose }: { minDuration: string; onClo
       <Column gap="2">
         <Label>{t(labels.minDurationSeconds)}</Label>
         <Text color="muted">{t(messages.replayMinDurationDescription)}</Text>
-        <TextField
+        <TextInput
           value={value}
           onValueChange={handleChange}
           autoFocus

@@ -36,6 +36,7 @@ import { ListFilter, X } from '@/components/icons';
 import { ChartTypeToggle } from '@/components/input/ChartTypeToggle';
 import { DialogButton } from '@/components/input/DialogButton';
 import { FilterBarContainer, FilterItem } from '@/components/input/FilterBar';
+import filterStyles from '@/components/input/FilterBar.module.css';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { WebsiteDateFilter } from '@/components/input/WebsiteDateFilter';
 import { MetricCard } from '@/components/metrics/MetricCard';
@@ -199,12 +200,11 @@ export function ErrorFilterBar() {
       <Row alignItems="center">
         <Tooltip>
           <TooltipTrigger
-            delay={0}
             render={
               <Button
                 variant="ghost"
                 size="sm"
-                className="hover:bg-transparent"
+                className={filterStyles.action}
                 aria-label={tm(labels.clearAll)}
                 onClick={clearAll}
               />

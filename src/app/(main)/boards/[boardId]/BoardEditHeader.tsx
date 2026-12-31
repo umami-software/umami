@@ -1,4 +1,4 @@
-import { Button, LoadingButton, Row } from '@umami/react-zen';
+import { Button, Row } from '@umami/react-zen';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useBoard, useMessages, useNavigation } from '@/components/hooks';
 import { getBoardEntity, getBoardEntityParamKey } from '@/lib/boards';
@@ -33,9 +33,9 @@ export function BoardDesignHeader() {
         <Button variant="ghost" onClick={handleCancel}>
           {t(labels.cancel)}
         </Button>
-        <LoadingButton onClick={handleSave} loading={isPending}>
+        <Button onClick={handleSave} loading={isPending}>
           {t(labels.save)}
-        </LoadingButton>
+        </Button>
       </Row>
     </PageHeader>
   );

@@ -39,8 +39,8 @@ export function NavMenu({
           <Row
             padding
             borderRadius
-            hover={{ backgroundColor: 'muted' }}
-            backgroundColor={isSelected ? 'muted' : undefined}
+            hover={{ backgroundColor: 'hover' }}
+            backgroundColor={isSelected ? 'selected' : undefined}
           >
             <IconLabel icon={icon}>
               <Text weight={isSelected ? 'bold' : 'normal'}>{label}</Text>

@@ -56,7 +56,7 @@ export function AdsConnectionSelect({ websiteId }: { websiteId: string }) {
           value={isKnown && connection ? connection : connections[0].id}
           onValueChange={id => router.push(updateParams({ connection: id }))}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger style={{ width: '100%' }}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>

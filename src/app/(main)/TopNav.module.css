@@ -1,0 +1,117 @@
+.breadcrumb,
+.list,
+.secondRow,
+.item {
+  min-width: 0;
+}
+
+.breadcrumb {
+  max-width: 100%;
+}
+
+.list,
+.secondRow {
+  flex-wrap: nowrap;
+  gap: var(--space-0_5);
+}
+
+.secondRow {
+  margin-top: var(--space-0_5);
+}
+
+@media (min-width: 40rem) {
+  .list {
+    gap: var(--space-1);
+  }
+}
+
+.selectorItem,
+.separator {
+  flex-shrink: 0;
+}
+
+.link,
+.page {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--space-2_5);
+  height: var(--space-8);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-leading-sm);
+}
+
+.link {
+  max-width: 200px;
+  border-radius: min(var(--radius-md), 10px);
+  transition:
+    background-color var(--duration-normal),
+    color var(--duration-normal);
+}
+
+.page,
+.team {
+  max-width: 220px;
+}
+
+.team,
+.selector {
+  gap: var(--space-1_5);
+}
+
+.selector {
+  height: var(--space-8);
+  max-width: 240px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.selector:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.selector[aria-expanded="true"] {
+  background-color: var(--surface-hover-strong);
+}
+
+.current {
+  color: var(--text-default);
+}
+
+@media (hover: hover) {
+  .link:hover,
+  .selector:hover,
+  .team:hover {
+    background-color: var(--surface-hover-strong);
+    color: var(--text-default);
+  }
+}
+
+@media (width < 48rem) {
+  .link,
+  .page,
+  .selectorItem,
+  .selector,
+  .team {
+    min-width: 0;
+  }
+  .selectorItem,
+  .selector,
+  .team {
+    flex-shrink: 1;
+  }
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  pointer-events: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  flex-shrink: 0;
+  color: var(--text-muted);
+}

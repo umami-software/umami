@@ -9,7 +9,10 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/prisma', () => ({ default: db }));
-vi.mock('@/lib/clickhouse', () => ({ default: db }));
+vi.mock(import('@/lib/clickhouse'), async importOriginal => {
+  const { default: clickhouse } = await importOriginal();
+  return { default: { ...clickhouse, rawQuery: db.rawQuery } };
+});
 vi.mock('./getRealtimeActivity', () => ({ getRealtimeActivity: async () => [] }));
 vi.mock('./pageviews/getPageviewStats', () => ({ getPageviewStats: async () => minutes }));
 

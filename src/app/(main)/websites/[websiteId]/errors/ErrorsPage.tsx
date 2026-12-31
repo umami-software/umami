@@ -7,6 +7,7 @@ import { DateDistance } from '@/components/common/DateDistance';
 import { SECTION_GAP } from '@/components/common/GridRow';
 import { TextLink } from '@/components/common/TextLink';
 import { useNavigation } from '@/components/hooks/useNavigation';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 import {
   ErrorControls,
@@ -79,14 +80,14 @@ export function ErrorsPage({ websiteId }: { websiteId: string }) {
               </DataColumn>
               <DataColumn id="occurrences" label={t('occurrences')} align="end" width="120px">
                 {row => (
-                  <span className="tabular-nums" title={String(row.occurrences)}>
+                  <span className={tableStyles.number} title={String(row.occurrences)}>
                     {formatLongNumber(row.occurrences)}
                   </span>
                 )}
               </DataColumn>
               <DataColumn id="visits" label={t('visits')} align="end" width="130px">
                 {row => (
-                  <span className="tabular-nums" title={String(row.visits)}>
+                  <span className={tableStyles.number} title={String(row.visits)}>
                     {formatLongNumber(row.visits)}
                   </span>
                 )}

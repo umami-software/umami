@@ -99,11 +99,9 @@ function ShareUrlCell({ url, value }: { url: string; value: string }) {
       <Row style={{ flexShrink: 0 }}>
         <Tooltip>
           <TooltipTrigger
-            delay={0}
             render={
               <Button
                 variant="ghost"
-                nativeButton={false}
                 render={<a href={url} target="_blank" rel="noreferrer" />}
                 aria-label="Open URL"
               />

@@ -29,8 +29,10 @@ import { useFormat } from '@/components/hooks/useFormat';
 import { useNavigation } from '@/components/hooks/useNavigation';
 import { useTimezone } from '@/components/hooks/useTimezone';
 import { Bug, User, Video } from '@/components/icons';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { SessionModal } from '../../sessions/SessionModal';
 import { ErrorControls, ErrorStats, useErrorFilters, useErrorQuery } from '../ErrorShared';
+import styles from './ErrorIssuePage.module.css';
 
 export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issueId: string }) {
   const t = useTranslations('errorTracking');
@@ -151,7 +153,7 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
                 <DataColumn id="createdAt" label={t('time')} width="minmax(190px, 1fr)">
                   {row => (
                     <TextLink href={updateParams({ occurrence: row.id })} scroll={false}>
-                      <Text className="tabular-nums">
+                      <Text className={tableStyles.number}>
                         {formatTimezoneDate(row.createdAt, 'PPpp')}
                       </Text>
                     </TextLink>
@@ -200,7 +202,7 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
         title={t('details')}
         subtitle={
           occurrenceTime ? (
-            <Text color="muted" className="tabular-nums">
+            <Text color="muted" className={tableStyles.number}>
               {formatTimezoneDate(occurrenceTime, 'PPpp')}
             </Text>
           ) : undefined
@@ -285,17 +287,13 @@ export function ErrorIssuePage({ websiteId, issueId }: { websiteId: string; issu
               <Text weight="semibold" style={{ overflowWrap: 'anywhere' }}>
                 {event.name}: {event.message}
               </Text>
-              <pre className="overflow-x-auto rounded-md border border-border bg-muted p-4 font-mono text-sm whitespace-pre-wrap break-words">
-                {event.stack || t('noStack')}
-              </pre>
+              <pre className={styles.details}>{event.stack || t('noStack')}</pre>
               {Object.keys(event.tags).length > 0 && (
                 <Column gap="2">
                   <Text size="xs" color="muted">
                     {t('tags')}
                   </Text>
-                  <pre className="overflow-x-auto rounded-md border border-border bg-muted p-4 font-mono text-sm whitespace-pre-wrap break-words">
-                    {JSON.stringify(event.tags, null, 2)}
-                  </pre>
+                  <pre className={styles.details}>{JSON.stringify(event.tags, null, 2)}</pre>
                 </Column>
               )}
             </Column>
