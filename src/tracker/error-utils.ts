@@ -3,20 +3,25 @@ export function scrubErrorText(value: string, limit = 2000): string {
   return value
     .replaceAll('\u0000', '') // Postgres rejects U+0000 in text
     .slice(0, limit)
-    .replace(/https?:\/\/[^\s)]+/g, url => {
+    .replace(/https?:\/\/[^\s"'<>]+/gi, url => {
       try {
-        const location = url.match(/:\d+:\d+$/)?.[0] || '';
-        const parsed = new URL(location ? url.slice(0, -location.length) : url);
-        return `${parsed.origin}${parsed.pathname}${location}`;
+        const suffix = url.match(/(?::\d+:\d+)?\)?$/)?.[0] || '';
+        const parsed = new URL(url.slice(0, url.length - suffix.length));
+        return `${parsed.origin}${parsed.pathname}${suffix}`;
       } catch {
         return '[url]';
       }
     })
-    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[email]')
+    .replace(/(^|[^\w.+-])[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '$1[email]')
     .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g, '[token]')
+    .replace(/\b((?:set-)?cookie)[ \t]*:[^\r\n]*/gi, '$1=[redacted]')
+    .replace(/\b((?:proxy-)?authorization)[ \t]*:[^\r\n]*/gi, '$1=[redacted]')
     .replace(
-      /\b(password|secret|token|authorization|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi,
-      '$1=[redacted]',
+      /\b([\w-]*(?:password|secret|token|authorization|api[_-]?key|cookie))(["']?)[ \t]*[:=][ \t]*("(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?|[^\s,;]+)/gi,
+      (_, key, quote, raw) => {
+        const delimiter = raw[0] === '"' || raw[0] === "'" ? raw[0] : '';
+        return quote ? `${key}${quote}: ${delimiter}[redacted]${delimiter}` : `${key}=[redacted]`;
+      },
     )
     .slice(0, limit);
 }
