@@ -2,7 +2,7 @@ import { EVENT_COLUMNS, FILTER_COLUMNS, SEGMENT_TYPES, SESSION_COLUMNS } from '@
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
 import { fieldsParam, searchParams, withDateRange } from '@/lib/schema';
-import { canViewWebsiteSection } from '@/permissions';
+import { canViewSharedWebsiteFilters, canViewWebsiteSection } from '@/permissions';
 import { getWebsiteSegments } from '@/queries/prisma';
 import { getValues } from '@/queries/sql';
 
@@ -42,6 +42,12 @@ export async function GET(
   // distinctId values identify individual visitors, so they are only available
   // to shares that expose the Sessions section.
   if (type === 'distinctId' && !(await canViewWebsiteSection(auth, websiteId, 'sessions'))) {
+    return unauthorized();
+  }
+
+  // Segment and cohort names are filter options, so shares with filters turned off don't get
+  // them, matching the segments route.
+  if (SEGMENT_TYPES[type] && !(await canViewSharedWebsiteFilters(auth, websiteId))) {
     return unauthorized();
   }
 

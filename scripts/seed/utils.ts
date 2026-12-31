@@ -6,11 +6,12 @@ export interface WeightedOption<T> {
 }
 
 let rng: () => number = Math.random;
+let extraRng: () => number = Math.random;
 
 // Mulberry32. With a seed, every run produces the same data, which docs screenshots rely on.
-export function setSeed(seed: number): void {
+function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
-  rng = () => {
+  return () => {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -19,13 +20,24 @@ export function setSeed(seed: number): void {
   };
 }
 
+export function setSeed(seed: number): void {
+  rng = mulberry32(seed);
+  extraRng = mulberry32(seed ^ 0x9e3779b9);
+}
+
 export function random(): number {
   return rng();
 }
 
-export function weightedRandom<T>(options: WeightedOption<T>[]): T {
+// A separate stream for data added after the docs screenshots were set up. Drawing from
+// it doesn't shift the main stream, so the rest of the seeded data stays the same.
+export function extraRandom(): number {
+  return extraRng();
+}
+
+export function weightedRandom<T>(options: WeightedOption<T>[], rand = random): T {
   const totalWeight = options.reduce((sum, opt) => sum + opt.weight, 0);
-  let remaining = random() * totalWeight;
+  let remaining = rand() * totalWeight;
 
   for (const option of options) {
     remaining -= option.weight;

@@ -5,7 +5,14 @@ import { Empty } from '@/components/common/Empty';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
-import { useDateRange, useMessages, useTimezone, useUTMMetricsQuery } from '@/components/hooks';
+import {
+  useDateRange,
+  useMessages,
+  useMobile,
+  useTimezone,
+  useUTMMetricsQuery,
+} from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 import { buildUtmChartData, getUtmDimension } from './UTM';
 
@@ -35,6 +42,7 @@ export function BoardUTM({
     dateRange: { startDate, endDate },
   } = useDateRange({ timezone });
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { data, error, isLoading, isFetching } = useUTMMetricsQuery({
     type: param,
     websiteId,
@@ -129,8 +137,10 @@ export function BoardUTM({
                   </Row>
                 )}
               </DataColumn>
-              <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-                {(row: BoardUTMRow) => <PercentageProgress value={row.percent} />}
+              <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+                {(row: BoardUTMRow) => (
+                  <PercentageProgress value={row.percent} showBar={!isPhone} />
+                )}
               </DataColumn>
               <DataColumn id="views" label={t(labels.views)} align="end" width="88px">
                 {(row: BoardUTMRow) => (
@@ -142,7 +152,7 @@ export function BoardUTM({
                     paddingLeft="3"
                     width="100%"
                   >
-                    <Text weight="bold" className="tabular-nums" title={String(row.views)}>
+                    <Text weight="bold" className={tableStyles.number} title={String(row.views)}>
                       {formatLongNumber(row.views)}
                     </Text>
                   </Row>

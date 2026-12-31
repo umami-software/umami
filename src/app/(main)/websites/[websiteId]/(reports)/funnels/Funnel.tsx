@@ -1,13 +1,9 @@
 import { Badge, Column, Grid, Icon, Row, Text } from '@umami/react-zen';
+import cardStyles from '@/app/(main)/websites/LinkedCard.module.css';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { FunnelStepsSkeleton } from '@/components/common/LoadingSkeletons';
-import {
-  useFunnelQuery,
-  useFunnelTimesQuery,
-  useMessages,
-  useNavigation,
-} from '@/components/hooks';
+import { useFunnelQuery, useFunnelTimesQuery, useMessages, useShare } from '@/components/hooks';
 import { ChevronRight } from '@/components/icons';
 import { Funnel as FunnelIcon } from '@/components/svg';
 import type { FunnelResult, FunnelTimesData } from '@/queries/sql/funnels/getFunnel';
@@ -40,8 +36,7 @@ export function Funnel({
   times: preloadedTimes,
 }: FunnelProps) {
   const { t, labels } = useMessages();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const query = useFunnelQuery(
     {
       websiteId,
@@ -67,19 +62,11 @@ export function Funnel({
               <FunnelIcon />
             </Icon>
             {href ? (
-              <Link
-                href={href}
-                scroll={false}
-                className="flex min-w-0 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"
-              >
-                <Text size="base" weight="bold" truncate title={name} className="min-w-0">
+              <Link href={href} scroll={false} className={cardStyles.title}>
+                <Text size="base" weight="bold" truncate title={name} style={{ minWidth: 0 }}>
                   {name}
                 </Text>
-                <Icon
-                  size="sm"
-                  color="muted"
-                  className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
-                >
+                <Icon size="sm" color="muted" className={cardStyles.arrow}>
                   <ChevronRight />
                 </Icon>
               </Link>
@@ -91,10 +78,8 @@ export function Funnel({
             {parameters?.strict && <Badge variant="outline">{t(labels.strictOrder)}</Badge>}
           </Row>
         </Column>
-        <Row alignItems="center" gap="1" className="relative z-10">
-          {allowEdit && !isSharePage && (
-            <FunnelEditButton websiteId={websiteId} id={id} name={name} />
-          )}
+        <Row alignItems="center" gap="1" position="relative" zIndex={10}>
+          {allowEdit && !share && <FunnelEditButton websiteId={websiteId} id={id} name={name} />}
         </Row>
       </Grid>
       <LoadingPanel

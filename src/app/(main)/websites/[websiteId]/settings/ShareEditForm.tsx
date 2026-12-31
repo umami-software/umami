@@ -11,17 +11,23 @@ import {
   FormField,
   FormSubmitButton,
   Grid,
-  ListSeparator,
   Row,
+  Separator,
   Skeleton,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useId, useState } from 'react';
 import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
 import { ShareFormSkeleton } from '@/components/share/ShareFormSkeleton';
 import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
-import { SHARE_NAV_ITEMS } from './constants';
+import {
+  DEFAULT_SHARE_SECTIONS,
+  getShareSectionIds,
+  SHARE_GROUPS,
+  SHARE_SECTION_IDS,
+} from '@/lib/share-sections';
+import styles from './ShareEditForm.module.css';
 
 export function ShareEditForm({
   shareId,
@@ -68,11 +74,9 @@ export function ShareEditForm({
 
   const handleSubmit = async (data: any) => {
     const parameters: Record<string, boolean | string | undefined> = {};
-    SHARE_NAV_ITEMS.forEach(section => {
-      section.items.forEach(item => {
-        parameters[item.id] = data[item.id] ?? false;
-      });
-    });
+    for (const id of SHARE_SECTION_IDS) {
+      parameters[id] = data[id] ?? false;
+    }
     parameters.allowFilter = data.allowFilter ?? true;
     parameters.theme = data.theme === 'system' ? undefined : data.theme;
 
@@ -105,14 +109,14 @@ export function ShareEditForm({
   if (isLoading) {
     return (
       <ShareFormSkeleton fields={2} showCancel={!!onClose} data-test="share-edit-form-skeleton">
-        <ListSeparator />
+        <Separator />
         <Column gap="4">
           <Row alignItems="center" justifyContent="space-between" gap="3">
             <Skeleton style={{ width: 48, height: 16 }} />
             <Skeleton style={{ width: 80, height: 32 }} />
           </Row>
           <Grid columns={{ base: '1fr', sm: 'repeat(2, 1fr)' }} gapX="4" gapY="4">
-            {SHARE_NAV_ITEMS.map(section => (
+            {SHARE_GROUPS.map(section => (
               <Column key={section.section} gap="2">
                 <Skeleton style={{ width: 64, height: 12 }} />
                 <Column gap="1.5">
@@ -136,38 +140,33 @@ export function ShareEditForm({
     allowFilter: share?.parameters?.allowFilter ?? true,
     theme: share?.parameters?.theme || 'system',
   };
-  SHARE_NAV_ITEMS.forEach(section => {
-    section.items.forEach(item => {
-      const defaultSelected = item.id === 'overview' || item.id === 'events';
-      defaultValues[item.id] = share?.parameters?.[item.id] ?? defaultSelected;
-    });
-  });
-
-  // Get all item ids for validation
-  const allItemIds = SHARE_NAV_ITEMS.flatMap(section => section.items.map(item => item.id));
+  const selected = getShareSectionIds(isEditing ? share?.parameters : DEFAULT_SHARE_SECTIONS);
+  for (const id of SHARE_SECTION_IDS) {
+    defaultValues[id] = selected.includes(id);
+  }
 
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={defaultValues}>
       {({ watch, setValue }) => {
         const values = watch();
-        const hasSelection = allItemIds.some(id => values[id]);
-        const allSelected = allItemIds.every(id => values[id]);
+        const hasSelection = SHARE_SECTION_IDS.some(id => values[id]);
+        const allSelected = SHARE_SECTION_IDS.every(id => values[id]);
 
         const handleToggleAll = () => {
           const next = !allSelected;
-          allItemIds.forEach(id => {
+          SHARE_SECTION_IDS.forEach(id => {
             setValue(id, next, { shouldDirty: true });
           });
         };
 
         return (
           <Column gap="6">
-            {url && <TextField label={t(labels.shareUrl)} value={url} readOnly allowCopy />}
+            {url && <TextInput label={t(labels.shareUrl)} value={url} readOnly allowCopy />}
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-              <TextField autoComplete="off" autoFocus={!isEditing} />
+              <TextInput autoComplete="off" autoFocus={!isEditing} />
             </FormField>
             <ShareSettingsFields />
-            <ListSeparator />
+            <Separator />
             <Column gap="4">
               <Row alignItems="center" justifyContent="space-between" gap="3">
                 <FieldTitle>{t(labels.pages)}</FieldTitle>
@@ -176,10 +175,10 @@ export function ShareEditForm({
                 </Button>
               </Row>
               <Grid columns={{ base: '1fr', sm: 'repeat(2, 1fr)' }} gapX="4" gapY="4">
-                {SHARE_NAV_ITEMS.map(section => (
+                {SHARE_GROUPS.map(section => (
                   <Column key={section.section} gap="2">
                     <Text size="xs" weight="medium" color="muted">
-                      {t((labels as any)[section.section])}
+                      {t(labels[section.section])}
                     </Text>
                     <Column gap="1.5">
                       {section.items.map(item => {
@@ -191,19 +190,14 @@ export function ShareEditForm({
                               return (
                                 <FieldLabel
                                   htmlFor={checkboxId}
-                                  className={cn(
-                                    'w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-sm font-normal text-foreground transition-colors',
-                                    checked
-                                      ? 'border-primary/40 bg-primary/5 dark:border-primary/30 dark:bg-primary/10'
-                                      : 'border-border bg-background hover:bg-muted/50',
-                                  )}
+                                  className={cn(styles.option, checked && styles.checked)}
                                 >
                                   <Checkbox
                                     id={checkboxId}
                                     checked={checked}
                                     onCheckedChange={field.onChange}
                                   />
-                                  {t((labels as any)[item.label])}
+                                  {t(labels[item.id])}
                                 </FieldLabel>
                               );
                             }}

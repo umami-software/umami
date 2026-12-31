@@ -30,7 +30,7 @@ function BoardComponentRendererComponent({
   const Component =
     (entityType && definition.componentByEntityType?.[entityType]) || definition.component;
 
-  if (!websiteId && definition.requiresWebsite !== false) {
+  if (!websiteId && definition.entities !== 'none') {
     const emptyLabel =
       entityType === BOARD_ENTITY_TYPES.pixel
         ? t(labels.selectPixel)

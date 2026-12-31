@@ -1,17 +1,12 @@
 'use client';
 import {
   Breadcrumb,
-  BreadcrumbEllipsis,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+  cn,
   Row,
 } from '@umami/react-zen';
 import { Fragment } from 'react';
@@ -22,6 +17,7 @@ import { LinkSelect } from '@/components/input/LinkSelect';
 import { PixelSelect } from '@/components/input/PixelSelect';
 import { TeamsButton } from '@/components/input/TeamsButton';
 import { WebsiteSelect } from '@/components/input/WebsiteSelect';
+import styles from './TopNav.module.css';
 
 export function TopNav() {
   const { router, renderUrl } = useNavigation();
@@ -52,39 +48,34 @@ export function TopNav() {
     navigateToEntity('/boards', value);
   };
 
-  const shouldCollapse = isPhone && items.length >= 3;
-  const collapsedItems = shouldCollapse
-    ? items.slice(0, items.length - 2).filter(item => item.type === 'link')
-    : [];
-  const visibleItems = shouldCollapse ? items.slice(items.length - 2) : items;
+  // Phones split trails below the section level into two rows: team + section, then the rest.
+  const twoRows = isPhone && items.length >= 2;
+  const firstRowItems = twoRows ? items.slice(0, 1) : items;
+  const secondRowItems = twoRows ? items.slice(1) : [];
+  const currentItem = items[items.length - 1];
+  // Below md (same boundary as isPhone) every crumb may shrink and truncate.
+  const getItemClassName = (entry: BreadcrumbEntry) =>
+    entry.type === 'selector' ? styles.selectorItem : styles.item;
 
   const getSelectorButtonProps = (isCurrent: boolean) => ({
     variant: 'ghost' as const,
     size: 'sm' as const,
-    className: [
-      'gap-1.5 max-w-[160px] sm:max-w-[240px] hover:bg-input dark:hover:bg-input',
-      isCurrent ? 'text-foreground' : '',
-    ]
-      .filter(Boolean)
-      .join(' '),
+    className: cn(styles.selector, isCurrent && styles.current),
   });
 
   const renderEntry = (entry: BreadcrumbEntry, isCurrent: boolean) => {
     if (entry.type === 'link') {
       return (
-        <BreadcrumbLink
-          render={<Link href={entry.href} />}
-          className="inline-flex h-8 items-center rounded-[min(var(--radius-md),10px)] px-2.5 text-sm font-medium transition-all hover:bg-input dark:hover:bg-input hover:text-foreground max-w-[140px] sm:max-w-[200px]"
-        >
-          <span className="truncate">{entry.label}</span>
+        <BreadcrumbLink render={<Link href={entry.href} />} className={styles.link}>
+          <span className={styles.label}>{entry.label}</span>
         </BreadcrumbLink>
       );
     }
 
     if (entry.type === 'page') {
       return (
-        <BreadcrumbPage className="inline-flex h-8 items-center px-2.5 text-sm font-medium max-w-[140px] sm:max-w-[220px]">
-          <span className="truncate">{entry.label}</span>
+        <BreadcrumbPage className={styles.page}>
+          <span className={styles.label}>{entry.label}</span>
         </BreadcrumbPage>
       );
     }
@@ -146,50 +137,34 @@ export function TopNav() {
       paddingRight="5"
       width="100%"
       zIndex={30}
-      style={{ backgroundColor: 'var(--page)' }}
+      style={{ backgroundColor: 'var(--surface-canvas)' }}
     >
-      <Breadcrumb className="min-w-0 max-w-full">
-        <BreadcrumbList className="flex-nowrap gap-0.5 sm:gap-1 min-w-0">
-          <BreadcrumbItem className="shrink-0">
+      <Breadcrumb className={styles.breadcrumb}>
+        <BreadcrumbList className={styles.list}>
+          <BreadcrumbItem className={styles.selectorItem}>
             <TeamsButton />
           </BreadcrumbItem>
-          {collapsedItems.length > 0 && (
-            <>
-              <BreadcrumbSeparator className="shrink-0" />
-              <BreadcrumbItem className="shrink-0">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="px-1.5 hover:bg-input dark:hover:bg-input"
-                        aria-label="More breadcrumbs"
-                      />
-                    }
-                  >
-                    <BreadcrumbEllipsis />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    {collapsedItems.map(item => (
-                      <DropdownMenuItem key={item.id} render={<Link href={item.href} />}>
-                        {item.label}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </BreadcrumbItem>
-            </>
-          )}
-          {visibleItems.map((entry, index) => (
+          {firstRowItems.map(entry => (
             <Fragment key={entry.id}>
-              <BreadcrumbSeparator className="shrink-0" />
-              <BreadcrumbItem className={entry.type === 'selector' ? 'shrink-0' : 'min-w-0'}>
-                {renderEntry(entry, index === visibleItems.length - 1)}
+              <BreadcrumbSeparator className={styles.separator} />
+              <BreadcrumbItem className={getItemClassName(entry)}>
+                {renderEntry(entry, entry === currentItem)}
               </BreadcrumbItem>
             </Fragment>
           ))}
         </BreadcrumbList>
+        {secondRowItems.length > 0 && (
+          <BreadcrumbList className={styles.secondRow}>
+            {secondRowItems.map((entry, index) => (
+              <Fragment key={entry.id}>
+                {index > 0 && <BreadcrumbSeparator className={styles.separator} />}
+                <BreadcrumbItem className={getItemClassName(entry)}>
+                  {renderEntry(entry, entry === currentItem)}
+                </BreadcrumbItem>
+              </Fragment>
+            ))}
+          </BreadcrumbList>
+        )}
       </Breadcrumb>
       <div
         style={{
@@ -198,7 +173,7 @@ export function TopNav() {
           left: 0,
           right: 0,
           height: 16,
-          background: 'linear-gradient(to bottom, var(--page), transparent)',
+          background: 'linear-gradient(to bottom, var(--surface-canvas), transparent)',
           pointerEvents: 'none',
         }}
       />

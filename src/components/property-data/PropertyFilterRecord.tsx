@@ -17,7 +17,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
@@ -28,6 +28,7 @@ import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyF
 import { X } from '@/components/icons';
 import { DATA_TYPE, OPERATORS } from '@/lib/constants';
 import { getMaxSelectableDate } from '@/lib/date';
+import { joinFilterValues, splitFilterValues } from '@/lib/params';
 import type { Operator, PropertyFilter } from '@/lib/types';
 
 const STRING_OPERATORS: Operator[] = [
@@ -106,7 +107,7 @@ export function PropertyFilterRecord({
   const filteredValues = search
     ? values.filter(v => v.toLowerCase().includes(search.toLowerCase()))
     : values;
-  const selected = filter.value ? filter.value.split(',').filter(Boolean) : [];
+  const selected = filter.value ? splitFilterValues(filter.value).filter(Boolean) : [];
   // Also list the selected values, so a saved value missing from the results keeps its badge.
   const selectItems = [...new Set([...values, ...selected])].map(v => ({ id: v, name: v }));
 
@@ -177,7 +178,7 @@ export function PropertyFilterRecord({
             value={filter.operator}
             onValueChange={value => handleOperatorChange(value as Operator)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -196,7 +197,7 @@ export function PropertyFilterRecord({
               value={filter.value || 'true'}
               onValueChange={value => onChange({ ...filter, value: value as string })}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger style={{ width: '100%' }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
@@ -219,7 +220,6 @@ export function PropertyFilterRecord({
               aria-label={filter.propertyName}
               items={filteredValues}
               inputValue={filter.value}
-              className="w-full"
               onInputValueChange={(v: string) => {
                 setSearch(v);
                 onChange({ ...filter, value: v });
@@ -227,7 +227,7 @@ export function PropertyFilterRecord({
               isLoading={isLoading}
             />
           ) : isNumeric || isFreeText ? (
-            <TextField
+            <TextInput
               value={filter.value}
               onValueChange={v => onChange({ ...filter, value: v })}
               inputMode={isNumeric ? 'numeric' : 'text'}
@@ -237,13 +237,13 @@ export function PropertyFilterRecord({
               multiple
               items={selectItems}
               value={selected}
-              onValueChange={vals => onChange({ ...filter, value: vals.join(',') })}
+              onValueChange={vals => onChange({ ...filter, value: joinFilterValues(vals) })}
               isLoading={isLoading}
               placeholder={t(labels.select)}
               searchPlaceholder={t(labels.search)}
               emptyMessage={t(messages.noResultsFound)}
               maxHeight="min(320px, calc(100dvh - 8rem))"
-              triggerProps={{ className: 'w-full min-w-0' }}
+              triggerProps={{ style: { width: '100%', minWidth: 0 } }}
             />
           )}
         </Grid>

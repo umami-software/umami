@@ -19,10 +19,12 @@
 }
 
 .pagePathPrefix {
+  /* Give up space before the leaf, so the part that tells pages apart stays readable. */
+  flex: 0 1000 auto;
   min-width: 1ch;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .pagePathLeaf {
@@ -100,9 +102,9 @@
 .canvas {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 8px;
-  background: var(--muted);
+  background: var(--surface-secondary);
   flex: 0 0 auto;
   margin-inline: auto;
 }
@@ -156,7 +158,7 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: var(--background);
+  background: var(--surface-base);
   overflow: hidden;
   pointer-events: none;
 }
@@ -184,7 +186,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: var(--muted);
+  background: var(--surface-secondary);
   display: flex;
   align-items: center;
   justify-content: center;

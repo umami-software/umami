@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { getTestRouter } from '@/test/navigation';
 import { render, screen, userEvent } from '@/test/render';
 import { BoardRevenueMetricsBar } from './BoardRevenueMetricsBar';
+import { RevenueMetricsBar } from './RevenueMetricsBar';
 import { RevenuePage } from './RevenuePage';
 
 const mocks = vi.hoisted(() => ({
@@ -142,11 +143,11 @@ test('renders all 5 revenue metric cards, chart controls, breakdown tabs, and cu
 
   // Switch chart type in period mode
   expect(screen.getByTestId('revenue-chart')).toHaveTextContent('period bar ready');
-  await user.click(screen.getByRole('button', { name: 'Line' }));
+  await user.click(screen.getByRole('radio', { name: 'Line' }));
   expect(screen.getByTestId('revenue-chart')).toHaveTextContent('period line ready');
 
   // Switch chart mode via SegmentedControl
-  await user.click(screen.getByRole('button', { name: 'Cumulative' }));
+  await user.click(screen.getByRole('radio', { name: 'Cumulative' }));
   expect(getTestRouter().push).toHaveBeenCalledWith(
     expect.stringContaining('revenueChart=cumulative'),
   );
@@ -154,15 +155,27 @@ test('renders all 5 revenue metric cards, chart controls, breakdown tabs, and cu
   // Switch Sources tab from Referrers to Channels
   expect(screen.getByText('google.com')).toBeInTheDocument();
   expect(screen.getByText('$900.00')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Channels' }));
+  await user.click(screen.getByRole('radio', { name: 'Channels' }));
   expect(await screen.findByText('$600.00')).toBeInTheDocument();
 });
+
+test.each([null, '0.0000'])(
+  'shows no change on any card when total revenue is %s in both periods',
+  sum => {
+    const data = { sum, count: 0, average: 0, unique_count: 0, arpu: 0 };
+
+    render(<RevenueMetricsBar data={{ ...data, comparison: data } as any} currency="USD" />);
+
+    expect(screen.getAllByText('0%')).toHaveLength(5);
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+  },
+);
 
 test('hides ChartTypeToggle when cumulative mode is active', () => {
   render(<RevenuePage websiteId="site-1" />, { route: '/?revenueChart=cumulative' });
 
   expect(screen.getByTestId('revenue-chart')).toHaveTextContent('cumulative');
-  expect(screen.queryByRole('button', { name: 'Line' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: 'Line' })).not.toBeInTheDocument();
 });
 
 test('shows inline loading skeletons on the 5 metric cards without blocking downstream sections', () => {

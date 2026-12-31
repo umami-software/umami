@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BREAKDOWN_FIELDS } from './constants';
+import { BREAKDOWN_FIELDS, FUNNEL_FIELDS } from './constants';
 import {
   attributionReportSchema,
   breakdownReportSchema,
@@ -63,6 +63,23 @@ export const funnelParametersSchema = funnelReportSchema.shape.parameters.omit({
   startDate: true,
   endDate: true,
 });
+// Funnels saved before path steps supported filters can hold event properties there, which never
+// had any effect. Drop them on read so those funnels keep loading; new ones are still rejected.
+export const savedFunnelParametersSchema = z.preprocess((parameters: any) => {
+  if (!Array.isArray(parameters?.steps)) return parameters;
+
+  return {
+    ...parameters,
+    steps: parameters.steps.map((step: any) =>
+      step?.type === 'path' && Array.isArray(step.filters)
+        ? {
+            ...step,
+            filters: step.filters.filter((filter: any) => FUNNEL_FIELDS.includes(filter?.property)),
+          }
+        : step,
+    ),
+  };
+}, funnelParametersSchema);
 export const goalParametersSchema = goalReportSchema.shape.parameters.omit({
   startDate: true,
   endDate: true,

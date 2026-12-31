@@ -10,8 +10,8 @@
 
 .sidebar {
   height: 100%;
-  background-color: var(--muted);
-  border-right: 1px solid var(--border);
+  background-color: var(--surface-secondary);
+  border-right: 1px solid var(--border-default);
 }
 
 .main {
@@ -75,13 +75,13 @@
   word-break: break-all;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text-default);
   line-height: 1.4;
 }
 
 .summary {
   font-size: 0.875rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   line-height: 1.45;
 }
 
@@ -98,7 +98,7 @@
   gap: var(--section-gap);
 }
 
-.tabs [data-slot="tabs-content"]:not([hidden]) {
+.tabs [data-slot="tabs-panel"]:not([hidden]) {
   display: flex;
   flex-direction: column;
 }
@@ -125,7 +125,7 @@
 
   .sidebar {
     border-right: none;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-default);
   }
 
   .sidebarContent {

@@ -1,6 +1,6 @@
 import {
   Collapsible,
-  CollapsibleContent,
+  CollapsiblePanel,
   CollapsibleTrigger,
   Row,
   Sidebar,
@@ -67,7 +67,7 @@ export function SideNav() {
 
   return (
     <Sidebar variant="sidebar" collapsible="icon">
-      <SidebarHeader className="border-b">
+      <SidebarHeader style={{ borderBottom: '1px solid var(--border-default)' }}>
         <Row
           alignItems="center"
           justifyContent={isCollapsed ? 'center' : 'space-between'}
@@ -97,7 +97,7 @@ export function SideNav() {
           <MainGroups />
         )}
       </SidebarContent>
-      <SidebarFooter className="border-t">
+      <SidebarFooter style={{ borderTop: '1px solid var(--border-default)' }}>
         <SidebarMenu>
           {!isSettings && (
             <NavMenuItem
@@ -283,11 +283,14 @@ function NavGroupItem({ item, selectedKey }: { item: NavItem; selectedKey?: stri
           {item.icon}
           <span>{item.label}</span>
           <ChevronRight
-            className="ml-auto transition-transform"
-            style={{ transform: open ? 'rotate(90deg)' : undefined }}
+            style={{
+              marginLeft: 'auto',
+              transition: 'transform var(--duration-normal)',
+              transform: open ? 'rotate(90deg)' : undefined,
+            }}
           />
         </SidebarMenuButton>
-        <CollapsibleContent>
+        <CollapsiblePanel>
           <SidebarMenuSub>
             {item.children.map(child => (
               <SidebarMenuSubItem key={child.id}>
@@ -300,7 +303,7 @@ function NavGroupItem({ item, selectedKey }: { item: NavItem; selectedKey?: stri
               </SidebarMenuSubItem>
             ))}
           </SidebarMenuSub>
-        </CollapsibleContent>
+        </CollapsiblePanel>
       </Collapsible>
     </SidebarMenuItem>
   );

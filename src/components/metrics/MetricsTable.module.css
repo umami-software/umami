@@ -1,0 +1,30 @@
+.container > [data-slot="table-container"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.table {
+  flex: 1;
+  align-content: start;
+}
+
+.withFooter {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.footer {
+  border: 1px solid var(--border-default);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background-color: var(--surface-card);
+}
+
+.conversions {
+  min-width: 440px;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}

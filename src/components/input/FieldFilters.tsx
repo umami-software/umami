@@ -7,6 +7,8 @@ import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { type FieldGroup, useFields, useMessages, useMobile } from '@/components/hooks';
 import { FilterFieldNav } from '@/components/input/FilterFieldNav';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
+import { fieldName } from '@/lib/filter-set';
+import { isSearchOperator, joinFilterValues, splitFilterValues } from '@/lib/params';
 
 export interface FieldFiltersProps {
   websiteId?: string;
@@ -70,7 +72,20 @@ export function FieldFilters({
   };
 
   const handleSelect = (index: number, operator: Key) => {
-    updateFilter(index, { operator });
+    const filter = value[index];
+    const isSearch = isSearchOperator(operator);
+
+    // Search operators hold plain text, the others a list of values.
+    if (isSearch !== isSearchOperator(filter.operator)) {
+      updateFilter(index, {
+        operator,
+        value: isSearch
+          ? splitFilterValues(filter.value).join(',')
+          : joinFilterValues([filter.value]),
+      });
+    } else {
+      updateFilter(index, { operator });
+    }
   };
 
   const handleRemove = (index: number) => {
@@ -112,10 +127,10 @@ export function FieldFilters({
               <FilterRecord
                 key={`${filter.name}-${index}`}
                 websiteId={websiteId}
-                type={filter.name}
                 startDate={startDate}
                 endDate={endDate}
                 {...filter}
+                type={fieldName(filter.name)}
                 onSelect={(_name, operator) => handleSelect(index, operator)}
                 onRemove={() => handleRemove(index)}
                 onChange={(_name, val) => handleChange(index, val)}

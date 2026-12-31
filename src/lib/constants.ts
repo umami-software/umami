@@ -181,6 +181,10 @@ export const FILTER_COLUMNS = {
   utmTerm: 'utm_term',
 };
 
+export const FUNNEL_FIELDS = Object.keys(FILTER_COLUMNS).filter(
+  name => !['entry', 'exit', 'domain', 'eventType'].includes(name),
+);
+
 export const COLLECTION_TYPE = {
   event: 'event',
   identify: 'identify',
@@ -371,7 +375,7 @@ export const CHART_COLORS = [
 ];
 
 export const DOMAIN_REGEX =
-  /^(localhost(:[1-9]\d{0,4})?|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|((?=[a-z0-9-_]{1,63}\.)(xn--)?[a-z0-9-_]+(-[a-z0-9-_]+)*\.)+(xn--)?[a-z0-9-_]{2,63})$/;
+  /^(localhost(:[1-9]\d{0,4})?|(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|((?=[a-z0-9-_]{1,63}\.)(xn--)?[a-z0-9-_]+(-[a-z0-9-_]+)*\.)+(?=[a-z0-9-_]{2,63}$)(xn--)?[a-z0-9-_]*[a-z][a-z0-9-_]*)$/;
 export const SHARE_ID_REGEX = /^[a-zA-Z0-9]{8,50}$/;
 export const DATETIME_REGEX =
   /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?(Z|\+[0-9]{2}:[0-9]{2})?$/;
@@ -469,14 +473,24 @@ export const SEARCH_DOMAINS = [
   'yandex.',
 ];
 
-export const LLM_DOMAINS = [
-  'chatgpt.com',
-  'claude.ai',
-  'copilot.microsoft.com',
-  'gemini.google.com',
-  'meta.ai',
-  'perplexity.ai',
+// Only dedicated assistant hosts and explicit source aliases belong here.
+export const AI_PROVIDERS = [
+  { name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com'], aliases: ['chatgpt'] },
+  { name: 'Claude', hosts: ['claude.ai'], aliases: ['claude'] },
+  { name: 'Copilot', hosts: ['copilot.microsoft.com'], aliases: ['copilot'] },
+  { name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com'], aliases: ['gemini'] },
+  { name: 'Meta AI', hosts: ['meta.ai'], aliases: ['metaai'] },
+  { name: 'Perplexity', hosts: ['perplexity.ai'], aliases: ['perplexity'] },
+  { name: 'DeepSeek', hosts: ['chat.deepseek.com'], aliases: ['deepseek'] },
+  { name: 'Grok', hosts: ['grok.com'], aliases: ['grok'] },
+  { name: 'Le Chat', hosts: ['chat.mistral.ai'], aliases: ['lechat'] },
+  { name: 'Qwen', hosts: ['chat.qwen.ai', 'chat.qwenlm.ai'], aliases: ['qwen'] },
+  { name: 'Doubao', hosts: ['doubao.com'], aliases: ['doubao'] },
+  { name: 'Kimi', hosts: ['kimi.com', 'kimi.moonshot.cn'], aliases: ['kimi'] },
+  { name: 'NotebookLM', hosts: ['notebooklm.google.com'], aliases: ['notebooklm'] },
 ];
+
+export const LLM_DOMAINS = AI_PROVIDERS.flatMap(provider => provider.hosts);
 
 export const SHOPPING_DOMAINS = [
   'alibaba.com',

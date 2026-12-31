@@ -52,7 +52,9 @@ export async function getTeams(
   );
 }
 
-export async function getUserTeams(userId: string, filters: QueryFilters = {}) {
+// callerRole is the global role of the user making the request, who may be an admin listing another
+// user's teams.
+export async function getUserTeams(userId: string, callerRole: string, filters: QueryFilters = {}) {
   const teams = await getTeams(
     {
       where: {
@@ -90,13 +92,16 @@ export async function getUserTeams(userId: string, filters: QueryFilters = {}) {
   );
 
   // The access code lets anyone join the team as a member, so only roles that can edit the
-  // team (owners and managers) receive it.
+  // team (owners and managers) receive it. A team role never overrides a globally view-only user.
+  const canEditTeams =
+    callerRole === ROLES.admin || ROLE_PERMISSIONS[callerRole]?.includes(PERMISSIONS.websiteUpdate);
+
   return {
     ...teams,
     data: teams.data.map((team): Omit<Team, 'accessCode'> & { accessCode?: Team['accessCode'] } => {
       const role = (team as any).members?.find(member => member.userId === userId)?.role;
 
-      if (ROLE_PERMISSIONS[role]?.includes(PERMISSIONS.teamUpdate)) {
+      if (canEditTeams && ROLE_PERMISSIONS[role]?.includes(PERMISSIONS.teamUpdate)) {
         return team;
       }
 

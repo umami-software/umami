@@ -13,7 +13,7 @@ import {
   Row,
   Skeleton,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import {
@@ -26,6 +26,8 @@ import {
 import { Plus, X } from '@/components/icons';
 import { ActionToggle } from '@/components/input/ActionToggle';
 import { LookupField } from '@/components/input/LookupField';
+import { FUNNEL_FIELDS } from '@/lib/constants';
+import type { FunnelStep, FunnelStepFilter } from '@/queries/sql';
 import { EventDataFilterRow, getEventDataDateRange } from './EventDataFilterRow';
 
 const FUNNEL_STEPS_MAX = 8;
@@ -39,13 +41,14 @@ function StepRail({ index, isLast }: { index: number; isLast: boolean }) {
   return (
     <Column alignItems="center">
       <Box
-        className={index > 0 ? 'bg-border' : undefined}
+        style={{ backgroundColor: index > 0 ? 'var(--border-default)' : undefined }}
         width="2px"
         height="4px"
         flexShrink="0"
       />
       <Row
-        className="border bg-muted"
+        border
+        backgroundColor="secondary"
         borderRadius="full"
         width="28px"
         height="28px"
@@ -57,7 +60,9 @@ function StepRail({ index, isLast }: { index: number; isLast: boolean }) {
           {index + 1}
         </Text>
       </Row>
-      {!isLast && <Box className="bg-border" width="2px" flexGrow="1" />}
+      {!isLast && (
+        <Box style={{ backgroundColor: 'var(--border-default)' }} width="2px" flexGrow="1" />
+      )}
     </Column>
   );
 }
@@ -165,28 +170,44 @@ function StepRow({
         {({ fields: filterFields, append: appendFilter, remove: removeFilter, watch }) => {
           const stepType = watch(`steps.${index}.type`);
 
-          if (stepType !== 'event') return null;
-
           return (
             <Grid gap>
               {filterFields.map(
                 (
-                  { id: filterId, property: initialProperty }: { id: string; property?: string },
+                  {
+                    id: filterId,
+                    property: initialProperty,
+                    source,
+                  }: { id: string } & Partial<FunnelStepFilter>,
                   filterIndex: number,
-                ) => (
-                  <EventDataFilterRow
-                    key={filterId}
-                    stepIndex={index}
-                    filterIndex={filterIndex}
-                    websiteId={websiteId}
-                    eventName={eventName}
-                    initialProperty={initialProperty}
-                    onRemove={() => removeFilter(filterIndex)}
-                  />
-                ),
+                ) =>
+                  stepType === 'path' && source !== 'field' ? null : (
+                    <EventDataFilterRow
+                      key={filterId}
+                      isField={source === 'field'}
+                      stepType={stepType}
+                      stepIndex={index}
+                      filterIndex={filterIndex}
+                      websiteId={websiteId}
+                      eventName={eventName}
+                      initialProperty={initialProperty}
+                      onRemove={() => removeFilter(filterIndex)}
+                    />
+                  ),
               )}
-              {hasEventData && (
-                <Row>
+              <Row gap>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    appendFilter({ source: 'field', property: '', operator: 'eq', value: '' })
+                  }
+                >
+                  <Icon size="sm">
+                    <Plus />
+                  </Icon>
+                  <Text>{t(labels.filter)}</Text>
+                </Button>
+                {stepType === 'event' && hasEventData && (
                   <Button
                     variant="ghost"
                     onClick={() => appendFilter({ property: '', operator: 'eq', value: '' })}
@@ -194,10 +215,10 @@ function StepRow({
                     <Icon size="sm">
                       <Plus />
                     </Icon>
-                    <Text>{t(labels.filter)}</Text>
+                    <Text>{t(labels.property)}</Text>
                   </Button>
-                </Row>
-              )}
+                )}
+              </Row>
             </Grid>
           );
         }}
@@ -226,13 +247,26 @@ export function FunnelEditForm({
 
   const handleSubmit = async ({
     name,
+    steps,
     ...parameters
   }: {
     name: string;
+    steps: FunnelStep[];
     [key: string]: unknown;
   }) => {
     await mutateAsync(
-      { name, description: data?.description, parameters },
+      {
+        name,
+        description: data?.description,
+        parameters: {
+          ...parameters,
+          steps: steps.map(step =>
+            step.type === 'path'
+              ? { ...step, filters: step.filters?.filter(filter => filter.source === 'field') }
+              : step,
+          ),
+        },
+      },
       {
         onSuccess: async () => {
           touch('websites:funnels');
@@ -253,14 +287,18 @@ export function FunnelEditForm({
     strict: data?.parameters?.strict ?? false,
     steps: (data?.parameters?.steps || [{ type: 'path', value: '' }]).map(step => ({
       ...step,
-      filters: step.filters || [],
+      filters: (step.filters || []).map(filter =>
+        step.type === 'path' && FUNNEL_FIELDS.includes(filter.property)
+          ? { ...filter, source: 'field' }
+          : filter,
+      ),
     })),
   };
 
   return (
     <Form onSubmit={handleSubmit} error={error?.message} defaultValues={defaultValues}>
       <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-        <TextField autoFocus />
+        <TextInput autoFocus />
       </FormField>
       <FormField
         name="window"
@@ -273,7 +311,7 @@ export function FunnelEditForm({
           },
         }}
       >
-        <TextField />
+        <TextInput />
       </FormField>
       <FormField name="strict" label={t(labels.strictOrder)} orientation="horizontal">
         <Checkbox />

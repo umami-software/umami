@@ -7,6 +7,7 @@ import { PercentageProgress, PercentageText } from '@/components/common/Percenta
 import {
   useLoadingRows,
   useMessages,
+  useMobile,
   useNavigation,
   useShare,
   useWebsiteMetricsQuery,
@@ -17,6 +18,7 @@ import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
 import { buildPath } from '@/lib/url';
+import tableStyles from './MetricsTable.module.css';
 
 export const METRIC_TYPE_LABEL_KEYS: Record<string, keyof typeof messageLabels> = {
   path: 'path',
@@ -95,6 +97,7 @@ export function MetricsTable({
   const { query, renderUrl, linkId, pixelId } = useNavigation();
   const share = useShare();
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { data, isLoading, isFetching, error } = useWebsiteMetricsQuery(websiteId, {
     type,
     limit,
@@ -116,6 +119,12 @@ export function MetricsTable({
       }
 
       items = percentFilter(items);
+
+      // The API returns every channel regardless of the limit. Cut them after the percentages, so
+      // each one is still a share of all channels.
+      if (limit) {
+        items = items.slice(0, limit);
+      }
 
       return items.map(({ x, y, z, ...props }) => ({ label: x, count: y, percent: z, ...props }));
     }
@@ -163,10 +172,7 @@ export function MetricsTable({
     // Grows to fill its container, with the table frame taking the extra height and the footer
     // staying at the bottom, so tables side by side in a row line up. DataTable wraps its table in
     // a container, which has to grow too.
-    <Column
-      flexGrow="1"
-      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
-    >
+    <Column flexGrow="1" className={tableStyles.container}>
       <DataTable
         data={filteredData}
         getRowId={(row: MetricsRow, index) => `${row.label}${index}`}
@@ -175,7 +181,7 @@ export function MetricsTable({
         loadingRows={loadingRows}
         emptyState={<Empty />}
         // Rows keep their height when the frame grows; the extra space sits below them.
-        className={cn('flex-1 content-start', hasFooter && 'rounded-b-none')}
+        className={cn(tableStyles.table, hasFooter && tableStyles.withFooter)}
       >
         {renderChange && (
           // Each row is its own grid, so an auto width would differ per row and misalign the labels.
@@ -197,8 +203,11 @@ export function MetricsTable({
           )}
         </DataColumn>
         {withProgress && (
-          <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-            {(row: MetricsRow) => <PercentageProgress value={row.percent ?? 0} />}
+          // On a phone the labels need the bar's space, so only the percentage is shown.
+          <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+            {(row: MetricsRow) => (
+              <PercentageProgress value={row.percent ?? 0} showBar={!isPhone} />
+            )}
           </DataColumn>
         )}
         <DataColumn
@@ -210,7 +219,7 @@ export function MetricsTable({
         >
           {(row: MetricsRow) => {
             const count = (
-              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+              <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
                 {formatCount(row.count ?? 0)}
               </Text>
             );
@@ -245,7 +254,7 @@ export function MetricsTable({
           justifyContent="flex-end"
           paddingX="2"
           paddingY="1"
-          className="rounded-b-lg border border-t-0 border-border bg-card"
+          className={tableStyles.footer}
         >
           <LinkButton href={getMoreUrl()} variant="ghost" size="sm">
             <Row alignItems="center" gap="2">

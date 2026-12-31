@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { DATA_TYPE, OPERATORS } from './constants';
 import {
+  addSearchFilter,
+  filtersArrayToObject,
   filtersObjectToArray,
+  joinFilterValues,
   parsePropertyFilters,
   parseSessionPropertyFilters,
   parseUniversalEventPropertyFilters,
   serializePropertyFilters,
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
+  splitFilterValues,
 } from './params';
 
 describe('session property filter params', () => {
@@ -140,6 +144,24 @@ describe('filtersObjectToArray', () => {
 
     expect(filter.prefix).toBe('e.');
   });
+
+  test.each(['t.co', 's.example.com', 'f.example.com', 'gt.example.com'])(
+    'matches %s exactly instead of reading an operator from it',
+    value => {
+      expect(filtersObjectToArray({ referrer: value })).toMatchObject([
+        { name: 'referrer', operator: OPERATORS.equals, value: [value] },
+      ]);
+    },
+  );
+
+  test.each([OPERATORS.contains, OPERATORS.doesNotContain, OPERATORS.regex, OPERATORS.notRegex])(
+    'reads the %s operator',
+    operator => {
+      expect(filtersObjectToArray({ referrer: `${operator}.t.co` })).toMatchObject([
+        { name: 'referrer', operator, value: 't.co' },
+      ]);
+    },
+  );
 });
 
 describe('property filter params', () => {
@@ -168,5 +190,64 @@ describe('property filter params', () => {
     const params = serializePropertyFilters([filter('plan'), filter('plan'), filter('plan')]);
 
     expect(Object.keys(params)).toEqual(['pf_plan', 'pf_plan1', 'pf_plan2']);
+  });
+});
+
+// Filters on the same field are keyed path, path1, path2... The key must never hide a filter.
+describe('numbered filter keys', () => {
+  const pathFilter = (name: string, value: string) =>
+    ({ name, operator: OPERATORS.equals, value }) as any;
+
+  test('keeps every filter when one is added to filters that are already numbered', () => {
+    expect(
+      filtersArrayToObject([
+        pathFilter('path', '/a'),
+        pathFilter('path1', '/b'),
+        pathFilter('path', '/c'),
+      ]),
+    ).toEqual({ path: 'eq./a', path1: 'eq./b', path2: 'eq./c' });
+  });
+
+  test('adds a table search without replacing the filter on that field', () => {
+    const filters = { path: 'eq./pricing' } as any;
+
+    addSearchFilter(filters, 'path', 'blog');
+
+    expect(filters).toEqual({ path: 'eq./pricing', path1: 'c.blog', searchKey: 'path1' });
+  });
+});
+
+// A page title such as "Shoes, Bags & More" is one value, not two (#4926).
+describe('filter value lists', () => {
+  test.each([
+    [['Shoes, Bags & More']],
+    [['Shoes, Bags & More', 'Home']],
+    [['C:\\temp', 'ends with \\', ',', '\\,']],
+    [['']],
+  ])('keeps every value intact: %j', values => {
+    expect(splitFilterValues(joinFilterValues(values))).toEqual(values);
+  });
+
+  test('reads lists from links and segments saved before commas were escaped', () => {
+    expect(splitFilterValues('chrome,firefox')).toEqual(['chrome', 'firefox']);
+    expect(splitFilterValues('C:\\temp,/home')).toEqual(['C:\\temp', '/home']);
+  });
+
+  test('keeps a value with a comma whole when a segment is turned into query params', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([
+      { name: 'title', operator: OPERATORS.equals, value: ['Shoes, Bags & More', 'Home'] },
+    ]);
+  });
+
+  test('does not unescape text searches, so regex escapes survive', () => {
+    const params = filtersArrayToObject([
+      { name: 'title', operator: OPERATORS.regex, value: 'a\\,b\\\\{1,2}' },
+    ]);
+
+    expect(filtersObjectToArray(params)).toMatchObject([{ value: 'a\\,b\\\\{1,2}' }]);
   });
 });

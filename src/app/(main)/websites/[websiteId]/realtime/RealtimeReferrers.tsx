@@ -5,7 +5,9 @@ import { Empty } from '@/components/common/Empty';
 import { Favicon } from '@/components/common/Favicon';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TEXT_LINK_CLASS } from '@/components/common/TextLink';
-import { useMessages } from '@/components/hooks';
+import linkStyles from '@/components/common/TextLink.module.css';
+import { useMessages, useMobile } from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { percentFilter } from '@/lib/filters';
 import { decodePunycodeDomain, formatLongNumber } from '@/lib/format';
 import type { RealtimeData } from '@/lib/types';
@@ -28,6 +30,7 @@ export function RealtimeReferrers({
   loading?: boolean;
 }) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
 
   const rows = useMemo<RealtimeReferrerRow[]>(() => {
     const referrers = data?.referrers || {};
@@ -46,17 +49,14 @@ export function RealtimeReferrers({
   }, [data]);
 
   return (
-    <Column
-      flexGrow="1"
-      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
-    >
+    <Column flexGrow="1" className={tableStyles.container}>
       <DataTable
         data={rows}
         loading={loading}
         loadingRows={DEFAULT_LOADING_ROWS}
         emptyState={<Empty />}
         aria-busy={loading}
-        className="flex-1 content-start"
+        className={tableStyles.table}
       >
         <DataColumn id="label" label={t(labels.referrer)} width="minmax(0, 1fr)">
           {(row: RealtimeReferrerRow) => {
@@ -70,7 +70,7 @@ export function RealtimeReferrers({
                   href={href}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className={cn('inline-flex min-w-0 max-w-full', TEXT_LINK_CLASS)}
+                  className={cn(linkStyles.inline, TEXT_LINK_CLASS)}
                 >
                   <Text truncate title={domain}>
                     {domain}
@@ -80,8 +80,10 @@ export function RealtimeReferrers({
             );
           }}
         </DataColumn>
-        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-          {(row: RealtimeReferrerRow) => <PercentageProgress value={row.percent} />}
+        <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+          {(row: RealtimeReferrerRow) => (
+            <PercentageProgress value={row.percent} showBar={!isPhone} />
+          )}
         </DataColumn>
         <DataColumn id="count" label={t(labels.views)} align="end" width="88px">
           {(row: RealtimeReferrerRow) => (
@@ -93,7 +95,7 @@ export function RealtimeReferrers({
               paddingLeft="3"
               width="100%"
             >
-              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+              <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
                 {formatLongNumber(row.count)}
               </Text>
             </Row>

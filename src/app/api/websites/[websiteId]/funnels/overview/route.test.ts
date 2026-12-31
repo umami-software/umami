@@ -80,6 +80,21 @@ describe('GET funnels overview', () => {
     expect(state.getFunnelTimes.mock.calls[0]).toEqual(['website', parameters, filters]);
   });
 
+  test('measures a funnel that stored an event property on a path step', async () => {
+    const filters = [{ property: 'plan', operator: 'eq', value: 'pro' }];
+    state.reports = [
+      { id: 'a', parameters: { window: 60, steps: [{ ...steps[0], filters }, steps[1]] } },
+    ];
+
+    const body = await (await GET(request(), context)).json();
+
+    expect(body.data[0].stats).toEqual([{ visitors: 4 }, { visitors: 1 }]);
+    expect(state.getFunnel.mock.calls[0][1].steps).toEqual([
+      { ...steps[0], filters: [] },
+      steps[1],
+    ]);
+  });
+
   test('rejects viewers without access to funnels', async () => {
     state.sectionAllowed = false;
 

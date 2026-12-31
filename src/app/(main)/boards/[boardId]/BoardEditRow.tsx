@@ -21,6 +21,7 @@ import { v4 as uuid } from 'uuid';
 import { useBoard } from '@/components/hooks';
 import { ChevronDown, ChevronUp, GripVertical, Plus, X } from '@/components/icons';
 import type { BoardColumn as BoardColumnType, BoardComponentConfig } from '@/lib/types';
+import styles from './BoardEdit.module.css';
 import { BoardEditColumn } from './BoardEditColumn';
 import { MAX_COLUMNS, MIN_COLUMN_WIDTH, RESIZER_SIZE } from './boardConstants';
 
@@ -130,7 +131,6 @@ export function BoardEditRow({
           <Row alignItems="center" gap="1">
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     size="icon-sm"
@@ -138,7 +138,8 @@ export function BoardEditRow({
                     aria-label="Move row up"
                     onClick={() => onMoveUp(rowId)}
                     disabled={moveUpDisabled}
-                    style={moveUpDisabled ? { pointerEvents: 'none' } : undefined}
+                    focusableWhenDisabled
+                    className={styles.control}
                   />
                 }
               >
@@ -150,7 +151,6 @@ export function BoardEditRow({
             </Tooltip>
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     size="icon-sm"
@@ -158,7 +158,8 @@ export function BoardEditRow({
                     aria-label="Move row down"
                     onClick={() => onMoveDown(rowId)}
                     disabled={moveDownDisabled}
-                    style={moveDownDisabled ? { pointerEvents: 'none' } : undefined}
+                    focusableWhenDisabled
+                    className={styles.control}
                   />
                 }
               >
@@ -184,7 +185,6 @@ export function BoardEditRow({
             <Box height="20px" border="left" />
             <Tooltip>
               <TooltipTrigger
-                delay={0}
                 render={
                   <Button
                     size="icon-sm"
@@ -192,7 +192,8 @@ export function BoardEditRow({
                     aria-label="Remove row"
                     onClick={() => onRemove(rowId)}
                     disabled={removeRowDisabled}
-                    style={removeRowDisabled ? { pointerEvents: 'none' } : undefined}
+                    focusableWhenDisabled
+                    className={styles.control}
                   />
                 }
               >

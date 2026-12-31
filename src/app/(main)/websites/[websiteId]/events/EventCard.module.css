@@ -1,0 +1,58 @@
+/* Sits above the card-wide session link. */
+.action {
+  position: absolute;
+  z-index: 10;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--border-default);
+  padding: var(--space-3) var(--space-5);
+  text-align: center;
+}
+
+.name {
+  display: flex;
+  max-width: 100%;
+  white-space: pre;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.375;
+}
+
+.nameStart {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nameEnd {
+  flex-shrink: 0;
+}
+
+a.name {
+  position: relative;
+  z-index: 10;
+}
+
+/* Lift every name above the card-wide link so its tooltip shows on hover. */
+@media (hover: hover) {
+  .name {
+    position: relative;
+    z-index: 10;
+  }
+}
+
+/* Touch screens have no tooltip to show a shortened name, so show it in full. */
+@media (hover: none) {
+  .name {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

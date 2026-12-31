@@ -39,7 +39,8 @@ export function BoardGoal({
     );
   }
 
-  if (data && (data.type !== 'goal' || data.websiteId !== websiteId)) {
+  // A saved goal belongs to one website, so the API returns 404 once the board switches to another.
+  if ((error as { status?: number } | null)?.status === 404) {
     return (
       <EmptyPlaceholder
         title="Goal unavailable"

@@ -1,6 +1,7 @@
 // Shared by the browser collector and server. Keep this module dependency-free.
 export function scrubErrorText(value: string, limit = 2000): string {
   return value
+    .replaceAll('\u0000', '') // Postgres rejects U+0000 in text
     .slice(0, limit)
     .replace(/https?:\/\/[^\s)]+/g, url => {
       try {

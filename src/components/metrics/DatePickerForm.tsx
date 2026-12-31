@@ -117,7 +117,12 @@ export function DatePickerForm({
           <Calendar
             mode="range"
             numberOfMonths={2}
-            resetOnSelect
+            onAnchorChange={anchor => {
+              if (anchor) {
+                setStartDate(anchor);
+                setEndDate(anchor);
+              }
+            }}
             selected={{ from: startDate, to: endDate }}
             defaultMonth={subMonths(min([rangeEndDate, new Date()]), 1)}
             showOutsideDays={false}

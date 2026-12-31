@@ -1,9 +1,9 @@
 import { Box, Column, Grid, Icon, Row, Text } from '@umami/react-zen';
-import { useMessages, useMobile, useOperatorLabels } from '@/components/hooks';
+import { useFields, useMessages, useMobile, useOperatorLabels } from '@/components/hooks';
 import { Clock, Eye, TrendingDown } from '@/components/icons';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
-import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
+import type { FunnelResult, FunnelStepFilter } from '@/queries/sql/funnels/getFunnel';
 import { formatDuration, formatPercent } from './format';
 
 /**
@@ -20,7 +20,14 @@ export function FunnelSteps({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const operatorLabels = useOperatorLabels();
+  const { fields } = useFields();
   const first = data[0]?.visitors || 0;
+
+  // An event step's unmarked filters are event properties, whose names are shown as they are.
+  const getFilterName = (stepType: string, { source, property }: FunnelStepFilter) =>
+    stepType === 'path' || source === 'field'
+      ? (fields.find(({ name }) => name === property)?.label ?? property)
+      : property;
 
   return (
     <Column>
@@ -34,7 +41,8 @@ export function FunnelSteps({
             {/* The rail: the step's number, joined to the next step's by a line. */}
             <Column alignItems="center">
               <Row
-                className="border bg-muted"
+                border
+                backgroundColor="secondary"
                 borderRadius="full"
                 width="32px"
                 height="32px"
@@ -46,7 +54,13 @@ export function FunnelSteps({
                   {index + 1}
                 </Text>
               </Row>
-              {!isLast && <Box className="bg-border" width="2px" flexGrow="1" />}
+              {!isLast && (
+                <Box
+                  style={{ backgroundColor: 'var(--border-default)' }}
+                  width="2px"
+                  flexGrow="1"
+                />
+              )}
             </Column>
             <Column gap="3" paddingBottom={isLast ? undefined : '8'} minWidth="0">
               <Row justifyContent="space-between" alignItems="flex-start" gap="4">
@@ -64,7 +78,7 @@ export function FunnelSteps({
                   </Row>
                   {filters?.map((filter, filterIndex) => (
                     <Text key={filterIndex} size="sm" color="muted" truncate>
-                      {`${filter.property} ${operatorLabels[filter.operator] ?? filter.operator} ${filter.value}`}
+                      {`${getFilterName(type, filter)} ${operatorLabels[filter.operator] ?? filter.operator} ${filter.value}`}
                     </Text>
                   ))}
                 </Column>
@@ -133,7 +147,7 @@ export function FunnelStepBar({
   return (
     <Box
       position="relative"
-      backgroundColor="muted"
+      backgroundColor="secondary"
       borderRadius
       overflow="hidden"
       height={isMobile ? '20px' : '28px'}
@@ -147,7 +161,7 @@ export function FunnelStepBar({
           borderRadius
           style={{
             width: `${previousWidth * 100}%`,
-            background: 'var(--primary)',
+            background: 'var(--surface-accent)',
             opacity: 0.2,
           }}
         />
@@ -162,7 +176,7 @@ export function FunnelStepBar({
           width: `${width * 100}%`,
           // A step with visitors never draws as nothing, however small its share.
           minWidth: hasVisitors ? '3px' : 0,
-          background: 'var(--primary)',
+          background: 'var(--surface-accent)',
         }}
       />
     </Box>

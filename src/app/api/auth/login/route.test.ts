@@ -104,7 +104,7 @@ beforeEach(() => {
     role: 'admin',
     createdAt: new Date('2026-08-01T00:00:00.000Z'),
   });
-  mocks.checkPassword.mockReturnValue(true);
+  mocks.checkPassword.mockResolvedValue(true);
   mocks.findTwoFactorAuth.mockResolvedValue({ userId: 'user-1', isEnabled: true });
   mocks.isTwoFactorConfigured.mockReturnValue(true);
   mocks.getTwoFactorRequiredReason.mockResolvedValue(null);

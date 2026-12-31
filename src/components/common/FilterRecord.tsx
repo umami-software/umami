@@ -11,12 +11,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useMemo, useState } from 'react';
 import { useFilters, useFormat, useMessages, useWebsiteValuesQuery } from '@/components/hooks';
 import { X } from '@/components/icons';
-import { isSearchOperator } from '@/lib/params';
+import { isSearchOperator, joinFilterValues, splitFilterValues } from '@/lib/params';
 
 export interface FilterRecordProps {
   websiteId?: string;
@@ -34,7 +34,7 @@ export interface FilterRecordProps {
 function getSelectedValues(value: string | string[], operator: string) {
   if (Array.isArray(value)) return value;
   if (!value) return [];
-  return isSearchOperator(operator) ? [value] : value.split(',');
+  return isSearchOperator(operator) ? [value] : splitFilterValues(value);
 }
 
 export function FilterRecord({
@@ -92,16 +92,16 @@ export function FilterRecord({
 
   const handleMultiSelectValue = (values: string[]) => {
     setSelected(values);
-    onChange?.(name, values.join(','));
+    onChange?.(name, joinFilterValues(values));
   };
 
   return (
     <Column gap="2">
-      <Label>{fields.find(f => f.name === name)?.label}</Label>
+      <Label>{fields.find(f => f.name === type)?.label}</Label>
       <Grid columns="1fr auto" gap>
         <Grid columns={{ base: '1fr', md: '200px 1fr' }} gap>
           <Select items={operatorItems} value={operator} onValueChange={handleSelectOperator}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger style={{ width: '100%' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -114,13 +114,7 @@ export function FilterRecord({
               </SelectGroup>
             </SelectContent>
           </Select>
-          {isSearch && (
-            <TextField
-              value={selected[0] || ''}
-              defaultValue={selected[0] || ''}
-              onValueChange={handleSelectValue}
-            />
-          )}
+          {isSearch && <TextInput value={selected[0] || ''} onValueChange={handleSelectValue} />}
           {!isSearch && (
             <SearchSelect
               multiple
@@ -134,7 +128,7 @@ export function FilterRecord({
               searchPlaceholder={t(labels.search)}
               emptyMessage={t(messages.noResultsFound)}
               maxHeight="min(320px, calc(100dvh - 8rem))"
-              triggerProps={{ className: 'w-full min-w-0' }}
+              triggerProps={{ style: { width: '100%', minWidth: 0 } }}
             />
           )}
         </Grid>

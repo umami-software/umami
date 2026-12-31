@@ -5,59 +5,51 @@ import {
   Field,
   FieldLabel,
   Tabs,
-  TabsContent,
   TabsList,
-  TabsTrigger,
+  TabsPanel,
+  TabsTab,
   Text,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useId, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { useFilters, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import {
+  useBoard,
+  useFilters,
+  useMessages,
+  useMobile,
+  useNavigation,
+  useShare,
+} from '@/components/hooks';
 import { ChartPie, ListFilter, User, UserPlus, Video } from '@/components/icons';
 import { FieldFilters } from '@/components/input/FieldFilters';
 import { SegmentFilters } from '@/components/input/SegmentFilters';
 import { useFilterFormLayout } from '@/components/input/useFilterFormLayout';
 import { PropertyFilters } from '@/components/property-data/PropertyFilters';
 import { Lightning } from '@/components/svg';
-import type { EventPropertyFilter, SessionPropertyFilter } from '@/lib/types';
+import { getBoardEntityIds, getBoardType, isOpenBoardType } from '@/lib/boards';
+import {
+  DEFAULT_REPLAY_MIN_DURATION,
+  type FilterSet,
+  getReplayMinDuration,
+} from '@/lib/filter-set';
+import { allowShareSection } from '@/lib/share-sections';
 import { isEventsPagePath } from '@/lib/url';
-
-export const DEFAULT_REPLAY_MIN_DURATION = '5';
-
-export function getReplayMinDuration(value: unknown): string {
-  if (value === '0') {
-    return '';
-  }
-
-  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
-    return DEFAULT_REPLAY_MIN_DURATION;
-  }
-
-  return Number(value) > 0 ? value : DEFAULT_REPLAY_MIN_DURATION;
-}
 
 export interface FilterEditFormProps {
   websiteId?: string;
-  onChange?: (params: {
-    filters: any[];
-    eventPropertyFilters: EventPropertyFilter[];
-    sessionPropertyFilters: SessionPropertyFilter[];
-    segment?: string;
-    cohort?: string;
-    match?: string;
-    minDuration?: number;
-  }) => void;
+  onChange?: (params: FilterSet) => void;
   onClose?: () => void;
 }
 
 export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormProps) {
   const minDurationId = useId();
   const {
-    query: { segment, cohort, match, minDuration },
+    query: { minDuration },
     pathname,
   } = useNavigation();
-  const { filters, eventPropertyFilters, sessionPropertyFilters } = useFilters();
+  const { filters, eventPropertyFilters, sessionPropertyFilters, segment, cohort, match } =
+    useFilters();
   const { t, labels, messages } = useMessages();
   const [currentFilters, setCurrentFilters] = useState(filters);
   const [currentEventPropertyFilters, setCurrentEventPropertyFilters] =
@@ -71,7 +63,18 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     getReplayMinDuration(minDuration),
   );
   const { isMobile } = useMobile();
+  const share = useShare();
+  const allowVisitorFilters = !share || allowShareSection(share, 'sessions');
   const isPixelLink = !websiteId || pathname.includes('/pixels') || pathname.includes('/links');
+  const board = useBoard()?.board;
+  // A segment or cohort belongs to one website, so on a mixed board that covers several sources it
+  // would break the panels of all the others.
+  const showSegments =
+    !isPixelLink &&
+    !(
+      isOpenBoardType(getBoardType(board)) &&
+      Object.values(getBoardEntityIds(board)).flat().length > 1
+    );
   const isEventsPath = isEventsPagePath(pathname);
   const isReplaysPath = pathname.endsWith('/replays');
   const excludeEvent =
@@ -96,6 +99,10 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
       : excludeEvent
         ? ['event']
         : [];
+
+  if (!allowVisitorFilters) {
+    excludedFields.push('distinctId');
+  }
 
   const handleReset = () => {
     setCurrentFilters([]);
@@ -151,8 +158,8 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     <Column gap="6" style={formStyle}>
       {/* The same gap as the dialog puts above the tabs (its header to this form). */}
       <Tabs
-        className="gap-6"
         style={{
+          gap: 'var(--space-6)',
           flex: 1,
           minHeight: 0,
           gridTemplateRows: 'auto 1fr',
@@ -160,43 +167,47 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
         }}
       >
         <TabsList style={mobileTabListStyle}>
-          <TabsTrigger value="fields" style={mobileTabStyle}>
+          <TabsTab value="fields" style={mobileTabStyle}>
             <ListFilter />
             {t(labels.fields)}
-          </TabsTrigger>
-          {!isPixelLink && (
+          </TabsTab>
+          {showSegments && (
             <>
-              <TabsTrigger value="segments" style={mobileTabStyle}>
+              <TabsTab value="segments" style={mobileTabStyle}>
                 <ChartPie />
                 {t(labels.segments)}
-              </TabsTrigger>
-              <TabsTrigger value="cohorts" style={mobileTabStyle}>
+              </TabsTab>
+              <TabsTab value="cohorts" style={mobileTabStyle}>
                 <UserPlus />
                 {t(labels.cohorts)}
-              </TabsTrigger>
+              </TabsTab>
+            </>
+          )}
+          {!isPixelLink && (
+            <>
               {websiteId && isEventsPath && (
-                <TabsTrigger value="event-properties" style={mobileTabStyle}>
+                <TabsTab value="event-properties" style={mobileTabStyle}>
                   <Lightning />
                   {t(labels.eventProperties)}
-                </TabsTrigger>
+                </TabsTab>
               )}
-              {websiteId && (
-                <TabsTrigger value="session-data" style={mobileTabStyle}>
+              {websiteId && allowVisitorFilters && (
+                <TabsTab value="session-data" style={mobileTabStyle}>
                   <User />
                   {t(labels.sessionData)}
-                </TabsTrigger>
+                </TabsTab>
               )}
               {websiteId && isReplaysPath && (
-                <TabsTrigger value="replay" style={mobileTabStyle}>
+                <TabsTab value="replay" style={mobileTabStyle}>
                   <Video />
                   {t(labels.replay)}
-                </TabsTrigger>
+                </TabsTab>
               )}
             </>
           )}
         </TabsList>
         {/* Fields and properties scroll their nav and their filters separately. */}
-        <TabsContent value="fields" style={panelStyle}>
+        <TabsPanel value="fields" style={panelStyle}>
           <FieldFilters
             websiteId={websiteId}
             value={currentFilters}
@@ -205,9 +216,9 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
             onMatchChange={setCurrentMatch}
             exclude={excludedFields}
           />
-        </TabsContent>
-        {!isPixelLink && websiteId && (
-          <TabsContent value="segments" style={panelStyle}>
+        </TabsPanel>
+        {showSegments && websiteId && (
+          <TabsPanel value="segments" style={panelStyle}>
             <OverlayScrollArea>
               <div style={panelBodyStyle}>
                 <SegmentFilters
@@ -217,10 +228,10 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                 />
               </div>
             </OverlayScrollArea>
-          </TabsContent>
+          </TabsPanel>
         )}
-        {!isPixelLink && websiteId && (
-          <TabsContent value="cohorts" style={panelStyle}>
+        {showSegments && websiteId && (
+          <TabsPanel value="cohorts" style={panelStyle}>
             <OverlayScrollArea>
               <div style={panelBodyStyle}>
                 <SegmentFilters
@@ -231,35 +242,35 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                 />
               </div>
             </OverlayScrollArea>
-          </TabsContent>
+          </TabsPanel>
         )}
         {!isPixelLink && websiteId && isEventsPath && (
-          <TabsContent value="event-properties" style={panelStyle}>
+          <TabsPanel value="event-properties" style={panelStyle}>
             <PropertyFilters
               source="event"
               websiteId={websiteId}
               value={currentEventPropertyFilters}
               onChange={setCurrentEventPropertyFilters}
             />
-          </TabsContent>
+          </TabsPanel>
         )}
-        {!isPixelLink && websiteId && (
-          <TabsContent value="session-data" style={panelStyle}>
+        {!isPixelLink && websiteId && allowVisitorFilters && (
+          <TabsPanel value="session-data" style={panelStyle}>
             <PropertyFilters
               source="session"
               websiteId={websiteId}
               value={currentSessionPropertyFilters}
               onChange={setCurrentSessionPropertyFilters}
             />
-          </TabsContent>
+          </TabsPanel>
         )}
         {!isPixelLink && websiteId && isReplaysPath && (
-          <TabsContent value="replay" style={panelStyle}>
+          <TabsPanel value="replay" style={panelStyle}>
             <OverlayScrollArea>
               <Column gap="2" style={{ maxWidth: 420 }}>
                 <Field>
                   <FieldLabel htmlFor={minDurationId}>{t(labels.minDurationSeconds)}</FieldLabel>
-                  <TextField
+                  <TextInput
                     id={minDurationId}
                     value={currentMinDuration}
                     onValueChange={next => {
@@ -270,7 +281,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                     autoComplete="off"
                     inputMode="numeric"
                     placeholder="10"
-                    className="w-28!"
+                    style={{ width: 'var(--space-28)' }}
                   />
                   <Text size="sm" color="muted">
                     {t(messages.replayMinDurationDescription)}
@@ -278,7 +289,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                 </Field>
               </Column>
             </OverlayScrollArea>
-          </TabsContent>
+          </TabsPanel>
         )}
       </Tabs>
       <DialogFooter>

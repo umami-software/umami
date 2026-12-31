@@ -1,8 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import type { ReactQueryOptions } from '@/lib/types';
-import { useApi } from '../useApi';
-import { useDateParameters } from '../useDateParameters';
-import { useFilterParameters } from '../useFilterParameters';
+import { useAnalyticsQuery } from './useAnalyticsQuery';
 
 export type WebsiteExpandedMetricsData = {
   name: string;
@@ -18,30 +16,15 @@ export function useWebsiteExpandedMetricsQuery(
   params: { type: string; limit?: number; search?: string },
   options?: ReactQueryOptions<WebsiteExpandedMetricsData>,
 ) {
-  const { get, useQuery } = useApi();
-  const { startAt, endAt } = useDateParameters();
-  const filters = useFilterParameters();
-
-  return useQuery<WebsiteExpandedMetricsData>({
-    queryKey: [
-      'websites:metrics:expanded',
-      {
-        websiteId,
-        startAt,
-        endAt,
-        ...filters,
-        ...params,
-      },
-    ],
-    queryFn: async () =>
-      get(`/websites/${websiteId}/metrics/expanded`, {
-        startAt,
-        endAt,
-        ...filters,
-        ...params,
-      }),
-    enabled: !!websiteId && !!params.type,
-    placeholderData: keepPreviousData,
-    ...options,
-  });
+  return useAnalyticsQuery<WebsiteExpandedMetricsData>(
+    'metrics/expanded',
+    { ...params, websiteId },
+    {
+      placeholderData: keepPreviousData,
+      includePagination: true,
+      dates: 'range',
+      ready: !!params.type,
+      ...options,
+    },
+  );
 }

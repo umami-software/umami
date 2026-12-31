@@ -10,8 +10,8 @@
      content scrolling beneath. */
   background:
     linear-gradient(
-      color-mix(in oklab, var(--muted) 50%, transparent),
-      color-mix(in oklab, var(--muted) 50%, transparent)
+      color-mix(in oklab, var(--surface-secondary) 50%, transparent),
+      color-mix(in oklab, var(--surface-secondary) 50%, transparent)
     ),
-    var(--popover);
+    var(--surface-elevated);
 }

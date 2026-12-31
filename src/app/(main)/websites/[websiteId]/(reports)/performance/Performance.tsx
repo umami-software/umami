@@ -34,6 +34,7 @@ import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
 import { MetricsChartPanel } from '@/components/metrics/MetricsChartPanel';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { renderDateLabels } from '@/lib/charts';
 import { CHART_COLORS, WEB_VITALS_THRESHOLDS } from '@/lib/constants';
 import { generateTimeSeries } from '@/lib/date';
@@ -169,7 +170,7 @@ export function Performance({ websiteId, startDate, endDate, unit, controls }: P
               <MetricsBar aria-busy={isStatsPending}>
                 {METRICS.map(metric => {
                   const value = Number(stats.data?.[metric]?.[selectedPercentile] || 0);
-                  const hasValue = sampleCount > 0 && value > 0;
+                  const hasValue = Number(stats.data?.[metric]?.count || 0) > 0;
                   const rating = getRating(metric, value);
 
                   return (
@@ -208,7 +209,7 @@ export function Performance({ websiteId, startDate, endDate, unit, controls }: P
             </>
           }
           info={
-            <Text size="sm" color="muted" className="tabular-nums">
+            <Text size="sm" color="muted" className={tableStyles.number}>
               {t(labels.sampleSize)}: {formatLongNumber(sampleCount)}
             </Text>
           }
@@ -326,14 +327,11 @@ function PerformanceMetricsTable({
 
   const rows = useMemo<PerformanceMetricRow[]>(
     () =>
-      (data ?? [])
-        .filter(row => Number(row[percentile]) > 0)
-        .slice(0, 20)
-        .map((row, index) => ({
-          id: `${row.name}-${index}`,
-          label: row.name,
-          count: Number(row[percentile]),
-        })),
+      (data ?? []).slice(0, 20).map((row, index) => ({
+        id: `${row.name}-${index}`,
+        label: row.name,
+        count: Number(row[percentile]),
+      })),
     [data, percentile],
   );
 
@@ -344,17 +342,14 @@ function PerformanceMetricsTable({
   }
 
   return (
-    <Column
-      flexGrow="1"
-      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
-    >
+    <Column flexGrow="1" className={tableStyles.container}>
       <DataTable
         data={rows}
         loading={isPending}
         loadingRows={loadingRows}
         emptyState={<Empty />}
         aria-busy={isPending}
-        className="flex-1 content-start"
+        className={tableStyles.table}
       >
         <DataColumn id="label" label={title} width="minmax(0, 1fr)">
           {(row: PerformanceMetricRow) => (
@@ -372,7 +367,7 @@ function PerformanceMetricsTable({
           width="104px"
         >
           {(row: PerformanceMetricRow) => (
-            <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+            <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
               {formatMetricValue(metric, row.count)}
             </Text>
           )}

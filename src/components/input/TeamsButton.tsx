@@ -1,18 +1,19 @@
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Icon,
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
   Row,
   Text,
 } from '@umami/react-zen';
+import styles from '@/app/(main)/TopNav.module.css';
 import { IconLabel } from '@/components/common/IconLabel';
 import { useConfig, useLoginQuery, useMessages, useNavigation } from '@/components/hooks';
 import { ArrowRight, ChevronDown, User, Users } from '@/components/icons';
@@ -48,58 +49,49 @@ export function TeamsButton() {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 max-w-[160px] sm:max-w-[220px] hover:bg-input dark:hover:bg-input"
-          />
-        }
-      >
-        <Icon className="shrink-0">{teamId ? <Users /> : <User />}</Icon>
+    <Menu>
+      <MenuTrigger render={<Button variant="ghost" size="sm" className={styles.team} />}>
+        <Icon style={{ flexShrink: 0 }}>{teamId ? <Users /> : <User />}</Icon>
         <Text truncate>{label}</Text>
-        <ChevronDown className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-auto" style={{ minWidth: 300 }}>
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t(labels.myAccount)}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={selectedKey}>
-            <DropdownMenuRadioItem value="user" closeOnClick onClick={handleUserSelect}>
+        <ChevronDown className={styles.chevron} />
+      </MenuTrigger>
+      <MenuContent style={{ width: 'auto', minWidth: 300 }}>
+        <MenuGroup>
+          <MenuGroupLabel>{t(labels.myAccount)}</MenuGroupLabel>
+          <MenuRadioGroup value={selectedKey} onValueChange={handleUserSelect}>
+            <MenuRadioItem value="user" closeOnSelect>
               <IconLabel icon={<User />} label={user.username} />
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t(labels.teams)}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={selectedKey}>
+            </MenuRadioItem>
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        <MenuGroup>
+          <MenuGroupLabel>{t(labels.teams)}</MenuGroupLabel>
+          <MenuRadioGroup value={selectedKey} onValueChange={id => handleNavigate(`/teams/${id}`)}>
             {user?.teams?.map(({ id, name, billingStatus }) => (
-              <DropdownMenuRadioItem
+              <MenuRadioItem
                 key={id}
                 value={id}
-                closeOnClick
-                onClick={() => handleNavigate(`/teams/${id}`)}
+                closeOnSelect
                 style={billingStatus === 'past_due' ? { opacity: 0.5 } : undefined}
               >
                 <IconLabel icon={<Users />}>
                   <Text wrap="nowrap">{name}</Text>
                 </IconLabel>
-              </DropdownMenuRadioItem>
+              </MenuRadioItem>
             ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => handleNavigate('/settings/teams', !settingsEnabled)}>
+          </MenuRadioGroup>
+          <MenuSeparator />
+          <MenuItem onSelect={() => handleNavigate('/settings/teams', !settingsEnabled)}>
             <Row alignItems="center" justifyContent="flex-end" gap="2" width="100%">
               <Text>Manage teams</Text>
               <Icon>
                 <ArrowRight />
               </Icon>
             </Row>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </MenuItem>
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
   );
 }

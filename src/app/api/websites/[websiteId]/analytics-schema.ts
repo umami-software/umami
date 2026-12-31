@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { filterParams, pagingParams, searchParams, withDateRange } from '@/lib/schema';
+import { filterParams, int32Param, pagingParams, searchParams, withDateRange } from '@/lib/schema';
 
 /** Shared request/response schemas for the analytics routes under /api/websites/{websiteId}. */
 
@@ -25,6 +25,12 @@ export const metricsQuerySchema = withDateRange({
   ...searchParams,
   ...filterParams,
 }).meta({ id: 'MetricsQuery' });
+
+export const exportQuerySchema = withDateRange({
+  limit: int32Param.max(10000).default(500).meta({
+    description: 'Maximum number of rows in each CSV, up to 10,000.',
+  }),
+}).meta({ id: 'ExportQuery' });
 
 export const websiteStatsValuesSchema = z
   .object({

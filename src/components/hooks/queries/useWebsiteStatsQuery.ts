@@ -1,7 +1,5 @@
-import type { UseQueryOptions } from '@tanstack/react-query';
-import { useDateParameters } from '@/components/hooks/useDateParameters';
-import { useApi } from '../useApi';
-import { useFilterParameters } from '../useFilterParameters';
+import type { ReactQueryOptions } from '@/lib/types';
+import { useAnalyticsQuery } from './useAnalyticsQuery';
 
 export interface WebsiteStatsData {
   pageviews: number;
@@ -20,16 +18,11 @@ export interface WebsiteStatsData {
 
 export function useWebsiteStatsQuery(
   { websiteId, compare }: { websiteId: string; compare?: string },
-  options?: UseQueryOptions<WebsiteStatsData, Error, WebsiteStatsData>,
+  options?: ReactQueryOptions<WebsiteStatsData>,
 ) {
-  const { get, useQuery } = useApi();
-  const { startAt, endAt } = useDateParameters();
-  const filters = useFilterParameters();
-
-  return useQuery<WebsiteStatsData>({
-    queryKey: ['websites:stats', { websiteId, compare, startAt, endAt, ...filters }],
-    queryFn: () => get(`/websites/${websiteId}/stats`, { compare, startAt, endAt, ...filters }),
-    enabled: !!websiteId,
-    ...options,
-  });
+  return useAnalyticsQuery<WebsiteStatsData>(
+    'stats',
+    { websiteId, compare },
+    { includePagination: true, dates: 'range', ...options },
+  );
 }

@@ -16,7 +16,6 @@ import {
   useTwoFactorStatusQuery,
   useUserConfigQuery,
 } from '@/components/hooks';
-import { useSystemTheme } from '@/components/hooks/useThemeMode';
 import { PasswordChangeRequiredModal } from '@/components/modals/PasswordChangeRequiredModal';
 import { TwoFactorSetupModal } from '@/components/modals/TwoFactorSetupModal';
 import { LAST_TEAM_CONFIG } from '@/lib/constants';
@@ -25,12 +24,11 @@ import { UpdateNotice } from './UpdateNotice';
 
 export function App({ children }) {
   useCommandPalette();
-  useSystemTheme();
   const { user, isLoading, error } = useLoginQuery();
   const { isLoading: isConfigLoading } = useUserConfigQuery(user?.id);
   const isConfigReady = !!user && !isConfigLoading;
   const config = useConfig();
-  const { pathname, router, teamId } = useNavigation();
+  const { router, teamId } = useNavigation();
   const { billingStatus, isOwner, isLoading: isSubscriptionLoading } = useSubscription(teamId);
   const isBillingPastDue = config.cloudMode && billingStatus === 'past_due';
   const isBlockedTeam = !!teamId && isBillingPastDue;
@@ -160,7 +158,7 @@ export function App({ children }) {
         {needsTwoFactorSetup && <TwoFactorSetupModal required={true} />}
         {passwordChangeRequired && !needsTwoFactorSetup && <PasswordChangeRequiredModal />}
         <UpdateNotice user={user} config={config} />
-        {process.env.NODE_ENV === 'production' && !pathname.includes('/share/') && (
+        {process.env.NODE_ENV === 'production' && (
           <Script src={`${process.env.basePath || ''}/telemetry.js`} />
         )}
         {process.env.selfTrack && (

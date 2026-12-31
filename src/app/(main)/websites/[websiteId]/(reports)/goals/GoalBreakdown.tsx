@@ -48,7 +48,7 @@ export function GoalBreakdown({ websiteId, id }: { websiteId: string; id: string
                         {formatLongNumber(row.converted)}
                       </Text>
                     </Row>
-                    <Progress value={ratio * 100} min={0} max={100} />
+                    <Progress aria-hidden="true" value={ratio * 100} min={0} max={100} />
                   </Column>
                 );
               }}

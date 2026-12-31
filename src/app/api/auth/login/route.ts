@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
   const user = await getUserByUsername(username, { includePassword: true });
 
-  if (!user || !checkPassword(password, user.password)) {
+  if (!user || !(await checkPassword(password, user.password))) {
     return unauthorized({ code: 'incorrect-username-password' });
   }
 

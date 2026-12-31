@@ -6,6 +6,7 @@ import { useLocale, useMessages, useWeeklyTrafficQuery } from '@/components/hook
 import { TIME_FORMATS } from '@/lib/constants';
 import { getDayOfWeekAsDate } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
+import chartStyles from './WeeklyTrafficChart.module.css';
 
 export interface WeeklyTrafficProps {
   websiteId: string;
@@ -96,16 +97,16 @@ export function WeeklyTraffic({ websiteId, type = 'visitors' }: WeeklyTrafficPro
                   tabIndex={0}
                   alignItems="center"
                   justifyContent="center"
-                  backgroundColor="muted"
+                  backgroundColor="secondary"
                   width="16px"
                   height="16px"
                   borderRadius="full"
                   style={{ margin: '0 auto' }}
-                  className={isPending ? 'animate-pulse' : undefined}
+                  className={isPending ? chartStyles.pending : undefined}
                   role="button"
                 >
                   <Row
-                    backgroundColor="primary"
+                    backgroundColor="accent"
                     width="16px"
                     height="16px"
                     borderRadius="full"
@@ -120,7 +121,7 @@ export function WeeklyTraffic({ websiteId, type = 'visitors' }: WeeklyTrafficPro
 
               return (
                 <Tooltip key={j}>
-                  <TooltipTrigger delay={0} render={cell} />
+                  <TooltipTrigger render={cell} />
                   <TooltipContent side="right">
                     {`${t(type === 'views' ? labels.views : labels.visitors)}: ${formatLongNumber(count)}`}
                   </TooltipContent>

@@ -148,9 +148,13 @@ export function decodePunycodeDomain(domain?: string | null) {
   }
 }
 
+// Every value written by event collection passes through here. Postgres rejects U+0000 in text,
+// which a decoded %00 in a url, utm or click id produces, so it is removed before storing.
 export function truncateString<T extends string | null | undefined>(
   value: T,
   maxLength: number,
 ): T extends string ? string : T {
-  return (value ? value.substring(0, maxLength) : value) as T extends string ? string : T;
+  return (
+    value ? value.replaceAll('\u0000', '').substring(0, maxLength) : value
+  ) as T extends string ? string : T;
 }

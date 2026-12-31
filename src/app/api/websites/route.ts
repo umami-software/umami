@@ -4,6 +4,7 @@ import { isEntityIdInUse } from '@/lib/entity';
 import { isWebsiteLimitReached } from '@/lib/load';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
+import { DEFAULT_SHARE_SECTIONS } from '@/lib/share-sections';
 import { canCreateTeamWebsite, canCreateWebsite } from '@/permissions';
 import { createShare, createWebsite } from '@/queries/prisma';
 import { getAllUserWebsitesIncludingTeamAccess, getUserWebsites } from '@/queries/prisma/website';
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
         shareType: ENTITY_TYPE.website,
         name: website.name,
         slug: shareId,
-        parameters: { overview: true, events: true },
+        parameters: DEFAULT_SHARE_SECTIONS,
       })
     : null;
 

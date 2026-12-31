@@ -1,4 +1,4 @@
-import { Column, Tabs, TabsContent, TabsList, TabsTrigger } from '@umami/react-zen';
+import { Column, Tabs, TabsList, TabsPanel, TabsTab } from '@umami/react-zen';
 import { Panel } from '@/components/common/Panel';
 import { useMessages } from '@/components/hooks';
 import { UserEditForm } from './UserEditForm';
@@ -12,27 +12,27 @@ export function UserSettings({ userId }: { userId: string }) {
     <Column gap="6">
       <Tabs>
         <TabsList>
-          <TabsTrigger value="details">{t(labels.details)}</TabsTrigger>
-          <TabsTrigger value="websites">{t(labels.websites)}</TabsTrigger>
-          <TabsTrigger value="security">{t(labels.security)}</TabsTrigger>
+          <TabsTab value="details">{t(labels.details)}</TabsTab>
+          <TabsTab value="websites">{t(labels.websites)}</TabsTab>
+          <TabsTab value="security">{t(labels.security)}</TabsTab>
         </TabsList>
-        <TabsContent value="details">
+        <TabsPanel value="details">
           <Panel>
             <Column maxWidth="500px">
               <UserEditForm userId={userId} />
             </Column>
           </Panel>
-        </TabsContent>
-        <TabsContent value="websites">
+        </TabsPanel>
+        <TabsPanel value="websites">
           <UserWebsites userId={userId} />
-        </TabsContent>
-        <TabsContent value="security">
+        </TabsPanel>
+        <TabsPanel value="security">
           <Panel>
             <Column maxWidth="500px">
               <UserTwoFactorSettings userId={userId} />
             </Column>
           </Panel>
-        </TabsContent>
+        </TabsPanel>
       </Tabs>
     </Column>
   );

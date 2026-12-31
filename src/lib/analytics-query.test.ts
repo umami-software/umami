@@ -7,9 +7,13 @@ test('structured funnel criteria survive GET URL encoding and validation', () =>
     {
       type: 'path',
       value: '/pricing?plan=a&b="c"',
+      filters: [{ property: 'query', operator: 'c', value: '日本語 + / ? #' }],
+    },
+    {
+      type: 'event',
+      value: 'signup',
       filters: [{ property: 'a.b', operator: 'eq', value: '日本語 + / ? #' }],
     },
-    { type: 'event', value: 'signup' },
   ];
   const query = serializeAnalyticsQuery({
     websiteId: 'website',

@@ -1,7 +1,17 @@
-import { Button, CardFooter, Column, List, ListItem, ListSection } from '@umami/react-zen';
+import {
+  Button,
+  CardFooter,
+  Column,
+  Listbox,
+  ListboxGroup,
+  ListboxGroupLabel,
+  ListboxItem,
+} from '@umami/react-zen';
 import { useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { type FieldGroup, useFields, useMessages } from '@/components/hooks';
+import { type FieldGroup, useFields, useMessages, useShare } from '@/components/hooks';
+import { allowShareDistinctId } from '@/lib/share';
+import styles from './FieldSelectForm.module.css';
 
 export function FieldSelectForm({
   selectedFields = [],
@@ -15,6 +25,8 @@ export function FieldSelectForm({
   const [selected, setSelected] = useState(selectedFields);
   const { t, labels } = useMessages();
   const { fields, groupLabels } = useFields();
+  const share = useShare();
+  const showDistinctId = !share || allowShareDistinctId(share.parameters);
 
   const handleChange = (value: string[]) => {
     setSelected(value);
@@ -26,7 +38,7 @@ export function FieldSelectForm({
   };
 
   const groupedFields = fields
-    .filter(field => field.name !== 'event')
+    .filter(field => field.name !== 'event' && (showDistinctId || field.name !== 'distinctId'))
     .reduce(
       (acc, field) => {
         const group = field.group;
@@ -40,26 +52,27 @@ export function FieldSelectForm({
     );
 
   return (
-    <Column className="[--card-spacing:--spacing(4)]">
+    <Column className={styles.content}>
       <OverlayScrollArea style={{ maxHeight: 400 }}>
         <Column gap="3" padding="4">
-          <List value={selected} onValueChange={handleChange} selectionMode="multiple">
+          <Listbox activation="manual" value={selected} onValueChange={handleChange} multiple>
             {groupLabels.map(({ key: groupKey, label }) => {
               const groupFields = groupedFields[groupKey];
               return (
-                <ListSection key={groupKey} title={label}>
+                <ListboxGroup key={groupKey}>
+                  <ListboxGroupLabel>{label}</ListboxGroupLabel>
                   {groupFields.map(field => (
-                    <ListItem key={field.name} value={field.name}>
+                    <ListboxItem key={field.name} value={field.name}>
                       {field.filterLabel}
-                    </ListItem>
+                    </ListboxItem>
                   ))}
-                </ListSection>
+                </ListboxGroup>
               );
             })}
-          </List>
+          </Listbox>
         </Column>
       </OverlayScrollArea>
-      <CardFooter className="justify-end gap-2 border-t bg-muted/50 py-(--card-spacing)">
+      <CardFooter className={styles.footer}>
         <Button variant="outline" onClick={onClose}>
           {t(labels.cancel)}
         </Button>

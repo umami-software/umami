@@ -1,4 +1,4 @@
-import { Button, Icon, Sheet, SheetContent, SheetTrigger } from '@umami/react-zen';
+import { Button, Drawer, DrawerContent, DrawerTrigger, Icon } from '@umami/react-zen';
 import { type ComponentProps, type CSSProperties, type ReactNode, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Menu } from '@/components/icons';
@@ -8,7 +8,7 @@ export interface MobileMenuRenderProps {
 }
 
 export interface MobileMenuButtonProps
-  extends Omit<ComponentProps<typeof SheetContent>, 'children' | 'side' | 'style'> {
+  extends Omit<ComponentProps<typeof DrawerContent>, 'children' | 'style'> {
   style?: CSSProperties;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -32,24 +32,23 @@ export function MobileMenuButton({
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
-      <SheetTrigger render={<Button variant="outline" />}>
+    <Drawer side="left" showCloseButton open={isOpen} onOpenChange={handleOpenChange}>
+      <DrawerTrigger render={<Button variant="outline" />}>
         <Icon>
           <Menu />
         </Icon>
-      </SheetTrigger>
-      <SheetContent
+      </DrawerTrigger>
+      <DrawerContent
         {...props}
-        side="left"
         style={{ width: '24rem', maxWidth: '100dvw', padding: 0, overflow: 'hidden', ...style }}
       >
         <OverlayScrollArea style={{ flex: '1 1 auto', minHeight: 0 }}>
-          {/* Matches SheetContent's own flex column and gap. */}
+          {/* Matches DrawerContent's own flex column and gap. */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: 'calc(var(--spacing) * 4)',
+              gap: 'var(--space-4)',
               padding: 24,
             }}
           >
@@ -58,7 +57,7 @@ export function MobileMenuButton({
               : children}
           </div>
         </OverlayScrollArea>
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }

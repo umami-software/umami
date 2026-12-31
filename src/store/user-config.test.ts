@@ -69,7 +69,7 @@ describe('loadUserConfig', () => {
     expect(listener).toHaveBeenCalledWith('de-DE');
   });
 
-  test('uploads settings saved only in this browser the first time the user signs in here', async () => {
+  test('uploads settings saved only in this browser the first time anyone signs in here', async () => {
     localStorage.setItem('umami.locale', JSON.stringify('fr-FR'));
     localStorage.setItem('umami.currency', JSON.stringify('EUR'));
     httpGet.mockResolvedValue({ ok: true, data: { locale: 'de-DE' } });
@@ -92,6 +92,22 @@ describe('loadUserConfig', () => {
     await loadUserConfig('user-1');
 
     expect(getUserConfig('umami.currency')).toBeUndefined();
+    expect(localStorage.getItem('umami.currency')).toBeNull();
+    expect(httpPost).not.toHaveBeenCalled();
+  });
+
+  // On a shared browser the cached settings are the previous user's, not the new user's.
+  test("does not give a second user the previous user's settings", async () => {
+    localStorage.setItem('umami.currency', JSON.stringify('EUR'));
+    httpGet.mockResolvedValue({ ok: true, data: {} });
+    const first = await loadStore();
+    await first.loadUserConfig('user-1');
+    httpPost.mockClear();
+
+    const second = await loadStore();
+    await second.loadUserConfig('user-2');
+
+    expect(second.getUserConfig('umami.currency')).toBeUndefined();
     expect(localStorage.getItem('umami.currency')).toBeNull();
     expect(httpPost).not.toHaveBeenCalled();
   });

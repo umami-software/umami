@@ -1,0 +1,11 @@
+.frame {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface-card);
+  padding: var(--space-1);
+}
+
+.avatar {
+  box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.35);
+}

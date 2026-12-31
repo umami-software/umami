@@ -1,15 +1,16 @@
 import {
   Button,
   Column,
-  DropdownMenu,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
   Icon,
-  List,
-  ListItem,
-  ListSection,
+  Listbox,
+  ListboxGroup,
+  ListboxGroupLabel,
+  ListboxItem,
+  Menu,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuTrigger,
   Row,
 } from '@umami/react-zen';
 import type { ComponentProps } from 'react';
@@ -73,29 +74,29 @@ export function FilterFieldNav({
   return (
     <>
       <Row display={{ base: 'flex', md: 'none' }} alignItems="flex-start">
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+        <Menu>
+          <MenuTrigger render={<Button variant="outline" size="sm" />}>
             <Icon>
               <Plus />
             </Icon>
-          </DropdownMenuTrigger>
+          </MenuTrigger>
           <ScrollableDropdownMenuContent
             side={menuSide}
             align={menuAlign}
             style={{ width: 'auto', maxHeight: 'calc(100vh - 2rem)' }}
           >
             {visibleGroups.map(group => (
-              <DropdownMenuGroup key={group.id}>
-                {group.label && <DropdownMenuLabel>{group.label}</DropdownMenuLabel>}
+              <MenuGroup key={group.id}>
+                {group.label && <MenuGroupLabel>{group.label}</MenuGroupLabel>}
                 {group.items.map(item => (
-                  <DropdownMenuItem key={item.id} onClick={() => onSelect(item.id)}>
+                  <MenuItem key={item.id} onSelect={() => onSelect(item.id)}>
                     <Label label={item.label} />
-                  </DropdownMenuItem>
+                  </MenuItem>
                 ))}
-              </DropdownMenuGroup>
+              </MenuGroup>
             ))}
           </ScrollableDropdownMenuContent>
-        </DropdownMenu>
+        </Menu>
       </Row>
       <Column
         display={{ base: 'none', md: 'flex' }}
@@ -106,23 +107,24 @@ export function FilterFieldNav({
       >
         <OverlayScrollArea showScrollIndicators style={{ flex: 1 }}>
           <Column paddingRight="3">
-            <List>
+            <Listbox activation="manual" value={null} onValueChange={value => onSelect(value)}>
               {visibleGroups.map(group => {
                 const items = group.items.map(item => (
-                  <ListItem key={item.id} value={item.id} onClick={() => onSelect(item.id)}>
+                  <ListboxItem key={item.id} value={item.id}>
                     <Label label={item.label} />
-                  </ListItem>
+                  </ListboxItem>
                 ));
 
                 return group.label ? (
-                  <ListSection key={group.id} title={group.label}>
+                  <ListboxGroup key={group.id}>
+                    <ListboxGroupLabel>{group.label}</ListboxGroupLabel>
                     {items}
-                  </ListSection>
+                  </ListboxGroup>
                 ) : (
                   items
                 );
               })}
-            </List>
+            </Listbox>
           </Column>
         </OverlayScrollArea>
       </Column>

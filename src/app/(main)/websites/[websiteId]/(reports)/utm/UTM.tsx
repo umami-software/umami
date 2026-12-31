@@ -1,4 +1,4 @@
-import { Column, DataColumn, DataTable, Grid, Row, SearchField, Text } from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Grid, Row, SearchInput, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
 import { DataToolbar } from '@/components/common/DataToolbar';
@@ -11,8 +11,9 @@ import { Pager } from '@/components/common/Pager';
 import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { SortableLabel } from '@/components/common/SortableLabel';
-import { useLocale, useMessages, useUTMMetricsQuery } from '@/components/hooks';
+import { useLocale, useMessages, useMobile, useUTMMetricsQuery } from '@/components/hooks';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { CHART_COLORS } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 
@@ -73,6 +74,7 @@ export function getUtmDimension(param: string) {
 
 export function UTM({ websiteId, startDate, endDate }: UTMProps) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { locale } = useLocale();
   const [param, setParam] = useState<UTMDimensionParam>('utm_source');
   const [search, setSearch] = useState('');
@@ -164,7 +166,7 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
       <DataToolbar
         search={
           <div style={{ width: '100%', maxWidth: 280 }}>
-            <SearchField
+            <SearchInput
               value={search}
               onSearch={value => {
                 setSearch(value);
@@ -172,7 +174,7 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
               }}
               disabled={searchDisabled}
               placeholder={t(labels.search)}
-              className="w-full"
+              style={{ width: '100%' }}
             />
           </div>
         }
@@ -209,8 +211,12 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
                       </Row>
                     )}
                   </DataColumn>
-                  <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-                    {(row: UTMRow) => <PercentageProgress value={row.percent} />}
+                  <DataColumn
+                    id="percent"
+                    align="end"
+                    width={isPhone ? 'auto' : 'minmax(0, 136px)'}
+                  >
+                    {(row: UTMRow) => <PercentageProgress value={row.percent} showBar={!isPhone} />}
                   </DataColumn>
                   <DataColumn
                     id="views"
@@ -227,7 +233,11 @@ export function UTM({ websiteId, startDate, endDate }: UTMProps) {
                         paddingLeft="3"
                         width="100%"
                       >
-                        <Text weight="bold" className="tabular-nums" title={String(row.views)}>
+                        <Text
+                          weight="bold"
+                          className={tableStyles.number}
+                          title={String(row.views)}
+                        >
                           {formatLongNumber(row.views)}
                         </Text>
                       </Row>

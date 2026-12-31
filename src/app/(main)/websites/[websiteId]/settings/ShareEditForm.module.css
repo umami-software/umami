@@ -1,0 +1,31 @@
+.option {
+  width: 100%;
+  cursor: pointer;
+  align-items: center;
+  gap: var(--space-2_5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  padding: var(--space-1_5) var(--space-2_5);
+  font-size: var(--font-size-sm);
+  line-height: var(--font-leading-sm);
+  font-weight: var(--font-weight-normal);
+  color: var(--text-default);
+  background-color: var(--surface-base);
+  transition:
+    background-color var(--duration-normal),
+    border-color var(--duration-normal);
+}
+
+.option:not(.checked):hover {
+  background-color: color-mix(in oklab, var(--surface-secondary) 50%, transparent);
+}
+
+.checked {
+  border-color: color-mix(in oklab, var(--surface-accent) 40%, transparent);
+  background-color: color-mix(in oklab, var(--surface-accent) 5%, transparent);
+}
+
+:global(.dark) .checked {
+  border-color: color-mix(in oklab, var(--surface-accent) 30%, transparent);
+  background-color: color-mix(in oklab, var(--surface-accent) 10%, transparent);
+}

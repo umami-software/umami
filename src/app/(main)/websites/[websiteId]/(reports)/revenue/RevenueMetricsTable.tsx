@@ -7,9 +7,11 @@ import {
   type RevenueMetricType,
   useLoadingRows,
   useMessages,
+  useMobile,
   useRevenueMetricsQuery,
 } from '@/components/hooks';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongCurrency } from '@/lib/format';
 
 const MAX_ROWS = 10;
@@ -40,6 +42,7 @@ export function RevenueMetricsTable({
   enabled = true,
 }: RevenueMetricsTableProps) {
   const { t, labels } = useMessages();
+  const { isPhone } = useMobile();
   const { data, isLoading, isFetching, error } = useRevenueMetricsQuery(
     websiteId,
     { type, currency },
@@ -78,17 +81,14 @@ export function RevenueMetricsTable({
   }
 
   return (
-    <Column
-      flexGrow="1"
-      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
-    >
+    <Column flexGrow="1" className={tableStyles.container}>
       <DataTable
         data={rows}
         loading={isPending}
         loadingRows={loadingRows}
         emptyState={<Empty />}
         aria-busy={isPending}
-        className="flex-1 content-start"
+        className={tableStyles.table}
       >
         <DataColumn id="label" label={title} width="minmax(0, 1fr)">
           {(row: RevenueMetricRow) => (
@@ -99,8 +99,8 @@ export function RevenueMetricsTable({
             </Row>
           )}
         </DataColumn>
-        <DataColumn id="percent" align="end" width="minmax(0, 136px)">
-          {(row: RevenueMetricRow) => <PercentageProgress value={row.percent} />}
+        <DataColumn id="percent" align="end" width={isPhone ? 'auto' : 'minmax(0, 136px)'}>
+          {(row: RevenueMetricRow) => <PercentageProgress value={row.percent} showBar={!isPhone} />}
         </DataColumn>
         <DataColumn id="count" label={t(labels.revenue)} align="end" width="112px">
           {(row: RevenueMetricRow) => (
@@ -112,7 +112,7 @@ export function RevenueMetricsTable({
               paddingLeft="3"
               width="100%"
             >
-              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+              <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
                 {formatLongCurrency(row.count, currency)}
               </Text>
             </Row>

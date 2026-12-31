@@ -12,7 +12,14 @@ const funnelStepSchema = z.object({
   type: z.string(),
   value: z.string(),
   filters: z
-    .array(z.object({ property: z.string(), operator: z.string(), value: z.string() }))
+    .array(
+      z.object({
+        source: z.literal('field').optional(),
+        property: z.string(),
+        operator: z.string(),
+        value: z.string(),
+      }),
+    )
     .optional(),
 });
 
