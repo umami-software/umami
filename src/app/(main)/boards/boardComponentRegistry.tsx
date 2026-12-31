@@ -487,6 +487,18 @@ export function getComponentDefinition(type: string): ComponentDefinition | unde
   return definitionMap.get(type);
 }
 
+// Board parameters are stored as sent, so a component only receives the settings its editor offers.
+export function getComponentProps(def: ComponentDefinition, props: BoardComponentConfig['props']) {
+  const names = (def.configFields ?? []).flatMap(({ name, type }) =>
+    // The property picker also saves the property's data type.
+    type === 'eventProperty' ? [name, 'dataType'] : [name],
+  );
+
+  return Object.fromEntries(
+    names.filter(name => props?.[name] !== undefined).map(name => [name, props[name]]),
+  );
+}
+
 export function getComponentsByCategory(category: string): ComponentDefinition[] {
   return componentDefinitions.filter(def => def.category === category);
 }

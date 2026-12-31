@@ -18,6 +18,15 @@ afterEach(() => {
 });
 
 describe('WorldMap', () => {
+  // Saved board settings reach this component, so it must not pass unknown props to the page
+  test('ignores props it does not define', () => {
+    const props = { as: 'iframe', srcDoc: '<p>saved</p>', title: 'saved' } as any;
+    const { container } = render(<WorldMap websiteId="site-1" {...props} />);
+
+    expect(container.querySelector('svg.rsm-svg')).toBeInTheDocument();
+    expect(container.querySelector('iframe, [srcdoc], [title="saved"]')).toBeNull();
+  });
+
   test('resizes the map SVG viewBox to match the container edge-to-edge on resize', () => {
     let resizeCallback: ResizeObserverCallback | undefined;
 
