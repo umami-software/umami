@@ -5,7 +5,14 @@ import { Icon } from '@umami/react-zen';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Favicon } from '@/components/common/Favicon';
-import { useApi, useLoginQuery, useMessages, useModified, useNavigation } from '@/components/hooks';
+import {
+  useApi,
+  useConfig,
+  useLoginQuery,
+  useMessages,
+  useModified,
+  useNavigation,
+} from '@/components/hooks';
 import {
   ArrowDown,
   ArrowUp,
@@ -18,9 +25,10 @@ import {
   LogOut,
   PanelsLeftBottom,
   Search,
+  Server,
   Settings2,
   ShieldCheck,
-  UserCircle,
+  User,
   Users,
 } from '@/components/icons';
 import { usePalette } from '@/store/palette';
@@ -53,6 +61,7 @@ export function CommandPalette() {
   );
 
   const { get } = useApi();
+  const { cloudMode } = useConfig();
   const { user } = useLoginQuery();
   const { modified } = useModified('websites');
 
@@ -149,14 +158,6 @@ export function CommandPalette() {
         action: () => navigate('/settings/preferences'),
       },
       {
-        id: 'settings-profile',
-        label: t(labels.profile),
-        category: t(labels.settings),
-        icon: <UserCircle />,
-        keywords: ['account', 'user', 'me', 'name'],
-        action: () => navigate('/settings/profile'),
-      },
-      {
         id: 'settings-teams',
         label: t(labels.teams),
         category: t(labels.settings),
@@ -181,6 +182,67 @@ export function CommandPalette() {
         action: () => navigate('/settings/api-keys'),
       },
     ];
+
+    const admin: Command[] =
+      !cloudMode && user?.isAdmin
+        ? [
+            {
+              id: 'admin-users',
+              label: t(labels.users),
+              category: t(labels.admin),
+              icon: <User />,
+              keywords: ['admin', 'users', 'accounts', 'manage'],
+              action: () => {
+                router.push('/admin/users');
+                closePalette();
+              },
+            },
+            {
+              id: 'admin-websites',
+              label: t(labels.websites),
+              category: t(labels.admin),
+              icon: <Globe />,
+              keywords: ['admin', 'websites', 'sites', 'manage'],
+              action: () => {
+                router.push('/admin/websites');
+                closePalette();
+              },
+            },
+            {
+              id: 'admin-teams',
+              label: t(labels.teams),
+              category: t(labels.admin),
+              icon: <Users />,
+              keywords: ['admin', 'teams', 'organizations', 'manage'],
+              action: () => {
+                router.push('/admin/teams');
+                closePalette();
+              },
+            },
+            {
+              id: 'admin-security',
+              label: t(labels.security),
+              category: t(labels.admin),
+              icon: <ShieldCheck />,
+              keywords: ['admin', 'security', '2fa', 'auth'],
+              action: () => {
+                router.push('/admin/security');
+                closePalette();
+              },
+            },
+            {
+              id: 'admin-installation',
+              label: t(labels.installation),
+              category: t(labels.admin),
+              icon: <Server />,
+              keywords: ['admin', 'installation', 'version', 'server', 'system'],
+              action: () => {
+                router.push('/admin/installation');
+                closePalette();
+              },
+            },
+          ]
+        : [];
 
     const actions: Command[] = [
       {
@@ -210,8 +272,8 @@ export function CommandPalette() {
       };
     });
 
-    return [...nav, ...settings, ...websiteCmds, ...actions];
-  }, [t, labels, navigate, teamId, closePalette, router, websiteItems]);
+    return [...nav, ...settings, ...admin, ...websiteCmds, ...actions];
+  }, [t, labels, navigate, teamId, cloudMode, user?.isAdmin, closePalette, router, websiteItems]);
 
   const filteredCommands = useMemo(() => {
     if (!search.trim()) return commands;

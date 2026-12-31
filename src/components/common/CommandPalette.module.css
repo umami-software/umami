@@ -17,9 +17,9 @@
   max-height: min(70vh, 480px);
   display: flex;
   flex-direction: column;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  border: 1px solid var(--border);
+  background: var(--surface-card);
+  color: var(--text-default);
+  border: 1px solid var(--border-default);
   border-radius: 0.75rem;
   box-shadow:
     0 20px 50px -12px oklch(0% 0 0 / 0.25),
@@ -39,13 +39,13 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-default);
   flex-shrink: 0;
 }
 
 .searchIcon {
   flex-shrink: 0;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .searchInput {
@@ -56,13 +56,13 @@
   outline: none;
   font-size: 0.875rem;
   line-height: 1.5;
-  color: var(--foreground);
+  color: var(--text-default);
   font-family: var(--font-sans);
-  caret-color: var(--primary);
+  caret-color: var(--text-default);
 }
 
 .searchInput::placeholder {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .kbd {
@@ -76,9 +76,9 @@
   font-size: 11px;
   font-weight: 500;
   line-height: 1;
-  color: var(--muted-foreground);
-  background: var(--muted);
-  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-default);
   border-radius: 0.375rem;
   flex-shrink: 0;
 }
@@ -99,12 +99,12 @@
 }
 
 .results::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--foreground) 15%, transparent);
+  background: color-mix(in oklch, var(--text-default) 15%, transparent);
   border-radius: 9999px;
 }
 
 .results::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklch, var(--foreground) 28%, transparent);
+  background: color-mix(in oklch, var(--text-default) 28%, transparent);
 }
 
 .group {
@@ -112,7 +112,7 @@
 }
 
 .group + .group {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
   padding-top: 6px;
   margin-top: 2px;
 }
@@ -123,7 +123,7 @@
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   user-select: none;
 }
 
@@ -138,12 +138,12 @@
     background-color 80ms ease,
     color 80ms ease;
   user-select: none;
-  color: var(--popover-foreground);
+  color: var(--text-default);
 }
 
 .item[data-selected="true"] {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--surface-selected);
+  color: var(--text-on-selected);
 }
 
 .itemIcon {
@@ -153,9 +153,9 @@
   width: 28px;
   height: 28px;
   border-radius: 0.375rem;
-  background: var(--muted);
-  border: 1px solid var(--border);
-  color: var(--muted-foreground);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-default);
+  color: var(--text-muted);
   flex-shrink: 0;
   transition:
     color 80ms ease,
@@ -164,9 +164,9 @@
 }
 
 .item[data-selected="true"] .itemIcon {
-  background: var(--background);
-  color: var(--accent-foreground);
-  border-color: var(--border);
+  background: var(--surface-base);
+  color: var(--text-on-selected);
+  border-color: var(--border-default);
 }
 
 .itemLabel {
@@ -200,23 +200,23 @@
   justify-content: center;
   gap: 6px;
   padding: 36px 16px;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .emptyIcon {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   opacity: 0.6;
 }
 
 .emptyText {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--foreground);
+  color: var(--text-default);
 }
 
 .emptyHint {
   font-size: 0.75rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .footer {
@@ -224,8 +224,8 @@
   align-items: center;
   gap: 16px;
   padding: 8px 14px;
-  background: color-mix(in oklch, var(--popover) 96%, var(--foreground));
-  border-top: 1px solid var(--border);
+  background: color-mix(in oklch, var(--surface-card) 96%, var(--text-default));
+  border-top: 1px solid var(--border-default);
   flex-shrink: 0;
 }
 
@@ -234,7 +234,7 @@
   align-items: center;
   gap: 5px;
   font-size: 0.75rem;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 @keyframes overlayFadeIn {
