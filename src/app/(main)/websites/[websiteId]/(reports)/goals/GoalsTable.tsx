@@ -7,6 +7,7 @@ import {
   Row,
   Text,
 } from '@umami/react-zen';
+import cardStyles from '@/app/(main)/websites/LinkedCard.module.css';
 import { ProgressSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { Panel } from '@/components/common/Panel';
 import { RateBar } from '@/components/common/PercentageBar';
@@ -15,10 +16,11 @@ import {
   type GoalOverviewItem,
   useDateRange,
   useMessages,
-  useNavigation,
+  useShare,
   useTimezone,
 } from '@/components/hooks';
 import { Eye } from '@/components/icons';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import { formatPercent } from '../funnels/format';
@@ -40,8 +42,7 @@ export interface GoalsTableProps extends DataTableProps {
  */
 export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) {
   const { t, labels } = useMessages();
-  const { pathname } = useNavigation();
-  const isSharePage = pathname.includes('/share/');
+  const share = useShare();
   const { getHref } = useReportModal('goal');
   const { timezone } = useTimezone();
   const {
@@ -54,7 +55,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
       loadingRows={Math.min(props.loadingRows ?? MAX_LOADING_ROWS, MAX_LOADING_ROWS)}
       data={data}
       renderCard={({ id, name, type, parameters, stats }: GoalOverviewItem) => (
-        <Panel className="group transition-colors duration-150 hover:border-foreground/20 has-[:focus-visible]:border-ring">
+        <Panel className={cardStyles.card}>
           <Goal
             id={id}
             name={name}
@@ -109,7 +110,7 @@ export function GoalsTable({ websiteId, data = [], ...props }: GoalsTableProps) 
       >
         {({ stats }: GoalOverviewItem) => <GoalConversion stats={stats} />}
       </DataColumn>
-      {!isSharePage && (
+      {!share && (
         <DataColumn id="actions" align="end" width="56px">
           {({ id, name }: any) => <GoalEditButton websiteId={websiteId} id={id} name={name} />}
         </DataColumn>
@@ -127,7 +128,7 @@ function GoalVisitors({ stats }: { stats: GoalOverviewItem['stats'] }) {
   const total = Number(stats.total) || 0;
 
   return (
-    <Text wrap="nowrap" className="tabular-nums" title={`${num} / ${total}`}>
+    <Text wrap="nowrap" className={tableStyles.number} title={`${num} / ${total}`}>
       {`${formatLongNumber(num)} / ${formatLongNumber(total)}`}
     </Text>
   );

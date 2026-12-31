@@ -4,6 +4,7 @@ import { CHART_TYPE_CONFIG, CONVERSION_CHART_TYPE_CONFIG } from '@/lib/constants
 import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { getTestRouter } from '@/test/navigation';
 import { render } from '@/test/render';
+import styles from '../ReportModal.module.css';
 import { GoalModal } from './GoalExpandedView';
 
 vi.mock('@/components/charts/Chart', () => ({ Chart: () => null }));
@@ -112,7 +113,7 @@ describe('GoalModal', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Signups' });
     const header = within(dialog)
       .getByRole('heading', { name: 'Signups' })
-      .closest<HTMLElement>('[class~="bg-muted/50"]');
+      .closest<HTMLElement>(`.${styles.header}`);
 
     if (!header) throw new Error('The name is not in the shaded header');
 
@@ -215,13 +216,13 @@ describe('GoalModal', () => {
     try {
       const { user } = renderGoal();
       const dialog = await screen.findByRole('dialog', { name: 'Signups' });
-      const toggle = (name: string) => within(dialog).getByRole('button', { name });
+      const toggle = (name: string) => within(dialog).getByRole('radio', { name });
 
-      expect(toggle('Line')).toHaveAttribute('aria-pressed', 'true');
+      expect(toggle('Line')).toHaveAttribute('aria-checked', 'true');
 
       await user.click(toggle('Bar'));
 
-      expect(toggle('Bar')).toHaveAttribute('aria-pressed', 'true');
+      expect(toggle('Bar')).toHaveAttribute('aria-checked', 'true');
     } finally {
       removeUserConfig(CHART_TYPE_CONFIG);
       removeUserConfig(CONVERSION_CHART_TYPE_CONFIG);

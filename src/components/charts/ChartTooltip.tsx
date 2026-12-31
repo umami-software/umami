@@ -1,10 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import styles from './ChartTooltip.module.css';
 
 /**
  * One row of Zen's ChartTooltipContent, for its `formatter` prop: Zen shows values with
  * toLocaleString, so rows that need their own value format (currency, durations) render this.
- * It matches Zen's default row (dot indicator, label, value) and only uses class names from
- * Zen's ChartTooltipContent, which are in its precompiled stylesheet.
  */
 export function ChartTooltipRow({
   color,
@@ -17,18 +16,10 @@ export function ChartTooltipRow({
 }) {
   return (
     <>
-      <div
-        className="h-2.5 w-2.5 shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)"
-        style={{ '--color-bg': color, '--color-border': color } as CSSProperties}
-      />
-      <div className="flex flex-1 items-center justify-between leading-none">
-        <span className="text-muted-foreground">{label}</span>
-        <span
-          className="font-mono font-medium text-foreground tabular-nums"
-          style={{ marginLeft: 16 }}
-        >
-          {value}
-        </span>
+      <div className={styles.indicator} style={{ backgroundColor: color }} />
+      <div className={styles.details}>
+        <span className={styles.label}>{label}</span>
+        <span className={styles.value}>{value}</span>
       </div>
     </>
   );

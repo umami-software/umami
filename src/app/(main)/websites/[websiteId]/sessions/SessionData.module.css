@@ -1,7 +1,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg, 8px);
   overflow: hidden;
 }
@@ -15,16 +15,16 @@
 }
 
 .row + .row {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
 }
 
 .key {
   display: flex;
   align-items: center;
   padding: 10px 16px;
-  background-color: var(--muted);
-  border-right: 1px solid var(--border);
-  color: var(--muted-foreground);
+  background-color: var(--surface-secondary);
+  border-right: 1px solid var(--border-default);
+  color: var(--text-muted);
   min-width: 0;
 }
 
@@ -38,7 +38,7 @@
   display: flex;
   align-items: center;
   padding: 10px 16px;
-  color: var(--foreground);
+  color: var(--text-default);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -47,8 +47,8 @@
   align-self: center;
   margin-right: 16px;
   font-size: 0.75rem;
-  color: var(--muted-foreground);
-  background-color: var(--muted);
+  color: var(--text-muted);
+  background-color: var(--surface-secondary);
   padding: 1px 8px;
   border-radius: 9999px;
   white-space: nowrap;
@@ -63,7 +63,7 @@
     grid-column: 1 / -1;
     padding: 6px 12px;
     border-right: none;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-default);
   }
 
   .value {

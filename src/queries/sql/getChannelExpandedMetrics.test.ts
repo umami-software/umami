@@ -78,28 +78,14 @@ describe('getChannelExpandedMetrics postgres branch', () => {
     expect(prismaRawQuery).toHaveBeenCalledTimes(1);
     const [query, params, tag] = prismaRawQuery.mock.calls[0];
 
-    expect(query).toContain('WITH prefix AS');
-    expect(query).toContain('visit_stats as');
-    expect(query).toContain('sum(visit_stats.c) as "pageviews"');
-    expect(query).toContain('count(distinct visit_stats.session_id) as "visitors"');
-    expect(query).toContain('count(distinct visit_stats.visit_id) as "visits"');
-    // Custom events come from the same filtered scan (no second website_event read): they
-    // stop a bounce and extend duration, but visits need at least one pageview to count.
-    expect(query).toContain(
-      'sum(case when visit_stats.c = 1 and visit_stats.has_custom_event = 0 then 1 else 0 end) as "bounces"',
-    );
-    expect(query).not.toContain('visit_events');
+    // Visit measures include custom events before ranking views for attribution.
     expect(query.match(/from website_event\b/g)).toHaveLength(1);
     expect(query).toContain('and website_event.event_type != 5');
-    expect(query).toContain('having sum(case when event_type NOT IN (2, 5) then 1 else 0 end) > 0');
-    // Channel attribution still ignores custom events.
-    expect(query).toContain('from channels\n          where event_type != 2');
-    // getTimestampDiffSQL output is injected into the totaltime column
-    expect(query).toContain('sum(ts_diff(min_time, max_time)) as "totaltime"');
-    expect(getTimestampDiffSQL).toHaveBeenCalledWith(
-      'visit_stats.min_time',
-      'visit_stats.max_time',
-    );
+    expect(query).toContain('max(case when event_type = 2 then 1 else 0 end) over visit');
+    expect(query).toContain('where event_type != 2');
+    expect(query).toContain('where entry_rank = 1');
+    expect(query).toContain('count(*) filter (where view_count = 1 and custom_events = 0)');
+    expect(getTimestampDiffSQL).toHaveBeenCalledWith('first_time', 'last_time');
     expect(query).toContain(parseFiltersResult.filterQuery);
     expect(query).toContain(parseFiltersResult.cohortQuery);
     expect(query).toContain(parseFiltersResult.excludeBounceQuery);
@@ -159,21 +145,19 @@ describe('getChannelExpandedMetrics clickhouse branch', () => {
     expect(prismaRawQuery).not.toHaveBeenCalled();
     const [query, params, tag] = clickhouseRawQuery.mock.calls[0];
 
-    expect(query).toContain('uniq(t.session_id) as "visitors"');
-    expect(query).toContain('uniq(t.visit_id) as "visits"');
-    expect(query).toContain('sumIf(1, t.c = 1 and t.has_custom_event = 0) as "bounces"');
+    expect(query).toContain('uniq(session_id) as "visitors"');
+    expect(query).toContain('uniq(visit_id) as "visits"');
+    expect(query).toContain('countIf(view_count = 1 and custom_events = 0) as "bounces"');
     expect(query).not.toContain('left join (');
     expect(query).toContain('and event_type != 5');
-    expect(query).toContain('having c > 0');
+    expect(query).toContain('having view_count > 0');
     // Channel attribution still ignores custom events.
     expect(query).toContain(
-      "argMinIf(name, tuple(if(name != '', 0, 1), created_at, event_id), event_type != 2)",
+      "argMinIf(channel, tuple(case when channel != '' then 0 else 1 end, created_at, toString(event_id)), event_type != 2)",
     );
-    expect(query).toContain('sum(max_time-min_time) as "totaltime"');
+    expect(query).toContain('sum(last_time - first_time) as "totaltime"');
     expect(query).toContain('where website_id = {websiteId:UUID}');
-    expect(query).toContain(
-      'and created_at between {startDate:DateTime64} and {endDate:DateTime64}',
-    );
+    expect(query).toContain(parseFiltersResult.dateQuery);
     expect(query).toContain(parseFiltersResult.filterQuery);
     expect(query).toContain(parseFiltersResult.cohortQuery);
     expect(query).toContain(parseFiltersResult.excludeBounceQuery);

@@ -5,6 +5,8 @@ import { useLocale, useMessages, useWeeklyTrafficQuery } from '@/components/hook
 import { TIME_FORMATS } from '@/lib/constants';
 import { getDayOfWeekAsDate } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
+import tableStyles from './MetricsTable.module.css';
+import chartStyles from './WeeklyTrafficChart.module.css';
 
 const HOURS = 24;
 // Rows share the height the chart is given, but their bars are never shorter than this.
@@ -56,11 +58,8 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
   return (
     // Rows run edge to edge with their own padding, like data table rows, so their borders reach
     // the sides of the container.
-    <div className="flex h-full flex-col" aria-busy={isPending}>
-      <div
-        className="grid h-10 items-center gap-x-3 border-b border-border bg-muted/50 px-4"
-        style={{ gridTemplateColumns: GRID_COLUMNS }}
-      >
+    <div className={chartStyles.chart} aria-busy={isPending}>
+      <div className={chartStyles.header} style={{ gridTemplateColumns: GRID_COLUMNS }}>
         <Row alignItems="center">
           <Text size="sm" weight="medium" wrap="nowrap">
             {t(labels.day)}
@@ -80,7 +79,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
         return (
           <div
             key={day}
-            className="grid flex-1 gap-x-3 border-b border-border px-4"
+            className={chartStyles.day}
             style={{
               gridTemplateColumns: GRID_COLUMNS,
               paddingBlock: ROW_PADDING_Y,
@@ -93,28 +92,27 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
               </Text>
             </Row>
             <div
-              className="grid items-end gap-[2px]"
+              className={chartStyles.hours}
               style={{ gridTemplateColumns: `repeat(${HOURS}, minmax(0, 1fr))` }}
             >
               {hours
                 ? hours.map((count, hour) => (
                     <Tooltip key={hour}>
                       <TooltipTrigger
-                        delay={0}
                         render={
                           // The whole column is the hover target, not just the painted bar.
                           <div
                             tabIndex={0}
                             aria-label={`${formatDay(day)} ${formatHour(hour)}: ${count}`}
                             // A light track behind the bar shows the full scale of every hour.
-                            className="group flex h-full items-end overflow-hidden rounded-[2px] bg-primary/10 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className={chartStyles.track}
                           />
                         }
                       >
                         {count > 0 && (
                           <div
                             // Every day shares one scale; a sliver keeps the quietest hour visible.
-                            className="w-full rounded-[2px] bg-primary opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                            className={chartStyles.bar}
                             style={{ height: `${(count / max) * 100}%`, minHeight: 2 }}
                           />
                         )}
@@ -130,13 +128,13 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
                     <div
                       key={hour}
                       data-test="weekly-traffic-skeleton"
-                      className="h-full animate-pulse rounded-[2px] bg-muted"
+                      className={chartStyles.placeholder}
                     />
                   ))}
             </div>
             <Row alignItems="center" justifyContent="flex-end">
               {hours && (
-                <Text weight="bold" size="sm" className="tabular-nums" title={String(total)}>
+                <Text weight="bold" size="sm" className={tableStyles.number} title={String(total)}>
                   {formatLongNumber(total)}
                 </Text>
               )}
@@ -145,13 +143,13 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
         );
       })}
       <div
-        className="grid gap-x-3 px-4 py-2"
+        className={chartStyles.axis}
         style={{ gridTemplateColumns: GRID_COLUMNS }}
         aria-hidden="true"
       >
         <div />
         <div
-          className="grid gap-[2px]"
+          className={chartStyles.ticks}
           style={{ gridTemplateColumns: `repeat(${HOURS}, minmax(0, 1fr))` }}
         >
           {AXIS_TICKS.map(({ hour, gridColumn, align }) => (
@@ -161,8 +159,7 @@ export function WeeklyTrafficChart({ websiteId, type = 'visitors' }: WeeklyTraff
               size="xs"
               align={align}
               wrap="nowrap"
-              className={align === 'right' ? 'justify-self-end' : undefined}
-              style={{ gridColumn }}
+              style={{ gridColumn, justifySelf: align === 'right' ? 'end' : undefined }}
             >
               {formatHour(hour)}
             </Text>

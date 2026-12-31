@@ -117,10 +117,10 @@ test('switches attribution model via segmented control and clears step when type
   await user.selectOptions(screen.getByLabelText('Conversion step'), 'Purchase');
   expect(screen.getByTestId('attribution-result')).toHaveTextContent('first-click:path:Purchase');
 
-  await user.click(screen.getByRole('button', { name: 'Last click' }));
+  await user.click(screen.getByRole('radio', { name: 'Last click' }));
   expect(screen.getByTestId('attribution-result')).toHaveTextContent('last-click:path:Purchase');
 
-  await user.click(screen.getByRole('button', { name: 'Triggered event' }));
+  await user.click(screen.getByRole('radio', { name: 'Triggered event' }));
   expect(screen.getByLabelText('Conversion step')).toHaveValue('');
   expect(screen.queryByTestId('attribution-result')).not.toBeInTheDocument();
 });

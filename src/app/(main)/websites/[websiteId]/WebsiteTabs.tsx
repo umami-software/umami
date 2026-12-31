@@ -1,4 +1,4 @@
-import { Icon, Row, Tabs, TabsList, TabsTrigger, Text } from '@umami/react-zen';
+import { Icon, Row, Tabs, TabsList, TabsTab, Text } from '@umami/react-zen';
 import Link from '@/components/common/Link';
 import { useMessages, useNavigation, useWebsite } from '@/components/hooks';
 import { ChartPie, Clock, Eye, User } from '@/components/icons';
@@ -54,17 +54,16 @@ export function WebsiteTabs() {
         <TabsList>
           {links.map(({ id, label, icon, path }) => {
             return (
-              <TabsTrigger
+              <TabsTab
                 key={id}
                 value={id}
-                nativeButton={false}
                 render={<Link href={renderUrl(`/websites/${website.id}${path}`, resetParams)} />}
               >
                 <Row alignItems="center" gap>
                   <Icon>{icon}</Icon>
                   <Text>{label}</Text>
                 </Row>
-              </TabsTrigger>
+              </TabsTab>
             );
           })}
         </TabsList>

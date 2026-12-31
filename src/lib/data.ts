@@ -27,9 +27,22 @@ export function flattenJSON(eventData: Record<string, any>): KeyValueData[] {
 }
 
 export function isValidDateValue(value: string) {
-  // The regex alone accepts impossible dates like month 13, which then fail on write.
+  if (typeof value !== 'string' || !DATETIME_REGEX.test(value) || Number.isNaN(Date.parse(value))) {
+    return false;
+  }
+
+  // Date.parse rejects impossible dates like month 13, but rolls a day past the end of
+  // the month into the next one (2026-02-30 becomes 2026-03-02), so check that the
+  // calendar day survives a round trip. setUTCFullYear avoids the 1900 offset Date.UTC
+  // applies to years below 100.
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  const date = new Date(0);
+
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+
   return (
-    typeof value === 'string' && DATETIME_REGEX.test(value) && !Number.isNaN(Date.parse(value))
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 }
 

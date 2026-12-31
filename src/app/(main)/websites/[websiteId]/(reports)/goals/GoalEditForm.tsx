@@ -9,7 +9,7 @@ import {
   Label,
   Row,
   Skeleton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useGoalDefinitionQuery, useMessages, useMobile, useUpdateQuery } from '@/components/hooks';
 import { ActionToggle } from '@/components/input/ActionToggle';
@@ -63,7 +63,7 @@ export function GoalEditForm({
         return (
           <>
             <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-              <TextField autoFocus />
+              <TextInput autoFocus />
             </FormField>
             <Column gap="2">
               <Label>{t(labels.action)}</Label>

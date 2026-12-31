@@ -47,7 +47,10 @@ export function splitFilterValues(value: string) {
 
 export function parseFilterValue(param: any) {
   if (typeof param === 'string') {
-    const operatorValues = Object.values(OPERATORS).join('|');
+    // Any other prefix belongs to the value, e.g. the referrer `t.co`.
+    const operatorValues = VALID_OPERATORS.filter(
+      operator => isEqualsOperator(operator) || isSearchOperator(operator),
+    ).join('|');
 
     const regex = new RegExp(`^(${operatorValues})\\.(.*)$`);
 

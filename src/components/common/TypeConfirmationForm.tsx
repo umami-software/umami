@@ -4,7 +4,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import type { ComponentProps } from 'react';
 import { useMessages } from '@/components/hooks';
@@ -43,7 +43,7 @@ export function TypeConfirmationForm({
         name="confirm"
         rules={{ validate: value => value === confirmationValue }}
       >
-        <TextField autoComplete="off" />
+        <TextInput autoComplete="off" />
       </FormField>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>

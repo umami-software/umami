@@ -144,6 +144,24 @@ describe('filtersObjectToArray', () => {
 
     expect(filter.prefix).toBe('e.');
   });
+
+  test.each(['t.co', 's.example.com', 'f.example.com', 'gt.example.com'])(
+    'matches %s exactly instead of reading an operator from it',
+    value => {
+      expect(filtersObjectToArray({ referrer: value })).toMatchObject([
+        { name: 'referrer', operator: OPERATORS.equals, value: [value] },
+      ]);
+    },
+  );
+
+  test.each([OPERATORS.contains, OPERATORS.doesNotContain, OPERATORS.regex, OPERATORS.notRegex])(
+    'reads the %s operator',
+    operator => {
+      expect(filtersObjectToArray({ referrer: `${operator}.t.co` })).toMatchObject([
+        { name: 'referrer', operator, value: 't.co' },
+      ]);
+    },
+  );
 });
 
 describe('property filter params', () => {

@@ -10,6 +10,7 @@ import {
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
 } from './params';
+import { isVisitorFilterParam } from './share';
 import type { EventPropertyFilter, Filter, SessionPropertyFilter } from './types';
 import { isEventsPagePath } from './url';
 
@@ -39,6 +40,7 @@ export function filterParameters(
   pathname: string,
   allowed: boolean,
   includePagination = true,
+  allowVisitorFilters = true,
 ) {
   const params: Query = { search: query.search };
   if (includePagination) {
@@ -48,6 +50,10 @@ export function filterParameters(
   if (allowed) {
     const events = isEventsPagePath(pathname);
     for (const key of Object.keys(query)) {
+      if (!allowVisitorFilters && isVisitorFilterParam(key)) {
+        continue;
+      }
+
       if (
         isField(key) ||
         SESSION_PROPERTY_FILTER_PARAM.test(key) ||
@@ -61,8 +67,13 @@ export function filterParameters(
   return params;
 }
 
-export function readFilters(query: Query, pathname: string, allowed: boolean) {
-  const params = filterParameters(query, pathname, allowed, false);
+export function readFilters(
+  query: Query,
+  pathname: string,
+  allowed: boolean,
+  allowVisitorFilters = true,
+) {
+  const params = filterParameters(query, pathname, allowed, false, allowVisitorFilters);
   const filters = Object.keys(params)
     .filter(isField)
     .map(name => {

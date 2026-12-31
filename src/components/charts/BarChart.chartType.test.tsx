@@ -68,7 +68,7 @@ test('draws untyped datasets as bars when the toggle is on bars', () => {
   renderChart('bar');
 
   expect(seriesTypes()).toEqual(['bar', 'line']);
-  expect(screen.queryByRole('button', { name: 'Line' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: 'Line' })).not.toBeInTheDocument();
 });
 
 // The shared line style fills under the line, which recharts draws as an area.
@@ -76,24 +76,24 @@ test('draws untyped datasets as filled lines when the toggle is on lines', () =>
   renderChart('line');
 
   expect(seriesTypes()).toEqual(['area', 'line']);
-  expect(screen.queryByRole('button', { name: 'Bar' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: 'Bar' })).not.toBeInTheDocument();
 });
 
 test('shows the bar/line toggle by default when uncontrolled and switches chart type', async () => {
   const { user } = renderChart();
 
   expect(seriesTypes()).toEqual(['bar', 'line']);
-  expect(screen.getByRole('button', { name: 'Bar' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('radio', { name: 'Bar' })).toHaveAttribute('aria-checked', 'true');
 
-  await user.click(screen.getByRole('button', { name: 'Line' }));
+  await user.click(screen.getByRole('radio', { name: 'Line' }));
 
   expect(seriesTypes()).toEqual(['area', 'line']);
-  expect(screen.getByRole('button', { name: 'Line' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('radio', { name: 'Line' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('hides the built-in toggle when showChartToggle is false', () => {
   renderChart(undefined, false);
 
   expect(seriesTypes()).toEqual(['bar', 'line']);
-  expect(screen.queryByRole('button', { name: 'Line' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: 'Line' })).not.toBeInTheDocument();
 });

@@ -29,7 +29,14 @@ import { EventsChart } from '@/components/metrics/EventsChart';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
 import { WeeklyTrafficChart } from '@/components/metrics/WeeklyTrafficChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
+import {
+  BOARD_ENTITY_TYPES,
+  type BoardEntityType,
+  type BoardType,
+  isScopedBoardType,
+} from '@/lib/boards';
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/lib/constants';
+import type { BoardComponentConfig } from '@/lib/types';
 
 export interface ConfigField {
   name: string;
@@ -63,7 +70,10 @@ export interface ComponentDefinition {
   componentByEntityType?: Record<string, ComponentType<any>>;
   defaultProps?: Record<string, any>;
   configFields?: ConfigField[];
-  requiresWebsite?: boolean;
+  // Keep preview implementations and their sample data in the editor.
+  preview: keyof typeof import('./[boardId]/boardPreviews');
+  entities: 'none' | readonly [BoardEntityType, ...BoardEntityType[]];
+  fixedEntityOnly?: boolean;
   /** How the board frames this component: 'none' rests directly on the page (self-framed), 'panel' wraps in a padded card, 'panel-flush' wraps in a flush card. Defaults to 'panel'. */
   surface?: BoardComponentSurface;
 }
@@ -137,10 +147,18 @@ const PixelMetricsBarAdapter = ({ websiteId }: { websiteId?: string }) =>
 const LinkMetricsBarAdapter = ({ websiteId }: { websiteId?: string }) =>
   websiteId ? <LinkMetricsBar linkId={websiteId} /> : null;
 
+const ALL_ENTITIES = [
+  BOARD_ENTITY_TYPES.website,
+  BOARD_ENTITY_TYPES.pixel,
+  BOARD_ENTITY_TYPES.link,
+] as const;
+
 const componentDefinitions: ComponentDefinition[] = [
   // Overview
   {
     type: 'WebsiteMetricsBar',
+    preview: 'WebsiteMetricsBarPreview',
+    entities: ALL_ENTITIES,
     name: 'Metrics bar',
     description: 'Key metrics: views, visitors, bounces, time on site',
     category: 'overview',
@@ -155,6 +173,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'EventsMetricsBar',
+    preview: 'EventsMetricsBarPreview',
+    entities: ['website'],
     name: 'Event metrics bar',
     description: 'Key metrics: visitors, visits, events, unique events',
     category: 'overview',
@@ -165,6 +185,9 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'Goal',
+    preview: 'GoalPreview',
+    entities: ['website'],
+    fixedEntityOnly: true,
     name: 'Goal',
     description: 'Conversion progress for a saved goal',
     category: 'overview',
@@ -183,6 +206,9 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'Funnel',
+    preview: 'FunnelPreview',
+    entities: ['website'],
+    fixedEntityOnly: true,
     name: 'Funnel',
     description: 'Step conversion for a saved funnel',
     category: 'overview',
@@ -201,6 +227,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'WebsiteChart',
+    preview: 'WebsiteChartPreview',
+    entities: ALL_ENTITIES,
     name: 'Visitors chart',
     description: 'Page views and visitors over time',
     category: 'overview',
@@ -210,6 +238,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'UTM',
+    preview: 'UTMPreview',
+    entities: ['website'],
     name: 'UTM',
     description: 'List and pie chart for one UTM parameter',
     category: 'visualization',
@@ -237,6 +267,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'RealtimeActiveUsers',
+    preview: 'RealtimeActiveUsersPreview',
+    entities: ['website'],
     name: 'Active users',
     description: 'Current visitors online',
     category: 'overview',
@@ -246,6 +278,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'RevenueMetricsBar',
+    preview: 'RevenueMetricsBarPreview',
+    entities: ['website'],
     name: 'Revenue metrics bar',
     description: 'Revenue summary: total, AOV, ARPU, orders, and customers',
     category: 'overview',
@@ -266,6 +300,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'RevenueChart',
+    preview: 'RevenueChartPreview',
+    entities: ['website'],
     name: 'Revenue chart',
     description: 'Revenue over time',
     category: 'visualization',
@@ -285,6 +321,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'RevenueMetricsTable',
+    preview: 'RevenueMetricsTablePreview',
+    entities: ['website'],
     name: 'Revenue metrics table',
     description: 'Revenue breakdown by source or location',
     category: 'tables',
@@ -313,6 +351,8 @@ const componentDefinitions: ComponentDefinition[] = [
 
   {
     type: 'MetricsTable',
+    preview: 'MetricsTablePreview',
+    entities: ALL_ENTITIES,
     name: 'Metrics table',
     description: 'Table of metrics by dimension',
     category: 'tables',
@@ -346,6 +386,8 @@ const componentDefinitions: ComponentDefinition[] = [
   // Visualization
   {
     type: 'WorldMap',
+    preview: 'WorldMapPreview',
+    entities: ALL_ENTITIES,
     name: 'World map',
     description: 'Geographic distribution of visitors',
     category: 'visualization',
@@ -356,6 +398,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'WeeklyTraffic',
+    preview: 'WeeklyTrafficPreview',
+    entities: ['website'],
     name: 'Weekly traffic',
     description: 'Traffic by day and hour',
     category: 'visualization',
@@ -366,6 +410,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'EventsChart',
+    preview: 'EventsChartPreview',
+    entities: ['website'],
     name: 'Events chart',
     description: 'Custom events over time',
     category: 'visualization',
@@ -375,6 +421,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'EventProperties',
+    preview: 'EventPropertiesPreview',
+    entities: ['website'],
     name: 'Event properties',
     description: 'List and pie chart for one property of an event',
     category: 'visualization',
@@ -409,13 +457,14 @@ const componentDefinitions: ComponentDefinition[] = [
   // Content
   {
     type: 'TextBlock',
+    preview: 'TextBlockPreview',
+    entities: 'none',
     name: 'Text',
     description: 'Free-form text content',
     category: 'content',
     group: 'Content',
     icon: FileText,
     component: TextBlock,
-    requiresWebsite: false,
     defaultProps: { text: '' },
     configFields: [
       {
@@ -440,4 +489,87 @@ export function getComponentDefinition(type: string): ComponentDefinition | unde
 
 export function getComponentsByCategory(category: string): ComponentDefinition[] {
   return componentDefinitions.filter(def => def.category === category);
+}
+
+const COMPONENT_GROUP_ORDER: string[] = [
+  'Traffic',
+  'Events',
+  'Behavior',
+  'Realtime',
+  'Growth',
+  'Revenue',
+  'Content',
+];
+
+export function getDefaultConfigValues(
+  def: ComponentDefinition,
+  config?: BoardComponentConfig,
+  entityType?: BoardEntityType,
+) {
+  const defaults: Record<string, any> = {};
+
+  for (const field of def.configFields ?? []) {
+    defaults[field.name] = field.defaultValue;
+  }
+
+  if (def.defaultProps) {
+    Object.assign(defaults, def.defaultProps);
+  }
+
+  for (const field of def.configFields ?? []) {
+    if (field.type !== 'select' && field.type !== 'segmented') {
+      continue;
+    }
+
+    const options = (entityType && field.optionsByEntityType?.[entityType]) ?? field.options;
+    const currentValue = defaults[field.name];
+
+    if (options?.length && !options.some(option => String(option.value) === String(currentValue))) {
+      defaults[field.name] = options[0].value;
+    }
+  }
+
+  if (config?.props) {
+    Object.assign(defaults, config.props);
+  }
+
+  return defaults;
+}
+
+export function isBoardComponentSupported(
+  def: ComponentDefinition,
+  entityType?: BoardEntityType,
+  boardType?: BoardType,
+) {
+  if (def.fixedEntityOnly && isScopedBoardType(boardType)) return false;
+  return !entityType || def.entities === 'none' || def.entities.includes(entityType);
+}
+
+export function getComponentGroups(
+  boardType: BoardType,
+  entityType: BoardEntityType | undefined,
+  search: string,
+  selectedType?: string,
+) {
+  const query = search.trim().toLowerCase();
+  const groups = new Map<string, ComponentDefinition[]>();
+  for (const def of componentDefinitions) {
+    if (def.type !== selectedType && !isBoardComponentSupported(def, entityType, boardType))
+      continue;
+    const group = def.group ?? 'Other';
+    if (
+      query &&
+      ![def.name, def.description, def.group].some(text => text?.toLowerCase().includes(query))
+    )
+      continue;
+    const items = groups.get(group) ?? [];
+    items.push(def);
+    groups.set(group, items);
+  }
+  const order = new Map(COMPONENT_GROUP_ORDER.map((group, index) => [group, index]));
+  return Array.from(groups, ([group, definitions]) => ({ group, definitions })).sort(
+    (a, b) =>
+      (order.get(a.group) ?? Number.MAX_SAFE_INTEGER) -
+        (order.get(b.group) ?? Number.MAX_SAFE_INTEGER) || a.group.localeCompare(b.group),
+  );
 }

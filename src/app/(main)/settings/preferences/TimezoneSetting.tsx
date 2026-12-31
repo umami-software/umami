@@ -20,7 +20,10 @@ export function TimezoneSetting() {
         searchPlaceholder={t(labels.search)}
         emptyMessage={t(messages.noResultsFound)}
         renderValue={<Text truncate>{timezone}</Text>}
-        triggerProps={{ className: 'justify-between', style: { minWidth: '250px' } }}
+        triggerProps={{
+          'aria-label': t(labels.timezone),
+          style: { justifyContent: 'space-between', minWidth: '250px' },
+        }}
       />
       <Button variant="outline" onClick={handleReset}>
         {t(labels.reset)}

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { render, screen } from '@/test/render';
+import { render, screen, waitFor } from '@/test/render';
 import { CurrencySelect } from './CurrencySelect';
 
 test('filters currencies by the search text and selects one with the keyboard', async () => {
@@ -9,7 +9,7 @@ test('filters currencies by the search text and selects one with the keyboard', 
   await user.click(screen.getByRole('combobox'));
 
   const search = await screen.findByRole('combobox', { name: 'Search' });
-  expect(search).toHaveFocus();
+  await waitFor(() => expect(search).toHaveFocus());
   await user.keyboard('euro');
 
   expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['EUR — Euro']);

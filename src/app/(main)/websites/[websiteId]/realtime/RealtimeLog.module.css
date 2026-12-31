@@ -1,0 +1,12 @@
+.row {
+  padding-inline: var(--space-4);
+  transition: background-color var(--duration-normal);
+}
+
+.row:not(:last-child) {
+  border-bottom: 1px solid var(--border-default);
+}
+
+.row:not([data-skeleton]):hover {
+  background-color: color-mix(in oklab, var(--surface-secondary) 50%, transparent);
+}

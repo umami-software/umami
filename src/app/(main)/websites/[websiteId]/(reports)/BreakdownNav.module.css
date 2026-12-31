@@ -1,0 +1,13 @@
+.item {
+  padding-inline-end: var(--space-2);
+}
+
+.item::after {
+  display: none;
+}
+
+.item[data-selected] {
+  background-color: var(--surface-selected);
+  color: var(--text-on-selected);
+  font-weight: var(--font-weight-medium);
+}

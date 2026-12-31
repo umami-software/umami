@@ -8,6 +8,10 @@ export interface AnalyticsParameters {
   timezone?: string;
 }
 
+export function analyticsQueryKey(path: string) {
+  return `websites:${path}`;
+}
+
 /** Encode structured GET criteria once, before URLSearchParams escapes them. */
 export function serializeAnalyticsQuery(params: Record<string, any>) {
   const { websiteId: _websiteId, id: _id, startDate, endDate, ...query } = params;

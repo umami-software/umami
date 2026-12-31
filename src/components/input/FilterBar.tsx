@@ -19,17 +19,20 @@ import {
   useMessages,
   useMobile,
   useNavigation,
+  useShare,
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
 import { getReplayMinDuration, removePropertyFilter, segmentFilters } from '@/lib/filter-set';
 import { isSearchOperator, splitFilterValues } from '@/lib/params';
+import styles from './FilterBar.module.css';
 
 export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const { formatValue } = useFormat();
   const { router, pathname, updateParams, replaceParams, query } = useNavigation();
+  const share = useShare();
   const { minDuration } = query;
   const isReplaysPath = pathname.endsWith('/replays');
   const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
@@ -93,7 +96,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     eventPropertyFilters.length === 0 &&
     !segment &&
     !cohort &&
-    !pathname.includes('/share');
+    !share;
 
   const handleCloseFilter = (param: string) => {
     router.push(updateParams({ [param]: undefined }));
@@ -210,12 +213,11 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         {canSaveSegment && (
           <Tooltip>
             <TooltipTrigger
-              delay={0}
               render={
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="hover:bg-transparent"
+                  className={styles.action}
                   aria-label={t(labels.saveSegment)}
                   onClick={() => setShowSaveSegment(true)}
                 />
@@ -258,12 +260,11 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
         </Dialog>
         <Tooltip>
           <TooltipTrigger
-            delay={0}
             render={
               <Button
                 variant="ghost"
                 size="sm"
-                className="hover:bg-transparent"
+                className={styles.action}
                 onClick={handleResetFilter}
               />
             }
@@ -324,22 +325,17 @@ export function FilterItem({
   const values = value.filter(v => v !== undefined && v !== '');
 
   return (
-    <div className="inline-flex h-8 max-w-[min(500px,100%)] items-center gap-1.5 rounded-md border border-border bg-card pl-2.5 pr-1 text-sm shadow-xs">
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="max-w-[220px] shrink-0 truncate text-foreground" title={label}>
+    <div className={styles.chip}>
+      <span className={styles.content}>
+        <span className={styles.label} title={label}>
           {label}
         </span>
-        {operator && (
-          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{operator}</span>
-        )}
+        {operator && <span className={styles.operator}>{operator}</span>}
         {values.length > 0 && (
-          <span className="flex min-w-0 items-center gap-1" title={values.join(', ')}>
+          <span className={styles.values} title={values.join(', ')}>
             {values.map(v => (
-              <span
-                key={v}
-                className="inline-flex h-6 min-w-0 items-center rounded-sm bg-muted px-2 font-medium text-foreground"
-              >
-                <span className="truncate">{v}</span>
+              <span key={v} className={styles.value}>
+                <span className={styles.valueText}>{v}</span>
               </span>
             ))}
           </span>
@@ -349,7 +345,7 @@ export function FilterItem({
         type="button"
         onClick={() => onRemove(name)}
         aria-label={`${removeLabel} ${label ?? name}`}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className={styles.remove}
       >
         <Icon>
           <X />

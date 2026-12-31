@@ -15,7 +15,7 @@ test('shows the first item, then the one picked in the toggle group', () => {
   expect(screen.getByText('alpha content')).toBeInTheDocument();
   expect(screen.queryByText('beta content')).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Beta' }));
 
   expect(screen.getByText('beta content')).toBeInTheDocument();
   expect(screen.queryByText('alpha content')).not.toBeInTheDocument();
@@ -27,7 +27,7 @@ test('follows the value it is given, and reports picks', () => {
 
   expect(screen.getByText('beta content')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Alpha' }));
 
   expect(onChange).toHaveBeenCalledWith('a');
   // Controlled: nothing changes until the caller passes the new value.

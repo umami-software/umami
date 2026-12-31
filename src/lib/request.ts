@@ -18,7 +18,8 @@ import {
   parseUniversalEventPropertyFilters,
 } from '@/lib/params';
 import { badRequest, forbidden, notFound, unauthorized } from '@/lib/response';
-import { allowShareFilter, excludeShareFilterParam } from '@/lib/share';
+import { allowShareFilter, excludeShareFilterParam, isVisitorFilterParam } from '@/lib/share';
+import { allowShareSection } from '@/lib/share-sections';
 import type { QueryFilters } from '@/lib/types';
 import { canViewSharedWebsiteFilters } from '@/permissions/share';
 import { getWebsiteSegment } from '@/queries/prisma';
@@ -152,8 +153,15 @@ export async function parseRequest(
     }
 
     if (auth?.shareToken && !allowShareFilter(auth.shareToken.parameters)) {
-      removeFilterParams(query, options?.keepParams);
-      removeFilterParams(body?.filters);
+      removeFilterParams(query, excludeShareFilterParam, options?.keepParams);
+      removeFilterParams(body?.filters, excludeShareFilterParam);
+    }
+
+    if (auth?.shareToken && !allowShareSection(auth.shareToken, 'sessions')) {
+      removeFilterParams(query, isVisitorFilterParam, options?.keepParams);
+      removeFilterParams(body?.filters, isVisitorFilterParam);
+      removeVisitorStepFilters(query.steps);
+      removeVisitorStepFilters(body?.parameters?.steps);
     }
 
     if (!error && auth) {
@@ -164,12 +172,33 @@ export async function parseRequest(
   return { url, query, body, auth, error };
 }
 
-// Applies a share's disabled Filters setting to the request. Routes list in keepParams the
+// Removes filters a share does not allow from the request. Routes list in keepParams the
 // params they need for something other than filtering, such as the events page's view tabs.
-function removeFilterParams(params?: Record<string, any>, keepParams: string[] = []) {
+function removeFilterParams(
+  params: Record<string, any> | undefined,
+  isExcluded: (key: string) => boolean,
+  keepParams: string[] = [],
+) {
   for (const key of Object.keys(params ?? {})) {
-    if (excludeShareFilterParam(key) && !keepParams.includes(key)) {
+    if (isExcluded(key) && !keepParams.includes(key)) {
       delete params[key];
+    }
+  }
+}
+
+// Funnel steps in a request carry their own filters. On an event step, a filter without a source
+// is an event property, which can share a field's name.
+function removeVisitorStepFilters(steps?: any) {
+  if (!Array.isArray(steps)) {
+    return;
+  }
+
+  for (const step of steps) {
+    if (Array.isArray(step?.filters)) {
+      step.filters = step.filters.filter(
+        ({ source, property }) =>
+          (step.type === 'event' && !source) || !isVisitorFilterParam(property),
+      );
     }
   }
 }

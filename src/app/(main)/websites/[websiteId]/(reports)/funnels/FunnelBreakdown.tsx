@@ -64,6 +64,7 @@ export function FunnelBreakdown({
                       </Row>
                       {/* The baseline bar is always full, so fading the whole bar fades just its fill. */}
                       <Progress
+                        aria-hidden="true"
                         value={ratio * 100}
                         min={0}
                         max={100}

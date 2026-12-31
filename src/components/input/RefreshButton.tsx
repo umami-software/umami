@@ -1,4 +1,4 @@
-import { Icon, LoadingButton, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
+import { Button, Icon, Tooltip, TooltipContent, TooltipTrigger } from '@umami/react-zen';
 import { useDateRange, useMessages } from '@/components/hooks';
 import { RefreshCw } from '@/components/icons';
 import { setWebsiteDateRange } from '@/store/websites';
@@ -22,7 +22,7 @@ export function RefreshButton({
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<LoadingButton variant="outline" loading={isLoading} onClick={handleClick} />}
+        render={<Button variant="outline" loading={isLoading} onClick={handleClick} />}
       >
         <Icon>
           <RefreshCw />

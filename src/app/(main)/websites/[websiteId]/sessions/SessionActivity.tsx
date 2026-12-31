@@ -115,7 +115,7 @@ export function SessionActivity({
           key: `${visitId}-${currentDay.visits.length}`,
           visitId,
           visitNumber: visitNumbers.get(visitId) ?? 1,
-          color: row.visitId ? `#${row.visitId.substring(0, 6)}` : 'var(--primary)',
+          color: row.visitId ? `#${row.visitId.substring(0, 6)}` : 'var(--surface-accent)',
           events: [row],
           referrerDomain: row.referrerDomain || undefined,
           durationSeconds: 0,

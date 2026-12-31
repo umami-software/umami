@@ -50,7 +50,7 @@ function Referrals({ websiteId }: { websiteId: string }) {
         icon={conversion ? <Target /> : <Plus />}
         label={
           conversion ? (
-            <Text className="max-w-[180px]" truncate title={conversion}>
+            <Text style={{ maxWidth: 180 }} truncate title={conversion}>
               {conversion}
             </Text>
           ) : (

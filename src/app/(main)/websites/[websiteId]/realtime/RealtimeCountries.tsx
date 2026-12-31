@@ -4,6 +4,7 @@ import { Empty } from '@/components/common/Empty';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import { useCountryNames, useLocale, useMessages, useMobile } from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
 
 const DEFAULT_LOADING_ROWS = 6;
@@ -39,17 +40,14 @@ export function RealtimeCountries({
   );
 
   return (
-    <Column
-      flexGrow="1"
-      className="[&>[data-slot=table-container]]:flex [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:flex-col"
-    >
+    <Column flexGrow="1" className={tableStyles.container}>
       <DataTable
         data={rows}
         loading={loading}
         loadingRows={DEFAULT_LOADING_ROWS}
         emptyState={<Empty />}
         aria-busy={loading}
-        className="flex-1 content-start"
+        className={tableStyles.table}
       >
         <DataColumn id="label" label={t(labels.country)} width="minmax(0, 1fr)">
           {(row: RealtimeCountryRow) => {
@@ -79,7 +77,7 @@ export function RealtimeCountries({
               paddingLeft="3"
               width="100%"
             >
-              <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+              <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
                 {formatLongNumber(row.count)}
               </Text>
             </Row>

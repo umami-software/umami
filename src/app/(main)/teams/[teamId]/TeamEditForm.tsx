@@ -7,9 +7,10 @@ import {
   FormField,
   FormSubmitButton,
   Row,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRef } from 'react';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { IconLabel } from '@/components/common/IconLabel';
 import { useMessages, useTeam, useUpdateQuery } from '@/components/hooks';
 import { RefreshCw } from '@/components/icons';
@@ -52,21 +53,21 @@ export function TeamEditForm({
 
         return (
           <Card>
-            <CardContent className="gap-6">
+            <CardContent className={cardStyles.content}>
               <FormField name="id" label={t(labels.teamId)}>
-                <TextField readOnly allowCopy />
+                <TextInput readOnly allowCopy />
               </FormField>
               <FormField
                 name="name"
                 label={t(labels.name)}
                 rules={{ required: t(labels.required) }}
               >
-                <TextField readOnly={!allowEdit} />
+                <TextInput readOnly={!allowEdit} />
               </FormField>
               {showAccessCode && (
                 <Row alignItems="flex-end" gap>
                   <FormField name="accessCode" label={t(labels.accessCode)} style={{ flex: 1 }}>
-                    <TextField readOnly allowCopy />
+                    <TextInput readOnly allowCopy />
                   </FormField>
                   {allowEdit && (
                     <Button
@@ -80,7 +81,7 @@ export function TeamEditForm({
               )}
             </CardContent>
             {allowEdit && (
-              <CardFooter className="justify-end">
+              <CardFooter className={cardStyles.actions}>
                 <FormSubmitButton variant="outline" disabled={!isDirty} loading={isPending}>
                   {t(labels.save)}
                 </FormSubmitButton>

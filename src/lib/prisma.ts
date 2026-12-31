@@ -5,6 +5,7 @@ import { type Prisma, PrismaClient } from '@/generated/prisma/client';
 import { DEFAULT_PAGE_SIZE } from './constants';
 import { compileFilters, propertyFilters } from './sql-filters';
 import type { PropertyFilter, QueryFilters, QueryOptions } from './types';
+import { excludeBounceJoin } from './visit-sql';
 
 const log = debug('umami:prisma');
 
@@ -145,29 +146,6 @@ function getCohortQuery(filterQuery?: string) {
     `;
 }
 
-function getExcludeBounceQuery(filters: Record<string, any>) {
-  if (filters.excludeBounce !== true) {
-    return '';
-  }
-
-  return `join
-    (select session_id, visit_id
-    from website_event
-    where website_id = {{websiteId}}
-      and created_at between {{startDate}} and {{endDate}}
-      and event_type != 5
-    group by session_id, visit_id
-    having sum(case when event_type NOT IN (2, 5) then 1 else 0 end) > 1
-      or (
-        sum(case when event_type NOT IN (2, 5) then 1 else 0 end) = 1
-        and sum(case when event_type = 2 then 1 else 0 end) > 0
-      )
-    ) excludeBounce
-    on excludeBounce.session_id = website_event.session_id
-      and excludeBounce.visit_id = website_event.visit_id
-    `;
-}
-
 function parseFilters(filters: Record<string, any>, options?: QueryOptions) {
   const { filterQuery, queryParams, dateQuery, cohortFilterQuery, joinSession } = compileFilters(
     'postgres',
@@ -179,7 +157,8 @@ function parseFilters(filters: Record<string, any>, options?: QueryOptions) {
     queryParams,
     dateQuery,
     cohortQuery: getCohortQuery(cohortFilterQuery),
-    excludeBounceQuery: getExcludeBounceQuery(filters),
+    excludeBounceQuery:
+      filters.excludeBounce === true ? excludeBounceJoin('postgres', dateQuery) : '',
     joinSessionQuery: joinSession
       ? 'inner join session on website_event.session_id = session.session_id and website_event.website_id = session.website_id'
       : '',

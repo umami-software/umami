@@ -1,5 +1,6 @@
 import { OPERATORS } from '@/lib/constants';
 import { readFilters } from '@/lib/filter-set';
+import { allowShareSection } from '@/lib/share-sections';
 import { useShare } from './context/useShare';
 import { useFields } from './useFields';
 import { useMessages } from './useMessages';
@@ -13,6 +14,7 @@ export function useFilters() {
   const operatorLabels = useOperatorLabels();
   const share = useShare();
   const allowFilter = share?.parameters?.allowFilter !== false;
+  const allowVisitorFilters = !share || allowShareSection(share, 'sessions');
 
   const operators = [
     { name: 'eq', type: 'string', label: t(labels.is) },
@@ -59,7 +61,7 @@ export function useFilters() {
     uuid: [OPERATORS.equals],
   };
 
-  const current = readFilters(query, pathname, allowFilter);
+  const current = readFilters(query, pathname, allowFilter, allowVisitorFilters);
   const filters = current.filters.map(filter => ({
     ...filter,
     label: fields.find(field => field.name === filter.type)?.label,

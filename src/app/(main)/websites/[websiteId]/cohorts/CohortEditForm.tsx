@@ -10,7 +10,7 @@ import {
   Label,
   Row,
   Skeleton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { FieldFiltersSkeleton } from '@/components/common/LoadingSkeletons';
@@ -104,7 +104,7 @@ export function CohortEditForm({
         return (
           <>
             <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
-              <TextField autoFocus />
+              <TextInput autoFocus />
             </FormField>
             <Column gap="2">
               <Label>{t(labels.action)}</Label>

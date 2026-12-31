@@ -32,14 +32,14 @@ export function ShareFormSkeleton({
       )}
       <Column gap="4">
         <Row alignItems="center" justifyContent="space-between" gap="4" wrap="wrap">
-          <Column gap="1" className="min-w-[180px] flex-1">
+          <Column gap="1" minWidth="180px" flexGrow={1} flexBasis="0">
             <Skeleton style={{ width: 52, height: 14 }} />
             <Skeleton style={{ width: 'min(220px, 100%)', height: 14 }} />
           </Column>
           <Skeleton style={{ width: 216, height: 32, borderRadius: 8 }} />
         </Row>
         <Row alignItems="center" justifyContent="space-between" gap="4">
-          <Column gap="1" className="min-w-0 flex-1">
+          <Column gap="1" minWidth="0" flexGrow={1} flexBasis="0">
             <Skeleton style={{ width: 48, height: 14 }} />
             <Skeleton style={{ width: 'min(260px, 100%)', height: 14 }} />
           </Column>

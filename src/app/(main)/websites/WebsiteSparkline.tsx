@@ -44,7 +44,7 @@ export function WebsiteSparkline({
           maxWidth: 88,
           height: 24,
           borderRadius: 9999,
-          background: 'var(--muted)',
+          background: 'var(--surface-secondary)',
         }}
       />
     );

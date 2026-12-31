@@ -49,7 +49,7 @@ export function TeamMemberEditForm({
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={{ role }}>
       <FormField name="role" rules={{ required: t(labels.required) }} label={t(labels.role)}>
         <Select items={roles}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger style={{ width: '100%' }}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>

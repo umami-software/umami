@@ -5,6 +5,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { useMessages, useMobile, useWebsiteMetricsQuery } from '@/components/hooks';
 import { MetricLabel } from '@/components/metrics/MetricLabel';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { percentFilter } from '@/lib/filters';
 import { formatLongNumber } from '@/lib/format';
 
@@ -69,7 +70,7 @@ export function EventCountsTable({ websiteId, limit }: { websiteId: string; limi
             paddingLeft="3"
             width="100%"
           >
-            <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+            <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
               {formatLongNumber(row.count)}
             </Text>
           </Row>

@@ -64,6 +64,7 @@ describe('BoardComponentPreview', () => {
 
       expect(screen.getByRole('heading', { name: def.name })).toBeInTheDocument();
       expect(screen.getByText('Mock preview description')).toBeInTheDocument();
+      expect(screen.queryByText('Preview unavailable')).not.toBeInTheDocument();
       expect(screen.queryByText('Sample data')).not.toBeInTheDocument();
 
       unmount();
@@ -84,9 +85,9 @@ describe('BoardComponentPreview', () => {
 
     const table = container.querySelector('[data-slot="table-container"]') as HTMLElement;
     expect(table).toBeInTheDocument();
-    expect(table.parentElement).toHaveClass('items-start');
+    expect(table.parentElement).toHaveStyle({ '--zen-base-align-items': 'start' });
     // Surface is 'none', so no outer card container wraps the DataTable.
-    expect(table.parentElement?.closest('.bg-card')).toBeNull();
+    expect(table.parentElement?.closest('[data-slot="panel"]')).toBeNull();
     expect(within(table).getByText('Pro plan')).toBeInTheDocument();
     expect(within(table).getByText('37%')).toBeInTheDocument();
     expect(within(table).getByText('1.78k')).toBeInTheDocument();
@@ -217,7 +218,7 @@ describe('BoardComponentSelect', () => {
     expect(screen.getByRole('heading', { name: 'Top paths' })).toBeInTheDocument();
 
     // Switch source type to Pixel via top segmented control.
-    await user.click(screen.getByRole('button', { name: 'Pixel' }));
+    await user.click(screen.getByRole('radio', { name: 'Pixel' }));
 
     // Compatible MetricsTable stays selected, pixel picker appears, Save waits for pixel selection.
     expect(screen.getByRole('button', { name: /Metrics table/i })).toHaveAttribute(
@@ -315,10 +316,10 @@ describe('BoardComponentSelect', () => {
 
     await user.click(screen.getByRole('button', { name: /^Metrics table/i }));
 
-    expect(screen.getByRole('button', { name: '10' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('radio', { name: '10' })).toHaveAttribute('aria-checked', 'true');
 
-    await user.click(screen.getByRole('button', { name: '20' }));
-    expect(screen.getByRole('button', { name: '20' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('radio', { name: '20' }));
+    expect(screen.getByRole('radio', { name: '20' })).toHaveAttribute('aria-checked', 'true');
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
 

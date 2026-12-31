@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   push: vi.fn(),
   updateParams: vi.fn(),
+  share: null as any,
 }));
 
 vi.mock('@/app/(main)/websites/[websiteId]/segments/SegmentEditForm', () => ({
@@ -36,6 +37,7 @@ vi.mock('@/components/hooks', () => ({
     labels: { segment: 'Segment', cohort: 'Cohort', remove: 'Remove', clearAll: 'Clear all' },
   }),
   useMobile: () => ({ isMobile: false }),
+  useShare: () => mocks.share,
   useNavigation: () => ({
     router: { push: mocks.push, replace: mocks.replace },
     pathname: mocks.pathname,
@@ -56,6 +58,7 @@ beforeEach(() => {
   mocks.pathname = '/websites/website-1';
   mocks.segmentQuery = queryResult();
   mocks.cohortQuery = queryResult();
+  mocks.share = null;
   mocks.replace.mockReset();
   mocks.push.mockReset();
   mocks.updateParams.mockReset().mockImplementation((params: Record<string, any>) => params);
@@ -113,6 +116,7 @@ test('removes the same deleted segment again when it reappears in the URL', () =
 
 test('removes a deleted cohort from a share page URL and does not show its raw ID', () => {
   mocks.pathname = '/share/example/overview';
+  mocks.share = { id: 'share-1' };
   mocks.query = { segment: 'segment-1', cohort: 'deleted-cohort', country: 'eq.US' };
   mocks.segmentQuery = queryResult({ data: { name: 'Blog readers' } });
   mocks.cohortQuery = queryResult({
