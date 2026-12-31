@@ -49,7 +49,7 @@ async function relationalQuery(
       and website_event.created_at between {{startDate}} and {{endDate}}
       and website_event.event_type = 2
       and website_event.event_name = {{eventName}}
-    cross join lateral jsonb_array_elements_text(coalesce(event_data.string_value, '[]')::jsonb) as array_item(value)
+    cross join lateral jsonb_array_elements_text(coalesce(nullif(event_data.string_value, 'null'), '[]')::jsonb) as array_item(value)
     ${cohortQuery}
     ${joinSessionQuery}
     where event_data.website_id = {{websiteId::uuid}}

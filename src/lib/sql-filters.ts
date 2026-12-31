@@ -232,7 +232,7 @@ function propertyCondition(
     return pg
       ? `${negate}exists (
           select 1 from jsonb_array_elements_text(
-            case when data_type = ${DATA_TYPE.array} then string_value::jsonb else '[]'::jsonb end
+            case when data_type = ${DATA_TYPE.array} then nullif(string_value, 'null')::jsonb else '[]'::jsonb end
           ) as array_item(value)
           where array_item.value = {{${key}}}
         )`
