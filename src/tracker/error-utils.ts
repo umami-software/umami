@@ -17,7 +17,7 @@ export function scrubErrorText(value: string, limit = 2000): string {
     .replace(/\b((?:set-)?cookie)[ \t]*:[^\r\n]*/gi, '$1=[redacted]')
     .replace(/\b((?:proxy-)?authorization)[ \t]*:[^\r\n]*/gi, '$1=[redacted]')
     .replace(
-      /\b([\w-]*(?:password|secret|token|authorization|api[_-]?key|cookie))(["']?)[ \t]*[:=][ \t]*("(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?|[^\s,;]+)/gi,
+      /\b([\w-]*(?:password|secret|token|authorization|api[_-]?key|cookie))(["']?)\s*[:=](?:[ \t]*|\s*(?!at\s))("(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?|[^\s,;]+)/gi,
       (_, key, quote, raw) => {
         const delimiter = raw[0] === '"' || raw[0] === "'" ? raw[0] : '';
         return quote ? `${key}${quote}: ${delimiter}[redacted]${delimiter}` : `${key}=[redacted]`;

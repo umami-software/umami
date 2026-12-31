@@ -18,6 +18,21 @@ describe('scrubErrorText', () => {
     expect(scrubErrorText('api-key=value, phase=load')).toBe('api-key=[redacted], phase=load');
   });
 
+  test.each([
+    ['password:\n  sample-value', 'password=[redacted]'],
+    ['api_key\r\n= sample-value, phase=load', 'api_key=[redacted], phase=load'],
+    ['"password":\n  "sample value",\n"status": 400', '"password": "[redacted]",\n"status": 400'],
+  ])('removes a value on the line after its field: %j', (text, expected) => {
+    expect(scrubErrorText(text)).toBe(expected);
+  });
+
+  test('keeps the next stack frame when a field has no value', () => {
+    const text = 'Invalid token:\n    at parse (https://example.org/app.js:3:7)';
+
+    expect(scrubErrorText(text)).toBe(text);
+    expect(scrubErrorText('password: at sample')).toBe('password=[redacted] sample');
+  });
+
   test('keeps the location when removing a URL query', () => {
     expect(scrubErrorText('at load (https://example.org/app(v2).js?view=(local):3:7)')).toBe(
       'at load (https://example.org/app(v2).js:3:7)',
