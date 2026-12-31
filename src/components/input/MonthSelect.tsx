@@ -39,7 +39,7 @@ export function MonthSelect({ date = new Date(), onChange }) {
   return (
     <Row gap>
       <Select items={months} value={month} onValueChange={value => handleMonthChange(value)}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger style={{ width: '100%' }}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
@@ -53,7 +53,7 @@ export function MonthSelect({ date = new Date(), onChange }) {
         </SelectContent>
       </Select>
       <Select items={years} value={year} onValueChange={value => handleYearChange(value)}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger style={{ width: '100%' }}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>

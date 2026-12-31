@@ -137,15 +137,15 @@ describe('view dropdown', () => {
 
     fireEvent.click(screen.getByRole('combobox'));
 
-    const sectionHeaders = Array.from(document.querySelectorAll('[data-slot="select-label"]')).map(
-      el => el.textContent,
-    );
+    const sectionHeaders = Array.from(
+      document.querySelectorAll('[data-slot="select-group-label"]'),
+    ).map(el => el.textContent);
 
     expect(sectionHeaders).toEqual(['url', 'sources', 'location', 'environment', 'utm', 'other']);
 
     const groups = Array.from(document.querySelectorAll('[data-slot="select-group"]')).map(
       group => ({
-        header: group.querySelector('[data-slot="select-label"]')?.textContent,
+        header: group.querySelector('[data-slot="select-group-label"]')?.textContent,
         options: Array.from(group.querySelectorAll('[data-slot="select-item"]')).map(
           item => item.textContent,
         ),

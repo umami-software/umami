@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Column, Row, SearchField } from '@umami/react-zen';
+import { Column, Row, SearchInput } from '@umami/react-zen';
 import { LayoutGrid, TableProperties } from 'lucide-react';
 import {
   cloneElement,
@@ -37,6 +37,7 @@ export interface DataGridProps {
   searchWidth?: number;
   allowSearch?: boolean;
   allowPaging?: boolean;
+  onPageChange?: (page: number) => void;
   autoFocus?: boolean;
   /**
    * Filters for the rows, shown right of search and before the view toggle: filter buttons
@@ -60,6 +61,7 @@ export function DataGrid({
   searchWidth = 280,
   allowSearch,
   allowPaging = true,
+  onPageChange,
   autoFocus,
   renderFilters,
   renderActions,
@@ -186,14 +188,14 @@ export function DataGrid({
         search={
           allowSearch && (
             <div style={{ width: '100%', maxWidth: searchWidth }}>
-              <SearchField
+              <SearchInput
                 value={search}
                 onSearch={handleSearch}
                 delay={0}
                 autoFocus={autoFocus && !searchDisabled}
                 disabled={searchDisabled}
                 placeholder={t(labels.search)}
-                className="w-full"
+                style={{ width: '100%' }}
               />
             </div>
           )
@@ -221,7 +223,7 @@ export function DataGrid({
             pageSize={data.pageSize}
             count={data.count}
             isCapped={data.isCapped}
-            onPageChange={handlePageChange}
+            onPageChange={onPageChange ?? handlePageChange}
           />
         </Row>
       )}

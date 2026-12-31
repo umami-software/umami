@@ -52,7 +52,7 @@ export function Providers({
   return (
     <ConfigContext.Provider value={config}>
       <FlagsContext.Provider value={flags}>
-        <ZenProvider>
+        <ZenProvider basePalette="gray">
           <MessagesProvider>
             <QueryClientProvider client={client}>
               <ErrorBoundary>{children}</ErrorBoundary>

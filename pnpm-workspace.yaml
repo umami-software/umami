@@ -15,7 +15,6 @@ allowBuilds:
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@umami/react-zen'
-  - cn@0.2.6
   - '@umami/api-client@0.81.0'
 
 # Security floors for transitive dependencies whose parents still allow affected versions.
@@ -63,11 +62,6 @@ overrides:
 
 peerDependencyRules:
   allowedVersions:
-    '@react-spring/animated>react': '19'
-    '@react-spring/core>react': '19'
-    '@react-spring/shared>react': '19'
-    '@react-spring/web>react': '19'
-    '@react-spring/web>react-dom': '19'
     'openapi-typescript>typescript': '6'
 
 permissions:

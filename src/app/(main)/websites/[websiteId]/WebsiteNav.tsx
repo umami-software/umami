@@ -66,7 +66,7 @@ function SectionNav({
   return (
     <Column gap="2">
       <Link href={backItem.path} role="button" onClick={onItemClick}>
-        <Row alignItems="center" hover={{ backgroundColor: 'muted' }} borderRadius minHeight="9">
+        <Row alignItems="center" hover={{ backgroundColor: 'hover' }} borderRadius minHeight="9">
           <IconLabel icon={backItem.icon} label={backItem.label} padding />
         </Row>
       </Link>
@@ -129,8 +129,8 @@ export function SectionNavGroup({
         }}
         alignItems="center"
         justifyContent="space-between"
-        hover={{ backgroundColor: 'muted' }}
-        backgroundColor={isSelected ? 'muted' : undefined}
+        hover={{ backgroundColor: 'hover' }}
+        backgroundColor={isSelected ? 'selected' : undefined}
         borderRadius
         minHeight={minHeight}
         paddingRight="3"
@@ -180,8 +180,8 @@ function SectionNavLink({
     <Link href={path} role="button" onClick={onItemClick}>
       <Row
         alignItems="center"
-        hover={{ backgroundColor: 'muted' }}
-        backgroundColor={isSelected ? 'muted' : undefined}
+        hover={{ backgroundColor: 'hover' }}
+        backgroundColor={isSelected ? 'selected' : undefined}
         borderRadius
         minHeight={minHeight}
       >

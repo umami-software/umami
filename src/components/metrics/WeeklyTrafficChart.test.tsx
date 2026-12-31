@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render, screen } from '@/test/render';
 import { WeeklyTrafficChart } from './WeeklyTrafficChart';
+import chartStyles from './WeeklyTrafficChart.module.css';
 
 const mocks = vi.hoisted(() => ({ query: null as any, params: [] as any[] }));
 
@@ -38,7 +39,7 @@ test('draws every day on one scale', () => {
     error: null,
   };
   const { container } = render(<WeeklyTrafficChart websiteId="website-1" />);
-  const heights = [...container.querySelectorAll<HTMLElement>('.bg-primary')].map(
+  const heights = [...container.querySelectorAll<HTMLElement>(`.${chartStyles.bar}`)].map(
     bar => bar.style.height,
   );
 
@@ -64,7 +65,7 @@ test('draws no bar for an hour with no traffic', () => {
   mocks.query = { data: week(() => 0), isLoading: false, isFetching: false, error: null };
   const { container } = render(<WeeklyTrafficChart websiteId="website-1" />);
 
-  expect(container.querySelectorAll('.bg-primary')).toHaveLength(0);
+  expect(container.querySelectorAll(`.${chartStyles.bar}`)).toHaveLength(0);
 });
 
 test('shows a full-height placeholder track for every hour while loading', () => {
@@ -73,7 +74,7 @@ test('shows a full-height placeholder track for every hour while loading', () =>
   const tracks = screen.getAllByTestId('weekly-traffic-skeleton');
 
   expect(tracks).toHaveLength(7 * 24);
-  expect(tracks.every(track => track.classList.contains('h-full'))).toBe(true);
+  expect(tracks.every(track => track.classList.contains(chartStyles.placeholder))).toBe(true);
 });
 
 test('renders header labels and start, intermediate, and final hour labels on the x-axis', () => {

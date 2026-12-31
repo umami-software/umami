@@ -8,7 +8,7 @@ import { getConfig } from '@/lib/config';
 import { getFlagValues } from '@/lib/flags';
 import { getBaseUrl } from '@/lib/get-base-url';
 import { Providers } from './Providers';
-import './tailwind.css';
+import '@umami/react-zen/styles.css';
 import './global.css';
 
 const inter = Inter({
@@ -36,11 +36,33 @@ export default async function ({ children }) {
     <html lang="en" className={`${inter.className} ${inter.variable}`} suppressHydrationWarning>
       <head>
         <link rel="icon" href={`${process.env.basePath || ''}/favicon.ico`} />
-        <link rel="apple-touch-icon" sizes="180x180" href={`${process.env.basePath || ''}/apple-touch-icon.png`} />
-        <link rel="icon" type="image/png" sizes="32x32" href={`${process.env.basePath || ''}/favicon-32x32.png`} />
-        <link rel="icon" type="image/png" sizes="16x16" href={`${process.env.basePath || ''}/favicon-16x16.png`} />
-        <link rel="manifest" href={`${process.env.basePath || ''}/site.webmanifest`} crossOrigin="use-credentials" />
-        <link rel="mask-icon" href={`${process.env.basePath || ''}/safari-pinned-tab.svg`} color="#5bbad5" />
+        <link
+          rel="apple-touch-icon"
+          sizes="180x180"
+          href={`${process.env.basePath || ''}/apple-touch-icon.png`}
+        />
+        <link
+          rel="icon"
+          type="image/png"
+          sizes="32x32"
+          href={`${process.env.basePath || ''}/favicon-32x32.png`}
+        />
+        <link
+          rel="icon"
+          type="image/png"
+          sizes="16x16"
+          href={`${process.env.basePath || ''}/favicon-16x16.png`}
+        />
+        <link
+          rel="manifest"
+          href={`${process.env.basePath || ''}/site.webmanifest`}
+          crossOrigin="use-credentials"
+        />
+        <link
+          rel="mask-icon"
+          href={`${process.env.basePath || ''}/safari-pinned-tab.svg`}
+          color="#5bbad5"
+        />
         <meta name="msapplication-TileColor" content="#da532c" />
         <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#2f2f2f" media="(prefers-color-scheme: dark)" />

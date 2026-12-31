@@ -5,7 +5,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { useApi, useMessages, useModified } from '@/components/hooks';
@@ -57,7 +57,7 @@ export function SimpleShareCreateForm({
       {({ watch }) => (
         <Column gap="6">
           <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-            <TextField autoComplete="off" autoFocus />
+            <TextInput autoComplete="off" autoFocus />
           </FormField>
           <ShareSettingsFields />
           <DialogFooter>

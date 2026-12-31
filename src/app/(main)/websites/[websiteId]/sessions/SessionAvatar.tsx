@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/common/Avatar';
+import styles from './SessionAvatar.module.css';
 
 export interface SessionAvatarProps {
   seed: string;
@@ -12,10 +13,7 @@ export interface SessionAvatarProps {
  */
 export function SessionAvatar({ seed, size = 96, className }: SessionAvatarProps) {
   return (
-    <div
-      className={`relative shrink-0 rounded-full bg-card p-1 ${className ?? ''}`}
-      style={{ boxShadow: '0 6px 20px -8px rgb(0 0 0 / 0.35)' }}
-    >
+    <div className={[styles.frame, styles.avatar, className].filter(Boolean).join(' ')}>
       {/* Avatar builds its image once, so a new seed needs a fresh instance. */}
       <Avatar key={seed} seed={seed} size={size} />
     </div>

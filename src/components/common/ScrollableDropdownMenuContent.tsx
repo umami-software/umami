@@ -1,16 +1,16 @@
-import { DropdownMenuContent } from '@umami/react-zen';
+import { MenuContent } from '@umami/react-zen';
 import type { ComponentProps, CSSProperties } from 'react';
 import { OverlayScrollArea } from './OverlayScrollArea';
 
 export type ScrollableDropdownMenuContentProps = Omit<
-  ComponentProps<typeof DropdownMenuContent>,
+  ComponentProps<typeof MenuContent>,
   'style'
 > & {
   style?: CSSProperties;
 };
 
 /**
- * A `DropdownMenuContent` whose items scroll in an `OverlayScrollArea` instead of with a native
+ * A `MenuContent` whose items scroll in an `OverlayScrollArea` instead of with a native
  * scrollbar. Size the menu with `style.maxHeight`; its padding moves onto the scrolling body.
  */
 export function ScrollableDropdownMenuContent({
@@ -19,7 +19,7 @@ export function ScrollableDropdownMenuContent({
   ...props
 }: ScrollableDropdownMenuContentProps) {
   const {
-    padding = 'calc(var(--spacing) * 1)',
+    padding = 'var(--space-1)',
     overflow: _overflow,
     overflowX: _overflowX,
     overflowY: _overflowY,
@@ -27,7 +27,7 @@ export function ScrollableDropdownMenuContent({
   } = style ?? {};
 
   return (
-    <DropdownMenuContent
+    <MenuContent
       {...props}
       style={{
         ...menuStyle,
@@ -40,6 +40,6 @@ export function ScrollableDropdownMenuContent({
       <OverlayScrollArea style={{ flex: '1 1 auto', minHeight: 0 }}>
         <div style={{ padding }}>{children}</div>
       </OverlayScrollArea>
-    </DropdownMenuContent>
+    </MenuContent>
   );
 }

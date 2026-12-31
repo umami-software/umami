@@ -152,7 +152,6 @@ export function AnnotationsModal({
                   <Row>
                     <Tooltip>
                       <TooltipTrigger
-                        delay={0}
                         render={
                           <Button
                             variant="ghost"

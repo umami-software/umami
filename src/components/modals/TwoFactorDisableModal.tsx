@@ -10,7 +10,7 @@ import {
   Form,
   FormField,
   FormSubmitButton,
-  PasswordField,
+  PasswordInput,
   Text,
 } from '@umami/react-zen';
 import { useState } from 'react';
@@ -45,7 +45,7 @@ export function TwoFactorDisableModal({ onClose, onSuccess }: TwoFactorDisableMo
           <Text>{t(messages.twoFactorDisableDescription)}</Text>
           <Form onSubmit={handleSubmit} error={getErrorMessage(error)}>
             <FormField label={t(labels.password)} name="password">
-              <PasswordField autoComplete="current-password" onValueChange={resetError} />
+              <PasswordInput autoComplete="current-password" onValueChange={resetError} />
             </FormField>
             <Column gap="1">
               <Text size="sm">{t(labels.twoFactorEnterCode)}</Text>

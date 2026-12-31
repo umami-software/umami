@@ -88,7 +88,6 @@ export function AdminTeamsTable({
                   </LinkButton>
                   <Tooltip>
                     <TooltipTrigger
-                      delay={0}
                       render={
                         <Button
                           variant="ghost"

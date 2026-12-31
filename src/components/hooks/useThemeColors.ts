@@ -25,7 +25,8 @@ export function applyAccentColor(value: unknown) {
     return;
   }
 
-  document.documentElement.setAttribute('data-accent-color', resolveAccentColor(value));
+  const accent = resolveAccentColor(value);
+  useTheme.getState().initAccentPalette(accent === 'neutral' ? 'base' : accent);
 }
 
 // Applies saved base and accent colors whenever they change (including when loaded from the server).
@@ -71,7 +72,7 @@ export function useAccentColor() {
 }
 
 export function useThemeColors() {
-  const { theme } = useTheme();
+  const theme = useTheme(state => state.theme);
   const baseColor = resolveBaseColor(useUserConfig<string>(BASE_COLOR_CONFIG));
   const accentColor = resolveAccentColor(useUserConfig<string>(ACCENT_COLOR_CONFIG));
   const { colors } = useMemo(

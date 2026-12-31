@@ -4,6 +4,7 @@ import { FilterEditForm } from './FilterEditForm';
 
 const mockUseNavigation = vi.fn();
 const mockUseBoard = vi.fn();
+const mockUseShare = vi.fn();
 
 vi.mock('@/components/hooks', () => ({
   useBoard: () => mockUseBoard(),
@@ -32,10 +33,13 @@ vi.mock('@/components/hooks', () => ({
   }),
   useMobile: () => ({ isMobile: false }),
   useNavigation: () => mockUseNavigation(),
+  useShare: () => mockUseShare(),
 }));
 
 vi.mock('@/components/input/FieldFilters', () => ({
-  FieldFilters: () => <div>FieldFilters</div>,
+  FieldFilters: ({ exclude }: { exclude: string[] }) => (
+    <div>{`FieldFilters without ${exclude.join(',')}`}</div>
+  ),
 }));
 
 vi.mock('@/components/input/SegmentFilters', () => ({
@@ -109,6 +113,24 @@ test('hides the event property tab outside the events page', () => {
   expect(screen.queryByRole('tab', { name: 'Event Properties' })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: 'Replay' })).not.toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Session Properties' })).toBeInTheDocument();
+});
+
+// The server ignores these filters on such a share, so offering them would show unfiltered numbers.
+test('offers visitor filters on a share only when it includes Sessions', () => {
+  mockUseNavigation.mockReturnValue({ pathname: '/share/test', query: {} });
+  mockUseShare.mockReturnValueOnce({ parameters: { overview: true, sessions: false } });
+
+  const { unmount } = render(<FilterEditForm websiteId="test-website" />);
+
+  expect(screen.queryByRole('tab', { name: 'Session Properties' })).not.toBeInTheDocument();
+  expect(screen.getByText(/^FieldFilters without .*distinctId/)).toBeInTheDocument();
+  unmount();
+
+  mockUseShare.mockReturnValueOnce({ parameters: { overview: true, sessions: true } });
+  render(<FilterEditForm websiteId="test-website" />);
+
+  expect(screen.getByRole('tab', { name: 'Session Properties' })).toBeInTheDocument();
+  expect(screen.queryByText(/^FieldFilters without .*distinctId/)).not.toBeInTheDocument();
 });
 
 test('shows the Replay tab on the replays page and applies minDuration changes', async () => {

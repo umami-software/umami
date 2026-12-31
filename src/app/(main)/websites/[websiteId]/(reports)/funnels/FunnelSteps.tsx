@@ -41,7 +41,8 @@ export function FunnelSteps({
             {/* The rail: the step's number, joined to the next step's by a line. */}
             <Column alignItems="center">
               <Row
-                className="border bg-muted"
+                border
+                backgroundColor="secondary"
                 borderRadius="full"
                 width="32px"
                 height="32px"
@@ -53,7 +54,13 @@ export function FunnelSteps({
                   {index + 1}
                 </Text>
               </Row>
-              {!isLast && <Box className="bg-border" width="2px" flexGrow="1" />}
+              {!isLast && (
+                <Box
+                  style={{ backgroundColor: 'var(--border-default)' }}
+                  width="2px"
+                  flexGrow="1"
+                />
+              )}
             </Column>
             <Column gap="3" paddingBottom={isLast ? undefined : '8'} minWidth="0">
               <Row justifyContent="space-between" alignItems="flex-start" gap="4">
@@ -140,7 +147,7 @@ export function FunnelStepBar({
   return (
     <Box
       position="relative"
-      backgroundColor="muted"
+      backgroundColor="secondary"
       borderRadius
       overflow="hidden"
       height={isMobile ? '20px' : '28px'}
@@ -154,7 +161,7 @@ export function FunnelStepBar({
           borderRadius
           style={{
             width: `${previousWidth * 100}%`,
-            background: 'var(--primary)',
+            background: 'var(--surface-accent)',
             opacity: 0.2,
           }}
         />
@@ -169,7 +176,7 @@ export function FunnelStepBar({
           width: `${width * 100}%`,
           // A step with visitors never draws as nothing, however small its share.
           minWidth: hasVisitors ? '3px' : 0,
-          background: 'var(--primary)',
+          background: 'var(--surface-accent)',
         }}
       />
     </Box>

@@ -85,13 +85,13 @@ describe('GoogleAdsChart', () => {
 
     // Ctrl-clicking Purchase solos it and mutes Website visit in the legend.
     fireEvent.click(purchaseLabel, { ctrlKey: true });
-    expect(visitLabel).toHaveClass('text-muted-foreground');
-    expect(purchaseLabel).not.toHaveClass('text-muted-foreground');
+    expect(visitLabel.style.getPropertyValue('--zen-base-color')).toBe('var(--text-muted)');
+    expect(purchaseLabel.style.getPropertyValue('--zen-base-color')).not.toBe('var(--text-muted)');
 
     // Ctrl-clicking Purchase again restores both.
     fireEvent.click(purchaseLabel, { ctrlKey: true });
-    expect(visitLabel).not.toHaveClass('text-muted-foreground');
-    expect(purchaseLabel).not.toHaveClass('text-muted-foreground');
+    expect(visitLabel.style.getPropertyValue('--zen-base-color')).not.toBe('var(--text-muted)');
+    expect(purchaseLabel.style.getPropertyValue('--zen-base-color')).not.toBe('var(--text-muted)');
   });
 
   test('falls back to the total metric series when seriesRows has no non-zero values', () => {

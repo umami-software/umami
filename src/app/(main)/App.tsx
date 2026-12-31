@@ -14,7 +14,6 @@ import {
   useTwoFactorStatusQuery,
   useUserConfigQuery,
 } from '@/components/hooks';
-import { useSystemTheme } from '@/components/hooks/useThemeMode';
 import { PasswordChangeRequiredModal } from '@/components/modals/PasswordChangeRequiredModal';
 import { TwoFactorSetupModal } from '@/components/modals/TwoFactorSetupModal';
 import { LAST_TEAM_CONFIG } from '@/lib/constants';
@@ -22,7 +21,6 @@ import { removeUserConfig, setUserConfig } from '@/store/user-config';
 import { UpdateNotice } from './UpdateNotice';
 
 export function App({ children }) {
-  useSystemTheme();
   const { user, isLoading, error } = useLoginQuery();
   const { isLoading: isConfigLoading } = useUserConfigQuery(user?.id);
   const isConfigReady = !!user && !isConfigLoading;

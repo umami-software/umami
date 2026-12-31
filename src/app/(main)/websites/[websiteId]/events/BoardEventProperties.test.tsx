@@ -25,7 +25,7 @@ describe('BoardEventProperties', () => {
     const { container } = render(<BoardEventProperties websiteId="site-1" />);
 
     expect(screen.getByText('Select an event')).toBeInTheDocument();
-    expect(container.querySelector('.bg-card')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="panel"]')).toBeInTheDocument();
   });
 
   test('renders property values in a DataTable alongside a Panel-wrapped PieChart', () => {
@@ -45,7 +45,7 @@ describe('BoardEventProperties', () => {
 
     const table = container.querySelector('[data-slot="table-container"]') as HTMLElement;
     expect(table).toBeInTheDocument();
-    expect(table.parentElement?.closest('.bg-card')).toBeNull();
+    expect(table.parentElement?.closest('[data-slot="panel"]')).toBeNull();
     expect(within(table).getByText('plan')).toBeInTheDocument();
     expect(within(table).getByText('Pro plan')).toBeInTheDocument();
     expect(within(table).getByText('40%')).toBeInTheDocument();
@@ -53,6 +53,6 @@ describe('BoardEventProperties', () => {
 
     const chart = screen.getByTestId('mock-pie-chart');
     expect(chart).toHaveTextContent('Pro plan, Starter, Other');
-    expect(chart.closest('.bg-card')).toBeInTheDocument();
+    expect(chart.closest('[data-slot="panel"]')).toBeInTheDocument();
   });
 });

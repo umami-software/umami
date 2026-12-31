@@ -70,7 +70,7 @@ export function MobileNav() {
   const selectedKey = findSelectedNavKey(links, pathname);
 
   return (
-    <Grid columns="auto 1fr" flexGrow={1} backgroundColor="muted" borderRadius>
+    <Grid columns="auto 1fr" flexGrow={1} backgroundColor="secondary" borderRadius>
       <MobileMenuButton>
         {({ close }) => {
           return (
@@ -83,8 +83,8 @@ export function MobileNav() {
                       <Row
                         padding
                         borderRadius
-                        hover={{ backgroundColor: 'muted' }}
-                        backgroundColor={isSelected ? 'muted' : undefined}
+                        hover={{ backgroundColor: 'hover' }}
+                        backgroundColor={isSelected ? 'selected' : undefined}
                       >
                         <IconLabel
                           icon={link.icon}

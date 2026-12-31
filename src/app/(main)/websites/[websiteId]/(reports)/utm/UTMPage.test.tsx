@@ -75,13 +75,13 @@ test('loads utm_source by default and switches dimensions via the segmented cont
   expect(queryState.calls).toContain('utm_source');
   expect(queryState.calls).not.toContain('utm_medium');
 
-  await user.click(screen.getByRole('button', { name: 'Medium' }));
+  await user.click(screen.getByRole('radio', { name: 'Medium' }));
   expect(await screen.findByRole('link', { name: 'cpc' })).toHaveAttribute(
     'href',
     expect.stringContaining('utmMedium=eq.cpc'),
   );
 
-  await user.click(screen.getByRole('button', { name: 'Campaign' }));
+  await user.click(screen.getByRole('radio', { name: 'Campaign' }));
   expect(await screen.findByRole('link', { name: 'spring-launch' })).toHaveAttribute(
     'href',
     expect.stringContaining('utmCampaign=eq.spring-launch'),

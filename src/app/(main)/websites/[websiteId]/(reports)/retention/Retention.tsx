@@ -157,7 +157,7 @@ const Cell = ({ intensity = 0, children }: { intensity?: number; children: React
   // Capped at 60% so the normal text color stays readable.
   const style = intensity
     ? {
-        backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(intensity * 60)}%, var(--muted))`,
+        backgroundColor: `color-mix(in srgb, var(--surface-accent) ${Math.round(intensity * 60)}%, var(--surface-secondary))`,
       }
     : undefined;
 
@@ -167,7 +167,7 @@ const Cell = ({ intensity = 0, children }: { intensity?: number; children: React
       alignItems="center"
       width="100px"
       height="100px"
-      backgroundColor="muted"
+      backgroundColor="secondary"
       borderRadius
       style={style}
     >

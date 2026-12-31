@@ -93,9 +93,12 @@ test('overview requests honor share restrictions and leave page size to the endp
   checkRequest('goals/overview', { ...series, ...paging });
 });
 
-test('a session replay list uses only dates and paging, even when filters are allowed', () => {
+test('session replays use only dates and their own page in the request and cache', () => {
   renderHook(() => useSessionReplaysQuery('w', 's'));
-  checkRequest('sessions/s/replays', { ...series, ...paging });
+  checkRequest('sessions/s/replays', { ...series, page: 1 });
+
+  renderHook(() => useSessionReplaysQuery('w', 's', 3));
+  checkRequest('sessions/s/replays', { ...series, page: 3 });
 });
 
 test('metrics accept previous-period timestamps and an explicit local search reset', () => {
@@ -104,6 +107,7 @@ test('metrics accept previous-period timestamps and an explicit local search res
   );
   const options = checkRequest('metrics', {
     ...filters,
+    timezone: 'UTC',
     type: 'country',
     page: '2',
     pageSize: '20',
@@ -115,7 +119,12 @@ test('metrics accept previous-period timestamps and an explicit local search res
 
 test('event stats select the response data and omit time buckets and paging', () => {
   renderHook(() => useEventStatsQuery({ websiteId: 'w' }, { enabled: false }));
-  const options = checkRequest('events/stats', { ...filters, ...range, search: 'abc' });
+  const options = checkRequest('events/stats', {
+    ...filters,
+    ...range,
+    timezone: 'UTC',
+    search: 'abc',
+  });
   expect(options.enabled).toBe(false);
   expect(options.select({ data: { events: 4 } })).toEqual({ events: 4 });
 });

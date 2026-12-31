@@ -48,8 +48,7 @@
   },
   "css": {
     "parser": {
-      "cssModules": true,
-      "tailwindDirectives": true
+      "cssModules": true
     },
     "formatter": {
       "enabled": true,

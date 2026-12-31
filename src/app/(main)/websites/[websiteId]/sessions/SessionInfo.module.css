@@ -3,8 +3,8 @@
 }
 
 .containerGrid {
-  background-color: var(--card);
-  border: 1px solid var(--border);
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg, 8px);
 }
 
@@ -37,14 +37,14 @@
 
 .grid .section {
   padding: 16px;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .sectionTitle {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text-default);
   line-height: 1.4;
 }
 
@@ -67,7 +67,7 @@
 }
 
 .rowLabel {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-size: 0.875rem;
   font-weight: 400;
   white-space: nowrap;
@@ -79,7 +79,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  color: var(--foreground);
+  color: var(--text-default);
   font-weight: 400;
   text-align: right;
   min-width: 0;
@@ -96,7 +96,7 @@
 .subValue {
   font-size: 0.875rem;
   font-weight: 400;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -118,7 +118,7 @@
 }
 
 .muted {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-weight: 400;
 }
 
@@ -144,20 +144,20 @@
 }
 
 .locationPrimary {
-  color: var(--foreground);
+  color: var(--text-default);
   font-size: 0.875rem;
   font-weight: 400;
   line-height: 1.4;
 }
 
 .locationSecondary {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-size: 0.875rem;
   line-height: 1.4;
 }
 
 .referrerLink {
-  color: var(--foreground);
+  color: var(--text-default);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -171,6 +171,6 @@
 .icon {
   display: inline-flex;
   align-items: center;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   flex-shrink: 0;
 }

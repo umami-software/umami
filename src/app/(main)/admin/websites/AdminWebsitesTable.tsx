@@ -87,7 +87,6 @@ export function AdminWebsitesTable({ data = [], ...props }: { data: any[] }) {
                 </LinkButton>
                 <Tooltip>
                   <TooltipTrigger
-                    delay={0}
                     render={
                       <Button
                         variant="ghost"

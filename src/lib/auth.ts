@@ -239,12 +239,17 @@ async function getCurrentBoardShareEntityIds(
   const select = { id: true, userId: true, teamId: true };
   const [websites, pixels, links] = await Promise.all([
     websiteIds.length
-      ? prisma.client.website.findMany({ where: { id: { in: websiteIds } }, select })
+      ? prisma.client.website.findMany({
+          where: { id: { in: websiteIds }, deletedAt: null },
+          select,
+        })
       : [],
     pixelIds.length
-      ? prisma.client.pixel.findMany({ where: { id: { in: pixelIds } }, select })
+      ? prisma.client.pixel.findMany({ where: { id: { in: pixelIds }, deletedAt: null }, select })
       : [],
-    linkIds.length ? prisma.client.link.findMany({ where: { id: { in: linkIds } }, select }) : [],
+    linkIds.length
+      ? prisma.client.link.findMany({ where: { id: { in: linkIds }, deletedAt: null }, select })
+      : [],
   ]);
 
   type Owned = { id: string; userId: string | null; teamId: string | null };
@@ -342,14 +347,16 @@ export async function parseShareToken(request: Request) {
       );
     }
 
-    // Deleting a pixel or link revokes its share tokens, including shares left from before
-    // their deletion removed them.
-    if (share.shareType === ENTITY_TYPE.pixel || share.shareType === ENTITY_TYPE.link) {
-      const where = { id: share.entityId, deletedAt: null };
+    // Deleting a website, pixel or link revokes its share tokens, including shares left from
+    // before their deletion removed them.
+    if (share.shareType !== ENTITY_TYPE.board) {
+      const args = { where: { id: share.entityId, deletedAt: null }, select: { id: true } };
       const entity =
         share.shareType === ENTITY_TYPE.pixel
-          ? await prisma.client.pixel.findFirst({ where, select: { id: true } })
-          : await prisma.client.link.findFirst({ where, select: { id: true } });
+          ? await prisma.client.pixel.findFirst(args)
+          : share.shareType === ENTITY_TYPE.link
+            ? await prisma.client.link.findFirst(args)
+            : await prisma.client.website.findFirst(args);
 
       if (!entity) {
         log('Share token rejected: entity not found');

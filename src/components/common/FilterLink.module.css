@@ -1,0 +1,35 @@
+.externalLink {
+  display: flex;
+  flex-shrink: 0;
+  padding: 3px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--duration-normal);
+}
+
+.externalLink:hover {
+  color: var(--text-default);
+}
+
+@media (hover: hover) {
+  .row:hover .externalLink {
+    opacity: 1;
+  }
+}
+
+.row:focus-within .externalLink {
+  opacity: 1;
+}
+
+.externalLink:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--border-focus);
+  /* Drawn inside the link, because the table cell clips anything outside it. */
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .externalLink {
+    opacity: 1;
+  }
+}
