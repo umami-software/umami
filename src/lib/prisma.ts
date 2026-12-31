@@ -11,6 +11,9 @@ const log = debug('umami:prisma');
 
 const PRISMA = 'prisma';
 
+// Visitors of a shared page can filter by any regex, and a slow one keeps running after they leave.
+const REGEX_QUERY_TIMEOUT = 30000;
+
 const PRISMA_LOG_OPTIONS = {
   log: [
     {
@@ -204,6 +207,22 @@ async function executeRawQuery(
 
   if (schema) {
     await queryClient.$executeRawUnsafe(`SET search_path TO "${schema}";`);
+  }
+
+  if (/~\*/.test(query)) {
+    return (queryClient as PrismaClient).$transaction(
+      async tx => {
+        // Applies to this transaction only, and keeps a lower limit set on the database.
+        await tx.$queryRawUnsafe(
+          `select set_config(name, '${REGEX_QUERY_TIMEOUT}', true) from pg_settings
+          where name = 'statement_timeout' and setting::int not between 1 and ${REGEX_QUERY_TIMEOUT}`,
+        );
+
+        return tx.$queryRawUnsafe(query, ...params);
+      },
+      // Prisma's own limits are shorter, so leave it to Postgres to stop the query.
+      { maxWait: REGEX_QUERY_TIMEOUT, timeout: REGEX_QUERY_TIMEOUT * 2 },
+    );
   }
 
   return queryClient.$queryRawUnsafe(query, ...params);

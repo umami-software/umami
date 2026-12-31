@@ -2,6 +2,34 @@ import { describe, expect, test } from 'vitest';
 import { DATA_TYPE } from './constants';
 import { compileFilters, heatmapFilters, propertyFilters, withoutFilter } from './sql-filters';
 
+// Anyone with a share link can filter by regex, and one back reference can tie up a database
+// connection for minutes
+describe('Postgres regex back references', () => {
+  const pattern = '^/(a*)(a*)\\1\\2b$';
+
+  test.each(['re', 'nre'] as const)('rejects them for %s on every kind of filter', operator => {
+    const property = { propertyName: 'plan', dataType: DATA_TYPE.string, operator, value: pattern };
+
+    for (const filters of [
+      { path: `${operator}.${pattern}` },
+      { path: { name: 'path', operator, value: pattern } },
+      { cohort_path: { name: 'cohort_path', operator, value: pattern } },
+      { eventPropertyFilters: [property] },
+      { sessionPropertyFilters: [property] },
+    ]) {
+      expect(() => compileFilters('postgres', filters)).toThrow('Back references');
+    }
+  });
+
+  test.each(['^/\\d+\\.html$', 'v\\\\1', '(a|b){1,2}', '\\0'])('allows %s', value => {
+    expect(compileFilters('postgres', { path: `re.${value}` }).queryParams.path).toBe(value);
+  });
+
+  test('leaves other operators alone', () => {
+    expect(() => compileFilters('postgres', { path: `c.${pattern}` })).not.toThrow();
+  });
+});
+
 describe.each(['postgres', 'clickhouse'] as const)('%s filter compilation', db => {
   const pg = db === 'postgres';
   const literal = '50%_\\off';
