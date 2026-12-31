@@ -18,6 +18,11 @@ test('accepts a fixed height while keeping centered alignment', () => {
   render(<Empty height="320px" />);
 
   const empty = screen.getByText('No data available.');
-  expect(empty).toHaveClass('items-center', 'justify-center', 'text-center');
-  expect(empty).toHaveStyle({ height: '320px', flexGrow: '1' });
+  expect(empty).toHaveStyle({
+    '--zen-base-align-items': 'center',
+    '--zen-base-justify-content': 'center',
+    '--zen-base-text-align': 'center',
+    '--zen-base-height': '320px',
+    flexGrow: '1',
+  });
 });

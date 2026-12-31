@@ -22,7 +22,7 @@ export function ActionSelect({ value = 'path', onValueChange }: ActionSelectProp
 
   return (
     <Select items={items} value={value} onValueChange={val => onValueChange?.(val as string)}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger style={{ width: '100%' }}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>

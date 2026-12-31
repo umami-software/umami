@@ -6,6 +6,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Panel } from '@/components/common/Panel';
 import { PercentageProgress } from '@/components/common/PercentageBar';
 import { useMessages, useMobile, usePropertyValuesQuery } from '@/components/hooks';
+import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import {
   getOtherTotal,
   getPropertyTableData,
@@ -171,7 +172,7 @@ export function BoardEventProperties({
                     paddingLeft="3"
                     width="100%"
                   >
-                    <Text weight="bold" className="tabular-nums" title={String(row.count)}>
+                    <Text weight="bold" className={tableStyles.number} title={String(row.count)}>
                       {formatLongNumber(row.count)}
                     </Text>
                   </Row>

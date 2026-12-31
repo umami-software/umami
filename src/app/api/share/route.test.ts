@@ -39,7 +39,9 @@ test('POST returns 400 when the slug is already taken', async () => {
   const response = await POST(new Request('http://localhost/api/share', { method: 'POST' }));
 
   expect(response.status).toBe(400);
-  expect((await response.json()).error.message).toBe('That slug is already taken.');
+  expect(await response.json()).toMatchObject({
+    error: { code: 'duplicate-slug', message: 'That slug is already taken.' },
+  });
 });
 
 test('POST still returns 500 for other database errors', async () => {

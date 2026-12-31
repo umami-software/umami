@@ -26,12 +26,12 @@ export function AgentRequests({ websiteId }: { websiteId: string }) {
       {data?.truncated && <Text>{t('aiTraffic.requestLimit')}</Text>}
       <Column gap="2">
         <Heading size="base">{t('aiTraffic.requests')}</Heading>
-        <div className="overflow-x-auto">
+        <div style={{ overflowX: 'auto' }}>
           <DataTable
             data={rows}
             loading={isLoading}
             emptyState={<Empty />}
-            className="min-w-[800px]"
+            style={{ minWidth: 800 }}
           >
             <DataColumn id="provider" label={t('aiTraffic.provider')} width="120px">
               {(row: RequestRow) => <Text weight="bold">{row.provider}</Text>}

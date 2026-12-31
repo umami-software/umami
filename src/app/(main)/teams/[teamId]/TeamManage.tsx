@@ -11,6 +11,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { useMessages, useModified } from '@/components/hooks';
 import { TeamDeleteForm } from './TeamDeleteForm';
 
@@ -26,8 +27,8 @@ export function TeamManage({ teamId }: { teamId: string }) {
   };
 
   return (
-    <Card className="gap-0 divide-y divide-border py-0">
-      <CardContent className="py-5">
+    <Card className={cardStyles.sections}>
+      <CardContent className={cardStyles.section}>
         <ActionForm label={t(labels.deleteTeam)} description={t(messages.deleteTeamWarning)}>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger render={<Button variant="destructive" />}>

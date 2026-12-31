@@ -96,7 +96,7 @@ describe('ShareEditForm', () => {
     );
 
     await user.type(screen.getByLabelText(labels.name), 'Client report');
-    await user.click(screen.getByRole('button', { name: labels.dark }));
+    await user.click(screen.getByRole('radio', { name: labels.dark }));
     await user.click(screen.getByRole('switch', { name: labels.filters }));
     await user.click(screen.getByRole('checkbox', { name: labels.realtime }));
     await user.click(screen.getByRole('button', { name: labels.save }));

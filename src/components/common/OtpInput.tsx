@@ -1,5 +1,5 @@
 'use client';
-import { Row, TextField } from '@umami/react-zen';
+import { Row, TextInput } from '@umami/react-zen';
 import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef } from 'react';
 
 interface OtpInputProps {
@@ -113,7 +113,7 @@ export function OtpInput({
             refs.current[i] = el;
           }}
         >
-          <TextField
+          <TextInput
             value={digit}
             onValueChange={char => handleInput(i, char)}
             onKeyDown={e => handleKeyDown(i, e)}

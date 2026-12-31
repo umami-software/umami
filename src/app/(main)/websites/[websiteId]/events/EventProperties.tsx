@@ -118,7 +118,7 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
             width="100%"
             style={{ minWidth: 0 }}
           >
-            <Field className="min-w-0">
+            <Field style={{ minWidth: 0 }}>
               <FieldLabel>{t(labels.event)}</FieldLabel>
               <SearchSelect
                 value={selectedEvent?.id ?? null}
@@ -128,8 +128,13 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
                 searchPlaceholder={t(labels.search)}
                 emptyMessage={t(messages.noResultsFound)}
                 triggerProps={{
-                  className: 'w-full justify-between',
-                  style: { minWidth: 0, maxWidth: '100%', overflow: 'hidden' },
+                  style: {
+                    width: '100%',
+                    justifyContent: 'space-between',
+                    minWidth: 0,
+                    maxWidth: '100%',
+                    overflow: 'hidden',
+                  },
                 }}
                 renderValue={
                   selectedEvent ? (
@@ -144,7 +149,6 @@ export function EventProperties({ websiteId }: { websiteId: string }) {
             </Field>
             <ComboBox
               label={t(labels.property)}
-              className="min-w-0"
               items={[...new Set(properties.map(field => field.propertyName))]}
               inputValue={selectedEvent ? propertyName : ''}
               isLoading={isPageView && pageViews.isLoading}

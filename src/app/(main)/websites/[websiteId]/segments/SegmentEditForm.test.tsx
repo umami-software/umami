@@ -65,6 +65,9 @@ test('opens a new segment with Match any and labels repeated fields from older s
       ]}
     />,
   );
-  expect(screen.getByText('matchAny').closest('button')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('matchAny').closest('[role="radio"]')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   expect(screen.getAllByText('Path')).toHaveLength(2);
 });

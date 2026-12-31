@@ -36,7 +36,7 @@ export function LinkButton({
     </Link>
   );
 
-  const button = <Button {...props} variant={variant} nativeButton={false} render={linkElement} />;
+  const button = <Button {...props} variant={variant} render={linkElement} />;
 
   if (!tooltip) {
     return button;
@@ -44,7 +44,7 @@ export function LinkButton({
 
   return (
     <Tooltip>
-      <TooltipTrigger delay={0} render={button} />
+      <TooltipTrigger render={button} />
       <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>
   );

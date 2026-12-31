@@ -1,5 +1,5 @@
 'use client';
-import { Column, DataColumn, DataTable, Grid, Row, SearchField, Text } from '@umami/react-zen';
+import { Column, DataColumn, DataTable, Grid, Row, SearchInput, Text } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { PieChart } from '@/components/charts/PieChart';
 import { Empty } from '@/components/common/Empty';
@@ -13,6 +13,7 @@ import { PropertyNumericChart } from '@/components/property-data/PropertyNumeric
 import { CHART_COLORS, DATA_TYPE } from '@/lib/constants';
 import { formatLongNumber } from '@/lib/format';
 import type { PropertyFilter } from '@/lib/types';
+import propertyStyles from './SessionPropertyValues.module.css';
 
 const MAX_CHART_SLICES = 10;
 
@@ -165,12 +166,12 @@ function SessionPropertyValueList({
           <Column gap="4" minWidth="0">
             {rows.length > 10 && (
               <div style={{ width: '100%', maxWidth: 280 }}>
-                <SearchField
+                <SearchInput
                   value={search}
                   onSearch={setSearch}
                   delay={0}
                   placeholder={t(labels.search)}
-                  className="w-full"
+                  style={{ width: '100%' }}
                 />
               </div>
             )}
@@ -183,7 +184,7 @@ function SessionPropertyValueList({
                         type="button"
                         onClick={() => onSelectValue(row.label)}
                         title={row.label}
-                        className="truncate text-left font-medium hover:underline cursor-pointer"
+                        className={propertyStyles.value}
                       >
                         {row.label}
                       </button>

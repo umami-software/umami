@@ -53,7 +53,7 @@ test('breaks down page views separately from a custom event with the same name',
     await expect(staff).toContainText('33%');
     await expect(page.getByText('Members', { exact: true })).toHaveCount(0);
 
-    await page.getByText('Page views', { exact: true }).click();
+    await page.getByRole('combobox').filter({ hasText: /^Page views$/ }).click();
     await page.getByRole('option', { name: 'Page views (Event)', exact: true }).click();
     await expect(property).toHaveValue('');
     await expect(page.getByRole('heading', { name: 'Sessions' })).toBeVisible();

@@ -1,0 +1,19 @@
+.badge {
+  height: var(--space-6);
+  flex-shrink: 0;
+  gap: var(--space-1_5);
+  background-color: color-mix(in oklab, var(--text-default) 5%, transparent);
+  padding-inline: var(--space-2_5);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-muted);
+}
+
+a.badge:hover {
+  color: var(--text-default);
+}
+
+.favicon {
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+}

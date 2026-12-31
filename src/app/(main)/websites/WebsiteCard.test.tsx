@@ -52,7 +52,7 @@ describe('WebsiteCard', () => {
 
     expect(container.querySelector('svg')).not.toHaveAttribute('data-empty');
     expect(container.querySelectorAll('svg path')).toHaveLength(2);
-    expect(container.querySelector('svg path[stroke="var(--primary)"]')).not.toBeNull();
+    expect(container.querySelector('svg path[stroke="var(--surface-accent)"]')).not.toBeNull();
 
     rerender(
       <WebsiteCard
@@ -66,7 +66,7 @@ describe('WebsiteCard', () => {
 
     expect(container.querySelector('svg')).toHaveAttribute('data-empty', 'true');
     expect(container.querySelectorAll('svg path')).toHaveLength(2);
-    expect(container.querySelector('svg path[stroke="var(--muted-foreground)"]')).not.toBeNull();
+    expect(container.querySelector('svg path[stroke="var(--text-muted)"]')).not.toBeNull();
   });
 
   test('renders the edit action link when showActions is enabled', () => {
@@ -81,7 +81,7 @@ describe('WebsiteCard', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
       'href',
       '/websites/site-4/settings',
     );

@@ -173,7 +173,7 @@ const ListTableItem = ({
       alignItems="center"
       borderRadius
       gap
-      hover={{ backgroundColor: 'muted' }}
+      hover={{ backgroundColor: 'hover' }}
     >
       <Row alignItems="center">
         <Text truncate={true} style={{ maxWidth: isPhone ? '200px' : '400px' }}>

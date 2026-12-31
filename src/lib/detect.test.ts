@@ -19,6 +19,7 @@ vi.mock('maxmind', () => ({
 beforeEach(() => {
   vi.resetAllMocks();
 
+  delete globalThis.maxmind;
   delete globalThis['maxmind-asn'];
   delete process.env.CLIENT_IP_HEADER;
   delete process.env.IGNORE_ASN;
@@ -81,6 +82,29 @@ test('getLocation: treats localhost check errors as non-local', async () => {
     country: 'US',
     region: 'US-CA',
     city: 'Los Angeles',
+  });
+});
+
+// Each load holds the whole database in memory, so a burst of visitors after a restart
+// must not start one load per request.
+test('getLocation: concurrent first requests load the database once', async () => {
+  maxmind.open.mockResolvedValue({ get: () => ({ country: { iso_code: 'US' } }) } as any);
+
+  const locations = await Promise.all(
+    ['8.8.8.8', '8.8.4.4', '1.1.1.1'].map(ip => getLocation(ip, new Headers(), false)),
+  );
+
+  expect(locations.map(location => location?.country)).toEqual(['US', 'US', 'US']);
+  expect(maxmind.open).toHaveBeenCalledTimes(1);
+});
+
+test('getLocation: retries loading the database after a failure', async () => {
+  maxmind.open.mockRejectedValueOnce(new Error('ENOENT'));
+  maxmind.open.mockResolvedValue({ get: () => ({ country: { iso_code: 'US' } }) } as any);
+
+  await expect(getLocation('8.8.8.8', new Headers(), false)).rejects.toThrow('ENOENT');
+  await expect(getLocation('8.8.8.8', new Headers(), false)).resolves.toMatchObject({
+    country: 'US',
   });
 });
 

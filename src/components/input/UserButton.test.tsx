@@ -45,7 +45,7 @@ afterEach(() => {
   removeUserConfig(BASE_COLOR_CONFIG);
   removeUserConfig(ACCENT_COLOR_CONFIG);
   document.documentElement.removeAttribute('data-base-color');
-  document.documentElement.removeAttribute('data-accent-color');
+  document.documentElement.removeAttribute('data-accent-palette');
 });
 
 test('renders as a sidebar menu button and opens its menu', async () => {
@@ -104,15 +104,15 @@ test('selects and remembers System even when the device is already using the sav
   screen.getByRole('menuitem', { name: 'Appearance' }).focus();
   await user.keyboard('{ArrowRight}');
 
-  const system = await screen.findByRole('button', { name: 'System' });
-  expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'false');
-  expect(system).toHaveAttribute('aria-pressed', 'false');
+  const system = await screen.findByRole('radio', { name: 'System' });
+  expect(screen.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true');
+  expect(screen.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'false');
+  expect(system).toHaveAttribute('aria-checked', 'false');
 
   await user.click(system);
 
   expect(localStorage.getItem('theme')).toBeNull();
-  expect(system).toHaveAttribute('aria-pressed', 'true');
+  expect(system).toHaveAttribute('aria-checked', 'true');
 
   // Close the submenu and menu, then reopen to verify the selection persists.
   await user.keyboard('{Escape}{Escape}');
@@ -125,8 +125,8 @@ test('selects and remembers System even when the device is already using the sav
   screen.getByRole('menuitem', { name: 'Appearance' }).focus();
   await user.keyboard('{ArrowRight}');
 
-  expect(await screen.findByRole('button', { name: 'System' })).toHaveAttribute(
-    'aria-pressed',
+  expect(await screen.findByRole('radio', { name: 'System' })).toHaveAttribute(
+    'aria-checked',
     'true',
   );
 });
@@ -144,19 +144,19 @@ test('selects theme, base color, and accent color inside the single appearance s
   screen.getByRole('menuitem', { name: 'Appearance' }).focus();
   await user.keyboard('{ArrowRight}');
 
-  const dark = await screen.findByRole('button', { name: 'Dark' });
+  const dark = await screen.findByRole('radio', { name: 'Dark' });
   const zinc = screen.getByRole('radio', { name: 'Zinc' });
   const pink = screen.getByRole('radio', { name: 'Pink' });
 
   await user.click(dark);
   expect(localStorage.getItem('theme')).toBe('dark');
-  expect(dark).toHaveAttribute('aria-pressed', 'true');
+  expect(dark).toHaveAttribute('aria-checked', 'true');
 
   await user.click(zinc);
   expect(document.documentElement).toHaveAttribute('data-base-color', 'zinc');
   expect(getUserConfig(BASE_COLOR_CONFIG)).toBe('zinc');
 
   await user.click(pink);
-  expect(document.documentElement).toHaveAttribute('data-accent-color', 'pink');
+  expect(document.documentElement).toHaveAttribute('data-accent-palette', 'pink');
   expect(getUserConfig(ACCENT_COLOR_CONFIG)).toBe('pink');
 });

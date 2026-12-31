@@ -9,9 +9,10 @@ import {
   FormSubmitButton,
   Grid,
   Loading,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useRef, useState } from 'react';
+import cardStyles from '@/components/common/FormCard.module.css';
 import { IconLabel } from '@/components/common/IconLabel';
 import { useConfig, useLinkQuery, useMessages } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
@@ -74,7 +75,7 @@ export function LinkEditForm({
     return isDialog ? (
       <Loading placement="absolute" />
     ) : (
-      <Card className="relative min-h-24">
+      <Card className={cardStyles.card}>
         <Loading placement="absolute" />
       </Card>
     );
@@ -94,7 +95,7 @@ export function LinkEditForm({
         const fields = (
           <>
             <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
-              <TextField autoComplete="off" autoFocus={isDialog} />
+              <TextInput autoComplete="off" autoFocus={isDialog} />
             </FormField>
 
             <FormField
@@ -102,7 +103,7 @@ export function LinkEditForm({
               name="url"
               rules={{ required: t(labels.required), validate: checkUrl }}
             >
-              <TextField placeholder="https://example.com" autoComplete="off" />
+              <TextInput placeholder="https://example.com" autoComplete="off" />
             </FormField>
 
             {cloudMode ? (
@@ -124,7 +125,7 @@ export function LinkEditForm({
                     required: t(labels.required),
                   }}
                 >
-                  <TextField autoComplete="off" />
+                  <TextInput autoComplete="off" />
                 </FormField>
                 <Button
                   variant="outline"
@@ -135,7 +136,7 @@ export function LinkEditForm({
               </Grid>
             )}
 
-            <TextField
+            <TextInput
               label={t(labels.link)}
               value={`${hostUrl}/${slug}`}
               autoComplete="off"
@@ -161,8 +162,8 @@ export function LinkEditForm({
 
         return (
           <Card>
-            <CardContent className="gap-6">{fields}</CardContent>
-            <CardFooter className="justify-end">
+            <CardContent className={cardStyles.content}>{fields}</CardContent>
+            <CardFooter className={cardStyles.actions}>
               <FormSubmitButton variant="outline" disabled={!isDirty}>
                 {t(labels.save)}
               </FormSubmitButton>

@@ -21,7 +21,7 @@ export function ScrollableDialogContent({
   ...props
 }: ScrollableDialogContentProps) {
   const {
-    padding = 'calc(var(--spacing) * 6)',
+    padding = 'var(--space-6)',
     overflow: _overflow,
     overflowX: _overflowX,
     overflowY: _overflowY,

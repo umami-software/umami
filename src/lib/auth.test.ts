@@ -36,6 +36,7 @@ const prismaMocks = vi.hoisted(() => ({
   findTwoFactorAuth: vi.fn(),
   findBoard: vi.fn(),
   findWebsites: vi.fn(),
+  findWebsite: vi.fn(),
   findPixels: vi.fn(),
   findLinks: vi.fn(),
   findPixel: vi.fn(),
@@ -48,7 +49,7 @@ vi.mock('@/lib/prisma', () => ({
     client: {
       twoFactorAuth: { findUnique: prismaMocks.findTwoFactorAuth },
       board: { findUnique: prismaMocks.findBoard },
-      website: { findMany: prismaMocks.findWebsites },
+      website: { findMany: prismaMocks.findWebsites, findFirst: prismaMocks.findWebsite },
       pixel: { findMany: prismaMocks.findPixels, findFirst: prismaMocks.findPixel },
       link: { findMany: prismaMocks.findLinks, findFirst: prismaMocks.findLink },
       teamUser: { findMany: prismaMocks.findTeamUsers },
@@ -437,6 +438,8 @@ describe('checkAuth share tokens', () => {
 
   beforeEach(() => {
     parseTokenMock.mockReturnValue(shareToken as any);
+    prismaMocks.findWebsite.mockReset();
+    prismaMocks.findWebsite.mockResolvedValue({ id: 'website-1' });
   });
 
   test('rejects a token whose share has been deleted', async () => {
@@ -462,6 +465,23 @@ describe('checkAuth share tokens', () => {
 
     expect(await checkAuth(shareRequest())).toBeNull();
     expect(getShareMock).not.toHaveBeenCalled();
+  });
+
+  // Deleting an account on Cloud keeps the website row, and may leave its shares behind.
+  test('rejects a token once the website is deleted', async () => {
+    getShareMock.mockResolvedValue({
+      id: 'share-1',
+      shareType: 1,
+      entityId: 'website-1',
+      parameters: {},
+    } as any);
+    prismaMocks.findWebsite.mockResolvedValue(null);
+
+    expect(await checkAuth(shareRequest())).toBeNull();
+    expect(prismaMocks.findWebsite).toHaveBeenCalledWith({
+      where: { id: 'website-1', deletedAt: null },
+      select: { id: true },
+    });
   });
 
   test('accepts a live share and uses its current parameters', async () => {
@@ -541,7 +561,7 @@ describe('checkAuth pixel and link share tokens', () => {
 describe('checkAuth board share tokens', () => {
   // Board share tokens embed the board's entity ids when minted. Removing an entity from the
   // board, or transferring it to someone else, must take effect for tokens already issued.
-  type Owned = { id: string; userId: string | null; teamId: string | null };
+  type Owned = { id: string; userId: string | null; teamId: string | null; deletedAt?: Date };
 
   function boardWith(
     websiteIds: string[],
@@ -566,7 +586,9 @@ describe('checkAuth board share tokens', () => {
 
   function withWebsites(websites: Owned[]) {
     prismaMocks.findWebsites.mockImplementation(async ({ where }: any) =>
-      websites.filter(({ id }) => where.id.in.includes(id)),
+      websites.filter(
+        ({ id, deletedAt = null }) => where.id.in.includes(id) && deletedAt === where.deletedAt,
+      ),
     );
   }
 
@@ -607,6 +629,16 @@ describe('checkAuth board share tokens', () => {
     withWebsites([{ id: 'site-a', userId: 'owner-1', teamId: null }]);
 
     expect(await boardShareWebsiteIds(['site-a'])).toEqual([]);
+  });
+
+  test('drops a deleted website that is still on the board', async () => {
+    prismaMocks.findBoard.mockResolvedValue(boardWith(['site-a', 'site-b'], { userId: 'owner-1' }));
+    withWebsites([
+      { id: 'site-a', userId: 'owner-1', teamId: null },
+      { id: 'site-b', userId: 'owner-1', teamId: null, deletedAt: new Date() },
+    ]);
+
+    expect(await boardShareWebsiteIds(['site-a', 'site-b'])).toEqual(['site-a']);
   });
 
   test('drops a website that has been removed from the board', async () => {

@@ -1,13 +1,13 @@
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Icon,
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
   Row,
   Text,
 } from '@umami/react-zen';
@@ -43,28 +43,26 @@ export function SettingsButton() {
   };
 
   const renderItem = (url: string, icon: ReactNode, label: ReactNode, children?: ReactNode) => (
-    <DropdownMenuItem onClick={() => handleAction(url)}>
+    <MenuItem onSelect={() => handleAction(url)}>
       <Row alignItems="center" gap>
         <Icon>{icon}</Icon>
         <Text>{label}</Text>
         {children}
       </Row>
-    </DropdownMenuItem>
+    </MenuItem>
   );
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button data-test="button-profile" variant="ghost" autoFocus={false} />}
-      >
+    <Menu>
+      <MenuTrigger render={<Button data-test="button-profile" variant="ghost" autoFocus={false} />}>
         <Icon>
           <UserCircle />
         </Icon>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="end" className="w-auto">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{user.username}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
+      </MenuTrigger>
+      <MenuContent side="bottom" align="end" style={{ width: 'auto' }}>
+        <MenuGroup>
+          <MenuGroupLabel>{user.username}</MenuGroupLabel>
+          <MenuSeparator />
           {renderItem('/settings', <Settings />, t(labels.settings))}
           {!cloudMode && user.isAdmin && renderItem('/admin', <LockKeyhole />, t(labels.admin))}
           {cloudMode && (
@@ -80,10 +78,10 @@ export function SettingsButton() {
               {renderItem('/settings/support', <LifeBuoy />, t(labels.support))}
             </>
           )}
-          <DropdownMenuSeparator />
+          <MenuSeparator />
           {renderItem('/logout', <LogOut />, t(labels.logout))}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
   );
 }

@@ -22,6 +22,11 @@ import { generateTimeSeries } from '@/lib/date';
 import { formatLongNumber } from '@/lib/format';
 import type { PropertyFilter } from '@/lib/types';
 
+// Property values can be fractions, stored with up to 4 decimals, which formatLongNumber rounds off.
+function formatPropertyValue(value: number) {
+  return value < 1000 ? `${Number(value.toFixed(4))}` : formatLongNumber(value);
+}
+
 export function PropertyNumericChart({
   source,
   websiteId,
@@ -140,27 +145,27 @@ export function PropertyNumericChart({
               <MetricCard
                 label={t(labels.total)}
                 value={stats?.total ?? 0}
-                formatValue={formatLongNumber}
+                formatValue={formatPropertyValue}
               />
               <MetricCard
                 label={t(labels.average)}
                 value={stats?.average ?? 0}
-                formatValue={formatLongNumber}
+                formatValue={formatPropertyValue}
               />
               <MetricCard
                 label="Median"
                 value={stats?.median ?? 0}
-                formatValue={formatLongNumber}
+                formatValue={formatPropertyValue}
               />
               <MetricCard
                 label={t(labels.max)}
                 value={stats?.max ?? 0}
-                formatValue={formatLongNumber}
+                formatValue={formatPropertyValue}
               />
               <MetricCard
                 label={t(labels.min)}
                 value={stats?.min ?? 0}
-                formatValue={formatLongNumber}
+                formatValue={formatPropertyValue}
               />
             </MetricsBar>
           </LoadingPanel>
@@ -179,6 +184,7 @@ export function PropertyNumericChart({
               maxDate={endDate}
               unit={unit}
               stacked={false}
+              formatValue={formatPropertyValue}
               renderXLabel={renderXLabel}
               height="400px"
             />

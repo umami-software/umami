@@ -1,13 +1,13 @@
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
   Icon,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
   Row,
   SidebarMenuButton,
   Text,
@@ -94,8 +94,8 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
   ].filter(Boolean);
 
   const menu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <Menu>
+      <MenuTrigger
         render={
           <SidebarMenuButton
             data-test="button-profile"
@@ -106,47 +106,44 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
           </SidebarMenuButton>
         }
       />
-      <DropdownMenuContent side="top" align="start" style={{ width: 'auto', minWidth: 200 }}>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
+      <MenuContent side="top" align="start" style={{ width: 'auto', minWidth: 200 }}>
+        <MenuSub>
+          <MenuSubTrigger>
             <Row alignItems="center" gap>
               <Icon>
                 <Globe />
               </Icon>
               <Text>{t(labels.language)}</Text>
             </Row>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent
-            side={isMobile ? 'bottom' : 'right'}
-            align={isMobile ? 'start' : 'end'}
-          >
+          </MenuSubTrigger>
+          <MenuSubContent side={isMobile ? 'bottom' : 'right'} align={isMobile ? 'start' : 'end'}>
             <LanguageMenu onSelect={() => onClose?.()} />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
+          </MenuSubContent>
+        </MenuSub>
+        <MenuSub>
+          <MenuSubTrigger>
             <Row alignItems="center" gap>
               <Icon>
                 <SunMoon />
               </Icon>
               <Text>{t(labels.appearance)}</Text>
             </Row>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent
+          </MenuSubTrigger>
+          <MenuSubContent
             side={isMobile ? 'bottom' : 'right'}
             align={isMobile ? 'start' : 'end'}
             style={{ width: 'auto' }}
           >
             <ThemeMenu />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+          </MenuSubContent>
+        </MenuSub>
         {items.map(({ id, path, label, icon, separator, target, external }: any) => {
           if (separator) {
-            return <DropdownMenuSeparator key={id} />;
+            return <MenuSeparator key={id} />;
           }
 
           return (
-            <DropdownMenuItem key={id} onClick={() => handleNavigate(path, target)}>
+            <MenuItem key={id} onSelect={() => handleNavigate(path, target)}>
               <Row alignItems="center" gap>
                 <Icon>{icon}</Icon>
                 <Text>{label}</Text>
@@ -156,11 +153,11 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
                   </Icon>
                 )}
               </Row>
-            </DropdownMenuItem>
+            </MenuItem>
           );
         })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </MenuContent>
+    </Menu>
   );
 
   if (showText) {
@@ -169,9 +166,7 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
 
   return (
     <Tooltip>
-      <TooltipTrigger delay={0} render={<div style={{ width: '100%' }} />}>
-        {menu}
-      </TooltipTrigger>
+      <TooltipTrigger render={<div style={{ width: '100%' }} />}>{menu}</TooltipTrigger>
       <TooltipContent side="right">{user.username}</TooltipContent>
     </Tooltip>
   );
