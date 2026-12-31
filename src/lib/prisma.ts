@@ -20,9 +20,17 @@ const PRISMA_LOG_OPTIONS = {
   ],
 };
 
+// The longest delay a timer accepts. Prisma's defaults (2s to get a connection, 5s to finish) would
+// cut off slow reports, which have no time limit outside a transaction.
+const MAX_TIMEOUT = 2 ** 31 - 1;
+
 export interface RawQueryExecutor {
   $executeRawUnsafe: (query: string, ...params: any[]) => unknown;
   $queryRawUnsafe: (query: string, ...params: any[]) => unknown;
+  $transaction: (
+    callback: (tx: any) => Promise<any>,
+    options?: { maxWait?: number; timeout?: number },
+  ) => Promise<any>;
 }
 
 export interface RawQueryClient extends RawQueryExecutor {
@@ -35,7 +43,8 @@ function isRawQueryExecutor(value: unknown): value is RawQueryExecutor {
     !!value &&
     typeof value === 'object' &&
     '$executeRawUnsafe' in value &&
-    '$queryRawUnsafe' in value
+    '$queryRawUnsafe' in value &&
+    '$transaction' in value
   );
 }
 
@@ -203,7 +212,15 @@ async function executeRawQuery(
   });
 
   if (schema) {
-    await queryClient.$executeRawUnsafe(`SET search_path TO "${schema}";`);
+    // Only a transaction guarantees that both statements use the same pooled connection.
+    return queryClient.$transaction(
+      async tx => {
+        await tx.$executeRawUnsafe(`SET LOCAL search_path TO "${schema}";`);
+
+        return tx.$queryRawUnsafe(query, ...params);
+      },
+      { maxWait: MAX_TIMEOUT, timeout: MAX_TIMEOUT },
+    );
   }
 
   return queryClient.$queryRawUnsafe(query, ...params);
