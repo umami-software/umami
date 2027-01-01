@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
   attributionReportSchema,
+  fieldsParam,
   filterParams,
   funnelReportSchema,
   goalReportSchema,
@@ -132,6 +133,16 @@ describe('filterParams', () => {
 
   test('allows an empty object since all fields are optional', () => {
     expect(schema.parse({})).toEqual({});
+  });
+
+  test('accepts entry page filter', () => {
+    expect(schema.parse({ entry: 'eq./pricing' }).entry).toBe('eq./pricing');
+  });
+});
+
+describe('fieldsParam', () => {
+  test('accepts entry as a field name', () => {
+    expect(fieldsParam.parse('entry')).toBe('entry');
   });
 });
 

@@ -254,7 +254,7 @@ const operation3 = defineOperation({
   method: 'post',
   path: '/api/share/id/{shareId}',
   audience: 'public',
-  auth: 'bearer',
+  auth: 'bearer-or-share',
   operation: {
     operationId: 'updateShare',
     summary: 'Update a share',

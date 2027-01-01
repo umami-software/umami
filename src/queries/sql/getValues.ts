@@ -24,8 +24,34 @@ async function relationalQuery(websiteId: string, column: string, filters: Query
   const { rawQuery } = prisma;
   const { startDate, endDate, search } = filters;
 
-  const { searchQuery, params } = valueSearch('postgres', column, search);
+  const searchColumn = column === 'entry' ? 'entry_page.url_path' : column;
+  const { searchQuery, params } = valueSearch('postgres', searchColumn, search);
   let excludeDomain = '';
+
+  if (column === 'entry') {
+    const whereClause = searchQuery ? `where ${searchQuery.replace(/^and\s+/i, '')}` : '';
+
+    return rawQuery(
+      `
+      select url_path as "value", count(*) as "count"
+      from (
+        select distinct on (visit_id)
+          url_path
+        from website_event
+        where website_id = {{websiteId::uuid}}
+          and created_at between {{startDate}} and {{endDate}}
+          and event_type NOT IN (2, 5)
+        order by visit_id, created_at asc
+      ) entry_page
+      ${whereClause}
+      group by 1
+      order by 2 desc
+      limit 10
+      `,
+      { websiteId, startDate, endDate, ...params },
+      FUNCTION_NAME,
+    );
+  }
 
   if (column === 'referrer_domain') {
     excludeDomain = `and website_event.referrer_domain != regexp_replace(website_event.hostname, '^www.', '')
@@ -70,8 +96,38 @@ async function clickhouseQuery(websiteId: string, column: string, filters: Query
   const { rawQuery } = clickhouse;
   const { startDate, endDate, search } = filters;
 
-  const { searchQuery, params } = valueSearch('clickhouse', column, search);
+  const searchColumn = column === 'entry' ? 'entry_url_path' : column;
+  const { searchQuery, params } = valueSearch('clickhouse', searchColumn, search);
   let excludeDomain = '';
+
+  if (column === 'entry') {
+    const whereClause = searchQuery ? `where ${searchQuery.replace(/^and\s+/i, '')}` : '';
+
+    return rawQuery(
+      `
+      select entry_url_path as "value", count(*) as "count"
+      from (
+        select argMin(url_path, created_at) as entry_url_path
+        from website_event
+        where website_id = {websiteId:UUID}
+          and created_at between {startDate:DateTime64} and {endDate:DateTime64}
+          and event_type NOT IN (2, 5)
+        group by visit_id
+      )
+      ${whereClause}
+      group by 1
+      order by 2 desc
+      limit 10
+      `,
+      {
+        websiteId,
+        startDate,
+        endDate,
+        ...params,
+      },
+      FUNCTION_NAME,
+    );
+  }
 
   if (column === 'referrer_domain') {
     excludeDomain = `and referrer_domain != hostname and referrer_domain != ''`;

@@ -308,6 +308,7 @@ const knownFragments: Record<string, Schema> = {
       ...Object.fromEntries(
         [
           'path',
+          'entry',
           'referrer',
           'title',
           'query',

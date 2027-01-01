@@ -103,6 +103,7 @@ export function withDateRange<T extends z.ZodRawShape>(shape?: T) {
 
 export const filterParams = {
   path: z.string().optional(),
+  entry: z.string().optional(),
   referrer: z.string().optional(),
   title: z.string().optional(),
   query: z.string().optional(),
@@ -188,6 +189,7 @@ export const unixTimestampParam = z.coerce.number().int().min(0).max(2147483647)
 
 export const fieldsParam = z.enum([
   'path',
+  'entry',
   'referrer',
   'title',
   'query',
