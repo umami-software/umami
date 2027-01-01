@@ -7,6 +7,13 @@ import TeamUserFindManyArgs = Prisma.TeamUserFindManyArgs;
 
 const MAX_RETRIES = 3;
 
+export class TeamMemberLimitError extends Error {
+  constructor() {
+    super('Team member limit reached.');
+    this.name = 'TeamMemberLimitError';
+  }
+}
+
 export class TeamMembershipExistsError extends Error {
   constructor(message = 'User is already a team member.') {
     super(message);
@@ -56,8 +63,8 @@ export async function getTeamUsers(
   );
 }
 
-export async function getTeamUserCount(teamId: string) {
-  return prisma.client.teamUser.count({
+export async function getTeamUserCount(teamId: string, tx?: Prisma.TransactionClient) {
+  return (tx ?? prisma.client).teamUser.count({
     where: {
       teamId,
       user: {
@@ -71,11 +78,17 @@ export async function createTeamUser(
   userId: string,
   teamId: string,
   role: string,
+  memberLimit = 0,
 ): Promise<TeamUser> {
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       return await prisma.transaction(
         async (tx: Prisma.TransactionClient): Promise<TeamUser> => {
+          // Read the whole team's count on every serializable attempt, including retries.
+          if (memberLimit && (await getTeamUserCount(teamId, tx)) >= memberLimit) {
+            throw new TeamMemberLimitError();
+          }
+
           const existing = await tx.teamUser.findFirst({
             where: {
               teamId,

@@ -1,6 +1,15 @@
 import { Box, Column, DataColumn, DataTable, Grid, Row, Text } from '@umami/react-zen';
 import { colord } from 'colord';
-import { addDays, addHours, format, startOfDay, subDays } from 'date-fns';
+import {
+  addDays,
+  addHours,
+  addMinutes,
+  format,
+  startOfDay,
+  startOfMinute,
+  subDays,
+  subMinutes,
+} from 'date-fns';
 import { useMemo } from 'react';
 import { TextBlock } from '@/app/(main)/boards/TextBlock';
 import { Funnel } from '@/app/(main)/websites/[websiteId]/(reports)/funnels/Funnel';
@@ -11,6 +20,7 @@ import {
   buildUtmChartData,
   getUtmDimension,
 } from '@/app/(main)/websites/[websiteId]/(reports)/utm/UTM';
+import { RealtimeHeader } from '@/app/(main)/websites/[websiteId]/realtime/RealtimeHeader';
 import { BarChart } from '@/components/charts/BarChart';
 import { PieChart } from '@/components/charts/PieChart';
 import { Panel } from '@/components/common/Panel';
@@ -767,17 +777,26 @@ export function EventsMetricsBarPreview() {
 }
 
 export function WebsiteChartPreview() {
+  return <VisitorsChartPreview unit="day" />;
+}
+
+export function RealtimeChartPreview() {
+  return <VisitorsChartPreview unit="minute" />;
+}
+
+function VisitorsChartPreview({ unit }: { unit: 'day' | 'minute' }) {
   const { dateLocale } = useLocale();
-  const { data, minDate, maxDate, unit } = useMemo(() => {
-    const now = new Date();
-    const start = startOfDay(subDays(now, MOCK_PAGEVIEW_SERIES.length - 1));
-    const end = startOfDay(now);
+  const { data, minDate, maxDate } = useMemo(() => {
+    const realtime = unit === 'minute';
+    const end = realtime ? startOfMinute(new Date()) : startOfDay(new Date());
+    const start = (realtime ? subMinutes : subDays)(end, MOCK_PAGEVIEW_SERIES.length - 1);
+    const add = realtime ? addMinutes : addDays;
     const pageviews = MOCK_PAGEVIEW_SERIES.map((point, index) => ({
-      x: formatDate(addDays(start, index), DATE_FORMATS.day, dateLocale),
+      x: formatDate(add(start, index), DATE_FORMATS[unit], dateLocale),
       y: point.views,
     }));
     const sessions = MOCK_PAGEVIEW_SERIES.map((point, index) => ({
-      x: formatDate(addDays(start, index), DATE_FORMATS.day, dateLocale),
+      x: formatDate(add(start, index), DATE_FORMATS[unit], dateLocale),
       y: point.visitors,
     }));
 
@@ -785,9 +804,8 @@ export function WebsiteChartPreview() {
       data: { pageviews, sessions },
       minDate: start,
       maxDate: end,
-      unit: 'day',
     };
-  }, [dateLocale]);
+  }, [dateLocale, unit]);
 
   return (
     <PageviewsChart
@@ -1161,6 +1179,22 @@ export function FunnelPreview({ reportLabel }: PreviewProps) {
       allowEdit={false}
       stats={MOCK_FUNNEL_STATS}
       times={MOCK_FUNNEL_TIMES}
+    />
+  );
+}
+
+export function RealtimeHeaderPreview() {
+  return (
+    <RealtimeHeader
+      data={{
+        countries: {},
+        urls: {},
+        referrers: {},
+        events: [],
+        series: { views: [], visitors: [] },
+        totals: { views: 342, visitors: 128, events: 64, countries: 19 },
+        timestamp: Date.now(),
+      }}
     />
   );
 }
