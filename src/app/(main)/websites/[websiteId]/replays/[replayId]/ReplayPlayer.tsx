@@ -168,6 +168,7 @@ const ReplayEventMarkerList = memo(function ReplayEventMarkerList({
   activeMarkerId,
   onSeek,
 }: ReplayEventMarkerListProps) {
+  const { t, labels } = useMessages();
   const [showAll, setShowAll] = useState(false);
 
   if (markers.length === 0) {
@@ -203,7 +204,7 @@ const ReplayEventMarkerList = memo(function ReplayEventMarkerList({
           className={styles.markerMoreButton}
           onClick={() => setShowAll(prev => !prev)}
         >
-          {showAll ? 'Show fewer' : `Show all (${markers.length})`}
+          {showAll ? t(labels.showFewer) : `${t(labels.showAll)} (${markers.length})`}
         </button>
       )}
     </div>
