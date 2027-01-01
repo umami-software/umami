@@ -13,7 +13,14 @@ import {
 } from '@umami/react-zen';
 import { useId, useState } from 'react';
 import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
-import { useBoard, useFilters, useMessages, useMobile, useNavigation } from '@/components/hooks';
+import {
+  useBoard,
+  useFilters,
+  useMessages,
+  useMobile,
+  useNavigation,
+  useShare,
+} from '@/components/hooks';
 import { ChartPie, ListFilter, User, UserPlus, Video } from '@/components/icons';
 import { FieldFilters } from '@/components/input/FieldFilters';
 import { SegmentFilters } from '@/components/input/SegmentFilters';
@@ -26,6 +33,7 @@ import {
   type FilterSet,
   getReplayMinDuration,
 } from '@/lib/filter-set';
+import { allowShareSection } from '@/lib/share-sections';
 import { isEventsPagePath } from '@/lib/url';
 
 export interface FilterEditFormProps {
@@ -55,6 +63,8 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
     getReplayMinDuration(minDuration),
   );
   const { isMobile } = useMobile();
+  const share = useShare();
+  const allowVisitorFilters = !share || allowShareSection(share, 'sessions');
   const isPixelLink = !websiteId || pathname.includes('/pixels') || pathname.includes('/links');
   const board = useBoard()?.board;
   // A segment or cohort belongs to one website, so on a mixed board that covers several sources it
@@ -89,6 +99,10 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
       : excludeEvent
         ? ['event']
         : [];
+
+  if (!allowVisitorFilters) {
+    excludedFields.push('distinctId');
+  }
 
   const handleReset = () => {
     setCurrentFilters([]);
@@ -177,7 +191,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
                   {t(labels.eventProperties)}
                 </TabsTab>
               )}
-              {websiteId && (
+              {websiteId && allowVisitorFilters && (
                 <TabsTab value="session-data" style={mobileTabStyle}>
                   <User />
                   {t(labels.sessionData)}
@@ -240,7 +254,7 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
             />
           </TabsPanel>
         )}
-        {!isPixelLink && websiteId && (
+        {!isPixelLink && websiteId && allowVisitorFilters && (
           <TabsPanel value="session-data" style={panelStyle}>
             <PropertyFilters
               source="session"

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { ENTITY_TYPE } from '@/lib/constants';
 import { getEntity } from '@/lib/entity';
 import { getBillingAccess, getTeamBillingScope, getWebsiteBillingScope } from '@/lib/load';
 import { getTeamUser, getWebsite } from '@/queries/prisma';
@@ -158,6 +159,49 @@ describe('canViewBatchWebsites', () => {
     await expect(
       canViewBatchWebsites({ shareToken: { websiteIds: ['a'] } as any }, ['a', 'b']),
     ).resolves.toEqual(['a']);
+  });
+
+  // The charts return traffic totals, so hiding the pages that show them must hide the charts too
+  test.each([
+    ['performance only', { overview: false, compare: false, performance: true }, []],
+    ['overview', { overview: true, compare: false }, ['a']],
+    ['compare', { overview: false, compare: true }, ['a']],
+  ])('applies the share sections: %s', async (_name, parameters, expected) => {
+    await expect(
+      canViewBatchWebsites({ shareToken: { websiteId: 'a', parameters } as any }, ['a', 'b']),
+    ).resolves.toEqual(expected);
+  });
+
+  test('allows websites on a board share', async () => {
+    await expect(
+      canViewBatchWebsites(
+        {
+          shareToken: {
+            shareType: ENTITY_TYPE.board,
+            websiteIds: ['a'],
+            parameters: { allowFilter: false },
+          } as any,
+        },
+        ['a', 'b'],
+      ),
+    ).resolves.toEqual(['a']);
+  });
+
+  test("a restricted share does not limit a user's own websites", async () => {
+    websiteFindManyMock.mockResolvedValue([
+      { id: 'owned', userId: 'user-1', teamId: null },
+      { id: 'shared', userId: 'other', teamId: null },
+    ] as any);
+
+    await expect(
+      canViewBatchWebsites(
+        {
+          user: normalUser,
+          shareToken: { websiteId: 'shared', parameters: { performance: true } } as any,
+        },
+        ['owned', 'shared'],
+      ),
+    ).resolves.toEqual(['owned']);
   });
 
   test('returns owned, team, and share allowed ids for a user', async () => {

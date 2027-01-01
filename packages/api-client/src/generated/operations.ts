@@ -3208,6 +3208,7 @@ export const operations = {
     queryParams: [
       'startAt',
       'endAt',
+      'timezone',
       'path',
       'referrer',
       'title',

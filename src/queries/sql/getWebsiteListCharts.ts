@@ -140,7 +140,7 @@ async function clickhouseQuery(
   skipHourlyRollup?: boolean,
 ): Promise<WebsiteListChartPoint[]> {
   const { rawQuery } = clickhouse;
-  const table = getEventSource({ skipHourlyRollup });
+  const table = getEventSource({ startDate, endDate, timezone, skipHourlyRollup });
   const eventTypeQuery =
     eventType != null
       ? `and event_type = ${eventType}`

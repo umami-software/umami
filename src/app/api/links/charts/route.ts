@@ -6,7 +6,7 @@ import { parseDateRange } from '@/lib/date';
 import { parseRequest } from '@/lib/request';
 import { json } from '@/lib/response';
 import { timezoneParam } from '@/lib/schema';
-import { canViewLink } from '@/permissions';
+import { canViewWebsiteSection } from '@/permissions';
 import { getWebsiteListCharts } from '@/queries/sql';
 
 const schema = z.object({
@@ -41,7 +41,9 @@ export async function GET(request: Request) {
 
   const linkIds = (
     await Promise.all(
-      query.ids.map(async (linkId: string) => ((await canViewLink(auth, linkId)) ? linkId : null)),
+      query.ids.map(async (linkId: string) =>
+        (await canViewWebsiteSection(auth, linkId, ['overview', 'compare'])) ? linkId : null,
+      ),
     )
   ).filter(Boolean);
 
