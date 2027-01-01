@@ -94,15 +94,17 @@
 }
 
 .counter {
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
   margin-right: 4px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  white-space: nowrap;
 }
 
 .divider {
-  height: 20px;
-  margin: 0 4px;
+  align-self: center;
+  height: 16px;
+  margin-inline: 4px;
 }
 
 .tabs {
