@@ -136,20 +136,29 @@ const operation1 = defineOperation({
                             },
                           ],
                         },
+                        websiteId: {
+                          type: 'string',
+                          description: 'ID of the website.',
+                        },
+                        pixelId: {
+                          type: 'string',
+                          description: 'ID of the tracking pixel.',
+                        },
+                        linkId: {
+                          type: 'string',
+                          description: 'ID of the tracked link.',
+                        },
                       },
                       additionalProperties: {
                         anyOf: [
+                          {
+                            type: 'string',
+                          },
                           {
                             const: false,
                           },
                           {
                             const: true,
-                          },
-                          {
-                            const: 'light',
-                          },
-                          {
-                            const: 'dark',
                           },
                         ],
                       },

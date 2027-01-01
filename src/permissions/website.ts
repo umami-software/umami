@@ -3,6 +3,7 @@ import { PERMISSIONS } from '@/lib/constants';
 import { getEntity } from '@/lib/entity';
 import { getBillingAccess, getTeamBillingScope, getWebsiteBillingScope } from '@/lib/load';
 import prisma from '@/lib/prisma';
+import { allowShareSection } from '@/lib/share-sections';
 import type { Auth } from '@/lib/types';
 import type { Website } from '@/generated/prisma/client';
 import { getTeamUser, getWebsite } from '@/queries/prisma';
@@ -57,15 +58,21 @@ export async function canViewBatchWebsites({ user, shareToken }: Auth, websiteId
     return requestedIds;
   }
 
+  // The charts show traffic totals, so a share needs the same sections as the stats endpoints.
+  const shareAllowsCharts =
+    !!shareToken &&
+    (allowShareSection(shareToken, 'overview') || allowShareSection(shareToken, 'compare'));
   const shareAllowedIds = new Set(
-    [
-      shareToken?.websiteId,
-      shareToken?.pixelId,
-      shareToken?.linkId,
-      ...(shareToken?.websiteIds ?? []),
-      ...(shareToken?.pixelIds ?? []),
-      ...(shareToken?.linkIds ?? []),
-    ].filter((id): id is string => Boolean(id)),
+    shareAllowsCharts
+      ? [
+          shareToken.websiteId,
+          shareToken.pixelId,
+          shareToken.linkId,
+          ...(shareToken.websiteIds ?? []),
+          ...(shareToken.pixelIds ?? []),
+          ...(shareToken.linkIds ?? []),
+        ].filter((id): id is string => Boolean(id))
+      : [],
   );
 
   if (!user) {

@@ -187,6 +187,23 @@ test('applies a saved cohort that has no filters array', async () => {
   expect(filters).toHaveProperty('cohort_startDate');
 });
 
+test('rejects a saved cohort with an invalid date range', async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: { dateRange: '-5day', action: { type: 'path', value: '/signup' } },
+  } as any);
+
+  await expect(
+    getQueryFilters(
+      {
+        startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+        endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+        cohort: 'cohort-1',
+      },
+      'website-1',
+    ),
+  ).rejects.toThrow('This cohort has an invalid date range and must be updated.');
+});
+
 test('reserves the cohort action key when another filter uses the same field', async () => {
   getWebsiteSegmentMock.mockResolvedValue({
     parameters: {

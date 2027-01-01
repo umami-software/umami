@@ -236,7 +236,7 @@ async function getCurrentBoardShareEntityIds(
   const linkIds = (token.linkIds ?? []).filter(id => onBoard.linkIds.includes(id));
 
   const select = { id: true, userId: true, teamId: true };
-  const [websites, pixels, links] = await Promise.all([
+  const [websites, pixels, links, websitesWithSameId] = await Promise.all([
     websiteIds.length
       ? prisma.client.website.findMany({
           where: { id: { in: websiteIds }, deletedAt: null },
@@ -248,6 +248,12 @@ async function getCurrentBoardShareEntityIds(
       : [],
     linkIds.length
       ? prisma.client.link.findMany({ where: { id: { in: linkIds }, deletedAt: null }, select })
+      : [],
+    pixelIds.length || linkIds.length
+      ? prisma.client.website.findMany({
+          where: { id: { in: [...pixelIds, ...linkIds] } },
+          select: { id: true },
+        })
       : [],
   ]);
 
@@ -287,11 +293,13 @@ async function getCurrentBoardShareEntityIds(
   }
 
   const shareable = (entities: Owned[]) => entities.filter(isShareable).map(({ id }) => id);
+  // See the same check for pixel and link shares in parseShareToken.
+  const isWebsiteId = (id: string) => websitesWithSameId.some(website => website.id === id);
 
   return {
     websiteIds: shareable(websites),
-    pixelIds: shareable(pixels),
-    linkIds: shareable(links),
+    pixelIds: shareable(pixels).filter(id => !isWebsiteId(id)),
+    linkIds: shareable(links).filter(id => !isWebsiteId(id)),
   };
 }
 
@@ -348,6 +356,19 @@ export async function parseShareToken(request: Request) {
 
       if (!entity) {
         log('Share token rejected: entity not found');
+        return null;
+      }
+
+      // Pixels and links created before ids were checked against websites can have a website's id,
+      // and analytics are read by id alone.
+      if (
+        share.shareType !== ENTITY_TYPE.website &&
+        (await prisma.client.website.findFirst({
+          where: { id: share.entityId },
+          select: { id: true },
+        }))
+      ) {
+        log('Share token rejected: id belongs to a website');
         return null;
       }
     }

@@ -80,6 +80,78 @@ describe.each(Object.entries(reports))('%s', (_, run) => {
     expect(sql).toMatch(/from website_event\b/);
     expect(sql).not.toContain('website_event_stats_hourly');
   });
+
+  test('sub-hour UTC offsets skip the hourly rollup (#5024)', async () => {
+    await run({ timezone: 'Asia/Calcutta' });
+    expect(sql).toMatch(/from website_event\b/);
+    expect(sql).not.toContain('website_event_stats_hourly');
+  });
+
+  test('custom non-quarter-hour ranges in sub-hour timezones skip the hourly rollup', async () => {
+    await run({
+      timezone: 'Asia/Calcutta',
+      startDate: new Date('2026-12-20T00:12:00.000Z'),
+      endDate: new Date('2026-12-20T11:47:00.000Z'),
+    });
+    expect(sql).toMatch(/from website_event\b/);
+    expect(sql).not.toContain('website_event_stats_hourly');
+  });
+});
+
+test.each([
+  ['Asia/Calcutta (+05:30)', 'Asia/Calcutta'],
+  ['Asia/Kolkata (+05:30)', 'Asia/Kolkata'],
+  ['Asia/Kathmandu (+05:45)', 'Asia/Kathmandu'],
+  ['Australia/Adelaide (+09:30/+10:30)', 'Australia/Adelaide'],
+  ['America/St_Johns (-03:30/-02:30)', 'America/St_Johns'],
+  ['Australia/Eucla (+08:45)', 'Australia/Eucla'],
+  ['Pacific/Chatham (+12:45/+13:45)', 'Pacific/Chatham'],
+  ['Australia/Lord_Howe (+10:30/+11:00)', 'Australia/Lord_Howe'],
+] as const)(
+  'sub-hour timezone %s reads raw events for overview stats and charts',
+  async (_, timezone) => {
+    await getWebsiteStats(id, { timezone });
+    expect(sql).toMatch(/from website_event\b/);
+    expect(sql).not.toContain('website_event_stats_hourly');
+
+    await getPageviewStats(id, { timezone, unit: 'hour' });
+    expect(sql).toMatch(/from website_event\b/);
+    expect(sql).not.toContain('website_event_stats_hourly');
+  },
+);
+
+test.each([
+  ['UTC', 'UTC'],
+  ['America/New_York', 'America/New_York'],
+  ['Europe/London', 'Europe/London'],
+  ['Asia/Tokyo', 'Asia/Tokyo'],
+] as const)('whole-hour timezone %s keeps using the hourly rollup', async (_, timezone) => {
+  await getPageviewStats(id, {
+    timezone,
+    unit: 'hour',
+    startDate: new Date('2026-12-20T00:00:00.000Z'),
+    endDate: new Date('2026-12-20T23:59:59.999Z'),
+  });
+  expect(sql).toContain('from website_event_stats_hourly');
+});
+
+test('Australia/Lord_Howe reads raw events when a range crosses into UTC+10:30', async () => {
+  await getWebsiteStats(id, {
+    timezone: 'Australia/Lord_Howe',
+    startDate: new Date('2026-04-04T13:00:00.000Z'),
+    endDate: new Date('2026-04-04T20:42:00.000Z'),
+  });
+  expect(sql).toMatch(/from website_event\b/);
+  expect(sql).not.toContain('website_event_stats_hourly');
+
+  await getPageviewStats(id, {
+    timezone: 'Australia/Lord_Howe',
+    unit: 'hour',
+    startDate: new Date('2026-04-04T13:00:00.000Z'),
+    endDate: new Date('2026-04-04T20:42:00.000Z'),
+  });
+  expect(sql).toMatch(/from website_event\b/);
+  expect(sql).not.toContain('website_event_stats_hourly');
 });
 
 test.each(['series', 'pageviews', 'visitors', 'eventSeries'] as const)(
@@ -127,6 +199,29 @@ test.each([
   ['minute buckets', {}, { bucketUnit: 'minute' }, true],
   ['totals', { unit: 'minute' }, {}, false],
   ['full path', {}, { pageviewMetric: 'fullPath' }, true],
+  ['half-hour timezone', { timezone: 'Asia/Calcutta' }, {}, true],
+  ['quarter-hour timezone', { timezone: 'Asia/Kathmandu' }, {}, true],
+  ['negative half-hour timezone', { timezone: 'America/St_Johns' }, {}, true],
+  [
+    'Lord Howe DST crossing with timezone',
+    {
+      timezone: 'Australia/Lord_Howe',
+      startDate: new Date('2026-04-04T13:00:00.000Z'),
+      endDate: new Date('2026-04-04T20:42:00.000Z'),
+    },
+    {},
+    true,
+  ],
+  [
+    'whole-hour timezone and boundaries',
+    {
+      timezone: 'America/New_York',
+      startDate: new Date('2026-12-20T05:00:00.000Z'),
+      endDate: new Date('2026-12-21T04:59:59.999Z'),
+    },
+    {},
+    false,
+  ],
 ] as const)('%s uses the same source for bounce exclusion', (_, filters, options, raw) => {
   const { useRawEvents, excludeBounceQuery } = clickhouse.parseFilters(
     { ...filters, excludeBounce: true },
