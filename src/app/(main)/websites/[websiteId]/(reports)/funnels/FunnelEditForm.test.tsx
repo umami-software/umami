@@ -42,15 +42,15 @@ beforeEach(() => {
 test('keeps built-in filters when changing a step type and drops hidden event properties on save', async () => {
   const { user } = render(<FunnelEditForm id="funnel-1" websiteId="website-1" />);
   const campaign = screen
-    .getAllByRole<HTMLInputElement>('combobox', { name: 'LookupField' })
+    .getAllByRole<HTMLInputElement>('combobox', { name: 'Value' })
     .find(input => input.value === 'invite');
   expect(campaign).toBeDefined();
   await user.clear(campaign);
   await user.type(campaign, 'reminder');
   await user.keyboard('{Escape}');
-  expect(screen.getByRole('combobox', { name: 'PropertySelect' })).toHaveValue('country');
+  expect(screen.getByRole('combobox', { name: 'Property' })).toHaveValue('country');
   await user.click(screen.getAllByText('Viewed page', { exact: false })[1]);
-  expect(screen.queryByRole('combobox', { name: 'PropertySelect' })).toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Property' })).toBeNull();
 
   await user.click(screen.getByRole('button', { name: /save/i }));
   await waitFor(() => {

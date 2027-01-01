@@ -48,6 +48,7 @@ function PropertySelect({
   onValueChange?: (value: string) => void;
   onPropertyChange?: (value: string) => void;
 }) {
+  const { t, labels } = useMessages();
   const { get, useQuery } = useApi();
   const [search, setSearch] = useState(value ?? '');
   const searchValue = useDebounce(search, 300);
@@ -71,7 +72,7 @@ function PropertySelect({
 
   return (
     <ComboBox
-      aria-label="PropertySelect"
+      aria-label={t(labels.property)}
       items={properties}
       inputValue={value}
       onInputValueChange={v => {
@@ -97,6 +98,7 @@ function ValueSelect({
   value?: string;
   onValueChange?: (value: string) => void;
 }) {
+  const { t, labels } = useMessages();
   const { get, useQuery } = useApi();
   const { startAt, endAt } = getEventDataDateRange();
 
@@ -116,7 +118,7 @@ function ValueSelect({
 
   return (
     <ComboBox
-      aria-label="ValueSelect"
+      aria-label={t(labels.value)}
       items={values}
       inputValue={value}
       onInputValueChange={v => {
