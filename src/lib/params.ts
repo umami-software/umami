@@ -52,7 +52,7 @@ export function parseFilterValue(param: any) {
       operator => isEqualsOperator(operator) || isSearchOperator(operator),
     ).join('|');
 
-    const regex = new RegExp(`^(${operatorValues})\\.(.*)$`);
+    const regex = new RegExp(`^(${operatorValues})\\.(.*)$`, 's');
 
     const [, operator, value] = param.match(regex) || [];
 
@@ -192,8 +192,8 @@ export function parsePropertyFilters(
     const propertyName = /\.\d+$/.test(withoutPrefix)
       ? withoutPrefix.replace(/\.\d+$/, '')
       : withoutPrefix.replace(/\d+$/, '');
-    const prefixedDotMatch = stringValue.match(/^(\d+)\.([^.]+)\.(.*)$/);
-    const untypedDotMatch = stringValue.match(/^([^.]+)\.(.*)$/);
+    const prefixedDotMatch = stringValue.match(/^(\d+)\.([^.]+)\.(.*)$/s);
+    const untypedDotMatch = stringValue.match(/^([^.]+)\.(.*)$/s);
     const explicitDataType = prefixedDotMatch ? Number(prefixedDotMatch[1]) : undefined;
     const rawOperator = prefixedDotMatch ? prefixedDotMatch[2] : untypedDotMatch?.[1];
     const operator = resolveOperator(rawOperator);
@@ -232,7 +232,7 @@ export function parseUniversalEventPropertyFilters(
     }
 
     const stringValue = String(val);
-    const match = stringValue.match(/^(\d+)\.([^.]+)\.([^.]+)\.(.*)$/);
+    const match = stringValue.match(/^(\d+)\.([^.]+)\.([^.]+)\.(.*)$/s);
     const explicitDataType = match ? Number(match[1]) : undefined;
     const operator = resolveOperator(match?.[2]);
     const propertyName = match?.[3] ? decodePropertyName(match[3]) : undefined;
@@ -266,7 +266,7 @@ export function parseSessionPropertyFilters(query: Record<string, any>): Session
     }
 
     const stringValue = String(val);
-    const match = stringValue.match(/^(\d+)\.([^.]+)\.([^.]+)\.(.*)$/);
+    const match = stringValue.match(/^(\d+)\.([^.]+)\.([^.]+)\.(.*)$/s);
     const explicitDataType = match ? Number(match[1]) : undefined;
     const operator = resolveOperator(match?.[2]);
     const propertyName = match?.[3] ? decodePropertyName(match[3]) : undefined;
