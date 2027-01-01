@@ -362,10 +362,20 @@ async function relationalQuery(
         // 19.990 or picking the 19.9900 suggestion all match the same row.
         // String rows and contains filters keep comparing string_value, and a
         // non-numeric filter value never reaches the numeric cast.
-        const isNumeric = (op === '=' || op === '!=') && /^-?(\d+(\.\d*)?|\.\d+)$/.test(val.trim());
-        const condition = isNumeric
-          ? `case when ${alias}.data_type = 2 then ${alias}.number_value ${op} {{${valParam}::numeric}} else ${alias}.string_value ${op} {{${valParam}}} end`
-          : `case when ${alias}.data_type = 2 then replace(${alias}.string_value, '.0000', '') else ${alias}.string_value end ${op} {{${valParam}}}`;
+        const trimmed = val.trim();
+        const isNumeric = (op === '=' || op === '!=') && /^-?(\d+(\.\d*)?|\.\d+)$/.test(trimmed);
+        if (isNumeric) extraParams[valParam] = trimmed;
+        // number_value is Decimal(19, 4) here and Decimal(22, 4) in
+        // ClickHouse, so a filter with a non-zero digit past the fourth
+        // decimal can never equal a numeric row. ClickHouse would otherwise
+        // truncate it to scale 4 and match, so such a filter matches only
+        // string rows for eq and every numeric row for neq, in both queries.
+        const beyondScale = isNumeric && /[1-9]/.test((trimmed.split('.')[1] ?? '').slice(4));
+        const condition = beyondScale
+          ? `case when ${alias}.data_type = 2 then ${op === '=' ? 'false' : 'true'} else ${alias}.string_value ${op} {{${valParam}}} end`
+          : isNumeric
+            ? `case when ${alias}.data_type = 2 then ${alias}.number_value ${op} {{${valParam}::numeric}} else ${alias}.string_value ${op} {{${valParam}}} end`
+            : `case when ${alias}.data_type = 2 then replace(${alias}.string_value, '.0000', '') else ${alias}.string_value end ${op} {{${valParam}}}`;
 
         return `and exists (
           select 1 from event_data ${alias}
@@ -582,10 +592,18 @@ async function clickhouseQuery(
         params[valParam] = val;
 
         // Same number_value comparison as the Postgres query above.
-        const isNumeric = (op === '=' || op === '!=') && /^-?(\d+(\.\d*)?|\.\d+)$/.test(val.trim());
-        const condition = isNumeric
-          ? `multiIf(data_type = 2, number_value ${op} toDecimal128OrNull({${valParam}:String}, 4), string_value ${op} {${valParam}:String})`
-          : `multiIf(data_type = 2, replaceAll(string_value, '.0000', ''), string_value) ${op} {${valParam}:String}`;
+        const trimmed = val.trim();
+        const isNumeric = (op === '=' || op === '!=') && /^-?(\d+(\.\d*)?|\.\d+)$/.test(trimmed);
+        if (isNumeric) params[valParam] = trimmed;
+        // See the Postgres query above: a non-zero digit past the fourth
+        // decimal can never equal a Decimal(22, 4) numeric row and must not
+        // be truncated to scale 4 by toDecimal128OrNull.
+        const beyondScale = isNumeric && /[1-9]/.test((trimmed.split('.')[1] ?? '').slice(4));
+        const condition = beyondScale
+          ? `multiIf(data_type = 2, ${op === '=' ? 0 : 1}, string_value ${op} {${valParam}:String})`
+          : isNumeric
+            ? `multiIf(data_type = 2, number_value ${op} toDecimal128OrNull({${valParam}:String}, 4), string_value ${op} {${valParam}:String})`
+            : `multiIf(data_type = 2, replaceAll(string_value, '.0000', ''), string_value) ${op} {${valParam}:String}`;
 
         return `and ${eventAlias}.event_id in (
           select event_id from event_data
