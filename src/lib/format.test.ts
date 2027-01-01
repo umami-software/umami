@@ -78,3 +78,35 @@ test('decodePunycodeDomain', () => {
   expect(format.decodePunycodeDomain('example.com')).toBe('example.com');
   expect(format.decodePunycodeDomain(undefined)).toBeUndefined();
 });
+
+test.each([
+  ['bücher.example', 'xn--bcher-kva.example'],
+  ['BÜCHER.example', 'xn--bcher-kva.example'],
+  ['bu\u0308cher.example', 'xn--bcher-kva.example'],
+  ['www.bücher.example', 'www.xn--bcher-kva.example'],
+  ['straße.de', 'xn--strae-oqa.de'],
+  ['пример.рф', 'xn--e1afmkfd.xn--p1ai'],
+  ['café.example', 'xn--caf-dma.example'],
+  ['例え.テスト', 'xn--r8jz45g.xn--zckzah'],
+  ['例え。テスト', 'xn--r8jz45g.xn--zckzah'],
+  ['مثال.إختبار', 'xn--mgbh0fb.xn--kgbechtv'],
+  ['דוגמה.ישראל', 'xn--6dbbec0c.xn--4dbrk0ce'],
+  ['☃.example', 'xn--n3h.example'],
+])('normalizeDomain converts %s to punycode', (input, expected) => {
+  expect(format.normalizeDomain(input)).toBe(expected);
+});
+
+test.each([
+  '',
+  'example.com',
+  'Example.com',
+  'localhost:3000',
+  'xn--bcher-kva.example',
+  'https://bücher.example',
+  'bücher.example/path',
+  'bücher.example:8080',
+  'user@bücher.example',
+  'bücher.example ',
+])('normalizeDomain leaves %j unchanged', input => {
+  expect(format.normalizeDomain(input)).toBe(input);
+});

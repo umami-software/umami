@@ -8,6 +8,7 @@ import {
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { DOMAIN_REGEX } from '@/lib/constants';
+import { normalizeDomain } from '@/lib/format';
 
 export function WebsiteAddForm({
   teamId,
@@ -50,7 +51,8 @@ export function WebsiteAddForm({
         name="domain"
         rules={{
           required: t(labels.required),
-          pattern: { value: DOMAIN_REGEX, message: t(messages.invalidDomain) },
+          validate: (value: string) =>
+            DOMAIN_REGEX.test(normalizeDomain(value)) || t(messages.invalidDomain),
         }}
       >
         <TextInput autoComplete="off" />

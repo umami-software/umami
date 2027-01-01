@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DOMAIN_REGEX } from '@/lib/constants';
+import { normalizeDomain } from '@/lib/format';
 import { pagingParams, searchParams, sortingParams } from '@/lib/schema';
 
 export const replayConfigInputSchema = z
@@ -28,7 +29,7 @@ export const listWebsitesQuerySchema = z
 export const createWebsiteRequestSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
-    domain: z.string().trim().regex(DOMAIN_REGEX).max(500),
+    domain: z.string().trim().overwrite(normalizeDomain).regex(DOMAIN_REGEX).max(500),
     shareId: z.string().max(50).nullable().optional(),
     teamId: z.uuid().nullable().optional(),
     id: z.uuid().nullable().optional(),
@@ -38,7 +39,7 @@ export const createWebsiteRequestSchema = z
 export const updateWebsiteRequestSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
-    domain: z.string().trim().regex(DOMAIN_REGEX).max(500).optional(),
+    domain: z.string().trim().overwrite(normalizeDomain).regex(DOMAIN_REGEX).max(500).optional(),
     shareId: z.string().max(50).nullable().optional(),
     replayConfig: replayConfigInputSchema.nullable().optional(),
   })
