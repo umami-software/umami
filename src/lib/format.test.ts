@@ -56,6 +56,19 @@ test('formatLongNumber moves values that round up to the next format', () => {
   expect(format.formatLongNumber(999)).toBe('999');
 });
 
+test('formatLongCurrency keeps two decimals when shortening', () => {
+  expect(format.formatLongCurrency(1500, 'USD')).toBe('$1.50k');
+  expect(format.formatLongCurrency(2500000, 'USD')).toBe('$2.50m');
+  expect(format.formatLongCurrency(1500, 'JPY')).toBe('¥1.50k');
+  expect(format.formatLongCurrency(1490000, 'JPY')).toBe('¥1.49m');
+  expect(format.formatLongCurrency(2400000000, 'KRW')).toBe('₩2.40b');
+});
+
+test('formatLongCurrency shows small amounts in the currency format', () => {
+  expect(format.formatLongCurrency(42.5, 'USD')).toBe('$42.50');
+  expect(format.formatLongCurrency(999, 'JPY')).toBe('¥999');
+});
+
 test('stringToColor', () => {
   expect(format.stringToColor('hello')).toBe('#d218e9');
   expect(format.stringToColor('goodbye')).toBe('#11e956');

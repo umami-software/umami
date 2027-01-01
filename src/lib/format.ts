@@ -101,17 +101,24 @@ export function stringToColor(str: string) {
   return color;
 }
 
-export function formatCurrency(value: number, currency: string, locale = 'en-US') {
+export function formatCurrency(
+  value: number,
+  currency: string,
+  locale = 'en-US',
+  options?: Intl.NumberFormatOptions,
+) {
   let formattedValue: Intl.NumberFormat;
 
   try {
     formattedValue = new Intl.NumberFormat(locale, {
+      ...options,
       style: 'currency',
       currency: currency,
     });
   } catch {
     // Fallback to default currency format if an error occurs
     formattedValue = new Intl.NumberFormat(locale, {
+      ...options,
       style: 'currency',
       currency: DEFAULT_CURRENCY,
     });
@@ -122,15 +129,19 @@ export function formatCurrency(value: number, currency: string, locale = 'en-US'
 
 export function formatLongCurrency(value: number, currency: string, locale = 'en-US') {
   const n = Number(value);
+  // Currencies without decimals, such as JPY and KRW, still need them once the value is
+  // shortened, or 1500 would show as ¥2k.
+  const formatShort = (short: number) =>
+    formatCurrency(short, currency, locale, { minimumFractionDigits: 2 });
 
   if (n >= 1000000000) {
-    return `${formatCurrency(n / 1000000000, currency, locale)}b`;
+    return `${formatShort(n / 1000000000)}b`;
   }
   if (n >= 1000000) {
-    return `${formatCurrency(n / 1000000, currency, locale)}m`;
+    return `${formatShort(n / 1000000)}m`;
   }
   if (n >= 1000) {
-    return `${formatCurrency(n / 1000, currency, locale)}k`;
+    return `${formatShort(n / 1000)}k`;
   }
 
   return formatCurrency(n, currency, locale);
