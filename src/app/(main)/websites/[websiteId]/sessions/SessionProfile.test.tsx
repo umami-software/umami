@@ -66,6 +66,7 @@ vi.mock('@/components/common/LoadingPanel', () => ({
 }));
 
 vi.mock('./SessionActivity', () => ({
+  SessionActivitySkeleton: () => <div>SessionActivitySkeleton</div>,
   SessionActivity: () => <div>SessionActivity</div>,
 }));
 
@@ -248,6 +249,31 @@ describe('session navigation', () => {
     expect(mockRouter.replace).toHaveBeenLastCalledWith('/websites/website-1/sessions/session-3', {
       scroll: false,
     });
+  });
+
+  test('keeps navigation available while the next session loads', async () => {
+    mockUseWebsiteSessionQuery.mockReturnValue({ data: undefined, isLoading: true, error: null });
+    const user = userEvent.setup();
+    render(<SessionProfile websiteId="website-1" sessionId="session-2" />);
+
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next session' }));
+    expect(mockRouter.replace).toHaveBeenCalledExactlyOnceWith(
+      '/websites/website-1/sessions/session-3',
+      { scroll: false },
+    );
+  });
+
+  test('leaves arrow keys to the tabs when a tab is focused', async () => {
+    const user = userEvent.setup();
+    render(<SessionProfile websiteId="website-1" sessionId="session-2" />);
+
+    await user.click(screen.getByRole('tab', { name: /Activity/ }));
+    await user.keyboard('{ArrowRight}');
+
+    expect(screen.getByRole('tab', { name: /Properties/ })).toHaveFocus();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   test('closes the open replay when the session changes', async () => {

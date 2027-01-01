@@ -1,5 +1,5 @@
 import { Skeleton } from '@umami/react-zen';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useMessages, useMobile } from '@/components/hooks';
 import { MetricCard } from '@/components/metrics/MetricCard';
 import { MetricsBar } from '@/components/metrics/MetricsBar';
@@ -20,7 +20,7 @@ const SECTIONS = [
 ];
 
 /** Placeholder with the same layout as `SessionProfile`, shown while the session loads. */
-export function SessionProfileSkeleton() {
+export function SessionProfileSkeleton({ actions }: { actions?: ReactNode }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const avatarSize = isMobile ? 72 : 96;
@@ -60,6 +60,7 @@ export function SessionProfileSkeleton() {
 
       <div className={styles.main}>
         <div className={styles.mainContent}>
+          {actions && <div className={styles.actions}>{actions}</div>}
           <MetricsBar>
             <MetricCard label={t(labels.visits)} value={0} loading />
             <MetricCard label={t(labels.views)} value={0} loading />

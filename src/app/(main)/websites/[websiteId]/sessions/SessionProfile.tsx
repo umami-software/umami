@@ -137,8 +137,52 @@ export function SessionProfile({
 
   const propertiesCount = Array.isArray(propertiesData) ? propertiesData.length : undefined;
 
+  const navigation = showNavigation && (
+    <>
+      <span className={styles.counter}>
+        {currentIndex + 1} / {navigationSessions.length}
+      </span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              aria-label={prevLabel}
+              variant="ghost"
+              size="icon-sm"
+              disabled={!prevSession}
+              onClick={() => prevSession && navigateToSession(prevSession.id)}
+            />
+          }
+        >
+          <Icon>
+            <ChevronLeft />
+          </Icon>
+        </TooltipTrigger>
+        <TooltipContent>{prevLabel}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              aria-label={nextLabel}
+              variant="ghost"
+              size="icon-sm"
+              disabled={!nextSession}
+              onClick={() => nextSession && navigateToSession(nextSession.id)}
+            />
+          }
+        >
+          <Icon>
+            <ChevronRight />
+          </Icon>
+        </TooltipTrigger>
+        <TooltipContent>{nextLabel}</TooltipContent>
+      </Tooltip>
+    </>
+  );
+
   if (isLoading) {
-    return <SessionProfileSkeleton />;
+    return <SessionProfileSkeleton actions={navigation} />;
   }
 
   return (
@@ -173,53 +217,9 @@ export function SessionProfile({
             <div className={styles.mainContent}>
               {(showNavigation || showDeleteButton) && (
                 <div className={styles.actions}>
-                  {showNavigation && (
-                    <>
-                      <span className={styles.counter}>
-                        {currentIndex + 1} / {navigationSessions.length}
-                      </span>
-                      <Tooltip>
-                        <TooltipTrigger
-                          delay={0}
-                          render={
-                            <Button
-                              aria-label={prevLabel}
-                              variant="ghost"
-                              size="icon-sm"
-                              disabled={!prevSession}
-                              onClick={() => prevSession && navigateToSession(prevSession.id)}
-                            />
-                          }
-                        >
-                          <Icon>
-                            <ChevronLeft />
-                          </Icon>
-                        </TooltipTrigger>
-                        <TooltipContent>{prevLabel}</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger
-                          delay={0}
-                          render={
-                            <Button
-                              aria-label={nextLabel}
-                              variant="ghost"
-                              size="icon-sm"
-                              disabled={!nextSession}
-                              onClick={() => nextSession && navigateToSession(nextSession.id)}
-                            />
-                          }
-                        >
-                          <Icon>
-                            <ChevronRight />
-                          </Icon>
-                        </TooltipTrigger>
-                        <TooltipContent>{nextLabel}</TooltipContent>
-                      </Tooltip>
-                      {showDeleteButton && (
-                        <Separator orientation="vertical" className={styles.divider} />
-                      )}
-                    </>
+                  {navigation}
+                  {showNavigation && showDeleteButton && (
+                    <Separator orientation="vertical" className={styles.divider} />
                   )}
                   {showDeleteButton && (
                     <SessionDeleteButton

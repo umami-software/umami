@@ -97,7 +97,7 @@
   margin-right: 4px;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
