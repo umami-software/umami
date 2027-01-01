@@ -434,6 +434,8 @@ export const labels: Record<string, string> = {
   play: 'label.play',
   pause: 'label.pause',
   skipInactive: 'label.skip-inactive',
+  showAll: 'label.show-all',
+  showFewer: 'label.show-fewer',
   fullscreen: 'label.fullscreen',
   exitFullscreen: 'label.exit-fullscreen',
   playbackSpeed: 'label.playback-speed',

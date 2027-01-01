@@ -338,6 +338,8 @@
     "pause": "Pause",
     "next": "Next",
     "skip-inactive": "Skip inactive",
+    "show-all": "Show all",
+    "show-fewer": "Show fewer",
     "fullscreen": "Fullscreen",
     "exit-fullscreen": "Exit fullscreen",
     "playback-speed": "Playback speed",

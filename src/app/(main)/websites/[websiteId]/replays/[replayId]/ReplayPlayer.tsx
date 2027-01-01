@@ -8,14 +8,31 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@umami/react-zen';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Replayer } from 'rrweb';
 import { Empty } from '@/components/common/Empty';
 import { useMessages } from '@/components/hooks';
-import { Maximize2, Minimize2, Pause, Play } from '@/components/icons';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Flag,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+} from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { formatTime } from '@/lib/format';
-import { getReplayPlayerEvents, getReplayViewport } from '@/lib/replay';
+import {
+  findActiveReplayMarkerId,
+  getReplayEventMarkers,
+  getReplayPlayerEvents,
+  getReplayViewport,
+  groupReplayEventMarkers,
+  type ReplayEventKind,
+  type ReplayEventMarker,
+  type ReplayEventMarkerGroup,
+} from '@/lib/replay';
 import 'rrweb/dist/style.css';
 import styles from './ReplayPlayer.module.css';
 
@@ -33,6 +50,42 @@ interface Size {
   height: number;
 }
 
+const MARKER_ACTIVE_THRESHOLD_MS = 500;
+const MAX_VISIBLE_MARKER_CHIPS = 50;
+
+function renderEventKindIcon(kind: ReplayEventKind) {
+  switch (kind) {
+    case 'error':
+      return <AlertCircle />;
+    case 'conversion':
+      return <CheckCircle2 />;
+    default:
+      return <Flag />;
+  }
+}
+
+function getMarkerKindClassName(kind: ReplayEventKind) {
+  switch (kind) {
+    case 'error':
+      return styles.markerError;
+    case 'conversion':
+      return styles.markerConversion;
+    default:
+      return styles.markerEvent;
+  }
+}
+
+function getMarkerChipKindClassName(kind: ReplayEventKind) {
+  switch (kind) {
+    case 'error':
+      return styles.markerChipError;
+    case 'conversion':
+      return styles.markerChipConversion;
+    default:
+      return styles.markerChipEvent;
+  }
+}
+
 function destroyReplayer(replayer: Replayer | null) {
   if (!replayer) {
     return;
@@ -48,6 +101,115 @@ function destroyReplayer(replayer: Replayer | null) {
     }
   }
 }
+
+interface ReplayEventMarkerTrackProps {
+  markerGroups: ReplayEventMarkerGroup[];
+  totalTime: number;
+  onSeek: (value: number) => void;
+}
+
+const ReplayEventMarkerTrack = memo(function ReplayEventMarkerTrack({
+  markerGroups,
+  totalTime,
+  onSeek,
+}: ReplayEventMarkerTrackProps) {
+  if (totalTime <= 0 || markerGroups.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className={styles.markerTrack}>
+      {markerGroups.map(group => {
+        const position = (Math.min(Math.max(group.offsetMs, 0), totalTime) / totalTime) * 100;
+        const formattedTime = formatTime(group.offsetMs / 1000);
+        const extraCount = group.events.length - 1;
+        const ariaLabel =
+          extraCount > 0
+            ? `${group.primary.label} at ${formattedTime} (+${extraCount})`
+            : `${group.primary.label} at ${formattedTime}`;
+
+        return (
+          <Tooltip key={group.id}>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  className={`${styles.marker} ${getMarkerKindClassName(group.primary.kind)}`}
+                  style={{ left: `${position}%` }}
+                  aria-label={ariaLabel}
+                  onClick={() => onSeek(group.offsetMs)}
+                />
+              }
+            />
+            <TooltipContent>
+              <div className={styles.markerTooltip}>
+                <span>{group.primary.label}</span>
+                <span className={styles.markerTooltipTime}>
+                  {formattedTime}
+                  {extraCount > 0 ? ` (+${extraCount})` : ''}
+                </span>
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+});
+
+interface ReplayEventMarkerListProps {
+  markers: ReplayEventMarker[];
+  activeMarkerId: string | null;
+  onSeek: (value: number) => void;
+}
+
+const ReplayEventMarkerList = memo(function ReplayEventMarkerList({
+  markers,
+  activeMarkerId,
+  onSeek,
+}: ReplayEventMarkerListProps) {
+  const { t, labels } = useMessages();
+  const [showAll, setShowAll] = useState(false);
+
+  if (markers.length === 0) {
+    return null;
+  }
+
+  const hasMore = markers.length > MAX_VISIBLE_MARKER_CHIPS;
+  const visibleMarkers = showAll || !hasMore ? markers : markers.slice(0, MAX_VISIBLE_MARKER_CHIPS);
+
+  return (
+    <div className={styles.markerList}>
+      {visibleMarkers.map(marker => {
+        const isActive = activeMarkerId === marker.id;
+        const formattedTime = formatTime(marker.offsetMs / 1000);
+
+        return (
+          <button
+            key={marker.id}
+            type="button"
+            className={`${styles.markerChip} ${getMarkerChipKindClassName(marker.kind)} ${isActive ? styles.markerChipActive : ''}`}
+            aria-current={isActive ? 'true' : undefined}
+            onClick={() => onSeek(marker.offsetMs)}
+          >
+            <Icon size="xs">{renderEventKindIcon(marker.kind)}</Icon>
+            <span className={styles.markerChipLabel}>{marker.label}</span>
+            <span className={styles.markerChipTime}>{formattedTime}</span>
+          </button>
+        );
+      })}
+      {hasMore && (
+        <button
+          type="button"
+          className={styles.markerMoreButton}
+          onClick={() => setShowAll(prev => !prev)}
+        >
+          {showAll ? t(labels.showFewer) : `${t(labels.showAll)} (${markers.length})`}
+        </button>
+      )}
+    </div>
+  );
+});
 
 export interface ReplayPlayerProps {
   events: any[];
@@ -82,6 +244,15 @@ export function ReplayPlayer({ events, fillHeight = true }: ReplayPlayerProps) {
 
   const replayEvents = useMemo(() => getReplayPlayerEvents(events), [events]);
   const replayViewport = useMemo(() => getReplayViewport(replayEvents), [replayEvents]);
+  const eventMarkers = useMemo(() => getReplayEventMarkers(replayEvents), [replayEvents]);
+  const markerGroups = useMemo(
+    () => groupReplayEventMarkers(eventMarkers, totalTime),
+    [eventMarkers, totalTime],
+  );
+  const activeMarkerId = useMemo(
+    () => findActiveReplayMarkerId(eventMarkers, currentTime, MARKER_ACTIVE_THRESHOLD_MS),
+    [currentTime, eventMarkers],
+  );
   const canReplay = replayEvents.length >= 2;
   const showUnavailable = !events?.length || !canReplay || playerError;
 
@@ -461,11 +632,22 @@ export function ReplayPlayer({ events, fillHeight = true }: ReplayPlayerProps) {
                 disabled={totalTime <= 0}
                 onValueChange={handleSeek}
               />
+              <ReplayEventMarkerTrack
+                markerGroups={markerGroups}
+                totalTime={totalTime}
+                onSeek={handleSeek}
+              />
             </div>
             <span className={`${styles.time} ${styles.timeEnd}`}>
               {formatTime(totalTime / 1000)}
             </span>
           </div>
+
+          <ReplayEventMarkerList
+            markers={eventMarkers}
+            activeMarkerId={activeMarkerId}
+            onSeek={handleSeek}
+          />
 
           <div className={styles.bar}>
             <div className={styles.group}>
