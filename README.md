@@ -72,6 +72,18 @@ By default, this will launch the application on `http://localhost:3000`. You wil
 
 To bind to the `HOSTNAME` and `PORT` set in your `.env` file, start with `pnpm run start:env` instead.
 
+### Compile to a single executable (optional, experimental)
+
+With [Bun](https://bun.com) 1.5 or later installed, you can compile the build [ahead of time](https://bun.com/docs/compiler/aot) into one executable that runs without Node.js:
+
+```bash
+pnpm run build
+pnpm run build:aot
+./build/umami
+```
+
+It reads `.env` from the current directory and only runs on the platform it was built on.
+
 ---
 
 ## 🐳 Installing with Docker
