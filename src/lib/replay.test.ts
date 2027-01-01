@@ -2,12 +2,16 @@ import { expect, test } from 'vitest';
 import {
   canReplayEvents,
   getReplayEventCount,
+  getReplayEventMarkers,
   getReplayPlayerEvents,
   getReplayViewport,
+  groupReplayEventMarkers,
   hasReplayableFullSnapshot,
   hasReplayFullSnapshot,
   hasReplayMeta,
+  REPLAY_CUSTOM_EVENT_TAG,
   REPLAY_EVENT_FRAGMENT_TYPE,
+  RRWEB_EVENT_TYPE,
   restoreReplayEventFragments,
 } from './replay';
 
@@ -134,4 +138,226 @@ test('getReplayEventCount counts a fragment group as one event', () => {
       { type: 3 },
     ]),
   ).toBe(3);
+});
+
+test('getReplayEventMarkers returns empty array when no custom events exist', () => {
+  expect(getReplayEventMarkers(null)).toEqual([]);
+  expect(getReplayEventMarkers([])).toEqual([]);
+  expect(
+    getReplayEventMarkers([
+      { type: RRWEB_EVENT_TYPE.Meta, timestamp: 1000 },
+      fullSnapshot,
+      { type: 3, timestamp: 1781553116200 },
+    ]),
+  ).toEqual([]);
+});
+
+test('getReplayEventMarkers extracts umami custom events with relative offsets', () => {
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 1000 },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 4500,
+      data: {
+        tag: REPLAY_CUSTOM_EVENT_TAG,
+        payload: { name: 'generate_lead' },
+      },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 2500,
+      data: {
+        tag: REPLAY_CUSTOM_EVENT_TAG,
+        payload: { name: 'form_submit' },
+      },
+    },
+  ]);
+
+  expect(markers).toEqual([
+    {
+      id: 'form_submit-2500',
+      name: 'form_submit',
+      label: 'Form submit',
+      kind: 'event',
+      offsetMs: 1500,
+      timestamp: 2500,
+    },
+    {
+      id: 'generate_lead-4500',
+      name: 'generate_lead',
+      label: 'Generate lead',
+      kind: 'conversion',
+      offsetMs: 3500,
+      timestamp: 4500,
+    },
+  ]);
+});
+
+test('getReplayEventMarkers ignores non-umami tags, malformed payloads, and non-Custom events', () => {
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 1000 },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1500,
+      data: { tag: 'other', payload: { name: 'ignored_tag' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1600,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: null },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1700,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: 'not-an-object' },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1800,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: '   ' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: Number.NaN,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'bad_ts' } },
+    },
+    {
+      type: 3,
+      timestamp: 1900,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'wrong_type' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 2000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'valid-event' } },
+    },
+  ]);
+
+  expect(markers).toHaveLength(1);
+  expect(markers[0]).toMatchObject({
+    name: 'valid-event',
+    label: 'Valid event',
+    kind: 'event',
+    offsetMs: 1000,
+  });
+});
+
+test('getReplayEventMarkers classifies kinds and supports explicit kind and label overrides', () => {
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 1000 },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1100,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'checkout_error' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1200,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'form_submit' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1300,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'generate_lead' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1400,
+      data: {
+        tag: REPLAY_CUSTOM_EVENT_TAG,
+        payload: {
+          name: 'custom_step',
+          kind: 'conversion',
+          label: 'Completed Onboarding',
+        },
+      },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1500,
+      data: {
+        tag: REPLAY_CUSTOM_EVENT_TAG,
+        payload: {
+          name: 'payment_error',
+          kind: 'event',
+          label: '   ',
+        },
+      },
+    },
+  ]);
+
+  expect(markers.map(({ name, kind, label }) => ({ name, kind, label }))).toEqual([
+    { name: 'checkout_error', kind: 'error', label: 'Checkout error' },
+    { name: 'form_submit', kind: 'event', label: 'Form submit' },
+    { name: 'generate_lead', kind: 'conversion', label: 'Generate lead' },
+    { name: 'custom_step', kind: 'conversion', label: 'Completed Onboarding' },
+    { name: 'payment_error', kind: 'event', label: 'Payment error' },
+  ]);
+});
+
+test('getReplayEventMarkers deduplicates identical name and timestamp pairs', () => {
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 1000 },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 2000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'signup' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 2000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'signup' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 2000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'checkout_error' } },
+    },
+  ]);
+
+  expect(markers).toHaveLength(2);
+  expect(markers.map(marker => marker.name)).toEqual(['checkout_error', 'signup']);
+});
+
+test('groupReplayEventMarkers groups nearby markers and prioritizes error > conversion > event', () => {
+  expect(groupReplayEventMarkers([], 10000)).toEqual([]);
+
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 0 },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'form_submit' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1200,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'generate_lead' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1400,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'validation_error' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 5000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'page_cta' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 5300,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'purchase' } },
+    },
+  ]);
+
+  const groups = groupReplayEventMarkers(markers, 10000);
+
+  expect(groups).toHaveLength(2);
+  expect(groups[0].primary.name).toBe('validation_error');
+  expect(groups[0].offsetMs).toBe(1400);
+  expect(groups[0].events).toHaveLength(3);
+  expect(groups[1].primary.name).toBe('purchase');
+  expect(groups[1].offsetMs).toBe(5300);
+  expect(groups[1].events).toHaveLength(2);
 });

@@ -102,11 +102,156 @@
 }
 
 .sliderWrap {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   padding-block: 4px;
+}
+
+.markerTrack {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 16px;
+  padding: 0;
+  border: 1.5px solid var(--surface-card);
+  border-radius: var(--radius-full);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    transform var(--duration-normal) ease,
+    box-shadow var(--duration-normal) ease;
+}
+
+.marker:hover {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.marker:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.markerError {
+  background-color: var(--surface-danger);
+}
+
+.markerConversion {
+  background-color: var(--surface-success);
+}
+
+.markerEvent {
+  background-color: var(--surface-info);
+}
+
+.markerTooltip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.markerTooltipTime {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.markerList {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  padding-block: 2px;
+  scrollbar-width: thin;
+}
+
+.markerChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-secondary);
+  color: var(--text-default);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-normal) ease,
+    border-color var(--duration-normal) ease,
+    color var(--duration-normal) ease;
+}
+
+.markerChip:hover {
+  background-color: var(--surface-hover);
+}
+
+.markerChip:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.markerChipError {
+  color: var(--text-danger);
+}
+
+.markerChipConversion {
+  color: var(--text-success);
+}
+
+.markerChipEvent {
+  color: var(--text-info);
+}
+
+.markerChipActive {
+  border-color: var(--border-strong);
+  background-color: var(--surface-selected);
+  color: var(--text-on-selected);
+}
+
+.markerChipError.markerChipActive {
+  border-color: var(--border-danger);
+  background-color: var(--surface-danger-tint);
+  color: var(--text-on-danger-tint);
+}
+
+.markerChipConversion.markerChipActive {
+  border-color: var(--border-success);
+  background-color: var(--surface-success-tint);
+  color: var(--text-on-success-tint);
+}
+
+.markerChipEvent.markerChipActive {
+  border-color: var(--border-info);
+  background-color: var(--surface-info-tint);
+  color: var(--text-on-info-tint);
+}
+
+.markerChipLabel {
+  font-weight: 500;
+}
+
+.markerChipTime {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.markerChipActive .markerChipTime {
+  color: currentColor;
+  opacity: 0.85;
 }
 
 .time {
@@ -166,5 +311,14 @@
 
   .skipLabel {
     font-size: 0.75rem;
+  }
+
+  .markerList {
+    gap: 4px;
+  }
+
+  .markerChip {
+    padding: 3px 7px;
+    font-size: 0.6875rem;
   }
 }

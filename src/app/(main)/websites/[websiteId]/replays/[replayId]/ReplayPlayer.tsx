@@ -12,10 +12,24 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Replayer } from 'rrweb';
 import { Empty } from '@/components/common/Empty';
 import { useMessages } from '@/components/hooks';
-import { Maximize2, Minimize2, Pause, Play } from '@/components/icons';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Flag,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+} from '@/components/icons';
 import { SegmentedControl } from '@/components/input/SegmentedControl';
 import { formatTime } from '@/lib/format';
-import { getReplayPlayerEvents, getReplayViewport } from '@/lib/replay';
+import {
+  getReplayEventMarkers,
+  getReplayPlayerEvents,
+  getReplayViewport,
+  groupReplayEventMarkers,
+  type ReplayEventKind,
+} from '@/lib/replay';
 import 'rrweb/dist/style.css';
 import styles from './ReplayPlayer.module.css';
 
@@ -31,6 +45,41 @@ const SPEED_ITEMS = SPEED_OPTIONS.map(value => ({
 interface Size {
   width: number;
   height: number;
+}
+
+const MARKER_ACTIVE_THRESHOLD_MS = 500;
+
+function renderEventKindIcon(kind: ReplayEventKind) {
+  switch (kind) {
+    case 'error':
+      return <AlertCircle />;
+    case 'conversion':
+      return <CheckCircle2 />;
+    default:
+      return <Flag />;
+  }
+}
+
+function getMarkerKindClassName(kind: ReplayEventKind) {
+  switch (kind) {
+    case 'error':
+      return styles.markerError;
+    case 'conversion':
+      return styles.markerConversion;
+    default:
+      return styles.markerEvent;
+  }
+}
+
+function getMarkerChipKindClassName(kind: ReplayEventKind) {
+  switch (kind) {
+    case 'error':
+      return styles.markerChipError;
+    case 'conversion':
+      return styles.markerChipConversion;
+    default:
+      return styles.markerChipEvent;
+  }
 }
 
 function destroyReplayer(replayer: Replayer | null) {
@@ -82,6 +131,26 @@ export function ReplayPlayer({ events, fillHeight = true }: ReplayPlayerProps) {
 
   const replayEvents = useMemo(() => getReplayPlayerEvents(events), [events]);
   const replayViewport = useMemo(() => getReplayViewport(replayEvents), [replayEvents]);
+  const eventMarkers = useMemo(() => getReplayEventMarkers(replayEvents), [replayEvents]);
+  const markerGroups = useMemo(
+    () => groupReplayEventMarkers(eventMarkers, totalTime),
+    [eventMarkers, totalTime],
+  );
+  const activeMarkerId = useMemo(() => {
+    let closestId: string | null = null;
+    let closestDistance = Number.POSITIVE_INFINITY;
+
+    for (const marker of eventMarkers) {
+      const distance = Math.abs(currentTime - marker.offsetMs);
+
+      if (distance <= MARKER_ACTIVE_THRESHOLD_MS && distance < closestDistance) {
+        closestId = marker.id;
+        closestDistance = distance;
+      }
+    }
+
+    return closestId;
+  }, [currentTime, eventMarkers]);
   const canReplay = replayEvents.length >= 2;
   const showUnavailable = !events?.length || !canReplay || playerError;
 
@@ -461,11 +530,73 @@ export function ReplayPlayer({ events, fillHeight = true }: ReplayPlayerProps) {
                 disabled={totalTime <= 0}
                 onValueChange={handleSeek}
               />
+              {totalTime > 0 && markerGroups.length > 0 && (
+                <div className={styles.markerTrack}>
+                  {markerGroups.map(group => {
+                    const position =
+                      (Math.min(Math.max(group.offsetMs, 0), totalTime) / totalTime) * 100;
+                    const formattedTime = formatTime(group.offsetMs / 1000);
+                    const extraCount = group.events.length - 1;
+                    const ariaLabel =
+                      extraCount > 0
+                        ? `${group.primary.label} at ${formattedTime} (+${extraCount})`
+                        : `${group.primary.label} at ${formattedTime}`;
+
+                    return (
+                      <Tooltip key={group.id}>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              type="button"
+                              className={`${styles.marker} ${getMarkerKindClassName(group.primary.kind)}`}
+                              style={{ left: `${position}%` }}
+                              aria-label={ariaLabel}
+                              onClick={() => handleSeek(group.offsetMs)}
+                            />
+                          }
+                        />
+                        <TooltipContent>
+                          <div className={styles.markerTooltip}>
+                            <span>{group.primary.label}</span>
+                            <span className={styles.markerTooltipTime}>
+                              {formattedTime}
+                              {extraCount > 0 ? ` (+${extraCount})` : ''}
+                            </span>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <span className={`${styles.time} ${styles.timeEnd}`}>
               {formatTime(totalTime / 1000)}
             </span>
           </div>
+
+          {eventMarkers.length > 0 && (
+            <div className={styles.markerList}>
+              {eventMarkers.map(marker => {
+                const isActive = activeMarkerId === marker.id;
+                const formattedTime = formatTime(marker.offsetMs / 1000);
+
+                return (
+                  <button
+                    key={marker.id}
+                    type="button"
+                    className={`${styles.markerChip} ${getMarkerChipKindClassName(marker.kind)} ${isActive ? styles.markerChipActive : ''}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={() => handleSeek(marker.offsetMs)}
+                  >
+                    <Icon size="xs">{renderEventKindIcon(marker.kind)}</Icon>
+                    <span className={styles.markerChipLabel}>{marker.label}</span>
+                    <span className={styles.markerChipTime}>{formattedTime}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <div className={styles.bar}>
             <div className={styles.group}>
