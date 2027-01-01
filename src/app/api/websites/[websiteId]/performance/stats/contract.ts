@@ -37,8 +37,11 @@ export const operations = [
                       p95: {
                         type: 'number',
                       },
+                      count: {
+                        type: 'number',
+                      },
                     },
-                    required: ['p50', 'p75', 'p95'],
+                    required: ['p50', 'p75', 'p95', 'count'],
                   },
                   inp: {
                     type: 'object',
@@ -52,8 +55,11 @@ export const operations = [
                       p95: {
                         type: 'number',
                       },
+                      count: {
+                        type: 'number',
+                      },
                     },
-                    required: ['p50', 'p75', 'p95'],
+                    required: ['p50', 'p75', 'p95', 'count'],
                   },
                   cls: {
                     type: 'object',
@@ -67,8 +73,11 @@ export const operations = [
                       p95: {
                         type: 'number',
                       },
+                      count: {
+                        type: 'number',
+                      },
                     },
-                    required: ['p50', 'p75', 'p95'],
+                    required: ['p50', 'p75', 'p95', 'count'],
                   },
                   fcp: {
                     type: 'object',
@@ -82,8 +91,11 @@ export const operations = [
                       p95: {
                         type: 'number',
                       },
+                      count: {
+                        type: 'number',
+                      },
                     },
-                    required: ['p50', 'p75', 'p95'],
+                    required: ['p50', 'p75', 'p95', 'count'],
                   },
                   ttfb: {
                     type: 'object',
@@ -97,8 +109,11 @@ export const operations = [
                       p95: {
                         type: 'number',
                       },
+                      count: {
+                        type: 'number',
+                      },
                     },
-                    required: ['p50', 'p75', 'p95'],
+                    required: ['p50', 'p75', 'p95', 'count'],
                   },
                   count: {
                     type: 'number',

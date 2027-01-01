@@ -1,0 +1,13 @@
+.list > * {
+  padding: var(--space-5) var(--space-3);
+}
+
+@media (min-width: 48rem) {
+  .list > * {
+    padding-inline: var(--space-6);
+  }
+}
+
+.list > * + * {
+  border-top: 1px solid var(--border-default);
+}

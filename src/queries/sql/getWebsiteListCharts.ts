@@ -1,6 +1,7 @@
 import { addDays, format, parseISO } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import clickhouse from '@/lib/clickhouse';
+import { getEventSource } from '@/lib/clickhouse-rollup';
 import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
@@ -27,11 +28,17 @@ export async function getWebsiteListCharts(
     endDate,
     timezone = DEFAULT_TIMEZONE,
     eventType,
+    bucketStartDate = startDate,
+    skipHourlyRollup,
   }: {
     startDate: Date;
     endDate: Date;
     timezone?: string;
     eventType?: number;
+    // First bucket of the sparkline when the query starts later (e.g. at a website reset), so
+    // every row in the list keeps the same number of buckets
+    bucketStartDate?: Date;
+    skipHourlyRollup?: boolean;
   },
 ): Promise<Record<string, WebsiteListChartData>> {
   if (!websiteIds.length) {
@@ -42,12 +49,31 @@ export async function getWebsiteListCharts(
     [PRISMA]: async () => {
       const points = await relationalQuery(websiteIds, startDate, endDate, timezone, eventType);
 
-      return formatResults({ points, websiteIds, startDate, endDate, timezone });
+      return formatResults({
+        points,
+        websiteIds,
+        startDate: bucketStartDate,
+        endDate,
+        timezone,
+      });
     },
     [CLICKHOUSE]: async () => {
-      const points = await clickhouseQuery(websiteIds, startDate, endDate, timezone, eventType);
+      const points = await clickhouseQuery(
+        websiteIds,
+        startDate,
+        endDate,
+        timezone,
+        eventType,
+        skipHourlyRollup,
+      );
 
-      return formatResults({ points, websiteIds, startDate, endDate, timezone });
+      return formatResults({
+        points,
+        websiteIds,
+        startDate: bucketStartDate,
+        endDate,
+        timezone,
+      });
     },
   });
 }
@@ -111,8 +137,10 @@ async function clickhouseQuery(
   endDate: Date,
   timezone: string,
   eventType?: number,
+  skipHourlyRollup?: boolean,
 ): Promise<WebsiteListChartPoint[]> {
   const { rawQuery } = clickhouse;
+  const table = getEventSource({ startDate, endDate, timezone, skipHourlyRollup });
   const eventTypeQuery =
     eventType != null
       ? `and event_type = ${eventType}`
@@ -134,7 +162,7 @@ async function clickhouseQuery(
       website_id as websiteId,
       ${bucketSql} as x,
       uniq(session_id) as y
-    from website_event_stats_hourly as website_event
+    from ${table} as website_event
     where website_id in {websiteIds:Array(UUID)}
       ${eventTypeQuery}
       and created_at between {startDate:DateTime64} and {endDate:DateTime64}
@@ -146,21 +174,19 @@ async function clickhouseQuery(
   );
 }
 
-function formatResults(
-  {
-    points,
-    websiteIds,
-    startDate,
-    endDate,
-    timezone,
-  }: {
-    points: WebsiteListChartPoint[];
-    websiteIds: string[];
-    startDate: Date;
-    endDate: Date;
-    timezone: string;
-  },
-) {
+function formatResults({
+  points,
+  websiteIds,
+  startDate,
+  endDate,
+  timezone,
+}: {
+  points: WebsiteListChartPoint[];
+  websiteIds: string[];
+  startDate: Date;
+  endDate: Date;
+  timezone: string;
+}) {
   const buckets = getBucketKeys(startDate, endDate, timezone);
 
   const bucketIndex = new Map(buckets.map((bucket, index) => [bucket, index]));

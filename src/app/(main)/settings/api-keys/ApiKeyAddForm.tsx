@@ -3,13 +3,13 @@ import {
   AlertTitle,
   Button,
   Column,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
   Icon,
   Row,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useState } from 'react';
 import { CopyButton } from '@/components/common/CopyButton';
@@ -40,14 +40,12 @@ export function ApiKeyAddForm({ onSave, onClose }: { onSave: () => void; onClose
           <AlertTitle>{t(messages.apiKeyCreated)}</AlertTitle>
         </Alert>
         <Row alignItems="center" gap="2">
-          <TextField value={createdKey} isReadOnly style={{ flex: 1, fontFamily: 'monospace' }} />
+          <TextInput value={createdKey} readOnly style={{ flex: 1, fontFamily: 'monospace' }} />
           <CopyButton value={createdKey} label={t(labels.copy)} />
         </Row>
-        <Row justifyContent="flex-end">
-          <Button variant="primary" onPress={onClose}>
-            {t(labels.close)}
-          </Button>
-        </Row>
+        <DialogFooter>
+          <Button onClick={onClose}>{t(labels.close)}</Button>
+        </DialogFooter>
       </Column>
     );
   }
@@ -55,16 +53,14 @@ export function ApiKeyAddForm({ onSave, onClose }: { onSave: () => void; onClose
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)}>
       <FormField name="name" label={t(labels.name)}>
-        <TextField autoComplete="off" autoFocus />
+        <TextInput autoComplete="off" autoFocus />
       </FormField>
-      <FormButtons>
-        <Button isDisabled={isPending} onPress={onClose}>
+      <DialogFooter>
+        <Button variant="outline" disabled={isPending} onClick={onClose}>
           {t(labels.cancel)}
         </Button>
-        <FormSubmitButton variant="primary" isDisabled={isPending}>
-          {t(labels.save)}
-        </FormSubmitButton>
-      </FormButtons>
+        <FormSubmitButton disabled={isPending}>{t(labels.save)}</FormSubmitButton>
+      </DialogFooter>
     </Form>
   );
 }

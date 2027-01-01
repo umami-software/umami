@@ -1,7 +1,8 @@
-import { Button, Icon, Text, Tooltip, TooltipTrigger } from '@umami/react-zen';
-import Papa from 'papaparse';
+import { Button } from '@umami/react-zen';
+import { IconLabel } from '@/components/common/IconLabel';
 import { useMessages } from '@/components/hooks';
 import { Download } from '@/components/icons';
+import { toCsv } from '@/lib/csv';
 
 export function DownloadButton({
   filename = 'data',
@@ -14,20 +15,13 @@ export function DownloadButton({
   const { t, labels } = useMessages();
 
   const handleClick = async () => {
-    downloadCsv(`${filename}.csv`, Papa.unparse(data));
+    downloadCsv(`${filename}.csv`, toCsv(data));
   };
 
   return (
-    <TooltipTrigger delay={0}>
-      <Button variant="quiet" onClick={handleClick} isDisabled={!data || data.length === 0}>
-        <Icon>
-          <Download />
-        </Icon>
-      </Button>
-      <Tooltip>
-        <Text size="sm">{t(labels.download)}</Text>
-      </Tooltip>
-    </TooltipTrigger>
+    <Button variant="outline" onClick={handleClick} disabled={!data || data.length === 0}>
+      <IconLabel icon={<Download />} label={t(labels.download)} />
+    </Button>
   );
 }
 

@@ -30,6 +30,7 @@ export async function GET(
     filters.startDate,
     filters.endDate,
     new Date(),
+    filters.timezone,
   );
 
   const comparison = await getWebsiteStats(websiteId, {

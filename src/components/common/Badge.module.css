@@ -20,64 +20,37 @@
 }
 
 .good {
-  color: #15803d;
-  background: #dcfce7;
+  color: var(--text-on-success-tint);
+  background: var(--surface-success-tint);
 }
 
 .good .dot {
-  background: #16a34a;
+  background: var(--surface-success);
 }
 
 .warning {
-  color: #a16207;
-  background: #fef9c3;
+  color: var(--text-on-warning-tint);
+  background: var(--surface-warning-tint);
 }
 
 .warning .dot {
-  background: #ca8a04;
+  background: var(--surface-warning);
 }
 
 .danger {
-  color: #b91c1c;
-  background: #fee2e2;
+  color: var(--text-on-danger-tint);
+  background: var(--surface-danger-tint);
 }
 
 .danger .dot {
-  background: #dc2626;
+  background: var(--surface-danger);
 }
 
 .gray {
-  color: var(--zen-fg-muted);
-  background: var(--zen-surface-sunken);
+  color: var(--text-muted);
+  background: var(--surface-secondary);
 }
 
 .gray .dot {
-  background: var(--zen-fg-muted);
-}
-
-:global([data-theme="dark"]) .good {
-  color: #86efac;
-  background: rgba(22, 163, 74, 0.15);
-}
-
-:global([data-theme="dark"]) .good .dot {
-  background: #4ade80;
-}
-
-:global([data-theme="dark"]) .warning {
-  color: #fde047;
-  background: rgba(202, 138, 4, 0.15);
-}
-
-:global([data-theme="dark"]) .warning .dot {
-  background: #facc15;
-}
-
-:global([data-theme="dark"]) .danger {
-  color: #fca5a5;
-  background: rgba(220, 38, 38, 0.15);
-}
-
-:global([data-theme="dark"]) .danger .dot {
-  background: #f87171;
+  background: var(--text-muted);
 }

@@ -29,6 +29,25 @@ Object.defineProperty(navigator, 'clipboard', {
 
 window.scrollTo = vi.fn();
 
+// UI SDK scrolls highlighted options into view and opens overlays as native popovers.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = vi.fn();
+}
+
+if (!HTMLElement.prototype.showPopover) {
+  HTMLElement.prototype.showPopover = function () {
+    this.style.display = 'block';
+  };
+  HTMLElement.prototype.hidePopover = function () {
+    this.style.display = 'none';
+  };
+}
+
+// jsdom has no Web Animations API. Overlays can check for animations after mounting.
+if (!Element.prototype.getAnimations) {
+  Element.prototype.getAnimations = () => [];
+}
+
 class ResizeObserver {
   observe() {}
   unobserve() {}

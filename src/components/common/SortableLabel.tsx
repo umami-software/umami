@@ -31,7 +31,7 @@ export function SortableLabel({
   const isActive = onSort ? !!localDirection : query.orderBy === sortKey;
   const isDescending = onSort ? localDirection === 'desc' : query.sortDescending === 'true';
   const direction = isActive ? (isDescending ? 'desc' : 'asc') : undefined;
-  const activeColor = 'var(--zen-fg)';
+  const activeColor = 'var(--text-default)';
 
   const getNextDirection = (): SortDirection => {
     if (!isActive) {
@@ -62,7 +62,12 @@ export function SortableLabel({
     <button
       type="button"
       onClick={handleSort}
-      className="inline-flex appearance-none items-center gap-1 border-0 bg-transparent p-0 text-inherit"
+      style={{
+        display: 'inline-flex',
+        appearance: 'none',
+        alignItems: 'center',
+        gap: 'var(--space-1)',
+      }}
       aria-pressed={isActive}
     >
       <span>{label}</span>
@@ -73,7 +78,7 @@ export function SortableLabel({
           flexDirection: 'column',
           gap: 0,
           lineHeight: 0,
-          color: 'var(--zen-fg-muted)',
+          color: 'var(--text-muted)',
           opacity: 0.8,
         }}
       >

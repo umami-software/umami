@@ -1,10 +1,10 @@
 import {
   Button,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
-  PasswordField,
+  PasswordInput,
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { setClientAuthToken } from '@/lib/client';
@@ -48,7 +48,7 @@ export function PasswordEditForm({
         name="currentPassword"
         rules={{ required: 'Required' }}
       >
-        <PasswordField autoComplete="current-password" />
+        <PasswordInput autoComplete="current-password" />
       </FormField>
       <FormField
         name="newPassword"
@@ -58,7 +58,7 @@ export function PasswordEditForm({
           minLength: { value: 8, message: t(messages.minPasswordLength, { n: '8' }) },
         }}
       >
-        <PasswordField autoComplete="new-password" />
+        <PasswordInput autoComplete="new-password" />
       </FormField>
       <FormField
         name="confirmPassword"
@@ -69,12 +69,16 @@ export function PasswordEditForm({
           validate: samePassword,
         }}
       >
-        <PasswordField autoComplete="confirm-password" />
+        <PasswordInput autoComplete="confirm-password" />
       </FormField>
-      <FormButtons>
-        {!required && <Button onPress={onClose}>{t(labels.cancel)}</Button>}
-        <FormSubmitButton isDisabled={isPending}>{t(labels.save)}</FormSubmitButton>
-      </FormButtons>
+      <DialogFooter>
+        {!required && (
+          <Button variant="outline" onClick={onClose}>
+            {t(labels.cancel)}
+          </Button>
+        )}
+        <FormSubmitButton disabled={isPending}>{t(labels.save)}</FormSubmitButton>
+      </DialogFooter>
     </Form>
   );
 }

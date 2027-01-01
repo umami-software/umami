@@ -1,3 +1,4 @@
+import type { ErrorConfig } from '../generators/errors.js';
 import type {
   CustomEventConfig,
   JourneyConfig,
@@ -164,12 +165,72 @@ export const saasRevenueConfigs: RevenueConfig[] = [
   },
 ];
 
+// Visitors who trigger these are identified with a distinct ID and session properties.
+export const saasIdentifyEvents = ['signup_completed', 'purchase'];
+
+const chunkUrl = `https://${SAAS_WEBSITE_DOMAIN}/_next/static/chunks`;
+
+export const saasErrorConfigs: ErrorConfig[] = [
+  {
+    name: 'TypeError',
+    message: "Cannot read properties of undefined (reading 'interval')",
+    stack: [
+      "TypeError: Cannot read properties of undefined (reading 'interval')",
+      `    at PlanToggle (${chunkUrl}/app/pricing/page-3f9a1c2b7d.js:1:4821)`,
+      `    at renderWithHooks (${chunkUrl}/framework-8c1e2f4a9b.js:1:62317)`,
+      `    at updateFunctionComponent (${chunkUrl}/framework-8c1e2f4a9b.js:1:65012)`,
+    ].join('\n'),
+    path: '/pricing',
+    weight: 0.004,
+    handled: false,
+    release: '2.14.0',
+  },
+  {
+    name: 'Error',
+    message: 'Request failed with status code 502',
+    stack: [
+      'Error: Request failed with status code 502',
+      `    at submitSignup (${chunkUrl}/app/signup/page-91d4e7a0c3.js:1:2290)`,
+      `    at async handleSubmit (${chunkUrl}/app/signup/page-91d4e7a0c3.js:1:2754)`,
+    ].join('\n'),
+    path: '/signup',
+    weight: 0.005,
+    handled: true,
+    release: '2.14.0',
+  },
+  {
+    name: 'ChunkLoadError',
+    message: 'Loading chunk 412 failed.',
+    stack: [
+      'ChunkLoadError: Loading chunk 412 failed.',
+      `    at __webpack_require__.f.j (${chunkUrl}/webpack-5b2d8e1f6a.js:1:3841)`,
+      `    at __webpack_require__.e (${chunkUrl}/webpack-5b2d8e1f6a.js:1:1214)`,
+    ].join('\n'),
+    path: '/features',
+    weight: 0.002,
+    handled: false,
+    release: '2.13.2',
+    status: 'resolved',
+  },
+  {
+    name: 'ResizeObserver',
+    message: 'ResizeObserver loop completed with undelivered notifications.',
+    stack: '',
+    path: '/docs',
+    weight: 0.003,
+    handled: false,
+    release: '2.14.0',
+    status: 'ignored',
+  },
+];
+
 export function getSaasSiteConfig(): SiteConfig {
   return {
     hostname: SAAS_WEBSITE_DOMAIN,
     pages: saasPages,
     journeys: saasJourneys,
     customEvents: saasCustomEvents,
+    tags: ['variant-a', 'variant-b'],
   };
 }
 

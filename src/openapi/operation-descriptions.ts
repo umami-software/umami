@@ -213,6 +213,16 @@ export const operationDescriptions: Record<string, OperationDescription> = {
     description:
       'Deletes an API key belonging to the current user, revoking its access. Available on self-hosted installations.',
   },
+  'GET /api/me/config': {
+    summary: 'Get my settings',
+    description:
+      "Returns the current user's saved settings, such as locale, timezone and default date range, keyed by setting type.",
+  },
+  'POST /api/me/config': {
+    summary: 'Update my settings',
+    description:
+      'Saves one or more settings for the current user, keyed by setting type. A null value removes the setting so its default applies. Returns all saved settings.',
+  },
   'POST /api/me/password': {
     summary: 'Change my password',
     description: 'Verifies the current password and replaces it with the supplied new password.',
@@ -430,6 +440,16 @@ export const operationDescriptions: Record<string, OperationDescription> = {
     summary: 'Get active website visitors',
     description: 'Returns the number of visitors active on the website in the last few minutes.',
   },
+  'GET /api/websites/{websiteId}/ai-requests': {
+    summary: 'Get automated document requests grouped by provider and verification',
+    description:
+      "Returns document requests from AI crawlers and agents reported by the site's server or CDN, counted by provider, role, verification method, path and HTTP status. Visitor filters do not apply. enabled is false when no AI_AGENT_KEYS secret is configured for the website. At most 500 rows are returned; truncated is true when more matched.",
+  },
+  'GET /api/websites/{websiteId}/ai-traffic': {
+    summary: 'Get AI traffic, engagement and referral breakdowns',
+    description:
+      'Returns visits from AI assistants and AI search with engagement totals, visits over time by provider, and breakdowns by provider, entry page, channel and detection method. Each visit is credited once, by its first recognized pageview. Set conversion to an event name to count visits that triggered it. Entry pages are limited to 500; truncated is true when more matched.',
+  },
   'GET /api/websites/{websiteId}/annotations': {
     summary: 'List website annotations',
     description:
@@ -588,7 +608,7 @@ export const operationDescriptions: Record<string, OperationDescription> = {
   'GET /api/websites/{websiteId}/export': {
     summary: 'Export website analytics',
     description:
-      'Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries.',
+      'Returns a base64-encoded ZIP archive containing CSV exports of events, pages, referrers, browsers, operating systems, devices, and countries. Each CSV contains the top 500 rows by default; set limit to return up to 10,000.',
   },
   'GET /api/websites/{websiteId}/funnels': {
     summary: 'Get website funnels',
@@ -893,7 +913,7 @@ export const operationDescriptions: Record<string, OperationDescription> = {
   'GET /api/websites/{websiteId}/sessions/weekly': {
     summary: 'Get traffic by weekday and hour',
     description:
-      'Returns distinct visitor counts grouped by day of the week and hour in the selected timezone and date range.',
+      'Returns visitor or view counts grouped by day of the week and hour in the selected timezone and date range.',
   },
   'GET /api/websites/{websiteId}/shares': {
     summary: 'List shares for a website',

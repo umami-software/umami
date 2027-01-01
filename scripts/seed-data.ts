@@ -14,6 +14,7 @@
  *   pnpm db:seed --days 90    # Generate 90 days of data
  *   pnpm db:seed --clear      # Clear existing demo data first
  *   pnpm db:seed --verbose    # Show detailed progress
+ *   pnpm db:seed:docs         # Same data every run, for docs screenshots
  */
 
 import { type SeedConfig, seed } from './seed/index.js';
@@ -32,11 +33,27 @@ function parseArgs(): SeedConfig {
 
     if (arg === '--days' && args[i + 1]) {
       config.days = parseInt(args[i + 1], 10);
-      if (isNaN(config.days) || config.days < 1) {
+      if (Number.isNaN(config.days) || config.days < 1) {
         console.error('Error: --days must be a positive integer');
         process.exit(1);
       }
       i++;
+    } else if (arg === '--seed' && args[i + 1]) {
+      config.seed = parseInt(args[i + 1], 10);
+      if (Number.isNaN(config.seed)) {
+        console.error('Error: --seed must be an integer');
+        process.exit(1);
+      }
+      i++;
+    } else if (arg === '--end-date' && args[i + 1]) {
+      config.endDate = new Date(`${args[i + 1]}T23:59:59.999Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(args[i + 1]) || Number.isNaN(config.endDate.getTime())) {
+        console.error('Error: --end-date must be a date in YYYY-MM-DD format');
+        process.exit(1);
+      }
+      i++;
+    } else if (arg === '--fixtures') {
+      config.fixtures = true;
     } else if (arg === '--clear') {
       config.clear = true;
     } else if (arg === '--verbose' || arg === '-v') {
@@ -46,7 +63,7 @@ function parseArgs(): SeedConfig {
       process.exit(0);
     } else if (arg.startsWith('--days=')) {
       config.days = parseInt(arg.split('=')[1], 10);
-      if (isNaN(config.days) || config.days < 1) {
+      if (Number.isNaN(config.days) || config.days < 1) {
         console.error('Error: --days must be a positive integer');
         process.exit(1);
       }
@@ -67,6 +84,9 @@ Usage:
 
 Options:
   --days <number>    Number of days of data to generate (default: 30)
+  --seed <number>    Generate the same data on every run (dates in UTC)
+  --end-date <date>  Last day of data, YYYY-MM-DD (default: today)
+  --fixtures         Also create reports, segments, links, pixels, boards, shares and a team
   --clear            Clear existing demo data before generating
   --verbose, -v      Show detailed progress
   --help, -h         Show this help message
@@ -76,6 +96,7 @@ Examples:
   pnpm db:seed --days 90       # Generate 90 days of data
   pnpm db:seed --clear         # Clear existing demo data first
   pnpm db:seed --days 7 -v     # Generate 7 days with verbose output
+  pnpm db:seed --seed 1 --end-date 2026-11-30   # Same data every run
 
 Generated Sites:
   - Demo Blog:  Low traffic (~90 sessions/month)

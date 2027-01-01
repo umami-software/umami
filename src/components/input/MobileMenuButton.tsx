@@ -1,22 +1,25 @@
-import {
-  Button,
-  type DialogRenderProps,
-  DialogTrigger,
-  Icon,
-  Sheet,
-  type SheetProps,
-} from '@umami/react-zen';
-import { type ReactNode, useState } from 'react';
+import { Button, Drawer, DrawerContent, DrawerTrigger, Icon } from '@umami/react-zen';
+import { type ComponentProps, type CSSProperties, type ReactNode, useState } from 'react';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
 import { Menu } from '@/components/icons';
 
-export interface MobileMenuButtonProps extends Omit<SheetProps, 'children' | 'side'> {
-  children?: ReactNode | ((props: DialogRenderProps) => ReactNode);
+export interface MobileMenuRenderProps {
+  close: () => void;
+}
+
+export interface MobileMenuButtonProps
+  extends Omit<ComponentProps<typeof DrawerContent>, 'children' | 'style'> {
+  style?: CSSProperties;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode | ((props: MobileMenuRenderProps) => ReactNode);
 }
 
 export function MobileMenuButton({
   children,
-  isOpen: controlledOpen,
+  open: controlledOpen,
   onOpenChange,
+  style,
   ...props
 }: MobileMenuButtonProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -29,17 +32,32 @@ export function MobileMenuButton({
   };
 
   return (
-    <DialogTrigger isOpen={isOpen} onOpenChange={handleOpenChange}>
-      <Button>
+    <Drawer side="left" showCloseButton open={isOpen} onOpenChange={handleOpenChange}>
+      <DrawerTrigger render={<Button variant="outline" />}>
         <Icon>
           <Menu />
         </Icon>
-      </Button>
-      <Sheet {...props} side="left">
-        {typeof children === 'function'
-          ? children({ close: () => handleOpenChange(false) })
-          : children}
-      </Sheet>
-    </DialogTrigger>
+      </DrawerTrigger>
+      <DrawerContent
+        {...props}
+        style={{ width: '24rem', maxWidth: '100dvw', padding: 0, overflow: 'hidden', ...style }}
+      >
+        <OverlayScrollArea style={{ flex: '1 1 auto', minHeight: 0 }}>
+          {/* Matches DrawerContent's own flex column and gap. */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              padding: 24,
+            }}
+          >
+            {typeof children === 'function'
+              ? children({ close: () => handleOpenChange(false) })
+              : children}
+          </div>
+        </OverlayScrollArea>
+      </DrawerContent>
+    </Drawer>
   );
 }

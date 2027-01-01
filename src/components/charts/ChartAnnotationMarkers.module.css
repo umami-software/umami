@@ -3,7 +3,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid var(--base-color-1, #fff);
+  border: 2px solid var(--surface-card);
   padding: 0;
   cursor: pointer;
   transform: translate(-50%, -50%);
@@ -31,7 +31,7 @@
   line-height: 14px;
   color: #fff;
   background: inherit;
-  border: 1px solid var(--base-color-1, #fff);
+  border: 1px solid var(--surface-card);
   pointer-events: none;
 }
 
@@ -57,8 +57,6 @@
 
 .moreButton {
   align-self: center;
-  min-height: 0;
-  padding: 2px 4px;
   border-radius: 4px;
   color: inherit;
   opacity: 0.8;
@@ -68,4 +66,22 @@
 .moreButton:focus-visible {
   background-color: rgba(255, 255, 255, 0.15);
   opacity: 1;
+}
+
+/*
+ * While a note is open, hide the chart's hover tooltip. The note is translucent, so the bar
+ * tooltip would show through it. The markers sit right after the chart in the same container.
+ */
+:global([data-slot="chart"]):has(~ .marker:is(:hover, :focus-visible))
+  :global(.recharts-tooltip-wrapper) {
+  visibility: hidden !important;
+}
+
+.tooltip {
+  background-color: transparent;
+  padding: 0;
+}
+
+.tooltip > [data-slot="tooltip-arrow"] {
+  display: none;
 }

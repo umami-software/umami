@@ -1,29 +1,50 @@
-import { Button, Dialog, Icon, Modal, Row, Text, Tooltip, TooltipTrigger } from '@umami/react-zen';
-import { useState } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Icon,
+  Row,
+  Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@umami/react-zen';
+import { type ReactNode, useState } from 'react';
 import { SegmentEditForm } from '@/app/(main)/websites/[websiteId]/segments/SegmentEditForm';
-import { ControlledDialog } from '@/components/common/ControlledDialog';
 import {
   useFilters,
   useFormat,
   useMessages,
   useMobile,
   useNavigation,
+  useShare,
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
-import {
-  isSearchOperator,
-  serializeSessionPropertyFilters,
-  serializeUniversalEventPropertyFilters,
-} from '@/lib/params';
+import { getReplayMinDuration, removePropertyFilter, segmentFilters } from '@/lib/filter-set';
+import { isSearchOperator, splitFilterValues } from '@/lib/params';
+import styles from './FilterBar.module.css';
 
 export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const { formatValue } = useFormat();
   const { router, pathname, updateParams, replaceParams, query } = useNavigation();
-  const { segment, cohort } = query;
-  const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
+  const share = useShare();
+  const { minDuration } = query;
+  const isReplaysPath = pathname.endsWith('/replays');
+  const replayMinDuration = isReplaysPath ? getReplayMinDuration(minDuration) : '';
+  const {
+    filters,
+    eventPropertyFilters,
+    sessionPropertyFilters,
+    segment,
+    cohort,
+    match,
+    operatorLabels,
+  } = useFilters();
   const { data, isLoading } = useWebsiteSegmentQuery(websiteId, segment || cohort);
   const [showSaveSegment, setShowSaveSegment] = useState(false);
   const canSaveSegment =
@@ -32,50 +53,22 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     eventPropertyFilters.length === 0 &&
     !segment &&
     !cohort &&
-    !pathname.includes('/share');
+    !share;
 
   const handleCloseFilter = (param: string) => {
     router.push(updateParams({ [param]: undefined }));
   };
 
+  const handleMinDurationRemove = () => {
+    router.push(updateParams({ minDuration: 0, page: 1 }));
+  };
+
   const handleResetFilter = () => {
-    router.push(replaceParams());
+    router.push(replaceParams(isReplaysPath ? { minDuration: 0 } : undefined));
   };
 
-  const handleSessionPropertyFilterRemove = (index: number) => {
-    const clearedSessionPropertyFilters = Object.fromEntries(
-      Object.keys(query)
-        .filter(key => /^spf\d+$/.test(key))
-        .map(key => [key, undefined]),
-    );
-    const nextSessionPropertyFilters = sessionPropertyFilters.filter((_, i) => i !== index);
-
-    router.push(
-      updateParams({
-        ...clearedSessionPropertyFilters,
-        ...serializeSessionPropertyFilters(nextSessionPropertyFilters),
-      }),
-    );
-  };
-
-  const handleEventPropertyFilterRemove = (index: number) => {
-    const clearedEventPropertyFilters = Object.fromEntries(
-      Object.keys(query)
-        .filter(key => /^epf\d+$/.test(key))
-        .map(key => [key, undefined]),
-    );
-    const nextEventPropertyFilters = eventPropertyFilters.filter((_, i) => i !== index);
-
-    router.push(
-      updateParams({
-        ...clearedEventPropertyFilters,
-        ...serializeUniversalEventPropertyFilters(nextEventPropertyFilters),
-      }),
-    );
-  };
-
-  const handleSegmentRemove = (type: string) => {
-    router.push(updateParams({ [type]: undefined }));
+  const handlePropertyRemove = (group: 'session' | 'event', index: number) => {
+    router.push(updateParams(removePropertyFilter(query, group, index)));
   };
 
   if (
@@ -83,47 +76,46 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
     !eventPropertyFilters.length &&
     !sessionPropertyFilters.length &&
     !segment &&
-    !cohort
+    !cohort &&
+    !replayMinDuration
   ) {
     return null;
   }
 
   return (
-    <Row
-      gap
-      alignItems="center"
-      justifyContent="space-between"
-      padding="2"
-      backgroundColor="surface-sunken"
-      wrap="wrap"
-    >
-      <Row alignItems="center" gap="2" wrap="wrap" width={{ base: '100%', md: 'auto' }}>
+    <FilterBarContainer>
+      <Row
+        alignItems="center"
+        gap="2"
+        wrap="wrap"
+        minWidth="0"
+        width={{ base: '100%', md: 'auto' }}
+      >
         {segment && !isLoading && (
           <FilterItem
             name="segment"
             label={t(labels.segment)}
-            value={data?.name || segment}
+            value={[data?.name || segment]}
             operator={operatorLabels.eq}
-            onRemove={() => handleSegmentRemove('segment')}
+            removeLabel={t(labels.remove)}
+            onRemove={() => handleCloseFilter('segment')}
           />
         )}
         {cohort && !isLoading && (
           <FilterItem
             name="cohort"
             label={t(labels.cohort)}
-            value={data?.name || cohort}
+            value={[data?.name || cohort]}
             operator={operatorLabels.eq}
-            onRemove={() => handleSegmentRemove('cohort')}
+            removeLabel={t(labels.remove)}
+            onRemove={() => handleCloseFilter('cohort')}
           />
         )}
         {filters.map(filter => {
           const { name, type, label, operator, value } = filter;
           const paramValue = isSearchOperator(operator)
-            ? value
-            : String(value)
-                .split(',')
-                .map(v => formatValue(v, type || name))
-                .join(', ');
+            ? [String(value)]
+            : splitValues(value).map(v => formatValue(v, type || name));
 
           return (
             <FilterItem
@@ -132,128 +124,190 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
               label={label}
               operator={operatorLabels[operator]}
               value={paramValue}
+              removeLabel={t(labels.remove)}
               onRemove={(name: string) => handleCloseFilter(name)}
             />
           );
         })}
         {eventPropertyFilters.map((filter, index) => (
           <FilterItem
-            key={`epf${index}`}
-            name={`epf${index}`}
+            key={`event-${index}`}
+            name={`event-${index}`}
             label={`${t(labels.eventProperties)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
-            value={filter.value}
-            onRemove={() => handleEventPropertyFilterRemove(index)}
+            value={
+              isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
+            }
+            removeLabel={t(labels.remove)}
+            onRemove={() => handlePropertyRemove('event', index)}
           />
         ))}
         {sessionPropertyFilters.map((filter, index) => (
           <FilterItem
-            key={`spf${index}`}
-            name={`spf${index}`}
+            key={`session-${index}`}
+            name={`session-${index}`}
             label={`${t(labels.sessionData)}: ${filter.propertyName}`}
             operator={operatorLabels[filter.operator]}
-            value={filter.value}
-            onRemove={() => handleSessionPropertyFilterRemove(index)}
+            value={
+              isSearchOperator(filter.operator) ? [String(filter.value)] : splitValues(filter.value)
+            }
+            removeLabel={t(labels.remove)}
+            onRemove={() => handlePropertyRemove('session', index)}
           />
         ))}
+        {replayMinDuration && (
+          <FilterItem
+            name="minDuration"
+            label={t(labels.minDurationSeconds)}
+            operator="≥"
+            value={[`${replayMinDuration}s`]}
+            removeLabel={t(labels.remove)}
+            onRemove={handleMinDurationRemove}
+          />
+        )}
       </Row>
       <Row alignItems="center">
         {canSaveSegment && (
-          <TooltipTrigger delay={0}>
-            <Button
-              variant="zero"
-              aria-label={t(labels.saveSegment)}
-              onPress={() => setShowSaveSegment(true)}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={styles.action}
+                  aria-label={t(labels.saveSegment)}
+                  onClick={() => setShowSaveSegment(true)}
+                />
+              }
             >
               <Icon>
                 <Bookmark />
               </Icon>
-            </Button>
-            <Tooltip>
+            </TooltipTrigger>
+            <TooltipContent>
               <Text>{t(labels.saveSegment)}</Text>
-            </Tooltip>
-          </TooltipTrigger>
+            </TooltipContent>
+          </Tooltip>
         )}
-        {/* Controlled rather than a DialogTrigger: TooltipTrigger does not forward the trigger's click handler. */}
-        <ControlledDialog>
-          <Modal
-            placement={isMobile ? 'fullscreen' : 'center'}
-            isOpen={showSaveSegment}
-            onOpenChange={setShowSaveSegment}
+        <Dialog open={showSaveSegment} onOpenChange={setShowSaveSegment}>
+          <DialogContent
+            showCloseButton={false}
+            style={{
+              // Sized to the form, which sets its own width, like the filter dialog.
+              width: isMobile ? '100%' : 'fit-content',
+              height: isMobile ? '100%' : undefined,
+              minHeight: 300,
+              maxWidth: isMobile ? '100%' : 'calc(100% - 2rem)',
+              maxHeight: isMobile ? '100%' : 'calc(100dvh - 40px)',
+              borderRadius: isMobile ? 0 : undefined,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
           >
-            <Dialog
-              title={t(labels.segment)}
-              style={{
-                width: isMobile ? '100%' : '800px',
-                height: isMobile ? '100%' : undefined,
-                minHeight: 300,
-                maxHeight: isMobile ? '100%' : 'calc(100dvh - 40px)',
-                overflowY: 'auto',
-                padding: '32px',
-              }}
-            >
-              {({ close }) => {
-                return (
-                  <SegmentEditForm
-                    websiteId={websiteId}
-                    onClose={close}
-                    filters={filters}
-                    sessionPropertyFilters={sessionPropertyFilters}
-                  />
-                );
-              }}
-            </Dialog>
-          </Modal>
-        </ControlledDialog>
-        <TooltipTrigger delay={0}>
-          <Button variant="zero" onPress={handleResetFilter}>
+            <DialogHeader>
+              <DialogTitle>{t(labels.segment)}</DialogTitle>
+            </DialogHeader>
+            <SegmentEditForm
+              websiteId={websiteId}
+              onClose={() => setShowSaveSegment(false)}
+              {...segmentFilters({ filters, sessionPropertyFilters, match })}
+            />
+          </DialogContent>
+        </Dialog>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.action}
+                onClick={handleResetFilter}
+              />
+            }
+          >
             <Icon>
               <X />
             </Icon>
-          </Button>
-          <Tooltip>
+          </TooltipTrigger>
+          <TooltipContent>
             <Text>{t(labels.clearAll)}</Text>
-          </Tooltip>
-        </TooltipTrigger>
+          </TooltipContent>
+        </Tooltip>
       </Row>
+    </FilterBarContainer>
+  );
+}
+
+export function FilterBarContainer({ children }: { children: ReactNode }) {
+  return (
+    <Row
+      data-slot="filter-bar"
+      gap
+      padding="1.5"
+      border
+      borderRadius
+      alignItems="center"
+      justifyContent="space-between"
+      wrap="wrap"
+    >
+      {children}
     </Row>
   );
 }
 
-const FilterItem = ({ name, label, operator, value, onRemove }) => {
+function splitValues(value: unknown): string[] {
+  return splitFilterValues(String(value ?? ''))
+    .map(v => v.trim())
+    .filter(Boolean);
+}
+
+export interface FilterItemProps {
+  name: string;
+  label?: string;
+  operator?: string;
+  value?: string[];
+  removeLabel: string;
+  onRemove: (name: string) => void;
+}
+
+export function FilterItem({
+  name,
+  label,
+  operator,
+  value = [],
+  removeLabel,
+  onRemove,
+}: FilterItemProps) {
+  const values = value.filter(v => v !== undefined && v !== '');
+
   return (
-    <Row
-      border
-      padding="2"
-      color
-      backgroundColor
-      borderRadius
-      alignItems="center"
-      justifyContent="space-between"
-      theme="dark"
-    >
-      <Row alignItems="center" gap="4">
-        <Row
-          alignItems="center"
-          gap="2"
-          style={{ maxWidth: 'min(500px, calc(100vw - 10rem))', minWidth: 0, overflow: 'hidden' }}
-        >
-          <Text color="primary" weight="bold">
-            {label}
-          </Text>
-          <Text color="muted">{operator}</Text>
-          <Text
-            color="primary"
-            weight="bold"
-            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-          >
-            {value}
-          </Text>
-        </Row>
-        <Icon onClick={() => onRemove(name)} size="xs" style={{ cursor: 'pointer' }}>
+    <div className={styles.chip}>
+      <span className={styles.content}>
+        <span className={styles.label} title={label}>
+          {label}
+        </span>
+        {operator && <span className={styles.operator}>{operator}</span>}
+        {values.length > 0 && (
+          <span className={styles.values} title={values.join(', ')}>
+            {values.map(v => (
+              <span key={v} className={styles.value}>
+                <span className={styles.valueText}>{v}</span>
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={() => onRemove(name)}
+        aria-label={`${removeLabel} ${label ?? name}`}
+        className={styles.remove}
+      >
+        <Icon>
           <X />
         </Icon>
-      </Row>
-    </Row>
+      </button>
+    </div>
   );
-};
+}

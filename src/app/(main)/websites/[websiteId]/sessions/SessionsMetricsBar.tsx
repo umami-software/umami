@@ -1,4 +1,5 @@
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { MetricsBarSkeleton } from '@/components/common/LoadingSkeletons';
 import { useMessages } from '@/components/hooks';
 import { useWebsiteSessionStatsQuery } from '@/components/hooks/queries/useWebsiteSessionStatsQuery';
 import { MetricCard } from '@/components/metrics/MetricCard';
@@ -10,7 +11,13 @@ export function SessionsMetricsBar({ websiteId }: { websiteId: string }) {
   const { data, isLoading, isFetching, error } = useWebsiteSessionStatsQuery(websiteId);
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      error={error}
+      renderLoading={() => <MetricsBarSkeleton count={4} />}
+    >
       {data && (
         <MetricsBar>
           <MetricCard

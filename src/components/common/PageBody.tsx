@@ -10,6 +10,7 @@ export function PageBody({
   error,
   isLoading,
   children,
+  className,
   ...props
 }: {
   maxWidth?: string;
@@ -21,7 +22,7 @@ export function PageBody({
 
   if (error) {
     return (
-      <Alert variant="danger">
+      <Alert variant="destructive">
         <AlertTitle>{t(messages.error)}</AlertTitle>
       </Alert>
     );
@@ -35,8 +36,8 @@ export function PageBody({
     <Column
       {...props}
       width="100%"
-      minHeight="100vh"
-      paddingBottom="6"
+      paddingBottom="12"
+      className={className}
       maxWidth={maxWidth}
       paddingX={{ base: '3', md: '6' }}
       style={{ margin: '0 auto' }}

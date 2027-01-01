@@ -20,9 +20,11 @@ export async function getRealtimeData(
   const [activity, pageviews, sessions] = await Promise.all([
     getRealtimeActivity(websiteId, filters),
     getPageviewStats(websiteId, filters),
-    getSessionStats(websiteId, filters),
+    getSessionStats(websiteId, filters, true),
   ]);
 
+  // The distinct total has no time bucket (null in Postgres, empty string in ClickHouse).
+  const total = sessions.find(({ x }) => !x);
   const uniques = new Set();
 
   const { countries, urls, referrers, events } = activity.reverse().reduce(
@@ -67,11 +69,11 @@ export async function getRealtimeData(
     events: events.reverse(),
     series: {
       views: pageviews,
-      visitors: sessions,
+      visitors: sessions.filter(({ x }) => x),
     },
     totals: {
       views: pageviews.reduce((sum: number, { y }: { y: number }) => Number(sum) + Number(y), 0),
-      visitors: sessions.reduce((sum: number, { y }: { y: number }) => Number(sum) + Number(y), 0),
+      visitors: Number(total?.y ?? 0),
       events: activity.filter(e => e.eventName).length,
       countries: Object.keys(countries).length,
     },

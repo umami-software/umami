@@ -3,13 +3,14 @@ import {
   DataColumn,
   DataTable,
   type DataTableProps,
-  Dialog,
-  DialogTrigger,
   Icon,
   Popover,
+  PopoverContent,
+  PopoverTrigger,
   Row,
   Text,
 } from '@umami/react-zen';
+import { SessionCardSkeleton } from '@/app/(main)/websites/[websiteId]/sessions/SessionCard';
 import { Avatar } from '@/components/common/Avatar';
 import { DateDistance } from '@/components/common/DateDistance';
 import { IconLabel } from '@/components/common/IconLabel';
@@ -19,6 +20,7 @@ import { useFormat, useMessages, useNavigation } from '@/components/hooks';
 import { Eye, FileText } from '@/components/icons';
 import { EventData } from '@/components/metrics/EventData';
 import { Lightning } from '@/components/svg';
+import { EventCard } from './EventCard';
 
 export function EventsTable(props: DataTableProps) {
   const { t, labels } = useMessages();
@@ -39,7 +41,21 @@ export function EventsTable(props: DataTableProps) {
   };
 
   return (
-    <DataTable {...props}>
+    <DataTable
+      {...props}
+      // The fixed columns need room beside them. On narrow windows the grid scrolls sideways.
+      style={props.displayMode === 'cards' ? undefined : { minWidth: 960 }}
+      renderCard={(row: any) => (
+        <EventCard
+          event={row}
+          sessionHref={updateParams({ session: row.sessionId })}
+          action={
+            row.hasData > 0 && <PropertiesButton websiteId={row.websiteId} eventId={row.id} />
+          }
+        />
+      )}
+      renderCardSkeleton={() => <SessionCardSkeleton />}
+    >
       <DataColumn id="event" label={t(labels.event)} width="2fr">
         {(row: any) => {
           return (
@@ -104,20 +120,20 @@ export function EventsTable(props: DataTableProps) {
 }
 
 const PropertiesButton = props => {
+  const { t, labels } = useMessages();
+
   return (
-    <DialogTrigger>
-      <Button variant="quiet">
+    <Popover>
+      <PopoverTrigger render={<Button variant="ghost" aria-label={t(labels.properties)} />}>
         <Row alignItems="center" gap>
           <Icon>
             <FileText />
           </Icon>
         </Row>
-      </Button>
-      <Popover side="right" sideOffset={8}>
-        <Dialog>
-          <EventData {...props} />
-        </Dialog>
-      </Popover>
-    </DialogTrigger>
+      </PopoverTrigger>
+      <PopoverContent side="right" sideOffset={8}>
+        <EventData {...props} />
+      </PopoverContent>
+    </Popover>
   );
 };

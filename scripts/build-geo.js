@@ -1,10 +1,10 @@
 /* eslint-disable no-console */
 import 'dotenv/config';
 import fs from 'node:fs';
+import https from 'node:https';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import https from 'https';
 import { list } from 'tar';
 
 if (process.env.SKIP_BUILD_GEO) {

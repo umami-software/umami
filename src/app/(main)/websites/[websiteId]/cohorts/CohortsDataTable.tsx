@@ -16,6 +16,7 @@ export function CohortsDataTable({ websiteId }: { websiteId?: string }) {
       allowSearch={true}
       autoFocus={false}
       allowPaging={true}
+      allowCardView={false}
       renderActions={renderActions}
     >
       {({ data }) => <CohortsTable data={data} />}

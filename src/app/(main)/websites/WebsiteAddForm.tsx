@@ -1,4 +1,11 @@
-import { Button, Form, FormField, FormSubmitButton, Row, TextField } from '@umami/react-zen';
+import {
+  Button,
+  DialogFooter,
+  Form,
+  FormField,
+  FormSubmitButton,
+  TextInput,
+} from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 import { DOMAIN_REGEX } from '@/lib/constants';
 
@@ -34,7 +41,7 @@ export function WebsiteAddForm({
         name="name"
         rules={{ required: t(labels.required) }}
       >
-        <TextField autoComplete="off" />
+        <TextInput autoComplete="off" />
       </FormField>
 
       <FormField
@@ -46,18 +53,18 @@ export function WebsiteAddForm({
           pattern: { value: DOMAIN_REGEX, message: t(messages.invalidDomain) },
         }}
       >
-        <TextField autoComplete="off" />
+        <TextInput autoComplete="off" />
       </FormField>
-      <Row justifyContent="flex-end" paddingTop="3" gap="3">
+      <DialogFooter>
         {onClose && (
-          <Button isDisabled={isPending} onPress={onClose}>
+          <Button variant="outline" disabled={isPending} onClick={onClose}>
             {t(labels.cancel)}
           </Button>
         )}
-        <FormSubmitButton data-test="button-submit" isDisabled={false}>
+        <FormSubmitButton data-test="button-submit" disabled={false}>
           {t(labels.save)}
         </FormSubmitButton>
-      </Row>
+      </DialogFooter>
     </Form>
   );
 }

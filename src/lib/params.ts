@@ -1,18 +1,18 @@
 import { DATA_TYPE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import type {
+  EventPropertyFilter,
   Filter,
   Operator,
   PropertyFilter,
   QueryFilters,
   QueryOptions,
-  EventPropertyFilter,
   SessionPropertyFilter,
 } from '@/lib/types';
 
 const VALID_OPERATORS: Operator[] = Object.values(OPERATORS);
 const VALID_EVENT_DATA_TYPES = Object.values(DATA_TYPE);
-const EVENT_PROPERTY_FILTER_PARAM = /^epf\d+$/;
-const SESSION_PROPERTY_FILTER_PARAM = /^spf\d+$/;
+export const EVENT_PROPERTY_FILTER_PARAM = /^epf\d+$/;
+export const SESSION_PROPERTY_FILTER_PARAM = /^spf\d+$/;
 
 function isValidEventDataType(value: number): value is (typeof VALID_EVENT_DATA_TYPES)[number] {
   return VALID_EVENT_DATA_TYPES.includes(value as (typeof VALID_EVENT_DATA_TYPES)[number]);
@@ -26,9 +26,31 @@ function resolveOperator(value?: string): Operator | undefined {
   return VALID_OPERATORS.find(operator => operator === value);
 }
 
+// Filters that match exact values hold a comma separated list, so commas inside a value are escaped.
+export function joinFilterValues(values: string[]) {
+  return values.map(value => String(value).replace(/[\\,]/g, '\\$&')).join(',');
+}
+
+export function splitFilterValues(value: string) {
+  const values = [''];
+
+  for (const token of value.match(/\\[\\,]|[\s\S]/g) ?? []) {
+    if (token === ',') {
+      values.push('');
+    } else {
+      values[values.length - 1] += token.length > 1 ? token[1] : token;
+    }
+  }
+
+  return values;
+}
+
 export function parseFilterValue(param: any) {
   if (typeof param === 'string') {
-    const operatorValues = Object.values(OPERATORS).join('|');
+    // Any other prefix belongs to the value, e.g. the referrer `t.co`.
+    const operatorValues = VALID_OPERATORS.filter(
+      operator => isEqualsOperator(operator) || isSearchOperator(operator),
+    ).join('|');
 
     const regex = new RegExp(`^(${operatorValues})\\.(.*)$`);
 
@@ -38,7 +60,7 @@ export function parseFilterValue(param: any) {
     const resolvedValue = value ?? param;
 
     if (resolvedOperator === OPERATORS.equals || resolvedOperator === OPERATORS.notEquals) {
-      return { operator: resolvedOperator, value: resolvedValue.split(',') };
+      return { operator: resolvedOperator, value: splitFilterValues(resolvedValue) };
     }
 
     return { operator: resolvedOperator, value: resolvedValue };
@@ -105,15 +127,32 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
   }, []);
 }
 
+// Filters on the same field are keyed path, path1, path2...
+export function getFreeFilterKey(filters: Record<string, any>, name: string) {
+  const baseName = name.replace(/\d+$/, '');
+  let key = baseName;
+
+  for (let i = 1; filters[key] !== undefined; i++) {
+    key = `${baseName}${i}`;
+  }
+
+  return key;
+}
+
+// A table search narrows the active filters, so it must not replace one or be joined by `or`.
+export function addSearchFilter(filters: QueryFilters, name: string, search: string) {
+  const key = getFreeFilterKey(filters, name);
+
+  filters[key] = `c.${search}`;
+  filters.searchKey = key;
+}
+
 export function filtersArrayToObject(filters: Filter[] | null | undefined) {
-  const nameCounts: Record<string, number> = {};
   return (filters ?? []).reduce((obj, filter: Filter) => {
     const { name, operator, value } = filter;
-    const count = nameCounts[name] ?? 0;
-    const key = count === 0 ? name : `${name}${count}`;
-    nameCounts[name] = count + 1;
+    const list = Array.isArray(value) && isEqualsOperator(operator);
 
-    obj[key] = `${operator}.${Array.isArray(value) ? value.join(',') : value}`;
+    obj[getFreeFilterKey(obj, name)] = `${operator}.${list ? joinFilterValues(value) : value}`;
 
     return obj;
   }, {});
@@ -159,10 +198,7 @@ export function parsePropertyFilters(
     const rawOperator = prefixedDotMatch ? prefixedDotMatch[2] : untypedDotMatch?.[1];
     const operator = resolveOperator(rawOperator);
 
-    if (
-      !operator ||
-      (explicitDataType !== undefined && !isValidEventDataType(explicitDataType))
-    ) {
+    if (!operator || (explicitDataType !== undefined && !isValidEventDataType(explicitDataType))) {
       return [];
     }
 

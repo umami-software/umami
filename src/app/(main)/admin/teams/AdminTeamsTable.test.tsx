@@ -4,6 +4,7 @@ import { render, screen } from '@/test/render';
 import { AdminTeamsTable } from './AdminTeamsTable';
 
 vi.mock('@/components/hooks', () => ({
+  useLocale: () => ({ dir: 'ltr' }),
   useMessages: () => ({
     t: (value: string) => value,
     labels: {
@@ -12,6 +13,8 @@ vi.mock('@/components/hooks', () => ({
       websites: 'Websites',
       owner: 'Owner',
       created: 'Created',
+      edit: 'Edit',
+      delete: 'Delete',
     },
   }),
 }));
@@ -58,5 +61,35 @@ describe('AdminTeamsTable', () => {
       '/admin/users/user-3',
     );
     expect(screen.queryByRole('link', { name: 'member' })).not.toBeInTheDocument();
+  });
+
+  test('renders inline edit and delete icon buttons with tooltips when showActions is true', async () => {
+    const { user } = render(
+      <AdminTeamsTable
+        showActions={true}
+        data={[
+          {
+            id: 'team-1',
+            name: 'Team',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            _count: { members: 1, websites: 1 },
+            members: [createMember('user-1', 'owner', ROLES.teamOwner)],
+          },
+        ]}
+      />,
+    );
+
+    const editButton = screen.getByTestId('link-button-edit');
+    const deleteButton = screen.getByTestId('link-button-delete');
+
+    expect(editButton).toHaveAttribute('href', '/admin/teams/team-1');
+    expect(editButton).not.toHaveAttribute('title');
+    expect(deleteButton).not.toHaveAttribute('title');
+
+    await user.hover(editButton);
+    expect(await screen.findByText('Edit')).toBeInTheDocument();
+
+    await user.hover(deleteButton);
+    expect(await screen.findByText('Delete')).toBeInTheDocument();
   });
 });

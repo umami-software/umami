@@ -1,10 +1,10 @@
 import {
   Button,
+  DialogFooter,
   Form,
-  FormButtons,
   FormField,
   FormSubmitButton,
-  TextField,
+  TextInput,
 } from '@umami/react-zen';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
 
@@ -29,12 +29,14 @@ export function TeamJoinForm({ onSave, onClose }: { onSave: () => void; onClose:
         name="accessCode"
         rules={{ required: t(labels.required) }}
       >
-        <TextField autoComplete="off" />
+        <TextInput autoComplete="off" />
       </FormField>
-      <FormButtons>
-        <Button onPress={onClose}>{t(labels.cancel)}</Button>
-        <FormSubmitButton variant="primary">{t(labels.join)}</FormSubmitButton>
-      </FormButtons>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          {t(labels.cancel)}
+        </Button>
+        <FormSubmitButton>{t(labels.join)}</FormSubmitButton>
+      </DialogFooter>
     </Form>
   );
 }

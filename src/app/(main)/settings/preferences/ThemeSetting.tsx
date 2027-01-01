@@ -1,10 +1,8 @@
-import { useTheme } from '@umami/react-zen';
+import { useThemeMode } from '@/components/hooks/useThemeMode';
 import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
 
 export function ThemeSetting() {
-  const { theme, setTheme } = useTheme();
+  const { mode, setThemeMode } = useThemeMode();
 
-  return (
-    <ThemeModeSelector value={theme} onChange={value => setTheme(value as 'light' | 'dark')} />
-  );
+  return <ThemeModeSelector value={mode} onChange={setThemeMode} />;
 }

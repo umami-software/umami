@@ -70,6 +70,8 @@ describe('getWebsiteEvents', () => {
     const { getWebsiteEvents, prismaRawQuery } = await loadModule({ mode: 'prisma' });
 
     const result = await getWebsiteEvents('website-1', {
+      startDate: new Date('2026-01-01'),
+      endDate: new Date('2026-01-02'),
       page: 1,
       pageSize: 20,
       maxResults: 10000,
@@ -117,6 +119,8 @@ describe('getWebsiteEvents', () => {
     const { getWebsiteEvents, clickhouseRawQuery } = await loadModule({ mode: 'clickhouse' });
 
     const result = await getWebsiteEvents('website-1', {
+      startDate: new Date('2026-01-01'),
+      endDate: new Date('2026-01-02'),
       page: 1,
       pageSize: 20,
       maxResults: 10000,
@@ -190,6 +194,8 @@ describe('getWebsiteEvents', () => {
     const { getWebsiteEvents } = await import('./getWebsiteEvents');
 
     await getWebsiteEvents('website-1', {
+      startDate: new Date('2026-01-01'),
+      endDate: new Date('2026-01-02'),
       page: 1,
       pageSize: 20,
       timezone: 'America/Los_Angeles',

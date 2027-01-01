@@ -4,6 +4,7 @@ export interface SubscriptionAccount {
   isNoBilling?: boolean | null;
   hasSubscription?: boolean | null;
   unlimitedWebsites?: boolean | null;
+  websiteLimit?: number | null;
   billingStatus?: string | null;
 }
 
@@ -48,6 +49,11 @@ export function normalizeSubscription(account?: SubscriptionAccount | null): Sub
 export function getCloudWebsiteLimit(account?: SubscriptionAccount | null): number | null {
   if (!account?.hasSubscription) {
     return CLOUD_FREE_WEBSITE_LIMIT;
+  }
+
+  // 0 means unlimited. Cache keys written before websiteLimit existed use the plan flags below.
+  if (typeof account.websiteLimit === 'number') {
+    return account.websiteLimit || null;
   }
 
   if (account.unlimitedWebsites) {

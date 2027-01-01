@@ -56,12 +56,12 @@ async function clickhouseQuery(
   filters: QueryFilters,
 ): Promise<WebsiteEventStatsData[]> {
   const { rawQuery, parseFilters } = clickhouse;
-  const { filterQuery, cohortQuery, queryParams } = parseFilters({
-    ...filters,
-    websiteId,
-  });
+  const { useRawEvents, filterQuery, cohortQuery, queryParams } = parseFilters(
+    { ...filters, websiteId },
+    { rollup: 'unfiltered' },
+  );
 
-  const sql = filterQuery || cohortQuery
+  const sql = useRawEvents
     ? `
       select
         count(*) as "events",

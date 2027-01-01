@@ -1,4 +1,4 @@
-import { Button, LoadingButton, Row } from '@umami/react-zen';
+import { Button, Row } from '@umami/react-zen';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useBoard, useMessages, useNavigation } from '@/components/hooks';
 
@@ -15,12 +15,12 @@ export function DashboardEditHeader() {
   return (
     <PageHeader title={t(labels.dashboard)}>
       <Row gap="3">
-        <Button variant="quiet" onPress={() => router.push(renderUrl('/dashboard', false))}>
+        <Button variant="ghost" onClick={() => router.push(renderUrl('/dashboard', false))}>
           {t(labels.cancel)}
         </Button>
-        <LoadingButton variant="primary" onPress={handleSave} isLoading={isPending}>
+        <Button onClick={handleSave} loading={isPending}>
           {t(labels.save)}
-        </LoadingButton>
+        </Button>
       </Row>
     </PageHeader>
   );

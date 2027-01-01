@@ -1,4 +1,4 @@
-import { Column, Label, Text, TextField } from '@umami/react-zen';
+import { Column, Label, Text, TextInput } from '@umami/react-zen';
 import { useConfig, useMessages } from '@/components/hooks';
 
 const SCRIPT_NAME = 'script.js';
@@ -36,9 +36,9 @@ export function WebsiteTrackingCode({
     <Column gap>
       {showHeader && <Label>{t(labels.trackingCode)}</Label>}
       <Text color="muted">{t(messages.trackingCode)}</Text>
-      <TextField
+      <TextInput
         value={code}
-        isReadOnly
+        readOnly
         allowCopy
         asTextArea
         resize="none"

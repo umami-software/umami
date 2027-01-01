@@ -1,15 +1,15 @@
-import { getBoardEntityIds } from '@/lib/boards';
+import { getShareBoardEntityIds } from '@/lib/boards';
 import { ENTITY_TYPE, ROLES, SHARE_TOKEN_TYPE } from '@/lib/constants';
 import { secret } from '@/lib/crypto';
 import { createToken } from '@/lib/jwt';
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
 import { json, notFound } from '@/lib/response';
-import type { Auth, BoardParameters, WhiteLabel } from '@/lib/types';
+import type { Auth, BoardParameters, ShareParameters, WhiteLabel } from '@/lib/types';
 import { canViewLink, canViewPixel, canViewWebsite } from '@/permissions';
 import { getBoard, getLink, getPixel, getShareByCode, getUser, getWebsite } from '@/queries/prisma';
 
-type BoardEntityIds = ReturnType<typeof getBoardEntityIds>;
+type BoardEntityIds = ReturnType<typeof getShareBoardEntityIds>;
 type OwnedEntity = { userId?: string | null; teamId?: string | null } | null;
 
 async function getAccountId(entity: { userId?: string; teamId?: string }): Promise<string | null> {
@@ -138,17 +138,21 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     if (!board) return notFound();
     entity = board;
     data.boardId = share.entityId;
-    const boardEntityIds = getBoardEntityIds({
-      type: board.type,
-      parameters: board.parameters as BoardParameters,
-    });
+    const boardEntityIds = getShareBoardEntityIds(
+      {
+        type: board.type,
+        parameters: board.parameters as BoardParameters,
+      },
+      share.parameters as ShareParameters,
+    );
     const authorizedEntityIds = await filterBoardEntityIdsForShare(board, boardEntityIds);
     data.websiteIds = authorizedEntityIds.websiteIds;
     data.pixelIds = authorizedEntityIds.pixelIds;
     data.linkIds = authorizedEntityIds.linkIds;
   } else if (share.shareType === ENTITY_TYPE.website) {
-    entity = await getWebsite(share.entityId);
-    if (!entity) return notFound();
+    const website = await getWebsite(share.entityId);
+    if (!website || website.deletedAt) return notFound();
+    entity = website;
     data.websiteId = share.entityId;
   } else if (share.shareType === ENTITY_TYPE.pixel) {
     entity = await getPixel(share.entityId);

@@ -1,5 +1,8 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import type { ShareData } from '@/app/share/ShareProvider';
 import {
   AlignEndHorizontal,
+  Bot,
   Bug,
   ChartPie,
   Clock,
@@ -14,201 +17,107 @@ import {
   Video,
 } from '@/components/icons';
 import { Funnel, Gauge, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
+import {
+  getShareGroups,
+  getSharePath,
+  getWebsiteGroups,
+  SECTION_RESETS,
+  sectionPath,
+  shareSectionUrl,
+  type WebsiteSection,
+} from '@/lib/share-sections';
+import { findSelectedNavKey } from '@/lib/url';
 import { useConfig } from './useConfig';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
-export function useWebsiteNavItems(websiteId: string) {
+export interface NavItem {
+  id: string;
+  label: string;
+  path: string;
+  icon?: ReactNode;
+  exact?: boolean;
+  children?: NavItem[];
+}
+
+export interface NavSection {
+  label: string;
+  items: NavItem[];
+}
+
+const icons = {
+  overview: <Eye />,
+  events: <Lightning />,
+  sessions: <User />,
+  compare: <AlignEndHorizontal />,
+  breakdown: <Sheet />,
+  'search-console': <Search />,
+  'ai-traffic': <Bot />,
+  goals: <Target />,
+  funnels: <Funnel />,
+  journeys: <Path />,
+  retention: <Magnet />,
+  replays: <Video />,
+  heatmaps: <Flame />,
+  segments: <ChartPie />,
+  cohorts: <UserPlus />,
+  'google-ads': <Megaphone />,
+  utm: <Tag />,
+  revenue: <Money />,
+  attribution: <Network />,
+  realtime: <Clock />,
+  performance: <Gauge />,
+  errors: <Bug />,
+} satisfies Record<WebsiteSection, ReactNode>;
+
+export function useWebsiteNavItems(websiteId: string, share?: ShareData) {
   const { t, labels } = useMessages();
-  const { pathname, renderUrl } = useNavigation();
+  const { pathname, query, renderUrl } = useNavigation();
   const config = useConfig();
-  const resetParams = {
-    search: undefined,
-    page: undefined,
-  };
-
   const renderPath = (path: string) =>
-    renderUrl(`/websites/${websiteId}${path}`, {
-      ...resetParams,
-      event: undefined,
-      compare: undefined,
-      view: undefined,
-      unit: undefined,
-      excludeBounce: undefined,
-    });
+    share
+      ? shareSectionUrl(share, path, query)
+      : renderUrl(`/websites/${websiteId}${path}`, SECTION_RESETS);
+  const groups = share ? getShareGroups(share.parameters) : getWebsiteGroups(!!config?.cloudMode);
+  const items: NavSection[] = groups.map(group => ({
+    label: t(labels[group.section]),
+    items: group.items.map(item => ({
+      id: item.id,
+      label: t('message' in item ? item.message : labels[item.id]),
+      icon: icons[item.id],
+      path: renderPath(sectionPath(item.id)),
+      exact: item.id === 'overview',
+      children:
+        'children' in item
+          ? item.children.map(child => ({
+              id: child.id,
+              label: t('message' in child ? child.message : labels[child.label]),
+              path: renderPath(`/${child.path}`),
+            }))
+          : undefined,
+    })),
+  }));
 
-  const items = [
-    {
-      label: t(labels.traffic),
-      items: [
-        {
-          id: 'overview',
-          label: t(labels.overview),
-          icon: <Eye />,
-          path: renderPath(''),
-        },
-        {
-          id: 'events',
-          label: t(labels.events),
-          icon: <Lightning />,
-          path: renderPath('/events'),
-        },
-        {
-          id: 'sessions',
-          label: t(labels.sessions),
-          icon: <User />,
-          path: renderPath('/sessions'),
-        },
-        {
-          id: 'compare',
-          label: t(labels.compare),
-          icon: <AlignEndHorizontal />,
-          path: renderPath('/compare'),
-        },
-        {
-          id: 'breakdown',
-          label: t(labels.breakdown),
-          icon: <Sheet />,
-          path: renderPath('/breakdown'),
-        },
-        // Google Search Console is a Cloud integration.
-        ...(config?.cloudMode
-          ? [
-              {
-                id: 'search-console',
-                label: t('searchConsole.searches'),
-                icon: <Search />,
-                path: renderPath('/search-console'),
-              },
-            ]
-          : []),
-      ],
-    },
-    {
-      label: t(labels.behavior),
-      items: [
-        {
-          id: 'goals',
-          label: t(labels.goals),
-          icon: <Target />,
-          path: renderPath('/goals'),
-        },
-        {
-          id: 'funnel',
-          label: t(labels.funnels),
-          icon: <Funnel />,
-          path: renderPath('/funnels'),
-        },
-        {
-          id: 'journeys',
-          label: t(labels.journeys),
-          icon: <Path />,
-          path: renderPath('/journeys'),
-        },
-        {
-          id: 'retention',
-          label: t(labels.retention),
-          icon: <Magnet />,
-          path: renderPath('/retention'),
-        },
-        {
-          id: 'replays',
-          label: t(labels.replays),
-          icon: <Video />,
-          path: renderPath('/replays'),
-        },
-        {
-          id: 'heatmaps',
-          label: t(labels.heatmaps),
-          icon: <Flame />,
-          path: renderPath('/heatmaps'),
-        },
-      ],
-    },
-    {
-      label: t(labels.audience),
-      items: [
-        {
-          id: 'segments',
-          label: t(labels.segments),
-          icon: <ChartPie />,
-          path: renderPath('/segments'),
-        },
-        {
-          id: 'cohorts',
-          label: t(labels.cohorts),
-          icon: <UserPlus />,
-          path: renderPath('/cohorts'),
-        },
-      ],
-    },
-    {
-      label: t(labels.growth),
-      items: [
-        // Google Ads is a Cloud integration.
-        ...(config?.cloudMode
-          ? [
-              {
-                id: 'google-ads',
-                label: t('ads.ads'),
-                icon: <Megaphone />,
-                path: renderPath('/google-ads'),
-              },
-            ]
-          : []),
-        {
-          id: 'utm',
-          label: t(labels.utm),
-          icon: <Tag />,
-          path: renderPath('/utm'),
-        },
-        {
-          id: 'revenue',
-          label: t(labels.revenue),
-          icon: <Money />,
-          path: renderPath('/revenue'),
-        },
-        {
-          id: 'attribution',
-          label: t(labels.attribution),
-          icon: <Network />,
-          path: renderPath('/attribution'),
-        },
-      ],
-    },
-    {
-      label: t(labels.monitoring),
-      items: [
-        {
-          id: 'realtime',
-          label: t(labels.realtime),
-          icon: <Clock />,
-          path: renderPath('/realtime'),
-        },
-        {
-          id: 'performance',
-          label: t(labels.performance),
-          icon: <Gauge />,
-          path: renderPath('/performance'),
-        },
-        {
-          id: 'errors',
-          label: t('errorTracking.title'),
-          icon: <Bug />,
-          path: renderPath('/errors'),
-        },
-      ],
-    },
-  ];
-
-  const selectedKey = items
-    .flatMap(e => e.items)
-    .find(
-      ({ path }) =>
-        path &&
-        (pathname.endsWith(path.split('?')[0]) ||
-          (path.split('?')[0].endsWith('/errors') && pathname.includes('/errors/'))),
-    )?.id;
-
+  const selectedKey = findSelectedNavKey(
+    items.flatMap(group => group.items),
+    share ? `/share/${share.slug}${sectionPath(getSharePath(pathname))}` : pathname,
+  );
   return { items, selectedKey, renderPath };
+}
+
+/**
+ * Open state for a nav item with sub-items. Collapsed by default, and opens itself when one of
+ * its sub-items becomes the selected page so the selection is never hidden.
+ */
+export function useNavGroupOpen(item: NavItem, selectedKey?: string) {
+  const hasSelectedChild = !!item.children?.some(child => child.id === selectedKey);
+  const [open, setOpen] = useState(hasSelectedChild);
+
+  useEffect(() => {
+    if (hasSelectedChild) {
+      setOpen(true);
+    }
+  }, [hasSelectedChild]);
+
+  return { open, setOpen, hasSelectedChild };
 }

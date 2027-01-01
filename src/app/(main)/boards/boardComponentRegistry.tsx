@@ -11,12 +11,10 @@ import { BoardUTM } from '@/app/(main)/websites/[websiteId]/(reports)/utm/BoardU
 import { BoardEventProperties } from '@/app/(main)/websites/[websiteId]/events/BoardEventProperties';
 import { EventsMetricsBar } from '@/app/(main)/websites/[websiteId]/events/EventsMetricsBar';
 import { BoardRealtimeActiveUsers } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeActiveUsers';
-import { BoardRealtimeChart } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeChart';
-import { BoardRealtimeMetricsBar } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeMetricsBar';
+import { BoardRealtimePanel } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimePanel';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
 import { WebsiteMetricsBar } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
 import {
-  Activity,
   Calendar,
   ChartColumnBig,
   ChartPie,
@@ -30,20 +28,37 @@ import {
 } from '@/components/icons';
 import { EventsChart } from '@/components/metrics/EventsChart';
 import { MetricsTable } from '@/components/metrics/MetricsTable';
-import { WeeklyTraffic } from '@/components/metrics/WeeklyTraffic';
+import { WeeklyTrafficChart } from '@/components/metrics/WeeklyTrafficChart';
 import { WorldMap } from '@/components/metrics/WorldMap';
+import {
+  BOARD_ENTITY_TYPES,
+  type BoardEntityType,
+  type BoardType,
+  isScopedBoardType,
+} from '@/lib/boards';
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/lib/constants';
+import type { BoardComponentConfig } from '@/lib/types';
 
 export interface ConfigField {
   name: string;
   label: string;
-  type: 'select' | 'number' | 'text' | 'textarea' | 'report' | 'event' | 'eventProperty';
+  type:
+    | 'select'
+    | 'segmented'
+    | 'number'
+    | 'text'
+    | 'textarea'
+    | 'report'
+    | 'event'
+    | 'eventProperty';
   options?: { label: string; value: string }[];
   optionsByEntityType?: Record<string, { label: string; value: string }[]>;
   defaultValue?: any;
   reportType?: string;
   required?: boolean;
 }
+
+export type BoardComponentSurface = 'none' | 'panel' | 'panel-flush';
 
 export interface ComponentDefinition {
   type: string;
@@ -56,7 +71,12 @@ export interface ComponentDefinition {
   componentByEntityType?: Record<string, ComponentType<any>>;
   defaultProps?: Record<string, any>;
   configFields?: ConfigField[];
-  requiresWebsite?: boolean;
+  // Keep preview implementations and their sample data in the editor.
+  preview: keyof typeof import('./[boardId]/boardPreviews');
+  entities: 'none' | readonly [BoardEntityType, ...BoardEntityType[]];
+  fixedEntityOnly?: boolean;
+  /** How the board frames this component: 'none' rests directly on the page (self-framed), 'panel' wraps in a padded card, 'panel-flush' wraps in a flush card. Defaults to 'panel'. */
+  surface?: BoardComponentSurface;
 }
 
 export const CATEGORIES = [
@@ -128,10 +148,18 @@ const PixelMetricsBarAdapter = ({ websiteId }: { websiteId?: string }) =>
 const LinkMetricsBarAdapter = ({ websiteId }: { websiteId?: string }) =>
   websiteId ? <LinkMetricsBar linkId={websiteId} /> : null;
 
+const ALL_ENTITIES = [
+  BOARD_ENTITY_TYPES.website,
+  BOARD_ENTITY_TYPES.pixel,
+  BOARD_ENTITY_TYPES.link,
+] as const;
+
 const componentDefinitions: ComponentDefinition[] = [
   // Overview
   {
     type: 'WebsiteMetricsBar',
+    preview: 'WebsiteMetricsBarPreview',
+    entities: ALL_ENTITIES,
     name: 'Metrics bar',
     description: 'Key metrics: views, visitors, bounces, time on site',
     category: 'overview',
@@ -142,18 +170,25 @@ const componentDefinitions: ComponentDefinition[] = [
       pixel: PixelMetricsBarAdapter,
       link: LinkMetricsBarAdapter,
     },
+    surface: 'none',
   },
   {
     type: 'EventsMetricsBar',
+    preview: 'EventsMetricsBarPreview',
+    entities: ['website'],
     name: 'Event metrics bar',
     description: 'Key metrics: visitors, visits, events, unique events',
     category: 'overview',
     group: 'Events',
     icon: PanelTop,
     component: EventsMetricsBar,
+    surface: 'none',
   },
   {
     type: 'Goal',
+    preview: 'GoalPreview',
+    entities: ['website'],
+    fixedEntityOnly: true,
     name: 'Goal',
     description: 'Conversion progress for a saved goal',
     category: 'overview',
@@ -172,6 +207,9 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'Funnel',
+    preview: 'FunnelPreview',
+    entities: ['website'],
+    fixedEntityOnly: true,
     name: 'Funnel',
     description: 'Step conversion for a saved funnel',
     category: 'overview',
@@ -190,6 +228,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'WebsiteChart',
+    preview: 'WebsiteChartPreview',
+    entities: ALL_ENTITIES,
     name: 'Visitors chart',
     description: 'Page views and visitors over time',
     category: 'overview',
@@ -199,12 +239,15 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'UTM',
+    preview: 'UTMPreview',
+    entities: ['website'],
     name: 'UTM',
     description: 'List and pie chart for one UTM parameter',
     category: 'visualization',
     group: 'Growth',
     icon: ChartPie,
     component: BoardUTM,
+    surface: 'none',
     defaultProps: { param: 'utm_source', limit: 10 },
     configFields: [
       {
@@ -217,32 +260,16 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
     ],
   },
   {
-    type: 'RealtimeHeader',
-    name: 'Realtime metrics bar',
-    description: 'Live views, visitors, events, and countries',
-    category: 'overview',
-    group: 'Realtime',
-    icon: PanelTop,
-    component: BoardRealtimeMetricsBar,
-  },
-  {
-    type: 'RealtimeChart',
-    name: 'Realtime chart',
-    description: 'Live visitors and page views by minute',
-    category: 'visualization',
-    group: 'Realtime',
-    icon: Activity,
-    component: BoardRealtimeChart,
-  },
-  {
     type: 'RealtimeActiveUsers',
+    preview: 'RealtimeActiveUsersPreview',
+    entities: ['website'],
     name: 'Active users',
     description: 'Current visitors online',
     category: 'overview',
@@ -252,12 +279,15 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'RevenueMetricsBar',
+    preview: 'RevenueMetricsBarPreview',
+    entities: ['website'],
     name: 'Revenue metrics bar',
     description: 'Revenue summary: total, AOV, ARPU, orders, and customers',
     category: 'overview',
     group: 'Revenue',
     icon: PanelTop,
     component: BoardRevenueMetricsBar,
+    surface: 'none',
     defaultProps: { currency: DEFAULT_CURRENCY },
     configFields: [
       {
@@ -271,6 +301,8 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'RevenueChart',
+    preview: 'RevenueChartPreview',
+    entities: ['website'],
     name: 'Revenue chart',
     description: 'Revenue over time',
     category: 'visualization',
@@ -290,12 +322,15 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'RevenueMetricsTable',
+    preview: 'RevenueMetricsTablePreview',
+    entities: ['website'],
     name: 'Revenue metrics table',
     description: 'Revenue breakdown by source or location',
     category: 'tables',
     group: 'Revenue',
     icon: Sheet,
     component: BoardRevenueMetricsTable,
+    surface: 'none',
     defaultProps: { type: 'referrer', currency: DEFAULT_CURRENCY },
     configFields: [
       {
@@ -317,12 +352,15 @@ const componentDefinitions: ComponentDefinition[] = [
 
   {
     type: 'MetricsTable',
+    preview: 'MetricsTablePreview',
+    entities: ALL_ENTITIES,
     name: 'Metrics table',
     description: 'Table of metrics by dimension',
     category: 'tables',
     group: 'Traffic',
     icon: Sheet,
     component: MetricsTable,
+    surface: 'none',
     defaultProps: { type: 'path', limit: 10 },
     configFields: [
       {
@@ -339,7 +377,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
@@ -349,24 +387,32 @@ const componentDefinitions: ComponentDefinition[] = [
   // Visualization
   {
     type: 'WorldMap',
+    preview: 'WorldMapPreview',
+    entities: ALL_ENTITIES,
     name: 'World map',
     description: 'Geographic distribution of visitors',
     category: 'visualization',
     group: 'Traffic',
     icon: Globe,
     component: WorldMap,
+    surface: 'panel-flush',
   },
   {
     type: 'WeeklyTraffic',
+    preview: 'WeeklyTrafficPreview',
+    entities: ['website'],
     name: 'Weekly traffic',
-    description: 'Traffic heatmap by day and hour',
+    description: 'Traffic by day and hour',
     category: 'visualization',
     group: 'Traffic',
     icon: Calendar,
-    component: WeeklyTraffic,
+    component: WeeklyTrafficChart,
+    surface: 'panel-flush',
   },
   {
     type: 'EventsChart',
+    preview: 'EventsChartPreview',
+    entities: ['website'],
     name: 'Events chart',
     description: 'Custom events over time',
     category: 'visualization',
@@ -376,12 +422,15 @@ const componentDefinitions: ComponentDefinition[] = [
   },
   {
     type: 'EventProperties',
+    preview: 'EventPropertiesPreview',
+    entities: ['website'],
     name: 'Event properties',
     description: 'List and pie chart for one property of an event',
     category: 'visualization',
     group: 'Events',
     icon: ChartPie,
     component: BoardEventProperties,
+    surface: 'none',
     defaultProps: { limit: 10 },
     configFields: [
       {
@@ -399,7 +448,7 @@ const componentDefinitions: ComponentDefinition[] = [
       {
         name: 'limit',
         label: 'Rows',
-        type: 'select',
+        type: 'segmented',
         options: LIMIT_OPTIONS,
         defaultValue: '10',
       },
@@ -409,13 +458,14 @@ const componentDefinitions: ComponentDefinition[] = [
   // Content
   {
     type: 'TextBlock',
+    preview: 'TextBlockPreview',
+    entities: 'none',
     name: 'Text',
     description: 'Free-form text content',
     category: 'content',
     group: 'Content',
     icon: FileText,
     component: TextBlock,
-    requiresWebsite: false,
     defaultProps: { text: '' },
     configFields: [
       {
@@ -428,7 +478,36 @@ const componentDefinitions: ComponentDefinition[] = [
   },
 ];
 
-const definitionMap = new Map(componentDefinitions.map(def => [def.type, def]));
+// Saved boards can still render and edit these panels, but the picker no longer offers them.
+const legacyDefinitions: ComponentDefinition[] = [
+  {
+    type: 'RealtimeHeader',
+    preview: 'RealtimeHeaderPreview',
+    entities: ['website'],
+    name: 'Realtime metrics bar',
+    description: 'Live views, visitors, events, and countries',
+    category: 'overview',
+    group: 'Realtime',
+    icon: PanelTop,
+    component: BoardRealtimePanel,
+    surface: 'none',
+  },
+  {
+    type: 'RealtimeChart',
+    preview: 'RealtimeChartPreview',
+    entities: ['website'],
+    name: 'Realtime chart',
+    description: 'Live visitors and page views by minute',
+    category: 'visualization',
+    group: 'Realtime',
+    icon: ChartColumnBig,
+    component: ({ websiteId }) => <BoardRealtimePanel websiteId={websiteId} chart />,
+  },
+];
+
+const definitionMap = new Map(
+  [...componentDefinitions, ...legacyDefinitions].map(def => [def.type, def]),
+);
 
 export function getComponentDefinitions(): ComponentDefinition[] {
   return componentDefinitions;
@@ -438,6 +517,101 @@ export function getComponentDefinition(type: string): ComponentDefinition | unde
   return definitionMap.get(type);
 }
 
+// Board parameters are stored as sent, so a component only receives the settings its editor offers.
+export function getComponentProps(def: ComponentDefinition, props: BoardComponentConfig['props']) {
+  const names = (def.configFields ?? []).flatMap(({ name, type }) =>
+    // The property picker also saves the property's data type.
+    type === 'eventProperty' ? [name, 'dataType'] : [name],
+  );
+
+  return Object.fromEntries(
+    names.filter(name => props?.[name] !== undefined).map(name => [name, props[name]]),
+  );
+}
+
 export function getComponentsByCategory(category: string): ComponentDefinition[] {
   return componentDefinitions.filter(def => def.category === category);
+}
+
+const COMPONENT_GROUP_ORDER: string[] = [
+  'Traffic',
+  'Events',
+  'Behavior',
+  'Realtime',
+  'Growth',
+  'Revenue',
+  'Content',
+];
+
+export function getDefaultConfigValues(
+  def: ComponentDefinition,
+  config?: BoardComponentConfig,
+  entityType?: BoardEntityType,
+) {
+  const defaults: Record<string, any> = {};
+
+  for (const field of def.configFields ?? []) {
+    defaults[field.name] = field.defaultValue;
+  }
+
+  if (def.defaultProps) {
+    Object.assign(defaults, def.defaultProps);
+  }
+
+  for (const field of def.configFields ?? []) {
+    if (field.type !== 'select' && field.type !== 'segmented') {
+      continue;
+    }
+
+    const options = (entityType && field.optionsByEntityType?.[entityType]) ?? field.options;
+    const currentValue = defaults[field.name];
+
+    if (options?.length && !options.some(option => String(option.value) === String(currentValue))) {
+      defaults[field.name] = options[0].value;
+    }
+  }
+
+  if (config?.props) {
+    Object.assign(defaults, config.props);
+  }
+
+  return defaults;
+}
+
+export function isBoardComponentSupported(
+  def: ComponentDefinition,
+  entityType?: BoardEntityType,
+  boardType?: BoardType,
+) {
+  if (def.fixedEntityOnly && isScopedBoardType(boardType)) return false;
+  return !entityType || def.entities === 'none' || def.entities.includes(entityType);
+}
+
+export function getComponentGroups(
+  boardType: BoardType,
+  entityType: BoardEntityType | undefined,
+  search: string,
+  selectedType?: string,
+) {
+  const query = search.trim().toLowerCase();
+  const groups = new Map<string, ComponentDefinition[]>();
+  for (const def of componentDefinitions) {
+    if (def.type !== selectedType && !isBoardComponentSupported(def, entityType, boardType))
+      continue;
+    const group = def.group ?? 'Other';
+    if (
+      query &&
+      ![def.name, def.description, def.group].some(text => text?.toLowerCase().includes(query))
+    )
+      continue;
+    const items = groups.get(group) ?? [];
+    items.push(def);
+    groups.set(group, items);
+  }
+  const order = new Map(COMPONENT_GROUP_ORDER.map((group, index) => [group, index]));
+  return Array.from(groups, ([group, definitions]) => ({ group, definitions })).sort(
+    (a, b) =>
+      (order.get(a.group) ?? Number.MAX_SAFE_INTEGER) -
+        (order.get(b.group) ?? Number.MAX_SAFE_INTEGER) || a.group.localeCompare(b.group),
+  );
 }

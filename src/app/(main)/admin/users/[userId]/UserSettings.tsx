@@ -1,4 +1,5 @@
-import { Column, Tab, TabList, TabPanel, Tabs } from '@umami/react-zen';
+import { Column, Tabs, TabsList, TabsPanel, TabsTab } from '@umami/react-zen';
+import { Panel } from '@/components/common/Panel';
 import { useMessages } from '@/components/hooks';
 import { UserEditForm } from './UserEditForm';
 import { UserTwoFactorSettings } from './UserTwoFactorSettings';
@@ -10,20 +11,28 @@ export function UserSettings({ userId }: { userId: string }) {
   return (
     <Column gap="6">
       <Tabs>
-        <TabList>
-          <Tab id="details">{t(labels.details)}</Tab>
-          <Tab id="websites">{t(labels.websites)}</Tab>
-          <Tab id="security">{t(labels.security)}</Tab>
-        </TabList>
-        <TabPanel id="details" style={{ width: 500 }}>
-          <UserEditForm userId={userId} />
-        </TabPanel>
-        <TabPanel id="websites">
+        <TabsList>
+          <TabsTab value="details">{t(labels.details)}</TabsTab>
+          <TabsTab value="websites">{t(labels.websites)}</TabsTab>
+          <TabsTab value="security">{t(labels.security)}</TabsTab>
+        </TabsList>
+        <TabsPanel value="details">
+          <Panel>
+            <Column maxWidth="500px">
+              <UserEditForm userId={userId} />
+            </Column>
+          </Panel>
+        </TabsPanel>
+        <TabsPanel value="websites">
           <UserWebsites userId={userId} />
-        </TabPanel>
-        <TabPanel id="security" style={{ width: 500 }}>
-          <UserTwoFactorSettings userId={userId} />
-        </TabPanel>
+        </TabsPanel>
+        <TabsPanel value="security">
+          <Panel>
+            <Column maxWidth="500px">
+              <UserTwoFactorSettings userId={userId} />
+            </Column>
+          </Panel>
+        </TabsPanel>
       </Tabs>
     </Column>
   );

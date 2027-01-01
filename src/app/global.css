@@ -1,14 +1,57 @@
+@import "./theme.css";
+
+/* Tint the canvas so cards stand out while keeping controls on the base surface. */
 :root {
-  --zen-font-family: var(--font-inter), sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --surface-canvas: var(--surface-secondary);
 }
 
-/* Preserve the brand accent when Zen applies its light or dark theme tokens. */
-:root,
-[data-theme="light"],
-[data-theme="dark"],
-.dark {
-  --zen-primary: oklch(62.3% 0.214 259.815);
-  --zen-primary-fg: oklch(98.5% 0 0);
+:root.dark {
+  --surface-canvas: color-mix(in oklch, var(--surface-base) 97%, var(--text-default));
+}
+
+/* The default hover surface matches the tinted sidebar in light mode. */
+[data-sidebar="sidebar"] {
+  --surface-selected: var(--surface-hover-strong);
+  --text-on-selected: var(--text-default);
+  --surface-hover: color-mix(in oklch, var(--surface-canvas), var(--surface-selected));
+}
+
+[data-sidebar="menu"] [data-active] {
+  --surface-hover: var(--surface-selected);
+  --text-on-hover: var(--text-on-selected);
+}
+
+[data-slot="tabs-list"][data-variant="default"],
+[data-slot="segmented-control"] {
+  background-color: color-mix(in oklch, var(--surface-canvas) 96%, var(--text-default));
+}
+
+.dark [data-slot="tabs-list"][data-variant="default"],
+.dark [data-slot="segmented-control"] {
+  background-color: color-mix(in oklch, var(--surface-canvas) 90%, var(--text-default));
+}
+
+/* Filter bar: lighter surface than tab lists/toggle groups, framed by a border so card chips
+   stand out cleanly inside. */
+[data-slot="filter-bar"] {
+  background-color: color-mix(in oklch, var(--surface-canvas) 98.5%, var(--text-default));
+}
+
+.dark [data-slot="filter-bar"] {
+  background-color: color-mix(in oklch, var(--surface-canvas) 95%, var(--text-default));
+}
+
+/* Keep default skeletons visible on the tinted canvas. */
+@layer components {
+  [data-slot="skeleton"] {
+    background-color: var(--border-default);
+  }
+}
+
+/* Hide the underlying dialog while keeping its tabs and scroll position mounted. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-nested-open] {
+  visibility: hidden;
 }
 
 /* Zen's rem-based typography and spacing assume the browser's default root size. */
@@ -18,9 +61,7 @@ html {
 
 html,
 body {
-  font-family: var(--zen-font-family), sans-serif;
-  color: var(--zen-fg);
-  background-color: var(--zen-surface-raised);
+  font-family: var(--font-sans);
   width: 100%;
   min-height: 100vh;
 }
@@ -33,7 +74,20 @@ html[style*="padding-right"] {
   padding-right: 0 !important;
 }
 
-/* Fix autofill background color to match theme */
+/* Keep input-group controls inside their rounded border so browser autofill or extension fills
+   cannot paint over the top/bottom border or square off the corners. */
+[data-slot="input-group"]:not([data-variant="quiet"]):has(
+  > input[data-slot="input-group-control"]
+) {
+  overflow: hidden;
+}
+
+[data-slot="input-group"]:not([data-variant="quiet"]) > input[data-slot="input-group-control"] {
+  height: 100%;
+}
+
+/* Fix autofill background color to match theme without painting an inset shadow over borders or
+   dark-mode translucent input surfaces. */
 input:is(:-webkit-autofill, :autofill),
 input:is(:-webkit-autofill, :autofill):hover,
 input:is(:-webkit-autofill, :autofill):focus,
@@ -44,77 +98,47 @@ textarea:is(:-webkit-autofill, :autofill):focus,
 select:is(:-webkit-autofill, :autofill),
 select:is(:-webkit-autofill, :autofill):hover,
 select:is(:-webkit-autofill, :autofill):focus {
-  color: var(--zen-fg) !important;
-  caret-color: var(--zen-fg);
-  box-shadow: 0 0 0 1000px var(--zen-surface) inset !important;
-  -webkit-box-shadow: 0 0 0 1000px var(--zen-surface) inset !important;
-  -webkit-text-fill-color: var(--zen-fg) !important;
+  color: var(--text-default) !important;
+  caret-color: var(--text-default);
+  -webkit-text-fill-color: var(--text-default) !important;
+  filter: none;
   transition:
-    background-color 5000s ease-in-out 0s,
-    color 5000s ease-in-out 0s;
+    background-color 1s 600000s,
+    color 1s 600000s;
+}
+
+/* Center empty states across the full body when a DataTable stretches to match a sibling. */
+[data-slot="data-table"]:not([data-display-mode="cards"]):has([data-slot="data-table-empty"]) {
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+}
+
+[data-slot="data-table"]
+  [data-slot="table-body"]
+  > [data-slot="table-row"]:has([data-slot="data-table-empty"]) {
+  align-items: center;
+  border-bottom: 0;
+}
+
+/* Frame card-mode empty states in a fixed-height card so they do not rest directly on the page. */
+[data-slot="data-table"][data-display-mode="cards"] > [data-slot="data-table-empty"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-card);
+}
+
+.badge-success {
+  color: var(--text-on-success-tint);
+  background-color: var(--surface-success-tint);
 }
 
 /* Code snippet textareas */
 .code-textarea textarea {
   min-height: 100px;
   padding-right: 36px;
-}
-
-/* rrweb-player overrides */
-.rr-controller__btns {
-  gap: 8px;
-}
-
-[data-theme="dark"] .rr-controller__btns button {
-  color: black;
-}
-
-[data-theme="dark"] .rr-controller__btns .label {
-  color: black;
-}
-
-@media (max-width: 640px) {
-  .rr-controller {
-    height: auto !important;
-    padding: 8px 0 10px;
-    gap: 8px;
-    overflow: hidden;
-  }
-
-  .rr-timeline {
-    width: calc(100% - 24px) !important;
-    gap: 4px;
-  }
-
-  .rr-timeline__time {
-    width: auto !important;
-    min-width: 44px;
-    font-size: 12px;
-  }
-
-  .rr-progress {
-    margin: 0 2px;
-  }
-
-  .rr-controller__btns {
-    width: calc(100% - 24px);
-    box-sizing: border-box;
-    flex-wrap: wrap;
-    justify-content: center;
-    column-gap: 6px;
-    row-gap: 8px;
-    font-size: 12px;
-    overflow: hidden;
-  }
-
-  .rr-controller__btns button {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-  }
-
-  .rr-controller__btns .label {
-    margin: 0 4px;
-    font-size: 12px;
-  }
 }

@@ -1,9 +1,9 @@
 import { DataGrid } from '@/components/common/DataGrid';
-import Link from '@/components/common/Link';
+import { TextLink } from '@/components/common/TextLink';
 import { useLoginQuery, useNavigation, useUserTeamsQuery } from '@/components/hooks';
 import { TeamsTable } from './TeamsTable';
 
-export function TeamsDataTable() {
+export function TeamsDataTable({ allowCardView }: { allowCardView?: boolean } = {}) {
   const { user } = useLoginQuery();
   const query = useUserTeamsQuery(user.id);
   const { pathname } = useNavigation();
@@ -11,14 +11,14 @@ export function TeamsDataTable() {
 
   const renderLink = (row: any) => {
     return (
-      <Link key={row.id} href={`${isSettings ? '/settings' : ''}/teams/${row.id}`}>
+      <TextLink key={row.id} href={`${isSettings ? '/settings' : ''}/teams/${row.id}`}>
         {row.name}
-      </Link>
+      </TextLink>
     );
   };
 
   return (
-    <DataGrid query={query}>
+    <DataGrid query={query} allowCardView={allowCardView ?? !isSettings}>
       {({ data }) => {
         return <TeamsTable data={data} renderLink={renderLink} />;
       }}

@@ -914,6 +914,88 @@ const operation2 = defineOperation({
                   },
                   description: 'API keys associated with the user.',
                 },
+                configs: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      userId: {
+                        type: 'string',
+                        description: 'ID of the associated user.',
+                      },
+                      createdAt: {
+                        type: 'string',
+                        format: 'date-time',
+                        description: 'Date and time the record was created.',
+                      },
+                      updatedAt: {
+                        type: 'string',
+                        format: 'date-time',
+                        description: 'Date and time the record was last updated.',
+                      },
+                      type: {
+                        type: 'string',
+                      },
+                      data: {
+                        anyOf: [
+                          {
+                            type: 'string',
+                          },
+                          {
+                            type: 'number',
+                          },
+                          {
+                            const: false,
+                          },
+                          {
+                            const: true,
+                          },
+                          {
+                            type: 'object',
+                            properties: {},
+                            additionalProperties: {
+                              anyOf: [
+                                {
+                                  type: 'string',
+                                },
+                                {
+                                  type: 'number',
+                                },
+                                {
+                                  const: false,
+                                },
+                                {
+                                  const: true,
+                                },
+                                {},
+                                {
+                                  type: 'object',
+                                  properties: {
+                                    length: {
+                                      type: 'number',
+                                    },
+                                  },
+                                  required: ['length'],
+                                },
+                              ],
+                            },
+                          },
+                          {
+                            type: 'object',
+                            properties: {
+                              length: {
+                                type: 'number',
+                              },
+                            },
+                            required: ['length'],
+                          },
+                        ],
+                        description: 'Data returned by the operation.',
+                      },
+                    },
+                    required: ['userId', 'createdAt', 'updatedAt', 'type', 'data'],
+                  },
+                },
                 _count: {
                   type: 'object',
                   properties: {
@@ -960,6 +1042,9 @@ const operation2 = defineOperation({
                       type: 'number',
                       description: 'API keys associated with the user.',
                     },
+                    configs: {
+                      type: 'number',
+                    },
                   },
                   required: [
                     'websites',
@@ -974,6 +1059,7 @@ const operation2 = defineOperation({
                     'twoFactorOtpUseds',
                     'twoFactorRateLimit',
                     'apiKeys',
+                    'configs',
                   ],
                 },
               },
@@ -996,6 +1082,7 @@ const operation2 = defineOperation({
                 'twoFactorBackupCodes',
                 'twoFactorOtpUseds',
                 'apiKeys',
+                'configs',
                 '_count',
               ],
             },

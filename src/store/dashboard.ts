@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { DASHBOARD_CONFIG, DEFAULT_WEBSITE_LIMIT } from '@/lib/constants';
-import { getItem, setItem } from '@/lib/storage';
+import { getUserConfig, onUserConfigChange, setUserConfig } from '@/store/user-config';
 
 export const initialState = {
   showCharts: true,
@@ -11,12 +11,14 @@ export const initialState = {
   isEdited: false,
 };
 
-const store = create(() => ({ ...initialState, ...getItem(DASHBOARD_CONFIG) }));
+const store = create(() => ({ ...initialState, ...getUserConfig(DASHBOARD_CONFIG) }));
 
 export function saveDashboard(settings) {
   store.setState(settings);
 
-  setItem(DASHBOARD_CONFIG, store.getState());
+  setUserConfig(DASHBOARD_CONFIG, store.getState());
 }
+
+onUserConfigChange(DASHBOARD_CONFIG, value => store.setState({ ...initialState, ...value }));
 
 export const useDashboard = store;

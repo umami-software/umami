@@ -1,6 +1,7 @@
-import { Text } from '@umami/react-zen';
+import { Column, Text } from '@umami/react-zen';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { FunnelStepsSkeleton, TextSkeleton } from '@/components/common/LoadingSkeletons';
 import { useFunnelDefinitionQuery } from '@/components/hooks/queries/useSavedDefinitionsQuery';
 import { Link2Off } from '@/components/icons';
 import { Funnel } from './Funnel';
@@ -36,7 +37,8 @@ export function BoardFunnel({
     );
   }
 
-  if (data && (data.type !== 'funnel' || data.websiteId !== websiteId)) {
+  // A saved funnel belongs to one website, so the API returns 404 once the board switches to another.
+  if ((error as { status?: number } | null)?.status === 404) {
     return (
       <EmptyPlaceholder
         title="Funnel unavailable"
@@ -46,7 +48,18 @@ export function BoardFunnel({
   }
 
   return (
-    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+    <LoadingPanel
+      data={data}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      error={error}
+      renderLoading={() => (
+        <Column gap="6">
+          <TextSkeleton title lines={1} />
+          <FunnelStepsSkeleton />
+        </Column>
+      )}
+    >
       {data ? (
         <Funnel
           id={data.id}
@@ -55,7 +68,6 @@ export function BoardFunnel({
           parameters={data.parameters}
           websiteId={websiteId}
           allowEdit={false}
-          allowMaximize={false}
         />
       ) : (
         <Text color="muted">Funnel unavailable</Text>

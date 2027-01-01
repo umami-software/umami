@@ -2,11 +2,12 @@ import {
   Button,
   Icon,
   Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
   MenuItem,
-  MenuSection,
   MenuSeparator,
   MenuTrigger,
-  Popover,
   Row,
   Text,
 } from '@umami/react-zen';
@@ -17,15 +18,9 @@ import { LockKeyhole, LogOut, UserCircle } from '@/components/icons';
 export function ProfileButton() {
   const { t, labels } = useMessages();
   const { user } = useLoginQuery();
-  const { renderUrl, router } = useNavigation();
+  const { router } = useNavigation();
 
   const items = [
-    {
-      id: 'settings',
-      label: t(labels.profile),
-      path: renderUrl('/settings/profile'),
-      icon: <UserCircle />,
-    },
     user.isAdmin &&
       !process.env.cloudMode && {
         id: 'admin',
@@ -43,32 +38,31 @@ export function ProfileButton() {
   ].filter(n => n);
 
   return (
-    <MenuTrigger>
-      <Button data-test="button-profile" variant="quiet">
+    <Menu>
+      <MenuTrigger render={<Button data-test="button-profile" variant="ghost" />}>
         <Icon>
           <UserCircle />
         </Icon>
-      </Button>
-      <Popover side="bottom" align="end">
-        <Menu>
-          <MenuSection title={user.username}>
-            <MenuSeparator />
-            {items.map(({ id, path, label, icon, separator }) => {
-              return (
-                <Fragment key={id}>
-                  {separator && <MenuSeparator />}
-                  <MenuItem id={id} onAction={() => router.push(path)}>
-                    <Row alignItems="center" gap>
-                      <Icon>{icon}</Icon>
-                      <Text>{label}</Text>
-                    </Row>
-                  </MenuItem>
-                </Fragment>
-              );
-            })}
-          </MenuSection>
-        </Menu>
-      </Popover>
-    </MenuTrigger>
+      </MenuTrigger>
+      <MenuContent side="bottom" align="end" style={{ width: 'auto' }}>
+        <MenuGroup>
+          <MenuGroupLabel>{user.username}</MenuGroupLabel>
+          <MenuSeparator />
+          {items.map(({ id, path, label, icon, separator }, index) => {
+            return (
+              <Fragment key={id}>
+                {separator && index > 0 && <MenuSeparator />}
+                <MenuItem onSelect={() => router.push(path)}>
+                  <Row alignItems="center" gap>
+                    <Icon>{icon}</Icon>
+                    <Text>{label}</Text>
+                  </Row>
+                </MenuItem>
+              </Fragment>
+            );
+          })}
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
   );
 }

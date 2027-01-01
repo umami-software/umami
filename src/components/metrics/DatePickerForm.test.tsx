@@ -106,7 +106,7 @@ describe('DatePickerForm', () => {
     );
 
     const clickDay = (day: string) =>
-      fireEvent.click(container.querySelector(`[data-day="${day}"] button`));
+      fireEvent.click(container.querySelector(`[data-value="${day}"]`));
 
     clickDay('2026-01-15');
     clickDay('2026-01-18');
@@ -130,7 +130,7 @@ describe('DatePickerForm', () => {
       />,
     );
 
-    fireEvent.click(container.querySelector('[data-day="2026-01-15"] button'));
+    fireEvent.click(container.querySelector('[data-value="2026-01-15"]'));
     fireEvent.click(screen.getByRole('button', { name: /apply/i }));
 
     expect(onChange).toHaveBeenCalledWith(
@@ -149,8 +149,8 @@ describe('DatePickerForm', () => {
     );
 
     const selectedDays = [
-      ...container.querySelectorAll('[aria-selected="true"]:not([data-hidden])'),
-    ].map(cell => cell.getAttribute('data-day'));
+      ...container.querySelectorAll('[data-value][aria-selected="true"]:not([data-hidden])'),
+    ].map(cell => cell.getAttribute('data-value'));
 
     expect(selectedDays).toEqual([
       '2025-12-29',
@@ -174,7 +174,7 @@ describe('DatePickerForm', () => {
       />,
     );
 
-    const captions = [...container.querySelectorAll('.rdp-caption_label')].map(
+    const captions = [...container.querySelectorAll('[data-slot="calendar-grid"] caption')].map(
       caption => caption.textContent,
     );
     vi.useRealTimers();

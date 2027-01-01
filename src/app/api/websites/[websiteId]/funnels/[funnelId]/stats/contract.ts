@@ -53,6 +53,7 @@ export const operations = [
                       items: {
                         type: 'object',
                         properties: {
+                          source: { type: 'string', enum: ['field'] },
                           property: {
                             type: 'string',
                           },

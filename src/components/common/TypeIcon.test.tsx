@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render } from '@testing-library/react';
 import { expect, test } from 'vitest';
+import { AI_PROVIDERS } from '@/lib/constants';
 import { TypeIcon } from './TypeIcon';
 
 test('renders the shared unknown icon for known unknown values', () => {
@@ -64,3 +65,16 @@ test.each([
   expect(getByRole('img')).toHaveAttribute('src', `/images/device/${value}.png`);
   expect(existsSync(join(process.cwd(), 'public', 'images', 'device', `${value}.png`))).toBe(true);
 });
+
+// Adding a provider without its logo would leave a blank space in the AI traffic report.
+// Google is credited by the report query rather than listed in AI_PROVIDERS.
+test.each([...AI_PROVIDERS.map(({ name }) => name), 'Google'])(
+  'has a stored AI provider image for %s',
+  value => {
+    const { getByRole } = render(<TypeIcon type="ai" value={value} />);
+
+    expect(existsSync(join(process.cwd(), 'public', getByRole('img').getAttribute('src')))).toBe(
+      true,
+    );
+  },
+);

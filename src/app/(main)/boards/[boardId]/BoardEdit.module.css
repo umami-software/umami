@@ -1,0 +1,27 @@
+.column {
+  min-width: 0;
+  min-height: 0;
+}
+
+.actions {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-normal);
+}
+
+.column:hover .actions,
+.actions:focus-within {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .actions {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}
+
+.control[aria-disabled="true"] {
+  opacity: 0.5;
+}

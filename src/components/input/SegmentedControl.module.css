@@ -1,0 +1,13 @@
+.compact {
+  width: fit-content;
+}
+
+.full {
+  display: flex;
+  width: 100%;
+}
+
+.full > [role="radio"],
+.full > button {
+  flex: 1;
+}

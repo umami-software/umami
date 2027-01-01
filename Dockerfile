@@ -1,7 +1,7 @@
-ARG NODE_IMAGE_VERSION="22.23.5-alpine"
+ARG NODE_IMAGE_VERSION="24.24.0-alpine"
 ARG PNPM_VERSION="12.3.4"
 # Keep in sync with the prisma/@prisma/* versions in package.json
-ARG PRISMA_VERSION="7.10.0"
+ARG PRISMA_VERSION="7.10.1"
 
 # Install dependencies only when needed
 FROM node:${NODE_IMAGE_VERSION} AS deps
@@ -80,12 +80,9 @@ RUN pnpm add npm-run-all dotenv chalk semver \
     @prisma/client@${PRISMA_VERSION} \
     @prisma/adapter-pg@${PRISMA_VERSION}
 
-# Assert the @prisma/engines postinstall actually downloaded the engine
-# binaries. If pnpm blocked the build script (e.g. allowBuilds not honored by
-# the installed pnpm version), prisma would try to download engines at runtime
-# as the non-root user and fail with a permissions error.
-RUN ls node_modules/.pnpm/@prisma+engines@${PRISMA_VERSION}/node_modules/@prisma/engines/*engine* \
-    || (echo "ERROR: Prisma engine binaries missing - @prisma/engines postinstall was blocked" && exit 1)
+# Prisma's postinstall silently ignores download failures. Have the CLI fetch
+# any missing schema engine while still root and report the actual error.
+RUN ./node_modules/.bin/prisma --version
 
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder /app/prisma ./prisma

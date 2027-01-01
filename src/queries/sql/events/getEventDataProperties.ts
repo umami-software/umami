@@ -29,7 +29,7 @@ async function relationalQuery(
   const { filterQuery, cohortQuery, joinSessionQuery, queryParams } = parseFilters(
     { ...filters, websiteId },
     {
-      columns: { propertyName: 'data_key' },
+      columns: { propertyName: 'event_data.data_key' },
     },
   );
 
@@ -66,7 +66,7 @@ async function clickhouseQuery(
   const { filterQuery, cohortQuery, queryParams } = parseFilters(
     { ...filters, websiteId },
     {
-      columns: { propertyName: 'data_key' },
+      columns: { propertyName: 'event_data.data_key' },
     },
   );
 

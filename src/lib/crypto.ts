@@ -13,6 +13,11 @@ const ENC_POSITION = TAG_POSITION + TAG_LENGTH;
 const HASH_ALGO = 'sha512';
 const HASH_ENCODING = 'hex';
 
+// Derived keys of recent tokens. Deriving a key blocks the event loop for ~2 ms, and
+// every authenticated request decrypts a token whose salt never changes.
+const KEY_CACHE_SIZE = 1000;
+const keyCache = new Map<string, Buffer>();
+
 const getKey = (password: string, salt: Buffer) =>
   crypto.pbkdf2Sync(password, salt, 10000, 32, 'sha512');
 
@@ -32,18 +37,34 @@ export function encrypt(value: any, secret: any) {
 
 export function decrypt(value: any, secret: any) {
   const str = Buffer.from(String(value), 'base64');
+
+  // Signed-out and share page requests send no usable token, so don't derive a key for them.
+  if (str.length < ENC_POSITION) {
+    throw new Error('Invalid token');
+  }
+
   const salt = str.subarray(0, SALT_LENGTH);
   const iv = str.subarray(SALT_LENGTH, TAG_POSITION);
   const tag = str.subarray(TAG_POSITION, ENC_POSITION);
   const encrypted = str.subarray(ENC_POSITION);
 
-  const key = getKey(secret, salt);
+  const cacheKey = crypto.createHash('sha256').update(secret).update(salt).digest('base64');
+  const key = keyCache.get(cacheKey) ?? getKey(secret, salt);
 
   const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
 
   decipher.setAuthTag(tag);
 
-  return decipher.update(encrypted) + decipher.final('utf8');
+  const decrypted = decipher.update(encrypted) + decipher.final('utf8');
+
+  // final() throws unless the token is authentic, so forged tokens can't fill the cache.
+  keyCache.set(cacheKey, key);
+
+  if (keyCache.size > KEY_CACHE_SIZE) {
+    keyCache.delete(keyCache.keys().next().value);
+  }
+
+  return decrypted;
 }
 
 export function hash(...args: string[]) {

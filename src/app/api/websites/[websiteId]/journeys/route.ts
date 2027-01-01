@@ -8,7 +8,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ websiteId: string }> },
 ) {
-  const { auth, query, error } = await parseRequest(request, journeyQuerySchema);
+  const { auth, query, error } = await parseRequest(request, journeyQuerySchema, {
+    keepParams: ['eventType'],
+  });
   if (error) return error();
   const { websiteId } = await params;
   if (!(await canViewWebsiteSection(auth, websiteId, 'journeys'))) return unauthorized();
