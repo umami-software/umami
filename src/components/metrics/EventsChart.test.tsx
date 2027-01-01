@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/components/charts/BarChart', () => ({
   BarChart: vi.fn((props: any) => {
     mocks.barChartProps = props;
-    return <div data-testid="bar-chart" />;
+    return <div data-test="bar-chart" />;
   }),
 }));
 
