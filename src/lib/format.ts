@@ -148,6 +148,23 @@ export function decodePunycodeDomain(domain?: string | null) {
   }
 }
 
+/**
+ * Converts an internationalized domain to the punycode form browsers report as
+ * hostname. Anything that is not a bare Unicode domain is returned unchanged,
+ * so that DOMAIN_REGEX still rejects URLs, paths and ports.
+ */
+export function normalizeDomain(domain: string) {
+  if (!/\P{ASCII}/u.test(domain) || /[\s/\\:?#@%]/.test(domain)) {
+    return domain;
+  }
+
+  try {
+    return new URL(`https://${domain}`).hostname;
+  } catch {
+    return domain;
+  }
+}
+
 // Every value written by event collection passes through here. Postgres rejects U+0000 in text,
 // which a decoded %00 in a url, utm or click id produces, so it is removed before storing.
 export function truncateString<T extends string | null | undefined>(

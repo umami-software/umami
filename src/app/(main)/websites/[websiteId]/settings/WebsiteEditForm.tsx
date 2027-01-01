@@ -7,16 +7,24 @@ import {
   FormSubmitButton,
   TextInput,
 } from '@umami/react-zen';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import cardStyles from '@/components/common/FormCard.module.css';
 import { useMessages, useUpdateQuery, useWebsite } from '@/components/hooks';
 import { DOMAIN_REGEX } from '@/lib/constants';
+import { decodePunycodeDomain, normalizeDomain } from '@/lib/format';
 
 export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSave?: () => void }) {
   const website = useWebsite();
   const { t, labels, messages, getErrorMessage } = useMessages();
   const { mutateAsync, error, touch, toast } = useUpdateQuery(`/websites/${websiteId}`);
   const resetRef = useRef<((values?: any) => void) | null>(null);
+
+  const values = useMemo(() => {
+    const domain = decodePunycodeDomain(website?.domain);
+
+    // Only show the decoded domain if saving it gives back the stored one
+    return domain && normalizeDomain(domain) === website.domain ? { ...website, domain } : website;
+  }, [website]);
 
   const handleSubmit = async (data: any) => {
     const { shareId, ...updateData } = data;
@@ -32,7 +40,7 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
   };
 
   return (
-    <Form onSubmit={handleSubmit} error={getErrorMessage(error)} values={website}>
+    <Form onSubmit={handleSubmit} error={getErrorMessage(error)} values={values}>
       {({ formState: { isDirty }, reset }) => {
         resetRef.current = reset;
 
@@ -61,10 +69,8 @@ export function WebsiteEditForm({ websiteId, onSave }: { websiteId: string; onSa
                 name="domain"
                 rules={{
                   required: t(labels.required),
-                  pattern: {
-                    value: DOMAIN_REGEX,
-                    message: t(messages.invalidDomain),
-                  },
+                  validate: (value: string) =>
+                    DOMAIN_REGEX.test(normalizeDomain(value)) || t(messages.invalidDomain),
                 }}
               >
                 <TextInput />
