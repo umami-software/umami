@@ -48,6 +48,13 @@ describe.each(['postgres', 'clickhouse'] as const)('%s website visits', db => {
     expect(sql.indexOf(') excludeBounce')).toBeLessThan(sql.indexOf('url_path'));
   });
 
+  test('bounce exclusion joins on the visit alone', () => {
+    const adapter = db === 'postgres' ? prisma : clickhouse;
+    const { excludeBounceQuery } = adapter.parseFilters({ ...range, excludeBounce: true });
+    expect(excludeBounceQuery).toContain('exclude_visit_id = website_event.visit_id');
+    expect(excludeBounceQuery).not.toContain('session_id');
+  });
+
   test('bounce exclusion respects open-ended date ranges', async () => {
     const adapter = db === 'postgres' ? prisma : clickhouse;
     const { dateQuery, excludeBounceQuery } = adapter.parseFilters({

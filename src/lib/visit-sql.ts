@@ -48,19 +48,20 @@ export function visitMeasures(
 
 // Exclusion tests the entire visit in the requested range, before applying
 // report filters or splitting it across dimensions and time buckets.
+// A visit has one session, so its ID is enough. Joining on both IDs makes Postgres
+// expect a single row and pick plans that run for minutes.
 export function excludeBounceJoin(source: Source, dateQuery: string) {
   const pg = source === 'postgres';
   const { views, custom } = counts(source, '');
   return `join
-    (select session_id as exclude_session_id, visit_id as exclude_visit_id
+    (select visit_id as exclude_visit_id
     from ${source === 'hourly' ? 'website_event_stats_hourly' : 'website_event'}
     where website_id = ${pg ? '{{websiteId::uuid}}' : '{websiteId:UUID}'}
       ${dateQuery}
       and event_type != ${performance}
-    group by session_id, visit_id
+    group by visit_id
     having ${views} > 0 and not (${isBounce(views, custom)})
     ) excludeBounce
-    on excludeBounce.exclude_session_id = website_event.session_id
-      and excludeBounce.exclude_visit_id = website_event.visit_id
+    on excludeBounce.exclude_visit_id = website_event.visit_id
     `;
 }
