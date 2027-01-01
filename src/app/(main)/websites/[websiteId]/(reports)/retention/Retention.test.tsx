@@ -35,14 +35,21 @@ vi.mock('@/components/hooks', async importOriginal => {
 });
 
 let savedTz: string | undefined;
+let savedResolvedTz: string;
 
 beforeEach(() => {
   savedTz = process.env.TZ;
+  savedResolvedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   process.env.TZ = 'America/New_York';
 });
 
 afterEach(() => {
-  process.env.TZ = savedTz;
+  if (savedTz === undefined) {
+    process.env.TZ = savedResolvedTz;
+    delete process.env.TZ;
+  } else {
+    process.env.TZ = savedTz;
+  }
 });
 
 test('renders cohort dates and respects maxDay in timezones west of UTC', () => {
