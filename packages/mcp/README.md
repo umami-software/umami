@@ -34,6 +34,10 @@ user/team permission checks as the web app.
 | `run_attribution`     | First/last-click attribution for a conversion.                          |
 | `get_revenue`         | Revenue totals, series and breakdowns.                                  |
 | `get_performance`     | Core Web Vitals (LCP, INP, CLS, FCP, TTFB) percentiles, trend, breakdown. |
+| `list_links`          | Find your tracked short links, or a team's (get a `linkId`).            |
+| `get_link`            | One link: name, destination URL and slug.                               |
+| `get_link_stats`      | Clicks, visitors and visits for a link + previous period.               |
+| `get_link_metrics`    | A link's clicks ranked by referrer, channel, country, browser, device.  |
 
 All tools are read-only. Dates are ISO 8601; results are paginated with a hard cap on page size.
 
@@ -125,6 +129,7 @@ For Cloud stdio, set `UMAMI_API_KEY` and omit `UMAMI_URL` and `UMAMI_API_TOKEN`:
 - How are we doing against our goals this quarter?
 - Which pages have the worst LCP on mobile?
 - What happened on the day traffic spiked?
+- How many clicks did the launch link get last week, and where did they come from?
 
 ## Programmatic use
 
