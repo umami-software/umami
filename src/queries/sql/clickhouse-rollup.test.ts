@@ -7,6 +7,7 @@ import { getWebsiteEventStats } from './events/getWebsiteEventStats';
 import { getWebsiteStats } from './getWebsiteStats';
 import { getWebsiteStatsSeries } from './getWebsiteStatsSeries';
 import { getWeeklyTraffic } from './getWeeklyTraffic';
+import { getPageviewExpandedMetrics } from './pageviews/getPageviewExpandedMetrics';
 import { getPageviewMetrics } from './pageviews/getPageviewMetrics';
 import { getPageviewStats } from './pageviews/getPageviewStats';
 import { getSessionMetrics } from './sessions/getSessionMetrics';
@@ -234,4 +235,19 @@ test.each([
   expect(excludeBounceQuery).toContain(raw ? 'sumIf(1, event_type NOT IN (2, 5))' : 'sum(views)');
   expect(excludeBounceQuery).toContain('countIf(event_type = 2)');
   expect(excludeBounceQuery).not.toContain('event_name');
+});
+
+// With a second join, ClickHouse rejects a column name that both sides have.
+test.each([
+  ['entry', getPageviewMetrics],
+  ['exit', getPageviewMetrics],
+  ['entry', getPageviewExpandedMetrics],
+  ['exit', getPageviewExpandedMetrics],
+])('the %s page join has its own column names (%o)', async (type, getMetrics) => {
+  await getMetrics(id, { type }, { path: '/pricing', excludeBounce: true });
+  const [, join] = sql.match(/JOIN \(select ([\s\S]+?)\s+from website_event/);
+  expect(join).toMatch(
+    /^visit_id as target_visit_id,\s+arg(Min|Max)\(url_path, created_at\) as target_url_path$/,
+  );
+  expect(sql).toContain('ON x.target_visit_id = website_event.visit_id');
 });
