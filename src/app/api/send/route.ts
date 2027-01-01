@@ -1,4 +1,5 @@
 import { isbot } from 'isbot';
+import { getPreferredLanguage } from '@/lib/accept-language';
 import clickhouse from '@/lib/clickhouse';
 import { type CollectionCache, resolveIdentifiedSession } from '@/lib/collection-session';
 import { CACHE_TOKEN_TYPE, COLLECTION_TYPE, EVENT_TYPE, FIELD_LENGTH } from '@/lib/constants';
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
       link: linkId,
       hostname,
       screen,
-      language,
+      language: payloadLanguage,
       url,
       referrer,
       name,
@@ -57,6 +58,10 @@ export async function POST(request: Request) {
       fcp,
       ttfb,
     } = payload;
+
+    // Pixels, links and custom clients don't send a language, but browsers send the header.
+    const language =
+      payloadLanguage || getPreferredLanguage(request.headers.get('accept-language'));
 
     const sourceId = websiteId || pixelId || linkId;
 

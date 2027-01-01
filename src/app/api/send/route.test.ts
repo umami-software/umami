@@ -104,7 +104,13 @@ function makeComputedSessionId(
   const createdAt = new Date(timestamp * 1000);
   const sessionSalt = getSalt(process.env.SALT_ROTATION, createdAt);
 
-  return uuid(sourceId, defaultClientInfo.ip, defaultClientInfo.userAgent, sessionSalt, distinctId ?? '');
+  return uuid(
+    sourceId,
+    defaultClientInfo.ip,
+    defaultClientInfo.userAgent,
+    sessionSalt,
+    distinctId ?? '',
+  );
 }
 
 beforeEach(() => {
@@ -145,6 +151,25 @@ describe('parseRequest error handling', () => {
     await callPOST({ type: 'event', payload: { website: WEBSITE_ID, url: '/' } });
 
     expect(parseRequestMock.mock.calls[0][2]).toEqual({ skipAuth: true });
+  });
+});
+
+describe('language', () => {
+  const headers = { 'accept-language': 'de-DE,de;q=0.9,en;q=0.8' };
+
+  test('prefers the language in the payload', async () => {
+    await callPOST(
+      { type: 'event', payload: { website: WEBSITE_ID, url: '/', language: 'fr-FR' } },
+      { headers },
+    );
+
+    expect(createSessionMock.mock.calls[0][0]).toMatchObject({ language: 'fr-FR' });
+  });
+
+  test('falls back to the Accept-Language header', async () => {
+    await callPOST({ type: 'event', payload: { website: WEBSITE_ID, url: '/' } }, { headers });
+
+    expect(createSessionMock.mock.calls[0][0]).toMatchObject({ language: 'de-DE' });
   });
 });
 
