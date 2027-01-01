@@ -666,3 +666,79 @@ describe('getFunnelBreakdown', () => {
     expect(query).toContain('session_id in (select session_id from level1)');
   });
 });
+
+describe.each(['prisma', 'clickhouse'] as const)('%s numeric property step filter', mode => {
+  // Numbers are stored padded to four decimals (19.9900); typing 19.99 in a
+  // funnel step must match the same row as picking the 19.9900 suggestion.
+  test('compares numeric rows against number_value for an equality filter', async () => {
+    state.mode = mode;
+    const steps = [
+      { type: 'path', value: '/own-cart' },
+      {
+        type: 'event',
+        value: 'own-buy',
+        filters: [{ property: 'price', operator: 'eq', value: '19.99' }],
+      },
+    ];
+
+    await getFunnel('website-1', { ...baseParameters, steps }, {});
+    const [sql, params] = (mode === 'prisma' ? prismaRawQuery : clickhouseRawQuery).mock.calls[0];
+
+    expect(params).toMatchObject({ f_1_0_k: 'price', f_1_0_v: '19.99' });
+    if (mode === 'prisma') {
+      expect(sql).toContain(
+        'case when _ed1_0.data_type = 2 then _ed1_0.number_value = {{f_1_0_v::numeric}} ' +
+          'else _ed1_0.string_value = {{f_1_0_v}} end',
+      );
+    } else {
+      expect(sql).toContain(
+        'multiIf(data_type = 2, number_value = toDecimal128OrNull({f_1_0_v:String}, 4), ' +
+          'string_value = {f_1_0_v:String})',
+      );
+    }
+  });
+
+  // The trimmed value must reach the comparison, and a non-zero digit past
+  // the stored Decimal scale of 4 must not be truncated into a match.
+  test.each([
+    ['eq', ' 19.99 ', '19.99', false],
+    ['eq', '19.99000', '19.99000', false],
+    ['eq', '19.99009', '19.99009', true],
+    ['neq', '19.99009', '19.99009', true],
+  ] as const)(
+    'handles precision and whitespace for %s %s',
+    async (operator, value, param, beyondScale) => {
+      state.mode = mode;
+      const steps = [
+        { type: 'path', value: '/own-cart' },
+        {
+          type: 'event',
+          value: 'own-buy',
+          filters: [{ property: 'price', operator, value }],
+        },
+      ];
+
+      await getFunnel('website-1', { ...baseParameters, steps }, {});
+      const [sql, params] = (mode === 'prisma' ? prismaRawQuery : clickhouseRawQuery).mock.calls[0];
+      const op = operator === 'eq' ? '=' : '!=';
+
+      expect(params).toMatchObject({ f_1_0_k: 'price', f_1_0_v: param });
+      if (mode === 'prisma') {
+        expect(sql).toContain(
+          beyondScale
+            ? `case when _ed1_0.data_type = 2 then ${operator === 'eq' ? 'false' : 'true'} ` +
+                `else _ed1_0.string_value ${op} {{f_1_0_v}} end`
+            : `case when _ed1_0.data_type = 2 then _ed1_0.number_value ${op} {{f_1_0_v::numeric}} ` +
+                `else _ed1_0.string_value ${op} {{f_1_0_v}} end`,
+        );
+      } else {
+        expect(sql).toContain(
+          beyondScale
+            ? `multiIf(data_type = 2, ${operator === 'eq' ? 0 : 1}, string_value ${op} {f_1_0_v:String})`
+            : `multiIf(data_type = 2, number_value ${op} toDecimal128OrNull({f_1_0_v:String}, 4), ` +
+                `string_value ${op} {f_1_0_v:String})`,
+        );
+      }
+    },
+  );
+});
