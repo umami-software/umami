@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { UNKNOWN_UUID } from './helpers/constants';
 import { dateRange, dateRangeIso } from './helpers/dates';
-import { uniqueName } from './helpers/entities';
+import { createWebsite, deleteWebsite, uniqueName } from './helpers/entities';
 import type { SeedState } from './seed/state';
 
 /** Body shared by every report run endpoint (filters + parameters date windows). */
@@ -274,6 +274,73 @@ test.describe('Report runs', () => {
     expect(shared.status).toBe(200);
     expect(invalid.status).toBe(400);
     expect(denied.status).toBe(401);
+  });
+
+  test('POST /api/reports/attribution credits the right event of each visit', async ({
+    admin,
+    api,
+    seed,
+  }) => {
+    const website = await createWebsite(admin);
+    const start = Math.floor(seed.range.endAt / 1000) - 3_600;
+    // Pages one minute apart. Every visit converts on /thanks.
+    const visits = [
+      ['/?utm_source=google', '/pricing', '/thanks'],
+      ['/?utm_source=google', '/?utm_source=bing', '/pricing', '/thanks'],
+      ['/?utm_source=google', '/pricing', '/?utm_source=bing', '/thanks'],
+      ['/?utm_source=bing', '/thanks?utm_source=google'],
+      ['/?utm_source=google', { url: '/thanks', referrer: 'https://pay.example/done' }],
+      [{ url: '/', referrer: 'https://news.example/story' }, '/pricing', '/thanks'],
+      [{ url: '/thanks', referrer: 'https://news.example/story' }],
+      ['/', '/thanks'],
+      ['/', '/?utm_source=same-second-a', '/?utm_source=same-second-b', '/thanks'],
+    ];
+
+    try {
+      const sent = await api.post(
+        '/api/batch',
+        visits.flatMap((pages, visit) =>
+          pages.map((page, step) => ({
+            type: 'event',
+            payload: {
+              website: website.id,
+              hostname: 'example.test',
+              id: `visitor-${visit}`,
+              timestamp: start + (visit === visits.length - 1 && step === 2 ? 1 : step) * 60,
+              ...(typeof page === 'string' ? { url: page } : page),
+            },
+          })),
+        ),
+      );
+      expect(sent.status).toBe(200);
+      expect(sent.body.errors).toBeFalsy();
+
+      const run = async (model: string) => {
+        const { status, body } = await admin.post('/api/reports/attribution', {
+          ...runBody(seed, 'attribution', { model, type: 'path', step: '/thanks' }),
+          websiteId: website.id,
+        });
+        const counts = (rows: { name: string; value: number }[]) =>
+          Object.fromEntries(rows.map(({ name, value }) => [name, Number(value)]));
+
+        expect(status).toBe(200);
+        expect(Number(body.total.visitors)).toBe(visits.length);
+
+        return { source: counts(body.utm_source), referrer: counts(body.referrer) };
+      };
+
+      expect(await run('first-click')).toEqual({
+        source: { google: 4, bing: 1 },
+        referrer: { 'news.example': 2 },
+      });
+      const lastClick = await run('last-click');
+      const { 'same-second-a': a = 0, 'same-second-b': b = 0, ...otherSources } = lastClick.source;
+      expect(a + b).toBe(1);
+      expect(otherSources).toEqual({ google: 3, bing: 2 });
+      expect(lastClick.referrer).toEqual({ 'news.example': 2 });
+    } finally {
+      await deleteWebsite(admin, website.id);
+    }
   });
 
   test('POST /api/reports/breakdown returns rows grouped by field', async ({
