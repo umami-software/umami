@@ -32,3 +32,11 @@ test('falls back to the error message when the code has no translation', () => {
 
   expect(result.current.getErrorMessage(error)).toBe('Server error');
 });
+
+test('shows the server message when a general bad-request code hides a specific password error', () => {
+  const { result } = renderHook(() => useMessages(), { wrapper });
+
+  const error = apiError('Current password is incorrect', 'incorrect-current-password');
+
+  expect(result.current.getErrorMessage(error)).toBe('Current password is incorrect');
+});
