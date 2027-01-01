@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import { ROLES } from '@/lib/constants';
-import { isTeamMemberLimitReached } from '@/lib/load';
+import { getTeamMemberCapacity } from '@/lib/load';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, notFound, unauthorized } from '@/lib/response';
-import { createTeamUser, findTeam, TeamMembershipExistsError } from '@/queries/prisma';
+import {
+  createTeamUser,
+  findTeam,
+  TeamMemberLimitError,
+  TeamMembershipExistsError,
+} from '@/queries/prisma';
 
 export async function POST(request: Request) {
   const schema = z.object({
@@ -29,15 +34,21 @@ export async function POST(request: Request) {
     return notFound({ message: 'Team not found.', code: 'team-not-found' });
   }
 
-  if (await isTeamMemberLimitReached(team.id)) {
+  const { limit, full } = await getTeamMemberCapacity(team.id);
+
+  if (full) {
     return unauthorized({ message: 'Team member limit reached.' });
   }
 
   try {
-    const user = await createTeamUser(auth.user.id, team.id, ROLES.teamMember);
+    const user = await createTeamUser(auth.user.id, team.id, ROLES.teamMember, limit);
 
     return json(user);
   } catch (e: unknown) {
+    if (e instanceof TeamMemberLimitError) {
+      return unauthorized({ message: e.message });
+    }
+
     if (e instanceof TeamMembershipExistsError) {
       return badRequest({ message: 'User is already a team member.' });
     }

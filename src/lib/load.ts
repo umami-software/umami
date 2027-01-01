@@ -142,15 +142,13 @@ export async function isWebsiteLimitReached(userId: string, teamId?: string | nu
   return count >= websiteLimit;
 }
 
-export async function isTeamMemberLimitReached(teamId: string) {
-  if (!process.env.CLOUD_MODE) {
-    return false;
-  }
-
-  const limit = (await fetchTeam(teamId))?.teamMemberLimit;
-
+export async function getTeamMemberCapacity(teamId: string) {
   // 0 means unlimited. Cache keys written before teamMemberLimit existed don't limit members.
-  return !!limit && (await getTeamUserCount(teamId)) >= limit;
+  const limit: number = process.env.CLOUD_MODE
+    ? ((await fetchTeam(teamId))?.teamMemberLimit ?? 0)
+    : 0;
+
+  return { limit, full: !!limit && (await getTeamUserCount(teamId)) >= limit };
 }
 
 export async function getCollectionBlockReason(accountId?: string | null) {
