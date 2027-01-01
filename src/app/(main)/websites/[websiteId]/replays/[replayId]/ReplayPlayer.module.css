@@ -254,6 +254,37 @@
   opacity: 0.85;
 }
 
+.markerMoreButton {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-normal) ease,
+    border-color var(--duration-normal) ease,
+    color var(--duration-normal) ease;
+}
+
+.markerMoreButton:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-default);
+}
+
+.markerMoreButton:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .time {
   flex-shrink: 0;
   min-width: 38px;
@@ -317,7 +348,8 @@
     gap: 4px;
   }
 
-  .markerChip {
+  .markerChip,
+  .markerMoreButton {
     padding: 3px 7px;
     font-size: 0.6875rem;
   }

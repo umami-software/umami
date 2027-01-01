@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   canReplayEvents,
+  findActiveReplayMarkerId,
   getReplayEventCount,
   getReplayEventMarkers,
   getReplayPlayerEvents,
@@ -360,4 +361,95 @@ test('groupReplayEventMarkers groups nearby markers and prioritizes error > conv
   expect(groups[1].primary.name).toBe('purchase');
   expect(groups[1].offsetMs).toBe(5300);
   expect(groups[1].events).toHaveLength(2);
+});
+
+test('groupReplayEventMarkers converges so no returned groups overlap within thresholdMs', () => {
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 0 },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'page_cta' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1500,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'checkout_error' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1501,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'form_submit' } },
+    },
+  ]);
+
+  const groups = groupReplayEventMarkers(markers, 10000);
+
+  expect(groups).toHaveLength(1);
+  expect(groups[0].primary.name).toBe('checkout_error');
+  expect(groups[0].offsetMs).toBe(1500);
+  expect(groups[0].events).toHaveLength(3);
+});
+
+test('getReplayEventMarkers uses exact conversion names and does not misclassify ambiguous events', () => {
+  const eventNames = ['signup_button', 'unsubscribed', 'form_submit'];
+  const conversionNames = [
+    'generate_lead',
+    'purchase',
+    'signup',
+    'sign_up',
+    'checkout_complete',
+    'order_complete',
+    'booked',
+    'subscribed',
+  ];
+
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 0 },
+    ...[...eventNames, ...conversionNames].map((name, index) => ({
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: (index + 1) * 100,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name } },
+    })),
+  ]);
+
+  const kindByName = Object.fromEntries(markers.map(marker => [marker.name, marker.kind]));
+
+  for (const name of eventNames) {
+    expect(kindByName[name]).toBe('event');
+  }
+
+  for (const name of conversionNames) {
+    expect(kindByName[name]).toBe('conversion');
+  }
+});
+
+test('findActiveReplayMarkerId finds closest marker within tolerance using binary search', () => {
+  expect(findActiveReplayMarkerId([], 1000)).toBe(null);
+
+  const markers = getReplayEventMarkers([
+    { type: RRWEB_EVENT_TYPE.Meta, timestamp: 0 },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'first' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 1400,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'second' } },
+    },
+    {
+      type: RRWEB_EVENT_TYPE.Custom,
+      timestamp: 5000,
+      data: { tag: REPLAY_CUSTOM_EVENT_TAG, payload: { name: 'third' } },
+    },
+  ]);
+
+  expect(findActiveReplayMarkerId(markers, 1400)).toBe('second-1400');
+  expect(findActiveReplayMarkerId(markers, 1300)).toBe('second-1400');
+  expect(findActiveReplayMarkerId(markers, 1200)).toBe('first-1000');
+  expect(findActiveReplayMarkerId(markers, 3000)).toBe(null);
+  expect(findActiveReplayMarkerId(markers, 4600, 300)).toBe(null);
+  expect(findActiveReplayMarkerId(markers, 4700, 300)).toBe('third-5000');
 });
