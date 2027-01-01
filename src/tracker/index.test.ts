@@ -1288,3 +1288,49 @@ describe('start time with a defer script', () => {
     expect(performanceReports()[1].payload).not.toHaveProperty('ttfb');
   });
 });
+
+describe('pages restored from the back/forward cache', () => {
+  const load = async (autoPageview = 'true') => {
+    const script = document.createElement('script');
+    script.src = 'https://analytics.example.com/script.js';
+    script.dataset.websiteId = 'website-id';
+    script.dataset.autoPageview = autoPageview;
+
+    Object.defineProperties(document, {
+      currentScript: { configurable: true, value: script },
+      readyState: { configurable: true, value: 'complete' },
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) });
+    vi.stubGlobal('fetch', fetchMock);
+    await import('./index');
+
+    return () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
+  };
+  const showPage = (persisted: boolean) =>
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+
+  test('tracks a page view for each restore', async () => {
+    const requests = await load();
+    showPage(true);
+    showPage(true);
+
+    expect(requests()).toHaveLength(3);
+    expect(requests()[1]).toEqual(requests()[0]);
+    expect(requests()[2]).toEqual(requests()[0]);
+  });
+
+  test('tracks one page view for a normal load', async () => {
+    const requests = await load();
+    showPage(false);
+
+    expect(requests()).toHaveLength(1);
+  });
+
+  test('does not track a restore when data-auto-pageview is false', async () => {
+    const requests = await load('false');
+    showPage(true);
+
+    expect(requests()).toHaveLength(0);
+  });
+});
