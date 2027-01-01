@@ -1,4 +1,5 @@
 import clickhouse from '@/lib/clickhouse';
+import { EVENT_TYPE } from '@/lib/constants';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import type { PropertyMetric, QueryFilters } from '@/lib/types';
@@ -58,6 +59,8 @@ async function clickhouseQuery(
   const { rawQuery, parseFilters } = clickhouse;
   const { filterQuery, cohortQuery, queryParams } = parseFilters({ ...filters, websiteId });
   const eventNameFilter = eventName ? 'and event_name = {eventName:String}' : '';
+  const eventType =
+    filters.eventType === EVENT_TYPE.pageView ? EVENT_TYPE.pageView : EVENT_TYPE.customEvent;
   const eventDataNameFilter = eventName ? 'and event_data.event_name = {eventName:String}' : '';
 
   return rawQuery(
@@ -73,7 +76,7 @@ async function clickhouseQuery(
           where website_id = {websiteId:UUID}
             and created_at between {startDate:DateTime64} and {endDate:DateTime64}
             ${eventNameFilter}
-            and event_type = 2) website_event
+            and event_type = ${eventType}) website_event
     on website_event.event_id = event_data.event_id
       and website_event.session_id = event_data.session_id
       and website_event.website_id = event_data.website_id
