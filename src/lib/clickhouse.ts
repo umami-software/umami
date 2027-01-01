@@ -6,6 +6,7 @@ import { getEventSource, type RollupOptions } from './clickhouse-rollup';
 import { DEFAULT_PAGE_SIZE } from './constants';
 import { compileFilters, propertyFilters } from './sql-filters';
 import type { PropertyFilter, QueryFilters, QueryOptions } from './types';
+import { safeDecodeURIComponent } from './url';
 import { excludeBounceJoin } from './visit-sql';
 
 export const CLICKHOUSE_DATE_FORMATS = {
@@ -55,8 +56,9 @@ function getClient() {
   const client = createClient({
     url: `${protocol}//${hostname}:${port}`,
     database: pathname.replace('/', ''),
-    username: username,
-    password,
+    // URL keeps credentials percent-encoded, so p%40ss has to be decoded to p@ss.
+    username: safeDecodeURIComponent(username),
+    password: safeDecodeURIComponent(password),
   });
 
   if (process.env.NODE_ENV !== 'production') {
