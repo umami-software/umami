@@ -53,6 +53,28 @@ describe('getStoredStringValue', () => {
   });
 });
 
+// One such value stored in a property made every Postgres report that reads the property fail.
+describe('array values with characters jsonb rejects', () => {
+  test('removes NUL characters', () => {
+    const [entry] = flattenJSON({ tags: ['a\u0000b', 'c'] });
+
+    expect(entry.value).toBe('["ab","c"]');
+  });
+
+  test('replaces half of an emoji and keeps a whole one', () => {
+    const [entry] = flattenJSON({ tags: ['😀', '😀'.slice(0, 1)] });
+
+    expect(entry.value).toBe('["😀","\ufffd"]');
+  });
+
+  test('cleans the keys of objects inside an array', () => {
+    const half = '😀'.slice(0, 1);
+    const [entry] = flattenJSON({ tags: [{ 'a\u0000b': 'c', [half]: [{ [half]: 1 }] }] });
+
+    expect(entry.value).toBe('[{"ab":"c","\ufffd":[{"\ufffd":1}]}]');
+  });
+});
+
 describe('getDisplayValue', () => {
   test('uses number_value for numbers when string_value is missing', () => {
     expect(

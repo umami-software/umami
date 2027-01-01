@@ -78,6 +78,25 @@ export function getStoredStringValue(value: string, dataType: number) {
   return truncateString(stringValue, FIELD_LENGTH.stringValue);
 }
 
+// Postgres jsonb rejects NUL characters and unpaired surrogates (half of a cut emoji).
+function cleanJSONText(text: string) {
+  return text.replaceAll('\u0000', '').toWellFormed();
+}
+
+function cleanJSONItem(_: string, item: any) {
+  if (typeof item === 'string') {
+    return cleanJSONText(item);
+  }
+
+  if (item && typeof item === 'object' && !Array.isArray(item)) {
+    return Object.fromEntries(
+      Object.entries(item).map(([key, value]) => [cleanJSONText(key), value]),
+    );
+  }
+
+  return item;
+}
+
 export function createKeyValue(key: string, value: any): KeyValueData {
   const type = getDataType(value);
   let dataType: DynamicDataType;
@@ -99,7 +118,7 @@ export function createKeyValue(key: string, value: any): KeyValueData {
       break;
     case 'object':
       dataType = DATA_TYPE.array;
-      processedValue = JSON.stringify(value);
+      processedValue = JSON.stringify(value, cleanJSONItem);
       break;
     default:
       dataType = DATA_TYPE.string;
