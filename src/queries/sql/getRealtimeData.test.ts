@@ -46,3 +46,26 @@ test.each(['postgresql', 'clickhouse'])(
     expect(await getSessionStats('website', filters)).toEqual(minutes);
   },
 );
+
+test.each(['postgresql', 'clickhouse'])(
+  '%s counts events and countries beyond the activity log',
+  async engine => {
+    vi.stubEnv('DATABASE_URL', 'postgresql://localhost/test');
+    vi.stubEnv('CLICKHOUSE_URL', engine === 'clickhouse' ? 'http://localhost' : '');
+    const rows = {
+      getWebsiteEventStats: [{ events: '150' }],
+      getSessionMetrics: [
+        { x: 'US', y: '120' },
+        { x: 'DE', y: '80' },
+      ],
+    };
+    db.rawQuery.mockImplementation(async (_sql, _params, name) => rows[name] ?? []);
+
+    const data = await getRealtimeData('website', filters);
+
+    expect(data.totals).toMatchObject({ events: 150, countries: 2 });
+    expect(data.countries).toEqual({ US: 120, DE: 80 });
+    // The hourly rollup cannot return part of an hour.
+    expect(db.rawQuery.mock.calls.join()).not.toContain('website_event_stats_hourly');
+  },
+);

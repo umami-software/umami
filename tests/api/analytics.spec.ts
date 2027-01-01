@@ -1,6 +1,8 @@
 import { expect, test } from './fixtures';
 import { EVENT_TYPE, UNKNOWN_UUID } from './helpers/constants';
 import { dateRange, TIMEZONE } from './helpers/dates';
+import { createWebsite, deleteWebsite } from './helpers/entities';
+import { HOSTNAME, PERSONAS } from './seed/dataset';
 
 const point = { x: expect.any(String), y: expect.any(Number) };
 
@@ -499,5 +501,43 @@ test.describe('Analytics', () => {
     expect(invalidUnit.status).toBe(400);
     expect(shared.status).toBe(200);
     expect(denied.status).toBe(401);
+  });
+
+  test('GET /api/realtime/{websiteId} counts events older than the activity log', async ({
+    admin,
+    api,
+  }) => {
+    const { id } = await createWebsite(admin);
+    const minuteAgo = Math.floor(Date.now() / 1000) - 60;
+    const { userAgent } = PERSONAS[0];
+
+    async function send(headers: Record<string, string>, events: Record<string, unknown>[]) {
+      const payloads = events.map(event => ({
+        type: 'event',
+        payload: { website: id, hostname: HOSTNAME, userAgent, ...event },
+      }));
+      const result = await api.post('/api/batch', payloads, { headers });
+
+      expect(result.body).toMatchObject({ processed: events.length, errors: 0 });
+    }
+
+    try {
+      await send({ 'x-forwarded-for': '203.0.113.1', 'cf-ipcountry': 'DE' }, [
+        { url: '/', timestamp: minuteAgo },
+        { url: '/', name: 'signup', timestamp: minuteAgo },
+      ]);
+      // A private address has no country.
+      await send(
+        { 'x-forwarded-for': '10.0.9.1' },
+        Array.from({ length: 100 }, () => ({ url: '/' })),
+      );
+
+      const { body } = await admin.get(`/api/realtime/${id}`);
+
+      expect(body.totals).toEqual({ views: 101, visitors: 2, events: 1, countries: 1 });
+      expect(body.countries).toEqual({ DE: 1 });
+    } finally {
+      await deleteWebsite(admin, id);
+    }
   });
 });

@@ -1,6 +1,8 @@
 import type { QueryFilters, RealtimeActivity, RealtimeData, RealtimeEvent } from '@/lib/types';
+import { getWebsiteEventStats } from '@/queries/sql/events/getWebsiteEventStats';
 import { getRealtimeActivity } from '@/queries/sql/getRealtimeActivity';
 import { getPageviewStats } from '@/queries/sql/pageviews/getPageviewStats';
+import { getSessionMetrics } from '@/queries/sql/sessions/getSessionMetrics';
 import { getSessionStats } from '@/queries/sql/sessions/getSessionStats';
 
 function increment(data: object, key: string) {
@@ -17,32 +19,35 @@ export async function getRealtimeData(
   websiteId: string,
   filters: QueryFilters,
 ): Promise<RealtimeData> {
-  const [activity, pageviews, sessions] = await Promise.all([
+  // Half an hour is finer than the ClickHouse hourly rollup.
+  const rawFilters = { ...filters, skipHourlyRollup: true };
+
+  const [activity, pageviews, sessions, eventStats, countryMetrics] = await Promise.all([
     getRealtimeActivity(websiteId, filters),
     getPageviewStats(websiteId, filters),
     getSessionStats(websiteId, filters, true),
+    getWebsiteEventStats(websiteId, rawFilters),
+    getSessionMetrics(websiteId, { type: 'country' }, rawFilters),
   ]);
 
   // The distinct total has no time bucket (null in Postgres, empty string in ClickHouse).
   const total = sessions.find(({ x }) => !x);
   const uniques = new Set();
 
-  const { countries, urls, referrers, events } = activity.reverse().reduce(
+  const { urls, referrers, events } = activity.reverse().reduce(
     (
       obj: {
-        countries: Record<string, number>;
         urls: Record<string, number>;
         referrers: Record<string, number>;
         events: RealtimeEvent[];
       },
       event: RealtimeActivity,
     ) => {
-      const { countries, urls, referrers, events } = obj;
-      const { sessionId, urlPath, referrerDomain, country, eventName } = event;
+      const { urls, referrers, events } = obj;
+      const { sessionId, urlPath, referrerDomain, eventName } = event;
 
       if (!uniques.has(sessionId)) {
         uniques.add(sessionId);
-        increment(countries, country);
 
         events.push({ __type: 'session', ...event });
       }
@@ -55,7 +60,6 @@ export async function getRealtimeData(
       return obj;
     },
     {
-      countries: {},
       urls: {},
       referrers: {},
       events: [],
@@ -63,7 +67,7 @@ export async function getRealtimeData(
   );
 
   return {
-    countries,
+    countries: Object.fromEntries(countryMetrics.map(({ x, y }) => [x, Number(y)])),
     urls,
     referrers,
     events: events.reverse(),
@@ -74,8 +78,8 @@ export async function getRealtimeData(
     totals: {
       views: pageviews.reduce((sum: number, { y }: { y: number }) => Number(sum) + Number(y), 0),
       visitors: Number(total?.y ?? 0),
-      events: activity.filter(e => e.eventName).length,
-      countries: Object.keys(countries).length,
+      events: Number(eventStats.events),
+      countries: countryMetrics.length,
     },
     timestamp: Date.now(),
   };
