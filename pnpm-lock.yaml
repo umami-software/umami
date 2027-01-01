@@ -297,8 +297,8 @@ importers:
         specifier: ^4.68.5
         version: 4.68.5
       tar:
-        specifier: 8.1.9
-        version: 8.1.9
+        specifier: 8.2.2
+        version: 8.2.2
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(@swc/core@1.16.31(@swc/helpers@0.5.24))(jiti@2.7.0)(postcss@8.5.35)(supports-color@10.2.2)(tsx@4.23.16)(typescript@6.0.3)
@@ -4331,6 +4331,7 @@ packages:
 
   openapi-typescript@7.13.0:
     resolution: {integrity: sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==}
+    deprecated: openapi-typescript is in maintenance mode, and will not be getting any new updates or security fixes. please move to an alternative package.
     hasBin: true
     peerDependencies:
       typescript: ^5.x
@@ -5289,8 +5290,8 @@ packages:
     resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
     engines: {node: '>=20'}
 
-  tar@8.1.9:
-    resolution: {integrity: sha512-Plyss5boVYRxjz6MJKWsEvXdCsIHqIheY/E/ZqbNIbsPhh0IBIvfumnSHzjeZT3tNV3k5+37+YR5sGoFi9ZIBg==}
+  tar@8.2.2:
+    resolution: {integrity: sha512-SD0n5qq4mQyn/g6I2TpxzUPzMiCquZOH2E6dRmJ/E9PfV6XFz9Al2lKnGjFIBEVG69k8xnkBCmw+RmD1y7M90w==}
     engines: {node: '>=22'}
 
   terser@5.51.3:
@@ -10580,7 +10581,7 @@ snapshots:
 
   tagged-tag@1.0.0: {}
 
-  tar@8.1.9: {}
+  tar@8.2.2: {}
 
   terser@5.51.3:
     dependencies:
