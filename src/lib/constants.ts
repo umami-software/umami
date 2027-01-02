@@ -517,9 +517,10 @@ export const VIDEO_DOMAINS = ['twitch.', 'youtube.'];
 
 export const PAID_AD_PARAMS = [
   'ad_id=',
-  'aid=',
+  '&aid=', // the start of the name, `aid=` is also inside `raid=` and `paid=`
   'dclid=',
   'epik=',
+  'gbraid=',
   'gclid=',
   'li_fat_id=',
   'msclkid=',
@@ -529,6 +530,7 @@ export const PAID_AD_PARAMS = [
   'scid=',
   'ttclid=',
   'twclid=',
+  'wbraid=',
   'utm_medium=cpc',
   'utm_medium=paid',
   'utm_medium=paid_social',

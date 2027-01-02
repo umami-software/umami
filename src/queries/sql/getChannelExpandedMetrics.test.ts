@@ -71,6 +71,9 @@ beforeEach(() => {
   clickhouseRawQuery.mockResolvedValue([]);
 });
 
+// Domain rules match whole labels, so the pattern is padded with dots.
+const padDomain = (val: string) => `.${val}${val.endsWith('.') ? '' : '.'}`;
+
 describe('getChannelExpandedMetrics postgres branch', () => {
   test('builds the expanded aggregation query with parseFilters fragments', async () => {
     await getChannelExpandedMetrics('website-1', {});
@@ -104,10 +107,12 @@ describe('getChannelExpandedMetrics postgres branch', () => {
       val.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_').replace(/'/g, "''");
 
     for (const val of PAID_AD_PARAMS) {
-      expect(query).toContain(`url_query ilike '%${escapeLike(val)}%'`);
+      expect(query).toContain(`concat('&', url_query) ilike '%${escapeLike(val)}%'`);
+    }
+    for (const val of LLM_DOMAINS) {
+      expect(query).toContain(`referrer_domain ilike '%${escapeLike(val)}%'`);
     }
     for (const domainList of [
-      LLM_DOMAINS,
       SEARCH_DOMAINS,
       SOCIAL_DOMAINS,
       EMAIL_DOMAINS,
@@ -115,7 +120,9 @@ describe('getChannelExpandedMetrics postgres branch', () => {
       VIDEO_DOMAINS,
     ]) {
       for (const val of domainList) {
-        expect(query).toContain(`referrer_domain ilike '%${escapeLike(val)}%'`);
+        expect(query).toContain(
+          `concat('.', referrer_domain, '.') ilike '%${escapeLike(padDomain(val))}%'`,
+        );
       }
     }
   });
@@ -173,10 +180,10 @@ describe('getChannelExpandedMetrics clickhouse branch', () => {
     const [query] = clickhouseRawQuery.mock.calls[0];
 
     expect(query).toContain(
-      `multiSearchAny(lower(url_query), [${PAID_AD_PARAMS.map(v => `'${v}'`).join(', ')}])`,
+      `multiSearchAny(lower(concat('&', url_query)), [${PAID_AD_PARAMS.map(v => `'${v}'`).join(', ')}])`,
     );
     expect(query).toContain(
-      `multiSearchAny(lower(referrer_domain), [${SOCIAL_DOMAINS.map(v => `'${v}'`).join(', ')}])`,
+      `multiSearchAny(lower(concat('.', referrer_domain, '.')), [${SOCIAL_DOMAINS.map(v => `'${padDomain(v)}'`).join(', ')}])`,
     );
   });
 });
