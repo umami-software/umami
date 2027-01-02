@@ -1,12 +1,22 @@
-import { expect, test, vi } from 'vitest';
+import { useState } from 'react';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ShareContext } from '@/app/share/ShareProvider';
 import { ENTITY_TYPE } from '@/lib/constants';
-import { render, screen } from '@/test/render';
+import { setSessions, useSessions } from '@/store/sessions';
+import { render, screen, userEvent } from '@/test/render';
 import { SessionProfile } from './SessionProfile';
 
 const mockUseConfig = vi.fn();
 const mockUseWebsiteSessionQuery = vi.fn();
 const mockUseSessionDataQuery = vi.fn();
+const mockRouter = { replace: vi.fn() };
+let mockQuery: Record<string, string> = {};
+
+beforeEach(() => {
+  mockRouter.replace.mockClear();
+  mockQuery = {};
+  useSessions.setState({ websiteId: undefined, sessions: [] });
+});
 
 vi.mock('@/components/hooks', async () => {
   const actual = await vi.importActual<typeof import('@/components/hooks')>('@/components/hooks');
@@ -30,9 +40,17 @@ vi.mock('@/components/hooks', async () => {
         replays: 'Replays',
         copy: 'Copy',
         close: 'Close',
+        previous: 'Previous',
+        next: 'Next',
+        session: 'Session',
       },
     }),
     useMobile: () => ({ isMobile: false }),
+    useNavigation: () => ({
+      router: mockRouter,
+      query: mockQuery,
+      updateParams: (params: Record<string, string>) => `?${new URLSearchParams(params)}`,
+    }),
     useSessionDataQuery: () => mockUseSessionDataQuery(),
     useWebsiteSessionQuery: () => mockUseWebsiteSessionQuery(),
   };
@@ -48,6 +66,7 @@ vi.mock('@/components/common/LoadingPanel', () => ({
 }));
 
 vi.mock('./SessionActivity', () => ({
+  SessionActivitySkeleton: () => <div>SessionActivitySkeleton</div>,
   SessionActivity: () => <div>SessionActivity</div>,
 }));
 
@@ -64,7 +83,18 @@ vi.mock('./SessionInfo', () => ({
 }));
 
 vi.mock('./SessionReplaysDataTable', () => ({
-  SessionReplaysDataTable: () => <div>SessionReplaysDataTable</div>,
+  SessionReplaysDataTable: () => {
+    const [isOpen, setIsOpen] = useState(false);
+
+    return (
+      <div>
+        <button type="button" onClick={() => setIsOpen(true)}>
+          Play replay
+        </button>
+        {isOpen && <div>Open replay</div>}
+      </div>
+    );
+  },
 }));
 
 vi.mock('./SessionStats', () => ({
@@ -144,4 +174,119 @@ test('shows the session id as the header title, the summary subtitle, and shows 
   expect(screen.getByText('Hangzhou, China · Chrome · Windows 10')).toBeInTheDocument();
   expect(screen.getByText('5')).toBeInTheDocument();
   expect(screen.getByText('2')).toBeInTheDocument();
+});
+
+describe('session navigation', () => {
+  beforeEach(() => {
+    mockUseConfig.mockReturnValue({ sessionDeletionEnabled: false });
+    mockUseWebsiteSessionQuery.mockReturnValue(createSessionQueryResult(false));
+    mockUseSessionDataQuery.mockReturnValue({ data: [] });
+    setSessions('website-1', [{ id: 'session-1' }, { id: 'session-2' }, { id: 'session-3' }]);
+  });
+
+  test('navigates to the adjacent session pages with the buttons', async () => {
+    const user = userEvent.setup();
+    render(<SessionProfile websiteId="website-1" sessionId="session-2" />);
+
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Previous session' }));
+    expect(mockRouter.replace).toHaveBeenLastCalledWith('/websites/website-1/sessions/session-1', {
+      scroll: false,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Next session' }));
+    expect(mockRouter.replace).toHaveBeenLastCalledWith('/websites/website-1/sessions/session-3', {
+      scroll: false,
+    });
+  });
+
+  test('updates the session query param when opened from the sessions list', async () => {
+    mockQuery = { session: 'session-2' };
+    const user = userEvent.setup();
+    render(<SessionProfile websiteId="website-1" sessionId="session-2" />);
+
+    await user.click(screen.getByRole('button', { name: 'Next session' }));
+
+    expect(mockRouter.replace).toHaveBeenCalledExactlyOnceWith('?session=session-3', {
+      scroll: false,
+    });
+  });
+
+  test.each([
+    ['session-1', 'Previous session', 'Next session', '{ArrowLeft}'],
+    ['session-3', 'Next session', 'Previous session', '{ArrowRight}'],
+  ])('disables navigation past the end at %s', async (sessionId, disabled, enabled, key) => {
+    const user = userEvent.setup();
+    render(<SessionProfile websiteId="website-1" sessionId={sessionId} />);
+
+    expect(screen.getByRole('button', { name: disabled })).toBeDisabled();
+    expect(screen.getByRole('button', { name: enabled })).toBeEnabled();
+
+    await user.keyboard(key);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  test('navigates with arrow keys except while typing in an input', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="Search" />
+        <SessionProfile websiteId="website-1" sessionId="session-2" />
+      </>,
+    );
+
+    await user.type(screen.getByLabelText('Search'), 'a{ArrowLeft}{ArrowRight}');
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+
+    await user.click(document.body);
+    await user.keyboard('{ArrowLeft}');
+    expect(mockRouter.replace).toHaveBeenLastCalledWith('/websites/website-1/sessions/session-1', {
+      scroll: false,
+    });
+
+    await user.keyboard('{ArrowRight}');
+    expect(mockRouter.replace).toHaveBeenLastCalledWith('/websites/website-1/sessions/session-3', {
+      scroll: false,
+    });
+  });
+
+  test('keeps navigation available while the next session loads', async () => {
+    mockUseWebsiteSessionQuery.mockReturnValue({ data: undefined, isLoading: true, error: null });
+    const user = userEvent.setup();
+    render(<SessionProfile websiteId="website-1" sessionId="session-2" />);
+
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next session' }));
+    expect(mockRouter.replace).toHaveBeenCalledExactlyOnceWith(
+      '/websites/website-1/sessions/session-3',
+      { scroll: false },
+    );
+  });
+
+  test('leaves arrow keys to the tabs when a tab is focused', async () => {
+    const user = userEvent.setup();
+    render(<SessionProfile websiteId="website-1" sessionId="session-2" />);
+
+    await user.click(screen.getByRole('tab', { name: /Activity/ }));
+    await user.keyboard('{ArrowRight}');
+
+    expect(screen.getByRole('tab', { name: /Properties/ })).toHaveFocus();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  test('closes the open replay when the session changes', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<SessionProfile websiteId="website-1" sessionId="session-1" />);
+
+    await user.click(screen.getByRole('tab', { name: 'Replays' }));
+    await user.click(screen.getByRole('button', { name: 'Play replay' }));
+    expect(screen.getByText('Open replay')).toBeInTheDocument();
+
+    rerender(<SessionProfile websiteId="website-1" sessionId="session-2" />);
+
+    expect(screen.getByRole('button', { name: 'Play replay' })).toBeInTheDocument();
+    expect(screen.queryByText('Open replay')).not.toBeInTheDocument();
+  });
 });

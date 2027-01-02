@@ -1,4 +1,5 @@
 import { DataColumn, DataTable, type DataTableProps, Text } from '@umami/react-zen';
+import { useEffect } from 'react';
 import { Avatar } from '@/components/common/Avatar';
 import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
@@ -6,6 +7,7 @@ import { TypeIcon } from '@/components/common/TypeIcon';
 import { useFormat, useMessages } from '@/components/hooks';
 import tableStyles from '@/components/metrics/MetricsTable.module.css';
 import { formatLongNumber } from '@/lib/format';
+import { clearSessions, setSessions } from '@/store/sessions';
 import { SessionCard, SessionCardSkeleton } from './SessionCard';
 
 export function SessionsTable({
@@ -15,6 +17,12 @@ export function SessionsTable({
 }: DataTableProps & { websiteId: string; getSessionHref?: (row: any) => string }) {
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
+  useEffect(() => {
+    setSessions(websiteId, props.data || []);
+
+    return () => clearSessions(websiteId);
+  }, [websiteId, props.data]);
+
   const renderHref = (row: any) =>
     getSessionHref ? getSessionHref(row) : `/websites/${websiteId}/sessions/${row.id}`;
 
