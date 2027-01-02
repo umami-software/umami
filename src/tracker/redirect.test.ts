@@ -39,4 +39,14 @@ test('counts a client-side redirect once, under its final URL', async () => {
   window.history.pushState({}, '', '/settings');
   await new Promise(resolve => setTimeout(resolve, 500));
   expect(pageviews().slice(2)).toEqual([['/settings', '/dashboard/overview']]);
+
+  // A page view sent by hand during the delay was counted, so it is the next referrer.
+  window.history.pushState({}, '', '/page-a');
+  await window.umami.track();
+  window.history.pushState({}, '', '/page-b');
+  await new Promise(resolve => setTimeout(resolve, 500));
+  expect(pageviews().slice(3)).toEqual([
+    ['/page-a', '/settings'],
+    ['/page-b', '/page-a'],
+  ]);
 });
