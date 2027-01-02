@@ -416,6 +416,12 @@ type MetricEntry = PerformanceEntry & {
     trackUrlChange(url);
   };
 
+  // A page restored from the back/forward cache continues where it was left and doesn't run
+  // its scripts again. Browsers that reload the page on Back/Forward count a page view.
+  const handlePageShow = (e: PageTransitionEvent) => {
+    if (e.persisted && autoPageview) track();
+  };
+
   const handlePathChanges = () => {
     const hook = (
       _this: History,
@@ -433,6 +439,7 @@ type MetricEntry = PerformanceEntry & {
     history.pushState = hook(history, 'pushState', handlePush);
     history.replaceState = hook(history, 'replaceState', handlePush);
     window.addEventListener('popstate', handlePopState);
+    window.addEventListener('pageshow', handlePageShow);
   };
 
   const handleClicks = () => {
