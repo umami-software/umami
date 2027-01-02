@@ -74,7 +74,7 @@ async function relationalQuery(
     ) as t
     where name != ''
     group by name 
-    order by visitors desc, visits desc
+    order by visitors desc, visits desc, name
     limit ${limit}
     offset ${offset}
     `,
@@ -123,7 +123,7 @@ async function clickhouseQuery(
       group by name, session_id, visit_id
     ) as t
     group by name 
-    order by visitors desc, visits desc
+    order by visitors desc, visits desc, name
     limit ${limit}
     offset ${offset}
     `,

@@ -98,7 +98,7 @@ async function relationalQuery(
       ${fullPathSearchQuery}
       ${filterQuery}
     group by 1
-    order by 2 desc
+    order by 2 desc, 1
     limit ${limit}
     offset ${offset}
     `,
@@ -175,7 +175,7 @@ async function clickhouseQuery(
       ${fullPathSearchQuery}
       ${filterQuery}
     group by x
-    order by y desc
+    order by y desc, x
     limit ${limit}
     offset ${offset}
     `;
@@ -215,7 +215,7 @@ async function clickhouseQuery(
         ${filterQuery}
       ${groupByQuery}) as g
     group by x
-    order by y desc
+    order by y desc, x
     limit ${limit}
     offset ${offset}
     `;

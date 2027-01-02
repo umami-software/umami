@@ -40,6 +40,7 @@ async function relationalQuery(
       },
     );
   const includeCountry = column === 'city' || column === 'region';
+  const keys = includeCountry ? '1, 3' : '1';
 
   if (type === 'language') {
     column = `lower(left(${type}, 2))`;
@@ -60,9 +61,8 @@ async function relationalQuery(
       and website_event.event_type NOT IN (2, 5)
       and ${column} != ''
     ${filterQuery}
-    group by 1
-    ${includeCountry ? ', 3' : ''}
-    order by 2 desc
+    group by ${keys}
+    order by 2 desc, ${keys}
     limit ${limit}
     offset ${offset}
     `,
@@ -84,6 +84,7 @@ async function clickhouseQuery(
     websiteId,
   });
   const includeCountry = column === 'city' || column === 'region';
+  const keys = includeCountry ? 'x, country' : 'x';
 
   if (type === 'language') {
     column = `lower(left(${type}, 2))`;
@@ -105,9 +106,8 @@ async function clickhouseQuery(
       and event_type NOT IN (2, 5)
       and ${column} != ''
       ${filterQuery}
-    group by x
-    ${includeCountry ? ', country' : ''}
-    order by y desc
+    group by ${keys}
+    order by y desc, ${keys}
     limit ${limit}
     offset ${offset}
     `;
@@ -125,9 +125,8 @@ async function clickhouseQuery(
       and event_type NOT IN (2, 5)
       and ${column} != ''
       ${filterQuery}
-    group by x 
-    ${includeCountry ? ', country' : ''}
-    order by y desc
+    group by ${keys}
+    order by y desc, ${keys}
     limit ${limit}
     offset ${offset}
     `;

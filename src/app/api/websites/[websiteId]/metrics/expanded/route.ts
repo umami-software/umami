@@ -66,7 +66,7 @@ export async function GET(
   }
 
   if (type === 'channel') {
-    return json(await getChannelExpandedMetrics(websiteId, filters));
+    return json(await getChannelExpandedMetrics(websiteId, filters, { limit, offset }));
   }
 
   return badRequest();

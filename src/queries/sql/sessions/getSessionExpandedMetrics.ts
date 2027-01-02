@@ -37,7 +37,7 @@ export async function getSessionExpandedMetrics(
         from (${sql}) as visits
         where name != ''
         group by ${keys}
-        order by visitors desc, visits desc
+        order by visitors desc, visits desc, ${keys}
         limit ${limit} offset ${offset}`,
       queryParams: { ...queryParams, ...parameters },
     };
