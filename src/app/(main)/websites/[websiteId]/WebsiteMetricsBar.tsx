@@ -17,6 +17,14 @@ interface WebsiteMetric {
   reverseColors?: boolean;
 }
 
+function getBounceRate(visits: number, bounces: number) {
+  return visits ? (Math.min(visits, bounces) / visits) * 100 : 0;
+}
+
+function getVisitDuration(visits: number, totaltime: number) {
+  return visits ? totaltime / visits : 0;
+}
+
 export function WebsiteMetricsBar({
   websiteId,
   compareMode,
@@ -40,6 +48,13 @@ export function WebsiteMetricsBar({
   });
 
   const { pageviews, visitors, visits, bounces, totaltime, comparison } = data || {};
+
+  const bounceRate = getBounceRate(visits, bounces);
+  const prevBounceRate = getBounceRate(comparison?.visits, comparison?.bounces);
+  const visitDuration = getVisitDuration(visits, totaltime);
+  const prevVisitDuration = getVisitDuration(comparison?.visits, comparison?.totaltime);
+  // A period without visits has no bounce rate or duration, so there is no change to show.
+  const canCompareVisits = visits > 0 && comparison?.visits > 0;
 
   const metrics: WebsiteMetric[] | null = data
     ? [
@@ -67,20 +82,18 @@ export function WebsiteMetricsBar({
         {
           id: 'bounceRate',
           label: t(labels.bounceRate),
-          value: (Math.min(visits, bounces) / visits) * 100,
-          prev: (Math.min(comparison.visits, comparison.bounces) / comparison.visits) * 100,
-          change:
-            (Math.min(visits, bounces) / visits) * 100 -
-            (Math.min(comparison.visits, comparison.bounces) / comparison.visits) * 100,
+          value: bounceRate,
+          prev: prevBounceRate,
+          change: canCompareVisits ? bounceRate - prevBounceRate : 0,
           formatValue: n => `${Math.round(+n)}%`,
           reverseColors: true,
         },
         {
           id: 'visitDuration',
           label: t(labels.visitDuration),
-          value: totaltime / visits,
-          prev: comparison.totaltime / comparison.visits,
-          change: totaltime / visits - comparison.totaltime / comparison.visits,
+          value: visitDuration,
+          prev: prevVisitDuration,
+          change: canCompareVisits ? visitDuration - prevVisitDuration : 0,
           formatValue: n =>
             `${+n < 0 ? '-' : ''}${formatShortTime(Math.abs(~~n), ['m', 's'], ' ')}`,
         },
