@@ -5,6 +5,8 @@ test('counts a client-side redirect once, under its final URL', async () => {
   const script = document.createElement('script');
   script.src = 'https://analytics.example.com/script.js';
   script.dataset.websiteId = 'website-id';
+  script.dataset.excludeSearch = 'true';
+  script.dataset.excludeHash = 'true';
 
   Object.defineProperties(document, {
     currentScript: { configurable: true, value: script },
@@ -20,7 +22,7 @@ test('counts a client-side redirect once, under its final URL', async () => {
     fetchMock.mock.calls
       .map(([, init]) => JSON.parse(init.body))
       .filter(request => request.type === 'event' && !request.payload.name)
-      .map(({ payload }) => [new URL(payload.url).pathname, payload.referrer]);
+      .map(({ payload }) => [new URL(payload.url, location.origin).pathname, payload.referrer]);
 
   await vi.waitFor(() => expect(pageviews()).toEqual([['/', '']]));
 
@@ -49,4 +51,25 @@ test('counts a client-side redirect once, under its final URL', async () => {
     ['/page-a', '/settings'],
     ['/page-b', '/page-a'],
   ]);
-});
+
+  // The URL of a manual page view is normalized before it is matched with the current one.
+  const website = 'website-id';
+  let referrer = '/page-b';
+  let page = 0;
+  for (const [url, manual, counted] of [
+    ['/fn', props => ({ ...props, url: '/fn' }), true],
+    ['/object', { website, url: '/object' }, true],
+    ['/absolute', { website, url: `${location.origin}/absolute` }, true],
+    ['/excluded?page=2#top', { website, url: '/excluded?utm=x' }, true],
+    ['/other', { website, url: '/elsewhere' }, false],
+    ['/unnamed', props => ({ ...props, name: undefined }), true],
+  ] as const) {
+    const next = `/next-${page++}`;
+    window.history.pushState({}, '', url);
+    await window.umami.track(manual as any);
+    window.history.pushState({}, '', next);
+    const expected = counted ? url.split('?')[0] : referrer;
+    await vi.waitFor(() => expect(pageviews().at(-1)).toEqual([next, expected]));
+    referrer = next;
+  }
+}, 15000);

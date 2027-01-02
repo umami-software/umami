@@ -554,14 +554,16 @@ type MetricEntry = PerformanceEntry & {
   ): Promise<void> => {
     if (typeof name === 'string') return send({ ...getPayload(), name, data });
 
-    const payload =
+    const payload: Payload | undefined =
       typeof name === 'object'
         ? { ...name }
         : typeof name === 'function'
           ? name(getPayload())
           : getPayload();
     // A page view of the current URL counts it, even while the delayed one is still pending.
-    if (payload && !('name' in payload) && payload.url === currentUrl) currentCounted = true;
+    // The URL can be relative, so normalize it like currentUrl before comparing.
+    if (payload && !payload.name && normalize(payload.url as string) === currentUrl)
+      currentCounted = true;
     return send(payload);
   };
 
