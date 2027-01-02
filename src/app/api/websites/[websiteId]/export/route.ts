@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { toCsv } from '@/lib/csv';
+import { toSpreadsheetCsv } from '@/lib/csv';
 import { getQueryFilters, parseRequest } from '@/lib/request';
 import { json, unauthorized } from '@/lib/response';
 import { canViewAuthenticatedWebsite } from '@/permissions';
@@ -37,7 +37,7 @@ export async function GET(
 
   const zip = new JSZip();
 
-  const parse = (data: any) => toCsv(data, { header: true, skipEmptyLines: true });
+  const parse = (data: any) => toSpreadsheetCsv(data, { header: true, skipEmptyLines: true });
 
   zip.file('events.csv', parse(events));
   zip.file('pages.csv', parse(pages));
