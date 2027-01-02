@@ -414,7 +414,22 @@ describe('getPoolConfig', () => {
     });
   });
 
-  test.each(['', 'abc', '-1', 'false'])('ignores the invalid value "%s"', value => {
+  test('limits times to what Node timers support', () => {
+    expect(
+      config({
+        IDLE_TIMEOUT_MILLIS: '2592000000',
+        CONNECTION_TIMEOUT_MILLIS: '2592000000',
+        MAX_LIFETIME_SECONDS: '2592000',
+      }),
+    ).toEqual({
+      connectionString,
+      idleTimeoutMillis: 2147483647,
+      connectionTimeoutMillis: 2147483647,
+      maxLifetimeSeconds: 2147483,
+    });
+  });
+
+  test.each(['', 'abc', '-1', 'false', 'Infinity', '1e999'])('ignores the invalid value "%s"', value => {
     expect(config(Object.fromEntries(names.map(name => [name, value])))).toEqual({
       connectionString,
     });
