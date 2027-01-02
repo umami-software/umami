@@ -209,7 +209,7 @@ export function getIpAddress(headers: Headers) {
 }
 
 export function stripPort(ip?: string | null) {
-  if (!ip) {
+  if (!ip || ipaddr.isValid(ip)) {
     return ip;
   }
 
