@@ -26,6 +26,15 @@ describe('scrubErrorText', () => {
     expect(scrubErrorText(text)).toBe(expected);
   });
 
+  test.each([
+    ['secret:\n  token: sample-value', 'secret:\n  token=[redacted]'],
+    ['secret:\r\n  "api_key": "sample value"', 'secret:\r\n  "api_key": "[redacted]"'],
+  ])('redacts nested fields on both passes: %j', (text, expected) => {
+    const scrubbed = scrubErrorText(text);
+    expect(scrubbed).toBe(expected);
+    expect(scrubErrorText(scrubbed)).toBe(expected);
+  });
+
   test('keeps the next stack frame when a field has no value', () => {
     const text = 'Invalid token:\n    at parse (https://example.org/app.js:3:7)';
 

@@ -1,4 +1,12 @@
 // Shared by the browser collector and server. Keep this module dependency-free.
+const sensitiveKey = /[\w-]*(?:password|secret|token|authorization|api[_-]?key|cookie)/.source;
+const fieldValue = /"(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?|[^\s,;]+/.source;
+// Across lines, leave a stack frame or nested field for the next match.
+const sensitiveField = new RegExp(
+  String.raw`\b(${sensitiveKey})(["']?)\s*[:=](?:[ \t]*|\s*(?!at\s|["']?${sensitiveKey}["']?\s*[:=]))(${fieldValue})`,
+  'gi',
+);
+
 export function scrubErrorText(value: string, limit = 2000): string {
   return value
     .replaceAll('\u0000', '') // Postgres rejects U+0000 in text
@@ -16,13 +24,10 @@ export function scrubErrorText(value: string, limit = 2000): string {
     .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g, '[token]')
     .replace(/\b((?:set-)?cookie)[ \t]*:[^\r\n]*/gi, '$1=[redacted]')
     .replace(/\b((?:proxy-)?authorization)[ \t]*:[^\r\n]*/gi, '$1=[redacted]')
-    .replace(
-      /\b([\w-]*(?:password|secret|token|authorization|api[_-]?key|cookie))(["']?)\s*[:=](?:[ \t]*|\s*(?!at\s))("(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?|[^\s,;]+)/gi,
-      (_, key, quote, raw) => {
-        const delimiter = raw[0] === '"' || raw[0] === "'" ? raw[0] : '';
-        return quote ? `${key}${quote}: ${delimiter}[redacted]${delimiter}` : `${key}=[redacted]`;
-      },
-    )
+    .replace(sensitiveField, (_, key, quote, raw) => {
+      const delimiter = raw[0] === '"' || raw[0] === "'" ? raw[0] : '';
+      return quote ? `${key}${quote}: ${delimiter}[redacted]${delimiter}` : `${key}=[redacted]`;
+    })
     .slice(0, limit);
 }
 
