@@ -292,6 +292,7 @@ export async function POST(request: Request) {
       const base = hostname ? `https://${hostname}` : 'https://localhost';
       const currentUrl = new URL(url, base);
       const urlPath = currentUrl.pathname === '/undefined' ? '' : currentUrl.pathname;
+      const urlDomain = currentUrl.hostname.replace(/^www\./, '');
 
       await saveEvent({
         websiteId: sourceId,
@@ -308,6 +309,9 @@ export async function POST(request: Request) {
         country,
         region,
         city,
+        // Same as a page view, so hostname and tag filters also apply to the web vitals
+        hostname: hostname || urlDomain,
+        tag,
         lcp,
         inp,
         cls,
