@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { DATA_TYPE, OPERATORS } from './constants';
 
 process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
@@ -24,11 +24,12 @@ vi.mock('@/generated/prisma/client', () => ({
   },
 }));
 
+let getPoolConfig!: typeof import('./prisma').getPoolConfig;
 let getRawQueryClient!: typeof import('./prisma').getRawQueryClient;
 let prisma!: typeof import('./prisma').default;
 
 beforeAll(async () => {
-  ({ getRawQueryClient, default: prisma } = await import('./prisma'));
+  ({ getPoolConfig, getRawQueryClient, default: prisma } = await import('./prisma'));
 });
 
 interface RawQueryClient {
@@ -364,4 +365,58 @@ test('parseFilters keeps commas inside exact filter values', () => {
       value => Array.isArray(value) && value[0] === 'Shoes, Bags' && value[1] === 'Hats',
     ),
   ).toHaveLength(2);
+});
+
+describe('getPoolConfig', () => {
+  const connectionString = 'postgresql://localhost/test';
+  const names = [
+    'MIN',
+    'MAX',
+    'IDLE_TIMEOUT_MILLIS',
+    'CONNECTION_TIMEOUT_MILLIS',
+    'MAX_LIFETIME_SECONDS',
+    'KEEP_ALIVE',
+  ];
+
+  const config = (values: Record<string, string> = {}) => {
+    for (const name of names) {
+      vi.stubEnv(`DATABASE_POOL_${name}`, values[name]);
+    }
+
+    return getPoolConfig(connectionString);
+  };
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  test('only sets the connection string by default', () => {
+    expect(config()).toEqual({ connectionString });
+  });
+
+  test('passes configured values', () => {
+    expect(
+      config({
+        MIN: '3',
+        MAX: '20',
+        IDLE_TIMEOUT_MILLIS: '0',
+        CONNECTION_TIMEOUT_MILLIS: '5000',
+        MAX_LIFETIME_SECONDS: '3600',
+        KEEP_ALIVE: 'true',
+      }),
+    ).toEqual({
+      connectionString,
+      min: 3,
+      max: 20,
+      idleTimeoutMillis: 0,
+      connectionTimeoutMillis: 5000,
+      maxLifetimeSeconds: 3600,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 60000,
+    });
+  });
+
+  test.each(['', 'abc', '-1', 'false'])('ignores the invalid value "%s"', value => {
+    expect(config(Object.fromEntries(names.map(name => [name, value])))).toEqual({
+      connectionString,
+    });
+  });
 });

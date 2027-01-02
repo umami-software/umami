@@ -14,6 +14,8 @@ const PRISMA = 'prisma';
 // Visitors of a shared page can filter by any regex, and a slow one keeps running after they leave.
 const REGEX_QUERY_TIMEOUT = 30000;
 
+const KEEP_ALIVE_DELAY_MILLIS = 60000;
+
 const PRISMA_LOG_OPTIONS = {
   log: [
     {
@@ -353,6 +355,28 @@ export function getSchema() {
   return connectionUrl.searchParams.get('schema');
 }
 
+function getNumber(value?: string) {
+  const number = Number(value || undefined);
+
+  return number >= 0 ? number : undefined;
+}
+
+// Undefined options fall back to the defaults of pg-pool.
+export function getPoolConfig(connectionString: string) {
+  const keepAlive = ['1', 'true'].includes(process.env.DATABASE_POOL_KEEP_ALIVE);
+
+  return {
+    connectionString,
+    min: getNumber(process.env.DATABASE_POOL_MIN),
+    max: getNumber(process.env.DATABASE_POOL_MAX),
+    idleTimeoutMillis: getNumber(process.env.DATABASE_POOL_IDLE_TIMEOUT_MILLIS),
+    connectionTimeoutMillis: getNumber(process.env.DATABASE_POOL_CONNECTION_TIMEOUT_MILLIS),
+    maxLifetimeSeconds: getNumber(process.env.DATABASE_POOL_MAX_LIFETIME_SECONDS),
+    // The first probe is otherwise left to the OS, which on Linux waits for two hours.
+    ...(keepAlive && { keepAlive, keepAliveInitialDelayMillis: KEEP_ALIVE_DELAY_MILLIS }),
+  };
+}
+
 function getClient() {
   const url = process.env.DATABASE_URL;
   const replicaUrl = process.env.DATABASE_REPLICA_URL;
@@ -364,7 +388,7 @@ function getClient() {
 
   const schema = getSchema();
 
-  const baseAdapter = new PrismaPg({ connectionString: url }, { schema });
+  const baseAdapter = new PrismaPg(getPoolConfig(url), { schema });
 
   const baseClient = new PrismaClient({
     adapter: baseAdapter,
@@ -382,7 +406,7 @@ function getClient() {
     return baseClient;
   }
 
-  const replicaAdapter = new PrismaPg({ connectionString: replicaUrl }, { schema });
+  const replicaAdapter = new PrismaPg(getPoolConfig(replicaUrl), { schema });
 
   const replicaClient = new PrismaClient({
     adapter: replicaAdapter,
