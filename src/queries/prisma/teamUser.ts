@@ -115,7 +115,12 @@ export async function createTeamUser(
         },
       );
     } catch (error: unknown) {
-      if ((error as { code?: string })?.code === 'P2034' && attempt < MAX_RETRIES) {
+      // A conflict at commit can reach us directly from the PostgreSQL adapter.
+      const err = error as { code?: string; cause?: { kind?: string } };
+      if (
+        attempt < MAX_RETRIES &&
+        (err?.code === 'P2034' || err?.cause?.kind === 'TransactionWriteConflict')
+      ) {
         continue;
       }
 
