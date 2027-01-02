@@ -1,4 +1,4 @@
-import { Box, Column, type ColumnProps, FloatingTooltip } from '@umami/react-zen';
+import { Box, Column, FloatingTooltip } from '@umami/react-zen';
 import { colord } from 'colord';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -20,12 +20,12 @@ const MAP_CENTER: [number, number] = [0, 44];
 const MERCATOR_WIDTH_RADIANS = 2 * Math.PI;
 const MERCATOR_HEIGHT_RADIANS = 4.07;
 
-export interface WorldMapProps extends ColumnProps {
+export interface WorldMapProps {
   websiteId?: string;
   data?: any[];
 }
 
-export function WorldMap({ websiteId, data, style, ...props }: WorldMapProps) {
+export function WorldMap({ websiteId, data }: WorldMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(DEFAULT_MAP_SIZE);
   const [tooltip, setTooltipPopup] = useState();
@@ -132,7 +132,6 @@ export function WorldMap({ websiteId, data, style, ...props }: WorldMapProps) {
       flexGrow={1}
       position="relative"
       overflow="hidden"
-      {...props}
       data-tip=""
       data-for="world-map-tooltip"
       style={
@@ -140,7 +139,6 @@ export function WorldMap({ websiteId, data, style, ...props }: WorldMapProps) {
           minHeight: 360,
           borderRadius: 'inherit',
           '--map-hover-color': colors.map.hoverColor,
-          ...style,
         } as CSSProperties
       }
     >

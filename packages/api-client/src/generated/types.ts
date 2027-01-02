@@ -7190,6 +7190,24 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
+      /** @description Server error. */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "server-error",
+           *         "message": "Server error.",
+           *         "status": 500
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
     };
   };
   getLink: {
@@ -7816,9 +7834,15 @@ export interface operations {
               /** @description Configuration parameters for the resource. */
               parameters?: {
                 allowFilter?: boolean;
+                /** @description ID of the tracked link. */
+                linkId?: string;
+                /** @description ID of the tracking pixel. */
+                pixelId?: string;
                 theme?: 'light' | 'dark';
+                /** @description ID of the website. */
+                websiteId?: string;
               } & {
-                [key: string]: false | true | 'light' | 'dark';
+                [key: string]: string | false | true;
               };
               /** @description ID of the tracking pixel. */
               pixelId?: string;
@@ -8770,6 +8794,24 @@ export interface operations {
            *         "code": "unauthorized",
            *         "message": "Unauthorized.",
            *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Server error. */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "server-error",
+           *         "message": "Server error.",
+           *         "status": 500
            *       }
            *     }
            */
@@ -25560,6 +25602,8 @@ export interface operations {
         startAt?: number;
         /** @description Tag attached to the tracked activity. */
         tag?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
         /** @description Filter by page title. */
         title?: string;
         /** @description UTM campaign name. */

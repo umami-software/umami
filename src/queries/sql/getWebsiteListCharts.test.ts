@@ -132,4 +132,20 @@ describe('getWebsiteListCharts', () => {
     expect(rawQuery).not.toContain('website_event_stats_hourly');
     expect(rawQuery).toMatch(/from website_event\b/);
   });
+
+  test('clickhouse reads raw events for sub-hour timezones', async () => {
+    dbMode.current = 'clickhouse';
+    clickhouseRawQueryMock.mockResolvedValue([]);
+
+    await getWebsiteListCharts([websiteId], {
+      startDate: fromZonedTime('2026-12-20 00:00:00', 'Asia/Calcutta'),
+      endDate: fromZonedTime('2026-12-20 23:59:59.999', 'Asia/Calcutta'),
+      timezone: 'Asia/Calcutta',
+    });
+
+    const [query] = clickhouseRawQueryMock.mock.calls[0];
+
+    expect(query).not.toContain('website_event_stats_hourly');
+    expect(query).toMatch(/from website_event\b/);
+  });
 });

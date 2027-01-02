@@ -28,6 +28,7 @@ const KEYS = Object.keys(USER_CONFIG_TYPES) as UserConfigKey[];
 // The users whose settings this browser has already merged with the server. Once there is one, the
 // cached settings belong to a user and must not be uploaded to another user's account.
 const SYNCED_USERS = 'umami.user-config.synced';
+const MIGRATION_STARTED = 'umami.user-config.migration-started';
 
 // react-zen keeps the theme here; it predates the user config.
 const ZEN_THEME_KEY = 'theme';
@@ -85,21 +86,56 @@ async function fetchConfig(): Promise<Record<string, any>> {
   return res.data || {};
 }
 
-// Saves run one at a time, so the server ends up with the last change.
-let queue: Promise<unknown> = Promise.resolve();
+function pendingKey(userId: string) {
+  return `umami.user-config.pending.${userId}`;
+}
 
-function saveConfig(data: Record<string, any>) {
-  const result = queue.then(async () => {
-    const res = await httpPost(getApiUrl('/me/config'), data, getHeaders());
+// Persist edits before sending them. Each queued save retries any remaining changes for this user.
+let queue: Promise<boolean> | undefined;
+
+function saveConfig(userId: string, changes?: Record<string, any>) {
+  const key = pendingKey(userId);
+  const headers = getHeaders();
+
+  if (changes) {
+    setItem(key, { ...getItem(key), ...changes });
+  }
+
+  async function flush() {
+    const data = getItem(key);
+    if (store.getState().userId !== userId) {
+      return false;
+    }
+    if (!data) {
+      return true;
+    }
+
+    const res = await httpPost(getApiUrl('/me/config'), data, headers);
 
     if (!res.ok) {
-      throw new Error(res.data?.error?.message || 'Failed to save user settings.');
+      return false;
     }
-  });
 
-  queue = result.catch(() => {});
+    // An edit made while the request was in flight still needs to be sent.
+    const pending = getItem(key) ?? {};
+    for (const [type, value] of Object.entries(data)) {
+      if (JSON.stringify(pending[type]) === JSON.stringify(value)) {
+        delete pending[type];
+      }
+    }
 
-  return result;
+    if (Object.keys(pending).length) {
+      setItem(key, pending);
+    } else {
+      removeItem(key);
+    }
+
+    return true;
+  }
+
+  // A failed request leaves the changes in storage for the next edit or load.
+  queue = (queue ? queue.then(flush) : flush()).catch(() => false);
+  return queue;
 }
 
 export function getUserConfig<T = any>(key: UserConfigKey): T | undefined {
@@ -108,11 +144,15 @@ export function getUserConfig<T = any>(key: UserConfigKey): T | undefined {
 
 /** Saves a setting. A null or undefined value removes it, so the default applies. */
 export function setUserConfig(key: UserConfigKey, value: any) {
-  if ((value ?? undefined) === store.getState().values[key]) {
+  const { userId, values: current } = store.getState();
+  if ((value ?? undefined) === current[key]) {
+    if (userId && getItem(pendingKey(userId))) {
+      void saveConfig(userId);
+    }
     return;
   }
 
-  const values = { ...store.getState().values };
+  const values = { ...current };
 
   if (value == null) {
     delete values[key];
@@ -123,10 +163,8 @@ export function setUserConfig(key: UserConfigKey, value: any) {
   store.setState({ values });
   writeLocal(key, value);
 
-  if (store.getState().userId) {
-    saveConfig({ [USER_CONFIG_TYPES[key]]: value ?? null }).catch(() => {
-      // The setting still applies in this browser; the next change will try again.
-    });
+  if (userId) {
+    void saveConfig(userId, { [USER_CONFIG_TYPES[key]]: value ?? null });
   }
 }
 
@@ -147,22 +185,29 @@ export function onUserConfigChange(key: UserConfigKey, callback: (value: any) =>
  * Loads the user's settings from the server and applies them.
  *
  * The first time anyone signs in on this browser, settings saved only here are uploaded, so
- * nothing is lost when moving from localStorage. After that the server is the source of truth.
+ * nothing is lost when moving from localStorage. Pending edits take precedence over server values.
  */
 export async function loadUserConfig(userId: string) {
   const data = await fetchConfig();
   const synced: string[] = getItem(SYNCED_USERS) || [];
   const isFirstSync = synced.length === 0;
+  // Once the first upload is queued, its settings belong to that user even if it fails.
+  const migrateLocal = isFirstSync && !getItem(MIGRATION_STARTED);
   const local = store.getState().values;
   const values: UserConfigValues = {};
-  const upload: Record<string, any> = {};
+  const upload: Record<string, any> = getItem(pendingKey(userId)) ?? {};
 
   for (const key of KEYS) {
     const type = USER_CONFIG_TYPES[key];
 
-    if (data[type] != null) {
+    if (Object.hasOwn(upload, type)) {
+      // A pending null is an explicit deletion, even if the server still has the old value.
+      if (upload[type] != null) {
+        values[key] = upload[type];
+      }
+    } else if (data[type] != null) {
       values[key] = data[type];
-    } else if (isFirstSync && local[key] != null) {
+    } else if (migrateLocal && local[key] != null) {
       values[key] = local[key];
       upload[type] = local[key];
     }
@@ -172,16 +217,17 @@ export async function loadUserConfig(userId: string) {
 
   store.setState({ values, userId });
 
-  if (isFirstSync) {
-    try {
-      if (Object.keys(upload).length > 0) {
-        await saveConfig(upload);
-      }
-
-      setItem(SYNCED_USERS, [userId]);
-    } catch {
-      // Not marked as synced, so the upload is retried on the next load.
+  if (Object.keys(upload).length > 0) {
+    if (migrateLocal) {
+      setItem(MIGRATION_STARTED, true);
     }
+
+    if (!(await saveConfig(userId, upload))) return;
+  }
+
+  if (isFirstSync) {
+    setItem(SYNCED_USERS, [userId]);
+    removeItem(MIGRATION_STARTED);
   }
 }
 

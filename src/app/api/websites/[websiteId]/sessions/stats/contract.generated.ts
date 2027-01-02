@@ -43,6 +43,16 @@ const operation1 = defineOperation({
         description: 'End of the date range as a Unix timestamp in milliseconds.',
       },
       {
+        name: 'timezone',
+        in: 'query',
+        required: false,
+        schema: {
+          type: 'string',
+        },
+        description:
+          'IANA time zone used to interpret dates and group results, for example America/New_York.',
+      },
+      {
         name: 'path',
         in: 'query',
         required: false,
