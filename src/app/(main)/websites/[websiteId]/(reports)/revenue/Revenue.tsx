@@ -1,5 +1,5 @@
 import { Column, Grid, Heading } from '@umami/react-zen';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { GridRow, SECTION_GAP } from '@/components/common/GridRow';
 import { ToggleTabs } from '@/components/common/ToggleTabs';
@@ -19,9 +19,10 @@ import { CURRENCY_CONFIG, DEFAULT_CURRENCY } from '@/lib/constants';
 import { setUserConfig, useUserConfig } from '@/store/user-config';
 import { SessionModal } from '../../sessions/SessionModal';
 import { RevenueChart } from './RevenueChart';
-import { RevenueMetricsBar } from './RevenueMetricsBar';
+import { type RevenueMetricId, RevenueMetricsBar } from './RevenueMetricsBar';
 import { RevenueMetricsTable } from './RevenueMetricsTable';
 import { RevenueSessionsDataTable } from './RevenueSessionsDataTable';
+import { RevenueStatsChart } from './RevenueStatsChart';
 
 type RevenueChartMode = 'period' | 'cumulative';
 
@@ -42,8 +43,11 @@ export function Revenue({ websiteId, startDate, endDate, unit, controls }: Reven
     query: { revenueChart },
     updateParams,
   } = useNavigation();
+  const [metric, setMetric] = useState<RevenueMetricId>('sum');
+  // Only these can be split by event and added up over time.
+  const isAdditive = metric === 'sum' || metric === 'count';
   const revenueChartMode: RevenueChartMode =
-    revenueChart === 'cumulative' ? 'cumulative' : 'period';
+    isAdditive && revenueChart === 'cumulative' ? 'cumulative' : 'period';
 
   const handleCurrencyChange = (value: string) => {
     setUserConfig(CURRENCY_CONFIG, value);
@@ -81,28 +85,43 @@ export function Revenue({ websiteId, startDate, endDate, unit, controls }: Reven
               currency={currency}
               loading={isStatsPending}
               error={statsQuery.error}
+              selectedMetric={metric}
+              onMetricClick={setMetric}
             />
           }
           controls={
             <>
-              <SegmentedControl<RevenueChartMode>
-                size="sm"
-                value={revenueChartMode}
-                onChange={handleRevenueChartModeChange}
-                items={revenueChartModeItems}
-                aria-label={t(labels.revenue)}
-              />
+              {isAdditive && (
+                <SegmentedControl<RevenueChartMode>
+                  size="sm"
+                  value={revenueChartMode}
+                  onChange={handleRevenueChartModeChange}
+                  items={revenueChartModeItems}
+                  aria-label={t(labels.revenue)}
+                />
+              )}
               {revenueChartMode === 'period' && (
                 <ChartTypeToggle value={chartType} onChange={handleChartTypeChange} />
               )}
             </>
           }
         >
-          {chartQuery.error && !isChartPending ? (
+          {!isAdditive ? (
+            <RevenueStatsChart
+              websiteId={websiteId}
+              metric={metric}
+              chartType={chartType}
+              unit={unit}
+              startDate={startDate}
+              endDate={endDate}
+              currency={currency}
+            />
+          ) : chartQuery.error && !isChartPending ? (
             <ErrorMessage />
           ) : (
             <RevenueChart
               data={chartQuery.data?.chart}
+              metric={metric}
               mode={revenueChartMode}
               chartType={chartType}
               loading={isChartPending}
