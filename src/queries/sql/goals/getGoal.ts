@@ -208,6 +208,37 @@ export async function getGoalBreakdown(
   );
 }
 
+// The active filters decide which sessions are measured. Their visits and goal events are then read
+// unfiltered, as a landing page's referrer or UTM tags are not on the events after it.
+function getSessionQueries(
+  websiteQuery: string,
+  {
+    filterQuery,
+    dateQuery,
+    cohortQuery,
+    joinSessionQuery = '',
+  }: Record<'filterQuery' | 'dateQuery' | 'cohortQuery', string> & { joinSessionQuery?: string },
+) {
+  if (!filterQuery && !cohortQuery) {
+    return { sessionsQuery: '', sessionFilterQuery: '' };
+  }
+
+  return {
+    sessionsQuery: `filtered_sessions AS (
+      select distinct website_event.session_id as session_id
+      from website_event
+      ${cohortQuery}
+      ${joinSessionQuery}
+      where ${websiteQuery}
+      ${dateQuery}
+      ${filterQuery}
+    ),
+    `,
+    sessionFilterQuery:
+      'and website_event.session_id in (select session_id from filtered_sessions)',
+  };
+}
+
 // Visits are every session in range; goal_events are the events that match the goal.
 async function relationalQuery(
   websiteId: string,
@@ -222,35 +253,38 @@ async function relationalQuery(
 
   const { operator, value: paramValue } = getWildcardMatch(value);
 
-  const { filterQuery, dateQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
-    ...withoutFilter(filters, 'eventType'),
-    websiteId,
-    value: paramValue,
-    startDate,
-    endDate,
-  });
+  const { dateQuery, queryParams, ...query } = parseFilters(
+    {
+      ...withoutFilter(filters, 'eventType'),
+      websiteId,
+      value: paramValue,
+      startDate,
+      endDate,
+    },
+    { negateBySession: true },
+  );
+  const { sessionsQuery, sessionFilterQuery } = getSessionQueries(
+    'website_event.website_id = {{websiteId::uuid}}',
+    { ...query, dateQuery },
+  );
 
   return rawQuery(
     `
-    WITH visits AS (
+    WITH ${sessionsQuery}visits AS (
       select website_event.session_id, website_event.created_at
       from website_event
-      ${cohortQuery}
-      ${joinSessionQuery}
       where website_event.website_id = {{websiteId::uuid}}
       ${dateQuery}
-      ${filterQuery}
+      ${sessionFilterQuery}
     )
     , goal_events AS (
       select website_event.session_id, website_event.created_at
       from website_event
-      ${cohortQuery}
-      ${joinSessionQuery}
       where website_event.website_id = {{websiteId::uuid}}
         and website_event.event_type = ${eventType}
         and ${column} ${operator} {{value}}
         ${dateQuery}
-        ${filterQuery}
+        ${sessionFilterQuery}
     )
     ${finalQuery}
     `,
@@ -271,33 +305,38 @@ async function clickhouseQuery(
 
   const { operator, value: paramValue } = getWildcardMatch(value);
 
-  const { filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters({
-    ...withoutFilter(filters, 'eventType'),
-    websiteId,
-    value: paramValue,
-    startDate,
-    endDate,
+  const { dateQuery, queryParams, ...query } = parseFilters(
+    {
+      ...withoutFilter(filters, 'eventType'),
+      websiteId,
+      value: paramValue,
+      startDate,
+      endDate,
+    },
+    { negateBySession: true },
+  );
+  const { sessionsQuery, sessionFilterQuery } = getSessionQueries('website_id = {websiteId:UUID}', {
+    ...query,
+    dateQuery,
   });
 
   return rawQuery(
     `
-    WITH visits AS (
+    WITH ${sessionsQuery}visits AS (
       select website_event.session_id as session_id, website_event.created_at as created_at
       from website_event
-      ${cohortQuery}
       where website_id = {websiteId:UUID}
         ${dateQuery}
-        ${filterQuery}
+        ${sessionFilterQuery}
     ),
     goal_events AS (
       select website_event.session_id as session_id, website_event.created_at as created_at
       from website_event
-      ${cohortQuery}
       where website_id = {websiteId:UUID}
         and website_event.event_type = ${eventType}
         and ${column} ${operator} {value:String}
         ${dateQuery}
-        ${filterQuery}
+        ${sessionFilterQuery}
     )
     ${finalQuery}
     `,
@@ -367,12 +406,19 @@ async function relationalGoalsStatsQuery(
   filters: QueryFilters,
 ): Promise<any[]> {
   const { rawQuery, parseFilters } = prisma;
-  const { filterQuery, dateQuery, joinSessionQuery, cohortQuery, queryParams } = parseFilters({
-    ...withoutFilter(filters, 'eventType'),
-    websiteId,
-    startDate,
-    endDate,
-  });
+  const { dateQuery, queryParams, ...query } = parseFilters(
+    {
+      ...withoutFilter(filters, 'eventType'),
+      websiteId,
+      startDate,
+      endDate,
+    },
+    { negateBySession: true },
+  );
+  const { sessionsQuery, sessionFilterQuery } = getSessionQueries(
+    'website_event.website_id = {{websiteId::uuid}}',
+    { ...query, dateQuery },
+  );
 
   const counts = matches
     .map(
@@ -384,15 +430,13 @@ async function relationalGoalsStatsQuery(
 
   return rawQuery(
     `
-    WITH visits AS (
+    WITH ${sessionsQuery}visits AS (
       select website_event.session_id, website_event.event_type,
         website_event.url_path, website_event.event_name
       from website_event
-      ${cohortQuery}
-      ${joinSessionQuery}
       where website_event.website_id = {{websiteId::uuid}}
       ${dateQuery}
-      ${filterQuery}
+      ${sessionFilterQuery}
     )
     select count(distinct session_id) as total,
       ${counts}
@@ -409,11 +453,18 @@ async function clickhouseGoalsStatsQuery(
   filters: QueryFilters,
 ): Promise<any[]> {
   const { rawQuery, parseFilters } = clickhouse;
-  const { filterQuery, dateQuery, cohortQuery, queryParams } = parseFilters({
-    ...withoutFilter(filters, 'eventType'),
-    websiteId,
-    startDate,
-    endDate,
+  const { dateQuery, queryParams, ...query } = parseFilters(
+    {
+      ...withoutFilter(filters, 'eventType'),
+      websiteId,
+      startDate,
+      endDate,
+    },
+    { negateBySession: true },
+  );
+  const { sessionsQuery, sessionFilterQuery } = getSessionQueries('website_id = {websiteId:UUID}', {
+    ...query,
+    dateQuery,
   });
 
   const counts = matches
@@ -425,14 +476,13 @@ async function clickhouseGoalsStatsQuery(
 
   return rawQuery(
     `
-    WITH visits AS (
+    WITH ${sessionsQuery}visits AS (
       select website_event.session_id as session_id, website_event.event_type as event_type,
         website_event.url_path as url_path, website_event.event_name as event_name
       from website_event
-      ${cohortQuery}
       where website_id = {websiteId:UUID}
         ${dateQuery}
-        ${filterQuery}
+        ${sessionFilterQuery}
     )
     select uniqExact(session_id) as total,
       ${counts}
