@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DATA_TYPE, OPERATORS } from './constants';
 
 process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/umami?schema=public';
@@ -16,7 +16,7 @@ vi.mock('@/generated/prisma/client', () => ({
   PrismaClient: class PrismaClient {
     $executeRawUnsafe = vi.fn();
     $queryRawUnsafe = vi.fn();
-    $transaction = vi.fn();
+    $transaction = vi.fn(async (callback: (tx: any) => Promise<unknown>) => callback(this));
     $on = vi.fn();
     $extends() {
       return this;
@@ -34,6 +34,7 @@ beforeAll(async () => {
 interface RawQueryClient {
   $executeRawUnsafe: (query: string, ...params: any[]) => unknown;
   $queryRawUnsafe: (query: string, ...params: any[]) => unknown;
+  $transaction: (callback: any) => Promise<any>;
   $primary?: () => unknown;
   $replica?: () => unknown;
 }
@@ -42,6 +43,7 @@ function createClient(): RawQueryClient {
   return {
     $executeRawUnsafe: vi.fn(),
     $queryRawUnsafe: vi.fn(),
+    $transaction: vi.fn(),
   };
 }
 
@@ -80,6 +82,62 @@ describe('getRawQueryClient', () => {
     const client = createClient();
 
     expect(getRawQueryClient(client, { write: true })).toBe(client);
+  });
+});
+
+describe('rawQuery with a schema in DATABASE_URL', () => {
+  const tx = { $executeRawUnsafe: vi.fn(), $queryRawUnsafe: vi.fn() };
+  const client = () => prisma.client as any;
+
+  beforeEach(() => {
+    vi.stubEnv('DATABASE_URL', 'postgresql://user:pass@localhost:5432/umami?schema=stats');
+    vi.clearAllMocks();
+    tx.$executeRawUnsafe.mockResolvedValue(0);
+    tx.$queryRawUnsafe.mockResolvedValue([{ num: 1 }]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // Separate statements can run on different pooled connections, and the query then fails with
+  // `relation "website_event" does not exist` (#3148).
+  test.each(['rawQuery', 'writeRawQuery'] as const)(
+    '%s sets the search path and runs the query in one transaction',
+    async method => {
+      client().$transaction.mockImplementationOnce(async (callback: any) => callback(tx));
+
+      await expect(prisma[method]('select {{id::uuid}}', { id: 'a' })).resolves.toEqual([
+        { num: 1 },
+      ]);
+
+      expect(tx.$executeRawUnsafe).toHaveBeenCalledExactlyOnceWith(
+        'SET LOCAL search_path TO "stats";',
+      );
+      expect(tx.$queryRawUnsafe).toHaveBeenCalledExactlyOnceWith('select $1::uuid', 'a');
+      expect(tx.$executeRawUnsafe).toHaveBeenCalledBefore(tx.$queryRawUnsafe);
+      expect(client().$executeRawUnsafe).not.toHaveBeenCalled();
+      expect(client().$queryRawUnsafe).not.toHaveBeenCalled();
+    },
+  );
+
+  test("does not apply Prisma's default transaction limits, which would stop slow reports", async () => {
+    await prisma.rawQuery('select 1', {});
+
+    const [, options] = client().$transaction.mock.calls[0];
+
+    expect(options.maxWait).toBeGreaterThan(60 * 60 * 1000);
+    expect(options.timeout).toBeGreaterThan(60 * 60 * 1000);
+  });
+
+  test('runs the query without a transaction when the URL has no schema', async () => {
+    vi.stubEnv('DATABASE_URL', 'postgresql://user:pass@localhost:5432/umami');
+
+    await prisma.rawQuery('select 1', {});
+
+    expect(client().$transaction).not.toHaveBeenCalled();
+    expect(client().$executeRawUnsafe).not.toHaveBeenCalled();
+    expect(client().$queryRawUnsafe).toHaveBeenCalledExactlyOnceWith('select 1');
   });
 });
 
