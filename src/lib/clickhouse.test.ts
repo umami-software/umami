@@ -1,6 +1,13 @@
-import { describe, expect, test } from 'vitest';
+import { createClient } from '@clickhouse/client';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import clickhouse, { CLICKHOUSE_DATE_FORMATS } from './clickhouse';
 import { DATA_TYPE, OPERATORS } from './constants';
+
+vi.mock('@clickhouse/client', () => ({
+  createClient: vi.fn(() => ({
+    query: async () => ({ json: async () => [] }),
+  })),
+}));
 
 describe('CLICKHOUSE_DATE_FORMATS', () => {
   test('uses date format tokens compatible with ClickHouse 22.8 and newer', () => {
@@ -113,4 +120,36 @@ test('parseFilters keeps commas inside exact filter values', () => {
       value => Array.isArray(value) && value[0] === 'Shoes, Bags' && value[1] === 'Hats',
     ),
   ).toHaveLength(2);
+});
+
+describe('CLICKHOUSE_URL credentials', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.mocked(createClient).mockClear();
+    // The client is cached on globalThis outside production.
+    delete globalThis.clickhouse;
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete globalThis.clickhouse;
+  });
+
+  test.each([
+    ['plain', 'umami:secret', 'umami', 'secret'],
+    ['percent-encoded', 'us%40er:p%40ss%2Fw%23rd', 'us@er', 'p@ss/w#rd'],
+    ['not valid percent-encoding', 'umami:100%', 'umami', '100%'],
+  ])('connects when they are %s', async (_, credentials, username, password) => {
+    vi.stubEnv('CLICKHOUSE_URL', `http://${credentials}@localhost:8123/umami`);
+
+    const { default: client } = await import('./clickhouse');
+    await client.rawQuery('select 1');
+
+    expect(createClient).toHaveBeenCalledWith({
+      url: 'http://localhost:8123',
+      database: 'umami',
+      username,
+      password,
+    });
+  });
 });
