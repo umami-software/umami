@@ -103,7 +103,7 @@ async function relationalQuery(
       join filtered_sessions
         on filtered_sessions.session_id = session_data.session_id
         and filtered_sessions.website_id = session_data.website_id
-      cross join lateral jsonb_array_elements_text(coalesce(session_data.string_value, '[]')::jsonb) as array_item(value)
+      cross join lateral jsonb_array_elements_text(coalesce(nullif(session_data.string_value, 'null'), '[]')::jsonb) as array_item(value)
       where session_data.website_id = {{websiteId::uuid}}
         and session_data.data_key = {{propertyName}}
         and session_data.data_type = ${DATA_TYPE.array}

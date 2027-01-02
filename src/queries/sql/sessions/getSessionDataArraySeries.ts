@@ -51,7 +51,7 @@ async function relationalQuery(
     join session_data
       on session_data.session_id = website_event.session_id
         and session_data.website_id = website_event.website_id
-    cross join lateral jsonb_array_elements_text(coalesce(session_data.string_value, '[]')::jsonb) as array_item(value)
+    cross join lateral jsonb_array_elements_text(coalesce(nullif(session_data.string_value, 'null'), '[]')::jsonb) as array_item(value)
     where website_event.website_id = {{websiteId::uuid}}
       and website_event.created_at between {{startDate}} and {{endDate}}
       and website_event.event_type != ${EVENT_TYPE.performance}

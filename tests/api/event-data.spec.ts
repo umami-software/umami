@@ -1,5 +1,7 @@
 import { expect, test } from './fixtures';
 import { dateRange, TIMEZONE } from './helpers/dates';
+import { createWebsite, deleteWebsite } from './helpers/entities';
+import { HOSTNAME, PERSONAS } from './seed/dataset';
 
 /**
  * Seeded event data on `seed.website` (see seed/dataset.ts):
@@ -561,5 +563,54 @@ test.describe('Event data', () => {
     expect(shared.status).toBe(200);
     expect(denied.status).toBe(401);
     expect(missingProperty.status).toBe(400);
+  });
+
+  test('array property reports skip events and sessions that sent null', async ({ api, admin }) => {
+    const { id } = await createWebsite(admin);
+    const now = Date.now();
+    const range = { startAt: now - 86_400_000, endAt: now + 86_400_000 };
+
+    async function report(path: string, params: Record<string, string>) {
+      const result = await admin.get(`/api/websites/${id}/${path}`, {
+        params: { ...range, timezone: TIMEZONE, unit: 'day', ...params },
+      });
+      expect(result.status).toBe(200);
+      return result.body;
+    }
+
+    try {
+      for (const [index, tags] of [['a', 'b'], null].entries()) {
+        const payload = {
+          website: id,
+          hostname: HOSTNAME,
+          userAgent: PERSONAS[0].userAgent,
+          ip: `10.0.9.${index + 1}`,
+          url: '/',
+        };
+        for (const body of [
+          { type: 'event', payload },
+          { type: 'event', payload: { ...payload, name: 'tagged', data: { tags } } },
+          { type: 'identify', payload: { ...payload, data: { tags } } },
+        ]) {
+          expect((await api.post('/api/send', body)).status).toBe(200);
+        }
+      }
+
+      const event = { eventName: 'tagged', propertyName: 'tags', dataType: '5' };
+      const session = { propertyName: 'tags', dataType: '5' };
+      const values = (rows: any[], key: string) => rows.map(row => row[key]).sort();
+
+      expect(values(await report('event-data/values', event), 'value')).toEqual(['a', 'b']);
+      expect(values(await report('event-data-pivot/array-series', event), 'x')).toEqual(['a', 'b']);
+      expect(values(await report('session-data/values', session), 'value')).toEqual(['a', 'b']);
+      expect(values(await report('session-data/array-series', session), 'x')).toEqual(['a', 'b']);
+      expect(values(await report('session-data/stats', session), 'label')).toEqual(['a', 'b']);
+
+      // One visitor has the tag, the one that sent null does not.
+      expect(Number((await report('stats', { spf0: '5.c.tags.a' })).visitors)).toBe(1);
+      expect(Number((await report('stats', { spf0: '5.dnc.tags.a' })).visitors)).toBe(1);
+    } finally {
+      await deleteWebsite(admin, id);
+    }
   });
 });
