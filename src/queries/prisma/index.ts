@@ -13,3 +13,4 @@ export * from './teamUser';
 export * from './user';
 export * from './userConfig';
 export * from './website';
+export * from './websiteDataRange';
