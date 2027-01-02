@@ -20,6 +20,7 @@ import {
 } from '@/components/hooks';
 import { ROLES } from '@/lib/constants';
 import { WebsiteDeleteForm } from './WebsiteDeleteForm';
+import { WebsiteExportForm } from './WebsiteExportForm';
 import { WebsiteResetForm } from './WebsiteResetForm';
 import { WebsiteTransferForm } from './WebsiteTransferForm';
 
@@ -31,6 +32,7 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
   const { data: teams } = useUserTeamsQuery(user.id);
   const isAdmin = pathname.startsWith('/admin');
   const [showTransfer, setShowTransfer] = useState(false);
+  const [showExport, setShowExport] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
 
@@ -63,25 +65,43 @@ export function WebsiteData({ websiteId, onSave }: { websiteId: string; onSave?:
   return (
     <Card className={cardStyles.sections}>
       {!isAdmin && (
-        <CardContent className={cardStyles.section}>
-          <ActionForm label={t(labels.transferWebsite)} description={t(messages.transferWebsite)}>
-            <Dialog open={showTransfer} onOpenChange={setShowTransfer}>
-              <DialogTrigger render={<Button variant="outline" disabled={!canTransferWebsite} />}>
-                {t(labels.transfer)}
-              </DialogTrigger>
-              <DialogContent showCloseButton={false} style={{ width: 400 }}>
-                <DialogHeader>
-                  <DialogTitle>{t(labels.transferWebsite)}</DialogTitle>
-                </DialogHeader>
-                <WebsiteTransferForm
-                  websiteId={websiteId}
-                  onSave={handleSave}
-                  onClose={() => setShowTransfer(false)}
-                />
-              </DialogContent>
-            </Dialog>
-          </ActionForm>
-        </CardContent>
+        <>
+          <CardContent className={cardStyles.section}>
+            <ActionForm label={t(labels.transferWebsite)} description={t(messages.transferWebsite)}>
+              <Dialog open={showTransfer} onOpenChange={setShowTransfer}>
+                <DialogTrigger render={<Button variant="outline" disabled={!canTransferWebsite} />}>
+                  {t(labels.transfer)}
+                </DialogTrigger>
+                <DialogContent showCloseButton={false} style={{ width: 400 }}>
+                  <DialogHeader>
+                    <DialogTitle>{t(labels.transferWebsite)}</DialogTitle>
+                  </DialogHeader>
+                  <WebsiteTransferForm
+                    websiteId={websiteId}
+                    onSave={handleSave}
+                    onClose={() => setShowTransfer(false)}
+                  />
+                </DialogContent>
+              </Dialog>
+            </ActionForm>
+          </CardContent>
+
+          <CardContent className={cardStyles.section}>
+            <ActionForm label={t(labels.exportData)} description={t(labels.exportData)}>
+              <Dialog open={showExport} onOpenChange={setShowExport}>
+                <DialogTrigger render={<Button variant="outline" />}>
+                  {t(labels.export)}
+                </DialogTrigger>
+                <DialogContent showCloseButton={false} style={{ width: 400 }}>
+                  <DialogHeader>
+                    <DialogTitle>{t(labels.exportData)}</DialogTitle>
+                  </DialogHeader>
+                  <WebsiteExportForm websiteId={websiteId} onClose={() => setShowExport(false)} />
+                </DialogContent>
+              </Dialog>
+            </ActionForm>
+          </CardContent>
+        </>
       )}
 
       <CardContent className={cardStyles.section}>
