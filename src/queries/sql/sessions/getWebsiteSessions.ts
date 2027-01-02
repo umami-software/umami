@@ -38,7 +38,7 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
     select
       session.session_id as "id",
       session.website_id as "websiteId",
-      website_event.hostname,
+      max(website_event.hostname) as hostname,
       session.browser,
       session.os,
       session.device,
@@ -64,7 +64,6 @@ async function relationalQuery(websiteId: string, filters: QueryFilters) {
     ${searchQuery}
     group by session.session_id, 
       session.website_id, 
-      website_event.hostname, 
       session.browser, 
       session.os, 
       session.device, 
