@@ -1,4 +1,4 @@
-import { DATA_TYPE, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
+import { DATA_TYPE, EVENT_COLUMNS, FILTER_COLUMNS, OPERATORS } from '@/lib/constants';
 import type {
   EventPropertyFilter,
   Filter,
@@ -99,7 +99,8 @@ export function filtersObjectToArray(filters: QueryFilters, options: QueryOption
     }
 
     const baseName = key.replace(/\d+$/, '');
-    const paramName = key !== baseName ? key : undefined;
+    const paramPrefix = options?.paramPrefix ?? '';
+    const paramName = paramPrefix || key !== baseName ? `${paramPrefix}${key}` : undefined;
 
     // Object filters come from request bodies. Only operator and value are taken from the
     // client; everything else is derived server-side because it ends up in SQL text.
@@ -319,6 +320,16 @@ export function serializeUniversalEventPropertyFilters(filters: EventPropertyFil
       `${filter.dataType}.${filter.operator}.${encodePropertyName(filter.propertyName)}.${filter.value}`,
     ]),
   );
+}
+
+export function hasEventFilters(filters?: QueryFilters): boolean {
+  if (!filters) {
+    return false;
+  }
+
+  const keys = [...Object.keys(filters), ...Object.keys(filters.lockedFilters?.filters ?? {})];
+
+  return keys.some(key => EVENT_COLUMNS.includes(key.replace(/\d+$/, '')));
 }
 
 export function serializeSessionPropertyFilters(filters: SessionPropertyFilter[]) {

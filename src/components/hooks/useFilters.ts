@@ -15,6 +15,12 @@ export function useFilters() {
   const share = useShare();
   const allowFilter = share?.parameters?.allowFilter !== false;
   const allowVisitorFilters = !share || allowShareSection(share, 'sessions');
+  const lockedSegment = share?.parameters?.segment;
+  const lockedFilters = (share?.parameters?.filters ?? []).map(filter => ({
+    ...filter,
+    type: filter.name,
+    label: fields.find(({ name }) => name === filter.name)?.label,
+  }));
 
   const operators = [
     { name: 'eq', type: 'string', label: t(labels.is) },
@@ -82,6 +88,8 @@ export function useFilters() {
     operators,
     ...current,
     filters,
+    lockedFilters,
+    lockedSegment,
     operatorLabels,
     typeFilters,
     getFilters,

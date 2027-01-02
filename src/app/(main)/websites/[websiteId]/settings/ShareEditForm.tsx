@@ -12,15 +12,29 @@ import {
   FormSubmitButton,
   Grid,
   Row,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Separator,
   Skeleton,
   Text,
   TextInput,
 } from '@umami/react-zen';
 import { useEffect, useId, useState } from 'react';
-import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
+import {
+  useApi,
+  useConfig,
+  useMessages,
+  useModified,
+  useWebsiteSegmentsQuery,
+} from '@/components/hooks';
+import { FieldFilters } from '@/components/input/FieldFilters';
 import { ShareFormSkeleton } from '@/components/share/ShareFormSkeleton';
 import { ShareSettingsFields } from '@/components/share/ShareSettingsFields';
+import { ENTITY_TYPE } from '@/lib/constants';
 import {
   DEFAULT_SHARE_SECTIONS,
   getShareSectionIds,
@@ -49,13 +63,21 @@ export function ShareEditForm({
   const [isLoading, setIsLoading] = useState(!!shareId);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<any>(null);
+  const [currentMatch, setCurrentMatch] = useState<string>('all');
 
   const idPrefix = useId();
   const isEditing = !!shareId;
+  const targetWebsiteId =
+    websiteId || (share?.shareType === ENTITY_TYPE.website ? share?.entityId : undefined);
+  const { data: segmentsData } = useWebsiteSegmentsQuery(targetWebsiteId, { type: 'segment' });
 
   const getUrl = (slug: string) => {
     return `${cloudMode ? process.env.cloudUrl : window?.location.origin}${process.env.basePath || ''}/share/${slug}`;
   };
+
+  useEffect(() => {
+    setCurrentMatch(share?.parameters?.match || 'all');
+  }, [share]);
 
   useEffect(() => {
     if (!shareId) return;
@@ -73,12 +95,18 @@ export function ShareEditForm({
   }, [shareId, modified]);
 
   const handleSubmit = async (data: any) => {
-    const parameters: Record<string, boolean | string | undefined> = {};
+    const parameters: Record<string, any> = {};
     for (const id of SHARE_SECTION_IDS) {
       parameters[id] = data[id] ?? false;
     }
     parameters.allowFilter = data.allowFilter ?? true;
     parameters.theme = data.theme === 'system' ? undefined : data.theme;
+
+    if (targetWebsiteId) {
+      parameters.segment = data.segment || undefined;
+      parameters.filters = data.filters?.length ? data.filters : undefined;
+      parameters.match = currentMatch !== 'all' ? currentMatch : undefined;
+    }
 
     setIsPending(true);
     setError(null);
@@ -139,11 +167,21 @@ export function ShareEditForm({
     name: share?.name || '',
     allowFilter: share?.parameters?.allowFilter ?? true,
     theme: share?.parameters?.theme || 'system',
+    segment: share?.parameters?.segment || '',
+    filters: share?.parameters?.filters || [],
+    match: share?.parameters?.match || 'all',
   };
   const selected = getShareSectionIds(isEditing ? share?.parameters : DEFAULT_SHARE_SECTIONS);
   for (const id of SHARE_SECTION_IDS) {
     defaultValues[id] = selected.includes(id);
   }
+  const segmentItems = [
+    { value: '', label: t(labels.none) },
+    ...(segmentsData?.data?.map((item: { id: string; name: string }) => ({
+      value: item.id,
+      label: item.name,
+    })) ?? []),
+  ];
 
   return (
     <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={defaultValues}>
@@ -209,6 +247,37 @@ export function ShareEditForm({
                 ))}
               </Grid>
             </Column>
+            {targetWebsiteId && (
+              <>
+                <Separator />
+                <FormField label={t(labels.segment)} name="segment">
+                  <Select items={segmentItems}>
+                    <SelectTrigger style={{ width: '100%' }}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      <SelectGroup>
+                        {segmentItems.map(item => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <Column gap="1">
+                  <Text weight="bold">{t(labels.filters)}</Text>
+                  <FormField name="filters">
+                    <FieldFilters
+                      websiteId={targetWebsiteId}
+                      match={currentMatch}
+                      onMatchChange={setCurrentMatch}
+                    />
+                  </FormField>
+                </Column>
+              </>
+            )}
             <DialogFooter>
               {onClose && (
                 <Button variant="outline" disabled={isPending} onClick={onClose}>

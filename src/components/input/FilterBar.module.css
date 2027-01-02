@@ -18,6 +18,10 @@
   line-height: var(--font-leading-sm);
 }
 
+.chipReadOnly {
+  padding-right: var(--space-2_5);
+}
+
 .content,
 .values {
   display: flex;
