@@ -275,6 +275,54 @@ test.describe('Sessions', () => {
     expect(denied.status).toBe(401);
   });
 
+  test('GET /api/websites/{websiteId}/sessions returns one row for a visitor of two hostnames', async ({
+    admin,
+    api,
+  }) => {
+    const websiteId = (await createWebsite(admin)).id;
+    const visitor = { website: websiteId, ip: '10.0.9.8', userAgent: PERSONAS[0].userAgent };
+
+    try {
+      for (const [hostname, url] of [
+        ['www.x.test', '/'],
+        ['www.x.test', '/pricing'],
+        ['shop.x.test', '/cart'],
+      ]) {
+        const sent = await api.post('/api/send', {
+          type: 'event',
+          payload: { ...visitor, hostname, url },
+        });
+
+        expect(sent.status).toBe(200);
+      }
+
+      const getSessions = async () =>
+        (
+          await admin.get(`/api/websites/${websiteId}/sessions`, {
+            params: { startAt: Date.now() - 60 * 60 * 1000, endAt: Date.now() },
+          })
+        ).body;
+
+      await expect
+        .poll(
+          async () =>
+            (await getSessions()).data.reduce(
+              (sum: number, row: any) => sum + Number(row.views),
+              0,
+            ),
+          { timeout: 15_000 },
+        )
+        .toBe(3);
+
+      const sessions = await getSessions();
+
+      expect(sessions.count).toBe(1);
+      expect(sessions.data).toHaveLength(1);
+    } finally {
+      await deleteWebsite(admin, websiteId);
+    }
+  });
+
   test.describe('DELETE /api/websites/{websiteId}/sessions/{sessionId}', () => {
     let websiteId = '';
     let sessionId = '';
