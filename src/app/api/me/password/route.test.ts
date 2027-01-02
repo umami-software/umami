@@ -107,6 +107,12 @@ test('POST does not issue a session when the current password is wrong', async (
   const response = await changePassword();
 
   expect(response.status).toBe(400);
+  await expect(response.json()).resolves.toMatchObject({
+    error: {
+      message: 'Current password is incorrect',
+      code: 'incorrect-current-password',
+    },
+  });
   expect(createSessionTokenMock).not.toHaveBeenCalled();
   expect(updateUserMock).not.toHaveBeenCalled();
 });

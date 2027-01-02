@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   if (!(await checkPassword(currentPassword, user.password))) {
-    return badRequest({ message: 'Current password is incorrect' });
+    return badRequest({ message: 'Current password is incorrect', code: 'incorrect-current-password' });
   }
 
   const password = await hashPassword(newPassword);
