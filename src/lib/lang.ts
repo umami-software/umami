@@ -101,7 +101,7 @@ export const languages = {
   'tg-TJ': { label: 'Тоҷикӣ' },
   'th-TH': { label: 'ภาษาไทย', dateLocale: th },
   'tr-TR': { label: 'Türkçe', dateLocale: tr },
-  'uk-UA': { label: 'українська', dateLocale: uk },
+  'uk-UA': { label: 'Українська', dateLocale: uk },
   'ur-PK': { label: 'Urdu (Pakistan)', dir: 'rtl' },
   'uz-UZ': { label: 'O‘zbekcha', dateLocale: uz },
   'vi-VN': { label: 'Tiếng Việt', dateLocale: vi },
