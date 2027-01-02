@@ -390,11 +390,18 @@ type MetricEntry = PerformanceEntry & {
       flushPerformance();
     }
 
-    currentRef = currentUrl;
+    // A redirect changes the URL again before the delayed page view is sent. Count only the
+    // final URL, with the last counted page as its referrer.
+    if (pendingPageview === undefined || currentCounted) currentRef = currentUrl;
     currentUrl = normalized;
+    currentCounted = false;
 
     if (autoPageview) {
-      setTimeout(track, delayDuration);
+      clearTimeout(pendingPageview);
+      pendingPageview = setTimeout(() => {
+        pendingPageview = undefined;
+        track();
+      }, delayDuration);
     }
   };
 
@@ -546,9 +553,18 @@ type MetricEntry = PerformanceEntry & {
     data?: EventData,
   ): Promise<void> => {
     if (typeof name === 'string') return send({ ...getPayload(), name, data });
-    if (typeof name === 'object') return send({ ...name });
-    if (typeof name === 'function') return send(name(getPayload()));
-    return send(getPayload());
+
+    const payload: Payload | undefined =
+      typeof name === 'object'
+        ? { ...name }
+        : typeof name === 'function'
+          ? name(getPayload())
+          : getPayload();
+    // A page view of the current URL counts it, even while the delayed one is still pending.
+    // The URL can be relative, so normalize it like currentUrl before comparing.
+    if (payload && !payload.name && normalize(payload.url as string) === currentUrl)
+      currentCounted = true;
+    return send(payload);
   };
 
   const identify = (
@@ -810,6 +826,8 @@ type MetricEntry = PerformanceEntry & {
   let cache: string | undefined;
   let identity = distinctId;
   let flushPerformance: (() => void) | undefined;
+  let pendingPageview: ReturnType<typeof setTimeout> | undefined;
+  let currentCounted = false;
 
   if (!window.umami) {
     const errors = createErrorCollector({
