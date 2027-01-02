@@ -500,6 +500,7 @@
     "event-log": "<b>{event}</b> on <a>{url}</a>",
     "forbidden": "Forbidden",
     "go-to-settings": "Go to settings",
+    "incorrect-current-password": "Current password is incorrect.",
     "incorrect-username-password": "Incorrect username/password.",
     "invalid-domain": "Invalid domain",
     "invalid-value": "Invalid value",

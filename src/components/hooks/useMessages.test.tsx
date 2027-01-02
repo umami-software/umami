@@ -38,5 +38,5 @@ test('shows the server message when a general bad-request code hides a specific 
 
   const error = apiError('Current password is incorrect', 'incorrect-current-password');
 
-  expect(result.current.getErrorMessage(error)).toBe('Current password is incorrect');
+  expect(result.current.getErrorMessage(error)).toBe('Current password is incorrect.');
 });
