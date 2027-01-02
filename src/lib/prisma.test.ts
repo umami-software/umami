@@ -204,6 +204,34 @@ describe('getDateWeeklySQL timezone formatting', () => {
   });
 });
 
+// A slow regex keeps its connection after the visitor leaves, and there are only ten of them
+describe('rawQuery time limit', () => {
+  const client = () => prisma.client as any;
+
+  test('limits queries that filter by regex, in the same transaction as the query', async () => {
+    const tx = { $queryRawUnsafe: vi.fn(async (sql: string) => [{ sql }]) };
+    client().$transaction.mockImplementationOnce((run: any) => run(tx));
+    client().$queryRawUnsafe.mockClear();
+    const { filterQuery, queryParams } = prisma.parseFilters({ path: 'nre.^/shop' });
+
+    const result = await prisma.rawQuery(`select 1 where true ${filterQuery}`, queryParams);
+
+    expect(tx.$queryRawUnsafe.mock.calls[0][0]).toContain('statement_timeout');
+    expect(tx.$queryRawUnsafe.mock.calls[1]).toEqual([expect.stringContaining('!~* $1'), '^/shop']);
+    expect(result).toEqual([{ sql: tx.$queryRawUnsafe.mock.calls[1][0] }]);
+    expect(client().$queryRawUnsafe).not.toHaveBeenCalled();
+  });
+
+  test('does not limit other queries', async () => {
+    client().$transaction.mockClear();
+    const { filterQuery, queryParams } = prisma.parseFilters({ path: 'c.shop' });
+
+    await prisma.rawQuery(`select 1 where true ${filterQuery}`, queryParams);
+
+    expect(client().$transaction).not.toHaveBeenCalled();
+  });
+});
+
 describe('pagedRawQuery default ordering', () => {
   function mockQueries(count = '4') {
     const queryRaw = vi.mocked((prisma.client as any).$queryRawUnsafe);

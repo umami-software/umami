@@ -11,6 +11,7 @@ import { BoardUTM } from '@/app/(main)/websites/[websiteId]/(reports)/utm/BoardU
 import { BoardEventProperties } from '@/app/(main)/websites/[websiteId]/events/BoardEventProperties';
 import { EventsMetricsBar } from '@/app/(main)/websites/[websiteId]/events/EventsMetricsBar';
 import { BoardRealtimeActiveUsers } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimeActiveUsers';
+import { BoardRealtimePanel } from '@/app/(main)/websites/[websiteId]/realtime/BoardRealtimePanel';
 import { WebsiteChart } from '@/app/(main)/websites/[websiteId]/WebsiteChart';
 import { WebsiteMetricsBar } from '@/app/(main)/websites/[websiteId]/WebsiteMetricsBar';
 import {
@@ -477,7 +478,36 @@ const componentDefinitions: ComponentDefinition[] = [
   },
 ];
 
-const definitionMap = new Map(componentDefinitions.map(def => [def.type, def]));
+// Saved boards can still render and edit these panels, but the picker no longer offers them.
+const legacyDefinitions: ComponentDefinition[] = [
+  {
+    type: 'RealtimeHeader',
+    preview: 'RealtimeHeaderPreview',
+    entities: ['website'],
+    name: 'Realtime metrics bar',
+    description: 'Live views, visitors, events, and countries',
+    category: 'overview',
+    group: 'Realtime',
+    icon: PanelTop,
+    component: BoardRealtimePanel,
+    surface: 'none',
+  },
+  {
+    type: 'RealtimeChart',
+    preview: 'RealtimeChartPreview',
+    entities: ['website'],
+    name: 'Realtime chart',
+    description: 'Live visitors and page views by minute',
+    category: 'visualization',
+    group: 'Realtime',
+    icon: ChartColumnBig,
+    component: ({ websiteId }) => <BoardRealtimePanel websiteId={websiteId} chart />,
+  },
+];
+
+const definitionMap = new Map(
+  [...componentDefinitions, ...legacyDefinitions].map(def => [def.type, def]),
+);
 
 export function getComponentDefinitions(): ComponentDefinition[] {
   return componentDefinitions;
@@ -485,6 +515,18 @@ export function getComponentDefinitions(): ComponentDefinition[] {
 
 export function getComponentDefinition(type: string): ComponentDefinition | undefined {
   return definitionMap.get(type);
+}
+
+// Board parameters are stored as sent, so a component only receives the settings its editor offers.
+export function getComponentProps(def: ComponentDefinition, props: BoardComponentConfig['props']) {
+  const names = (def.configFields ?? []).flatMap(({ name, type }) =>
+    // The property picker also saves the property's data type.
+    type === 'eventProperty' ? [name, 'dataType'] : [name],
+  );
+
+  return Object.fromEntries(
+    names.filter(name => props?.[name] !== undefined).map(name => [name, props[name]]),
+  );
 }
 
 export function getComponentsByCategory(category: string): ComponentDefinition[] {

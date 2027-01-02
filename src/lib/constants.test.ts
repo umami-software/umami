@@ -43,4 +43,12 @@ describe('DOMAIN_REGEX', () => {
   ])('rejects invalid hostname %j', hostname => {
     expect(DOMAIN_REGEX.test(hostname)).toBe(false);
   });
+
+  // Validation runs on the server, so rejecting a domain must stay fast for any input.
+  it('rejects a long run of dashes quickly', () => {
+    const start = performance.now();
+
+    expect(DOMAIN_REGEX.test(`${'-'.repeat(40)}.`)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
 });

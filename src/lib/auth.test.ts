@@ -527,6 +527,8 @@ describe('checkAuth pixel and link share tokens', () => {
   beforeEach(() => {
     prismaMocks.findPixel.mockReset();
     prismaMocks.findLink.mockReset();
+    prismaMocks.findWebsite.mockReset();
+    prismaMocks.findWebsite.mockResolvedValue(null);
   });
 
   test('rejects a pixel share token once the pixel is deleted', async () => {
@@ -555,6 +557,19 @@ describe('checkAuth pixel and link share tokens', () => {
 
     expect((await checkAuth(entityShareRequest(3, 'pixel-1')))?.authType).toBe('share');
     expect((await checkAuth(entityShareRequest(2, 'link-1')))?.authType).toBe('share');
+  });
+
+  // Analytics are read by id alone, so sharing such a pixel or link would share the website.
+  test('rejects a pixel or link share token when a website has the same id', async () => {
+    prismaMocks.findPixel.mockResolvedValue({ id: 'website-1' });
+    prismaMocks.findLink.mockResolvedValue({ id: 'website-1' });
+    // Matches deleted websites too, since their data can still be there
+    prismaMocks.findWebsite.mockImplementation(async ({ where }: any) =>
+      where.id === 'website-1' && !('deletedAt' in where) ? { id: 'website-1' } : null,
+    );
+
+    expect(await checkAuth(entityShareRequest(3, 'website-1'))).toBeNull();
+    expect(await checkAuth(entityShareRequest(2, 'website-1'))).toBeNull();
   });
 
   test('does not look up a pixel or link for a website share', async () => {
@@ -709,6 +724,55 @@ describe('checkAuth board share tokens', () => {
     ]);
 
     expect(await boardShareWebsiteIds(['site-t', 'site-x'])).toEqual(['site-t']);
+  });
+
+  // Analytics are read by id alone, so such a pixel or link would share someone else's website.
+  test('drops pixels and links that have the id of a website', async () => {
+    const component = (entityType: string, entityId: string) => ({
+      component: { entityType, entityId },
+    });
+    prismaMocks.findBoard.mockResolvedValue({
+      ...boardWith([], { userId: 'owner-1' }),
+      parameters: {
+        rows: [
+          {
+            columns: [
+              component('pixel', 'site-a'),
+              component('pixel', 'pixel-1'),
+              component('link', 'site-b'),
+              component('link', 'link-1'),
+            ],
+          },
+        ],
+      },
+    });
+    const owned = (id: string) => ({ id, userId: 'owner-1', teamId: null });
+    prismaMocks.findPixels.mockResolvedValue([owned('site-a'), owned('pixel-1')]);
+    prismaMocks.findLinks.mockResolvedValue([owned('site-b'), owned('link-1')]);
+    prismaMocks.findWebsites.mockImplementation(async ({ where }: any) =>
+      ['site-a', 'site-b'].filter(id => where.id.in.includes(id)).map(id => ({ id })),
+    );
+    parseTokenMock.mockReturnValue({
+      type: 'share',
+      shareId: 'share-1',
+      shareType: 4,
+      boardId: 'board-1',
+      websiteIds: [],
+      pixelIds: ['site-a', 'pixel-1'],
+      linkIds: ['site-b', 'link-1'],
+    } as any);
+
+    const result: any = await checkAuth(
+      new Request('http://localhost/api/test', {
+        headers: { 'x-umami-share-token': 'share-jwt', 'x-umami-share-context': '1' },
+      }),
+    );
+
+    expect(result.shareToken).toMatchObject({
+      websiteIds: [],
+      pixelIds: ['pixel-1'],
+      linkIds: ['link-1'],
+    });
   });
 
   test('never grants a website the token was not minted with', async () => {

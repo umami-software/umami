@@ -290,7 +290,13 @@ export async function getQueryFilters(
       const cohortParams = (await getWebsiteSegment(websiteId, resolvedParams.cohort))
         ?.parameters as Record<string, any>;
 
-      const { startDate, endDate } = parseDateRange(cohortParams.dateRange);
+      const cohortDateRange = parseDateRange(cohortParams.dateRange);
+
+      if (!cohortDateRange) {
+        throw new Error('This cohort has an invalid date range and must be updated.');
+      }
+
+      const { startDate, endDate } = cohortDateRange;
 
       const cohortFilters = (cohortParams.filters ?? []).map(({ name, ...props }) => ({
         ...props,

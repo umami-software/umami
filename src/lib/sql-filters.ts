@@ -7,6 +7,12 @@ type Dialect = 'postgres' | 'clickhouse';
 type Params = Record<string, any>;
 type PropertyType = 'event' | 'session';
 
+// A pattern that refers back to a group, e.g. (a*)\1, can keep Postgres busy for minutes on a
+// single value. ClickHouse doesn't support them either.
+function hasBackReference(pattern: string) {
+  return !!pattern.match(/\\[\s\S]/g)?.some(token => /[1-9]/.test(token));
+}
+
 // Keep the comparison and its binding together. Postgres LIKE needs an escaped
 // pattern, while ClickHouse positionCaseInsensitive takes a literal substring.
 function comparison(
@@ -39,6 +45,13 @@ function comparison(
         return `not match(${column}, concat('(?i)', ${ref}))`;
     }
   } else {
+    if (
+      (operator === OPERATORS.regex || operator === OPERATORS.notRegex) &&
+      hasBackReference(String(value))
+    ) {
+      throw new Error('Back references are not supported in regex filters');
+    }
+
     const ref = `{{${key}}}`;
     // Missing dimensions are NULL in Postgres and empty strings in ClickHouse.
     const negative = nullable ? `coalesce(${column}, '')` : column;
